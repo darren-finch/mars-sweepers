@@ -214,13 +214,16 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase }) {
   document.addEventListener('fullscreenchange', () => change('fullscreen', !!document.fullscreenElement));
   onSettings(refresh);
 
-  function open(playing) {
+  // shared is what to say about a co-op world, which has no save or erase button.
+  function open(playing, shared = null) {
     if (dialog.open) return;
-    inGame = playing;
-    get('menuTitle').textContent = playing ? 'Paused' : 'Settings';
+    inGame = playing && !shared;
+    get('menuTitle').textContent = shared ? 'Menu' : playing ? 'Paused' : 'Settings';
+    get('save').hidden = !!shared;
+    get('quit').textContent = shared ? 'Leave this world' : 'Save and quit to title';
     get('resume').textContent = playing ? 'Resume' : 'Done';
     dialog.querySelector('footer').hidden = !playing;
-    get('saved').textContent = '';
+    get('saved').textContent = shared ?? '';
     showPage(page);
     dialog.showModal();
     get('resume').focus();
@@ -249,7 +252,7 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase }) {
   }
   const unsaved = 'Couldn’t save. Keep the game open and try again.';
   get('save').onclick = () => run(save, 'Saving…', unsaved);
-  get('quit').onclick = () => run(quit, 'Saving…', unsaved);
+  get('quit').onclick = () => run(quit, get('save').hidden ? 'Leaving…' : 'Saving…', unsaved);
   get('resume').onclick = () => {
     close();
     onClose(true);

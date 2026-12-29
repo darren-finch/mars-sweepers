@@ -111,20 +111,23 @@ function reward(state, player, event) {
   state.events.push({ type: 'pickup', kind: 'localWeather', player: player.id, salvage, milestone });
 }
 
-export function updateLocalWeather(state, dt, input = {}, player = state.players[0]) {
+export function updateLocalWeather(state, dt, input = {}, player = state.players[0], others = []) {
   const { colony } = state;
   const event = colony.localWeather;
+  const crew = [{ player, input }, ...others];
   if (!event) {
     if (colony.time < (colony.nextLocalWeather ?? rules.first)) return;
-    spawn(state, player);
+    // Take turns at being the one it finds. Alone, no random number is used up.
+    spawn(state, others.length ? crew[Math.floor(colonyRandom(colony) * crew.length)].player : player);
     if (!colony.localWeather) colony.nextLocalWeather = colony.time + rules.retry;
     return;
   }
   if (colony.time - event.start < rules.duration) {
     move(state, event, dt);
-    if (sweeping(state, player, input, event)) event.swept += dt;
+    const catcher = crew.find(turn => sweeping(state, turn.player, turn.input, event));
+    if (catcher) event.swept += dt;
     if (event.swept + 1e-9 < rules.catchSeconds) return;
-    reward(state, player, event);
+    reward(state, (catcher ?? crew[0]).player, event);
   }
   colony.localWeather = null;
   colony.nextLocalWeather =

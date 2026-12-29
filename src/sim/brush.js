@@ -17,7 +17,8 @@ function samples(state, id) {
   const { samples: cache, world } = state;
   let entry = cache.get(id);
   if (entry) return entry;
-  if (cache.size >= 16) cache.delete(cache.keys().next().value);
+  // Four contractors in different places each need their own neighbourhood.
+  if (cache.size >= 16 * Math.max(1, state.players?.length ?? 1)) cache.delete(cache.keys().next().value);
   const points = maskPoints(world, id);
   entry = { points, covered: null, open: cells };
   if (world.features?.[id] === 2) {

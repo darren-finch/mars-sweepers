@@ -11,6 +11,10 @@ import { keyName, onSettings, settings } from './ui/settings.js';
 import { blockReason } from './ui/tool-status.js';
 import { createSound } from './ui/sound.js';
 import { regionAt } from './world/grid.js';
+import { createAccount } from './net/account.js';
+import { createServers, loadConfig } from './net/servers.js';
+import { joinWorld } from './net/session.js';
+import { createTogether } from './ui/together.js';
 
 const worker = new Worker(new URL('./sim/worker.js', import.meta.url), { type: 'module' });
 const requests = new Map();
@@ -18,6 +22,8 @@ const metrics = { simMs: 0, workerBytes: 0 };
 let seq = 0,
   state,
   view;
+let coop = null, // The co-op world being played, if there is one.
+  together = null;
 let mode = 'title',
   space = false,
   elapsed = 0,
@@ -33,6 +39,7 @@ const ui = createUI({
   feedback,
   view: () => view,
   removeWorld: deleteWorld,
+  shared: () => coop && `Invite code: ${coop.code}. This world saves itself.`,
 });
 const sound = createSound();
 onSettings(configure);
@@ -114,6 +121,7 @@ worker.onerror = event => {
   ui.message('The survey crew is offline. Please reload.');
 };
 function send(type, payload = {}) {
+  if (coop) return coop.send(type, payload);
   return new Promise((resolve, reject) => {
     requests.set(++seq, { resolve, reject });
     worker.postMessage({ seq, command: { type, id: state?.players[0].id, ...payload } });
@@ -156,7 +164,7 @@ async function choose(selection, fresh = false) {
   }
 }
 async function save(silent = false) {
-  if (mode !== 'play') return;
+  if (mode !== 'play' || coop) return;
   try {
     await send('save');
     lastSave = state.colony.time;
@@ -172,7 +180,49 @@ async function erase() {
 async function quit() {
   await save(true);
   if (space) orbit();
+  if (coop) return leaveCoop();
   await title();
+}
+
+// Co-op worlds run on a server. The browser worker sits these out.
+async function joinCoop(account, servers, code) {
+  if (coop || mode === 'loading') throw new Error('Leave this world first.');
+  const url = servers.socketFor(code);
+  mode = 'loading';
+  space = false;
+  let playing = false;
+  const session = joinWorld({
+    code,
+    url,
+    token: () => account.token(),
+    state: () => state,
+    apply,
+    status: text => ui.message(text),
+    ended: reason => playing && leaveCoop(reason).catch(console.error),
+  });
+  try {
+    await session.ready;
+  } catch (error) {
+    mode = 'title';
+    throw error;
+  }
+  playing = true;
+  coop = session;
+  elapsed = 0;
+  mode = 'play';
+  ui.play();
+  ui.setOrbit(false);
+  view.draw(state, false);
+  ui.update(state, false);
+  ui.message(`Invite code: ${code}`);
+}
+async function leaveCoop(reason) {
+  if (!coop) return;
+  coop.leave();
+  coop = null;
+  if (space) orbit();
+  await title();
+  together.back(reason);
 }
 function orbit() {
   if (mode !== 'play') return;
@@ -211,7 +261,8 @@ function frame(now) {
     view.draw(state, true, { yaw: calm ? 0 : delta * 0.045 }, true);
     return;
   }
-  if (ui.paused) {
+  // Nobody can stop the clock for everyone else.
+  if (ui.paused && !coop) {
     // Keep drawing so display and graphics changes show, but let no time pass.
     sound.update({ playing: false, state });
     view.draw(state, space);
@@ -221,7 +272,8 @@ function frame(now) {
   const ticks = Math.floor(elapsed);
   const input = ui.read(ticks);
   elapsed -= ticks;
-  if (ticks || input.yaw || input.pitch)
+  if (coop) coop.step(ticks, space ? {} : input, ui.watching);
+  else if (ticks || input.yaw || input.pitch)
     send('step', { ticks, input: space ? {} : input, watch: ui.watching }).catch(console.error);
   if (!space && input.sweep && now - lastHint > 2500) {
     const hint = sweepHint();
@@ -242,7 +294,7 @@ function frame(now) {
     time: state.colony.time,
   });
   ui.update(state, space);
-  if (state.colony.time - lastSave >= LANDING.autosave) {
+  if (!coop && state.colony.time - lastSave >= LANDING.autosave) {
     lastSave = state.colony.time;
     save(true).catch(console.error);
   }
@@ -262,6 +314,12 @@ await Promise.all([deleteRetiredSaves(PLANETS.keys()).catch(console.error), load
 // The preview must work even if the small save is damaged.
 await send('open', { size: 0, preview: true });
 await title();
+const config = await loadConfig();
+if (config) {
+  const account = createAccount(config);
+  const servers = createServers(config.servers, account);
+  together = createTogether({ account, servers, join: code => joinCoop(account, servers, code) });
+}
 window.marsSweepers = {
   choose,
   setup: choose,
@@ -273,6 +331,9 @@ window.marsSweepers = {
   metrics,
   cue: sound.cue,
   toTitle: quit,
+  get coop() {
+    return coop;
+  },
   get paused() {
     return ui.paused;
   },

@@ -88,13 +88,15 @@ export function createSurvey() {
   let locator = createLocator();
   let previous;
 
-  function draw(world, player, scanning, colony) {
+  function draw(world, player, scanning, colony, crew = []) {
     const { p, forward } = player;
     const { centres, biome, remaining } = world;
     // Skip rasterising the map when idle. A storm or brush may still change
     // dust without the contractor moving, so include visible dust in the key.
+    const where = crew.map(({ p }) => p.map(n => n.toFixed(5))).join();
     if (
       previous &&
+      previous.where === where &&
       previous.layout === colony?.layoutVersion &&
       previous.scanning === scanning &&
       p.every((n, i) => n === previous.p[i] && forward[i] === previous.forward[i])
@@ -103,7 +105,7 @@ export function createSurvey() {
       for (const id of nearby) dust += remaining[id];
       if (dust === previous.dust) return;
     }
-    previous = { p: [...p], forward: [...forward], scanning, dust: 0, layout: colony?.layoutVersion };
+    previous = { p: [...p], forward: [...forward], scanning, dust: 0, layout: colony?.layoutVersion, where };
     const here = regionAt(world, ...p);
     // Heading up, right = forward cross local up. Works at both poles.
     right[0] = forward[1] * p[2] - forward[2] * p[1];
@@ -194,6 +196,23 @@ export function createSurvey() {
     const home = world.sites[0].id;
     document.getElementById('home').textContent =
       here === home ? 'Landfall' : `Landfall ${bearing(world, player, right, home)}`;
+    // The others, or an arrow-side dot at the rim when they are further away.
+    for (const { p: at, name } of crew) {
+      if (dot(p, at, 0) < 0) continue;
+      let mx = dot(right, at, 0) * scale,
+        my = -dot(forward, at, 0) * scale;
+      const rim = (half * 0.8) / Math.max(half * 0.8, Math.hypot(mx, my));
+      mx *= rim;
+      my *= rim;
+      ctx.beginPath();
+      ctx.arc(mx, my, 13, 0, 2 * Math.PI);
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#2b1216';
+      ctx.stroke();
+      ctx.fillStyle = '#ffd9a0';
+      ctx.fill();
+      label(name, mx, my - 32, 30);
+    }
     ctx.beginPath();
     ctx.moveTo(0, -25);
     ctx.lineTo(18, 19);

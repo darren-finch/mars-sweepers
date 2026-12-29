@@ -3,9 +3,9 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
+import { loadEnv, localConfig, ROOT } from './env.js';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -23,7 +23,14 @@ export function startServer(port = 8000) {
   const server = http.createServer((req, res) => {
     const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     let file = path.join(ROOT, url === '/' ? 'index.html' : url);
-    if (!file.startsWith(ROOT)) {
+    if (url === '/config.json') {
+      res.writeHead(200, { 'Content-Type': TYPES['.json'], 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(localConfig(loadEnv())));
+      return;
+    }
+    // Keys and worlds live in this folder too. Never hand those out.
+    const inside = path.relative(ROOT, file).split(path.sep);
+    if (inside.some(part => part.startsWith('.')) || ['data', 'infra'].includes(inside[0])) {
       res.writeHead(403).end();
       return;
     }

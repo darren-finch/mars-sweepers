@@ -6,18 +6,24 @@
   "description": "Mars Sweepers: a first-person planet-cleaning and factory game for the browser.",
   "scripts": {
     "start": "node tools/serve.js",
+    "server": "node server/index.js",
     "test": "node --test",
     "sim": "node tools/balance-sim.js",
     "autopilot": "node tools/autopilot/run.js",
-    "format": "prettier --write src tools tests",
+    "format": "prettier --write src server tools tests",
     "look": "node tools/look.js",
     "import-kit": "node tools/import-kit.js",
     "import-sound": "node tools/import-sound.js",
-    "listen": "node tools/listen.js"
+    "listen": "node tools/listen.js",
+    "coop-check": "node tools/coop-check.js",
+    "infra": "node tools/infra.js"
   },
   "devDependencies": {
     "playwright": "1.63.0",
     "prettier": "3.4.2",
     "three": "0.160.0"
+  },
+  "dependencies": {
+    "ws": "8.23.4"
   }
 }

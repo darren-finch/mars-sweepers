@@ -21,6 +21,7 @@ import { createEquipment } from './equipment.js';
 import { createEffects } from './effects.js';
 import { createLocalWeather } from './local-weather.js';
 import { createFinds } from './finds.js';
+import { createCrew } from './crew.js';
 
 // How far apart to look along the line of sight, and how tall things are.
 const PICK = {
@@ -59,6 +60,7 @@ export function createView(world) {
   const localWeather = createLocalWeather(world, root);
   const finds = createFinds(world, root);
   const pins = globePins(world, root, planet.relief);
+  const crew = createCrew(world, root, pins);
   let showRegions = false;
   const ring = new T.Mesh(
     new T.RingGeometry(0.86, 1, 64),
@@ -321,6 +323,7 @@ export function createView(world) {
     }
     root.position.copy(eye).negate();
     observer.p = focus?.p ?? player.p;
+    crew.update(state, orbit);
     const regions = orbit && !title && showRegions;
     planet.update(observer.p, orbit, regions);
     pins.update(orbit && !title ? state : null, eye, regions);
@@ -389,6 +392,7 @@ export function createView(world) {
     },
     dispose() {
       for (const { mesh } of flashes) disposeMesh(mesh);
+      crew.dispose();
       pins.dispose();
       disposeMesh(ring);
       equipment.dispose();

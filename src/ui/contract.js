@@ -106,7 +106,18 @@ function targetText(world, target, mk) {
   return type > mk ? `${left} It needs a Mk.${type} tool.` : left;
 }
 
-export function createUI({ choose, save, orbit, quit, erase, command, view, feedback, removeWorld }) {
+export function createUI({
+  choose,
+  save,
+  orbit,
+  quit,
+  erase,
+  command,
+  view,
+  feedback,
+  removeWorld,
+  shared = () => null,
+}) {
   const options = [...document.querySelectorAll('#planets button')];
   let worlds = [];
   let picked = 0;
@@ -282,7 +293,7 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
       panel('monitor');
       return true;
     },
-    pause: () => menu.open(true),
+    pause: () => menu.open(true, shared()),
     lockFailed: () => message('Click to look around.'),
   });
   onSettings(showKeys);
@@ -297,7 +308,8 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
   let lastTank = 0;
 
   function message(text) {
-    if (menu.isOpen) return menu.say(text);
+    // A co-op world keeps talking behind the menu. Leave the invite code in view.
+    if (menu.isOpen) return shared() ? undefined : menu.say(text);
     clearTimeout(toastTimer);
     write('toasts', text);
     get('toasts').hidden = !text;
@@ -444,7 +456,7 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     setScan(!scanning);
   }
 
-  get('bMenu').onclick = () => menu.open(true);
+  get('bMenu').onclick = () => menu.open(true, shared());
   get('bSettings').onclick = () => menu.open(false);
   get('bMap').onclick = get('back').onclick = () => orbit();
   get('mapRegions').onclick = ({ currentTarget }) => {
@@ -748,7 +760,7 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     paint('say', withKeys(text));
     paint('hint', withKeys(hint(state, vehicle, load)));
     updateGoals(state);
-    survey.draw(world, p, scanning, colony);
+    survey.draw(world, p, scanning, colony, state.players.slice(1));
   }
 
   return {

@@ -4,3 +4,10 @@ tools/models/out/
 
 # Source asset packs (7.5 GB). The game never loads these directly.
 /assets/
+
+# Co-op: keys, worlds saved on this computer, and what Terraform keeps.
+.env
+/data/
+/infra/.terraform/
+/infra/*.tfstate*
+/infra/*.tfplan

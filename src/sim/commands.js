@@ -1,7 +1,7 @@
 import { LANDING as rules } from '../data/landing.js';
 import { CREATIVE, KIT, RAW_DUST, TOOLS, VEHICLES } from '../data/kit.js';
 import { ITEMS } from '../data/factory.js';
-import { ADVANCEMENTS, RESEARCH } from '../data/progression.js';
+import { ADVANCEMENTS, RESEARCH, STARTERS } from '../data/progression.js';
 import { stash } from './slots.js';
 import { HALL, STATIONS } from '../data/scenery.js';
 import { LOOK_METRES } from '../data/interface.js';
@@ -49,13 +49,15 @@ function applyCreative(state) {
     cargo: {},
   }));
   for (const vehicle of colony.vehicles) park(state, vehicle);
-  for (const player of players) {
-    player.owned = TOOLS.map((_, id) => id);
-    player.abilities = [...KIT.modules];
-    player.modules = KIT.modules.slice(0, CREATIVE.level);
-    player.specialMk = { blower: 5, bomb: 5, pulse: 5 };
-    for (const id of player.owned) stash(player, id);
-  }
+  players.forEach(outfit);
+}
+
+function outfit(player) {
+  player.owned = TOOLS.map((_, id) => id);
+  player.abilities = [...KIT.modules];
+  player.modules = KIT.modules.slice(0, CREATIVE.level);
+  player.specialMk = { blower: 5, bomb: 5, pulse: 5 };
+  for (const id of player.owned) stash(player, id);
 }
 
 export function begin(world, saved, meta = {}) {
@@ -76,10 +78,11 @@ export function begin(world, saved, meta = {}) {
     rng: world.seed >>> 0,
     weather: null,
   };
-  const players = saved?.players ?? [{ id: 1, tool: 0, owned: [0], tank: 0, cargo: {} }];
+  const players = saved?.players ?? meta.players ?? [{ id: 1, tool: 0, owned: [0], tank: 0, cargo: {} }];
   if (!saved) {
     schedule(colony);
-    visit(world, players[0], 'landfall');
+    // A co-op world opens with nobody in it yet.
+    if (players.length) visit(world, players[0], 'landfall');
   }
   const state = {
     version: SAVE_VERSION,
@@ -425,23 +428,82 @@ export function act(state, command) {
   }
   const { input = {}, ticks } = command;
   if (!Number.isInteger(ticks) || ticks < 0 || ticks > rules.hz * 60) throw new Error('Invalid tick count');
+  look(player, input);
+  let kg = 0;
+  for (let i = 0; i < ticks; i++) kg += tick(state, [{ player, input, pressed: i === 0 }]);
+  return kg;
+}
+
+export function look(player, input) {
   if (input.yaw) player.forward = rotate(player.forward, cross(player.forward, player.p), input.yaw);
   player.pitch = clamp(player.pitch + (input.pitch || 0), -1.54, 1.54);
+}
+
+// One tick of the whole world. Each turn is what one contractor's hands are doing.
+// A co-op server sets state.tell, so words and sounds reach the right person.
+export function tick(state, turns) {
+  const { colony } = state;
   let kg = 0;
-  for (let i = 0; i < ticks; i++) {
-    const carrier = carrierOf(colony, player);
-    const kit = equipment(colony, player);
-    move(state, player, input, kit, i === 0);
-    if (kit.kind) Object.assign(carrier, { p: player.p, forward: player.forward });
-    colony.time = ++colony.ticks * dt;
-    weather(state);
-    kg += sweep(state, player, carrier, input, kit);
-    kg += advanceBlast(state, player.shipment);
-    kg += suit(state, player, carrier, kit);
-    updateFinds(state);
-    updateLocalWeather(state, dt, input, player);
-    unload(state, player, input);
-    tickColony(state);
+  for (const turn of turns) {
+    const { player, input } = turn;
+    turn.carrier = carrierOf(colony, player);
+    turn.kit = equipment(colony, player);
+    move(state, player, input, turn.kit, turn.pressed);
+    if (turn.kit.kind) Object.assign(turn.carrier, { p: player.p, forward: player.forward });
+    state.tell?.(player);
   }
+  colony.time = ++colony.ticks * dt;
+  weather(state);
+  for (const turn of turns) {
+    const { player, carrier, input, kit } = turn;
+    turn.kg = sweep(state, player, carrier, input, kit);
+    turn.kg += advanceBlast(state, player.shipment);
+    turn.kg += suit(state, player, carrier, kit);
+    kg += turn.kg;
+    state.tell?.(player);
+  }
+  updateFinds(state);
+  if (turns.length) {
+    const [{ input, player }, ...others] = turns;
+    updateLocalWeather(state, dt, input, player, others);
+  }
+  state.tell?.(null);
+  for (const { player, input } of turns) {
+    unload(state, player, input);
+    state.tell?.(player);
+  }
+  tickColony(state);
+  state.tell?.(null);
   return kg;
+}
+
+// A co-op browser moves its own contractor straight away with the same rules as
+// the server, then replays whatever the server has not seen yet.
+export function predict({ world, colony }, player, input, ticks, pressed = true) {
+  const state = { world, colony, notice: null };
+  const kit = equipment(colony, player);
+  for (let i = 0; i < ticks; i++) {
+    move(state, player, input, kit, pressed && i === 0);
+    if (!player.altitude) player.pounding = false;
+  }
+}
+
+// A new contractor starts at Landfall with a toothbrush, and with the brushes the
+// colony has already been given. Someone coming back only gets what they missed.
+export function enlist(state, player) {
+  const { world, colony, players } = state;
+  const isNew = !player.p;
+  if (isNew) Object.assign(player, { tool: 0, owned: [0], tank: 0, cargo: {} });
+  players.push(player);
+  initColony(state);
+  if (isNew) visit(world, player, 'landfall');
+  if (isNew && colony.creative) outfit(player);
+  for (const starter of STARTERS.slice(0, colony.level + 1)) {
+    if (player.owned.includes(starter)) continue;
+    player.owned.push(starter);
+    (player.gifts ??= []).push(starter);
+  }
+  player.charge ??= 0;
+  player.vehicleKind = null;
+  player.vehicle = null;
 }

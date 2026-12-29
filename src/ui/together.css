@@ -1,0 +1,116 @@
+/* Play together on the title screen: the same white cards as the world list. */
+#playMode {
+  display: flex;
+  gap: 3px;
+  width: fit-content;
+  margin-bottom: 14px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--visor);
+}
+#playMode button {
+  background: none;
+}
+#playMode button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--ink);
+}
+#together {
+  display: grid;
+  gap: 12px;
+  max-width: 760px;
+}
+#together form {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+}
+#together h2 {
+  font-size: 28px;
+  font-weight: 700;
+}
+#together .field {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+#together .field input {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #b9a5a2;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#together [name='code'] {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+#together .tick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+#together .links,
+#together .who,
+#together .sizes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#together .who span {
+  flex: 1;
+}
+#together .sizes button {
+  background: #f3e8e5;
+  color: var(--ink);
+}
+#together .sizes button[aria-pressed='true'] {
+  background: var(--blue);
+  color: #fff;
+}
+#together .worldList {
+  display: grid;
+  gap: 10px;
+}
+#together .worldList:empty {
+  display: none;
+}
+#together article {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+}
+#together article div {
+  flex: 1 1 240px;
+}
+#together article b {
+  font:
+    700 24px/1 'Barlow Condensed',
+    sans-serif;
+}
+#together article small {
+  display: block;
+  color: var(--soft);
+}
+#together .status {
+  margin: 0;
+  min-height: 1.5em;
+  color: var(--sky);
+}
+#together .status.bad {
+  color: #ffd9a0;
+}

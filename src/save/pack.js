@@ -1,0 +1,89 @@
+// Turns a world into compressed bytes and back. The browser keeps the result in
+// IndexedDB and the co-op server keeps it on disk, so nothing here may use either.
+import { LANDING } from '../data/landing.js';
+import { generate } from '../world/generate.js';
+import { checkVersion, upgrade } from './migrate.js';
+
+export function gzip(blob) {
+  return new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+}
+
+function unpack(data) {
+  return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip')));
+}
+
+// v3 world: one UTF-8 header line, then raw dust, flags and brush marks in LRU order.
+// Static geometry, sites and biomes come from the seed, not a second copy of the grid.
+export function snapshotWorld({ size, seed, count, remaining, flags, masks }) {
+  // Thousands of tiny Blob parts stall the worker when the cache is full.
+  const stride = masks.values().next().value?.byteLength ?? 0;
+  const header = JSON.stringify({ size, seed, count, stride, ids: [...masks.keys()] });
+  const marks = new Uint8Array(stride * masks.size);
+  let offset = 0;
+  for (const mask of masks.values()) {
+    if (mask.byteLength !== stride) throw new Error('Inconsistent brush mark dimensions');
+    marks.set(mask, offset);
+    offset += stride;
+  }
+  return new Blob([header, '\n', remaining, flags, marks]);
+}
+
+export async function restoreWorld(data) {
+  const buffer = await unpack(data).arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  const newline = bytes.indexOf(10);
+  const header = JSON.parse(new TextDecoder().decode(bytes.subarray(0, newline)));
+  const world = generate(header.size, header.seed);
+  if (world.count !== header.count) throw new Error('Saved region count changed');
+
+  let offset = newline + 1;
+  for (const field of [world.remaining, world.flags]) {
+    const target = new Uint8Array(field.buffer, field.byteOffset, field.byteLength);
+    target.set(new Uint8Array(buffer, offset, target.length));
+    offset += target.length;
+  }
+  const { ids, stride } = header;
+  if (ids.length && stride > LANDING.maskSize ** 2) throw new Error('Brush marks are too detailed');
+  if (offset + ids.length * stride !== bytes.length) throw new Error('Invalid brush marks in save');
+  world.masks = new Map();
+  for (const id of ids) {
+    world.masks.set(id, bytes.slice(offset, offset + stride));
+    offset += stride;
+  }
+  return world;
+}
+
+// Copy everything before yielding, so later ticks cannot mix into this save.
+export function snapshotState({ version, world, colony, players }) {
+  const json = value => new Blob([JSON.stringify(value)]);
+  return {
+    version,
+    world: snapshotWorld(world),
+    colony: json(colony),
+    players: players.map(player => ({ id: player.id, blob: json(player) })),
+  };
+}
+
+export async function compress({ version, world, colony, players }) {
+  const [worldBytes, colonyBytes, ...parts] = await Promise.all([
+    gzip(world),
+    gzip(colony),
+    ...players.map(player => gzip(player.blob)),
+  ]);
+  return {
+    version,
+    world: worldBytes,
+    colony: colonyBytes,
+    players: players.map(({ id }, i) => ({ id, data: parts[i] })),
+  };
+}
+
+export async function restoreState(record, extra = {}) {
+  const parts = checkVersion(record);
+  const [world, colony, ...players] = await Promise.all([
+    restoreWorld(parts.world),
+    unpack(parts.colony).json(),
+    ...parts.players.map(player => unpack(player.data).json()),
+  ]);
+  return upgrade({ version: parts.version, world, colony, players, ...extra });
+}

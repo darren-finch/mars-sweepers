@@ -57,7 +57,7 @@ function rider(model) {
   }
 }
 
-function vehicle(kind, driven = true) {
+export function vehicle(kind, driven = true) {
   const model = carModel({ scuttle: 0, roller: 3, hauler: 4 }[kind]);
   if (kind === 'scuttle' && driven) rider(model);
   for (const brush of model.spin) {
@@ -85,7 +85,7 @@ function tidyDrone() {
   return drone;
 }
 
-function held(id) {
+export function held(id) {
   const tool = toolModel(id);
   if (tool.disc) {
     tool.disc.removeFromParent();
