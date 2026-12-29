@@ -78,5 +78,5 @@ To hear every recorded sound, run `npm start` and open http://localhost:8000/too
 
 ## Credits
 
-- Many models are built from [Kenney](https://kenney.nl)'s Factory Kit and Space Kit, and some sounds from his Impact Sounds. All are CC0.
+- Many models are built from [Kenney](https://kenney.nl)'s Factory Kit and Space Kit, and some sounds come from the Impact Sounds pack. All are CC0.
 - Other recordings come from the Sonniss GDC 2026 Game Audio Bundle, used under its licence. The edited sounds in `media/sound/` are part of this game and are not free to reuse separately.
