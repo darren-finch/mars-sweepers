@@ -18,7 +18,8 @@ import { cellPoint, sameHeading } from '../world/lattice.js';
 import { cross, dot, mix, unit } from '../world/surface.js';
 import { icon } from './icons.js';
 import { moveFocus } from './inventory.js';
-import { controlText, keyName, settings } from './settings.js';
+import { cap } from './keycap.js';
+import { controlText, settings } from './settings.js';
 
 // Tools for what is already on the ground. They share the window with the blueprints.
 const LAYOUT = {
@@ -155,8 +156,8 @@ export function createBuilder(hooks) {
         </aside>
       </div>
       <footer>
-        ${button('<kbd></kbd><span></span>', 'toggle', 'quiet')}
-        ${button('<kbd>Esc</kbd>Stop building', 'close', 'quiet')}
+        ${button('<i data-key></i><span></span>', 'toggle', 'quiet')}
+        ${button(`${cap('esc')}Stop building`, 'close', 'quiet')}
       </footer>
     </div>
     <div class="b-sheet" role="dialog" aria-label="Details"><header><h2></h2>${button('Close', 'back')}</header><div></div></div>
@@ -309,7 +310,7 @@ export function createBuilder(hooks) {
     drop();
     view().preview(null);
     show('menu');
-    find('[data-action=toggle] kbd').textContent = keyName(settings.keys.build);
+    find('[data-action=toggle] [data-key]').innerHTML = cap('build');
     find('[data-action=toggle] span').textContent = tool ? 'Back to placing' : 'Close';
     tab = BUILDINGS[chosen]?.category ?? 'Layout';
     renderMenu();
@@ -513,20 +514,18 @@ export function createBuilder(hooks) {
         : moving !== null
           ? 'Put down'
           : (LAYOUT[tool]?.verb ?? 'Place');
-    const rows = [['Left click', verb, 'main']];
-    if (canRotate()) rows.push(['Scroll', 'Rotate', 'rotate']);
-    if (canRaise())
-      rows.push([`${keyName(BUILD_KEYS.lower)} ${keyName(BUILD_KEYS.higher)}`, `Height ${deck} m`, 'raise']);
-    if (tool !== 'belt' && moving === null && canUse('belt'))
-      rows.push([keyName(BUILD_KEYS.belt), 'Belt', 'belt']);
-    if (upgradeTarget()) rows.push([keyName(BUILD_KEYS.grade), 'Upgrade', 'grade']);
+    const rows = [[cap('leftClick'), verb, 'main']];
+    if (canRotate()) rows.push([cap('scroll'), 'Rotate', 'rotate']);
+    if (canRaise()) rows.push([cap('lower') + cap('higher'), `Height ${deck} m`, 'raise']);
+    if (tool !== 'belt' && moving === null && canUse('belt')) rows.push([cap('belt'), 'Belt', 'belt']);
+    if (upgradeTarget()) rows.push([cap('grade'), 'Upgrade', 'grade']);
     else if (BUILDINGS[tool] && maxMk() > BUILDINGS[tool].tier)
-      rows.push([keyName(BUILD_KEYS.grade), `Mk.${mk}`, 'grade']);
-    if (moving === null) rows.push([keyName(BUILD_KEYS.move), 'Move', 'move']);
-    rows.push([keyName(BUILD_KEYS.demolish), tool === 'remove' ? 'Stop demolishing' : 'Demolish', 'remove']);
-    if (anchor !== null || moving !== null) rows.push(['Right click', 'Cancel', 'cancel']);
-    rows.push([keyName(settings.keys.build), 'Blueprints', 'toggle'], ['Esc', 'Done', 'close']);
-    paint(prompts, rows.map(([key, text, action]) => button(`<kbd>${key}</kbd>${text}`, action)).join(''));
+      rows.push([cap('grade'), `Mk.${mk}`, 'grade']);
+    if (moving === null) rows.push([cap('move'), 'Move', 'move']);
+    rows.push([cap('demolish'), tool === 'remove' ? 'Stop demolishing' : 'Demolish', 'remove']);
+    if (anchor !== null || moving !== null) rows.push([cap('rightClick'), 'Cancel', 'cancel']);
+    rows.push([cap('build'), 'Blueprints', 'toggle'], [cap('esc'), 'Done', 'close']);
+    paint(prompts, rows.map(([key, text, action]) => button(`${key}${text}`, action)).join(''));
     find('.b-place').textContent = verb;
   }
 

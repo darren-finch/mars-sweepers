@@ -148,7 +148,7 @@ export function createSurvey() {
       }
       const type = biome[here];
       document.getElementById('range').textContent =
-        `${radius} m · % left · Here: ${dustPercent(remaining[here])}%`;
+        `Dust left within ${radius} m. This region has ${dustPercent(remaining[here])}% left.`;
       for (let n = 1; n < rows.length; n++) {
         rows[n].textContent = n === type ? 'Here' : bearing(world, player, right, locator.result[n]);
       }

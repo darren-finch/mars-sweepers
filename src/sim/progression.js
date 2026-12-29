@@ -117,20 +117,40 @@ export function progress(state) {
       if (take < n) complete = false;
     }
     if (!complete) return;
-    state.notice = `${phase.name} complete. ${phase.reward}.`;
+    const { name, reward } = phase;
     if (typeof effect === 'number') colony.markedBiomes.push(effect);
     else if (effect) colony[effect] = true;
     if (++colony.project.index === PROJECTS[colony.level].length) {
       const starter = STARTERS[++colony.level];
       // A gift from the colony. It hangs on the shop's rack until someone takes it.
-      for (const p of players) if (!p.owned.includes(starter)) p.owned.push(starter);
+      for (const p of players)
+        if (!p.owned.includes(starter)) {
+          p.owned.push(starter);
+          (p.gifts ??= []).push(starter);
+        }
       colony.project = freshProject();
+      announce(state, { type: 'achieved', kind: 'level', name: LEVELS[colony.level], reward });
     } else {
       colony.project.delivered = {};
       const next = currentPhase(state);
       colony.project.paused = paused.filter(item => Object.hasOwn(next.cost, item));
+      announce(state, { type: 'achieved', kind: 'phase', name, reward });
     }
   }
+}
+
+// Colony milestones go to everyone. Each contractor's own go to them alone.
+function announce(state, event) {
+  state.events?.push(event);
+  const phase = currentPhase(state);
+  if (phase && event.kind !== 'bought')
+    state.events?.push({
+      type: 'assigned',
+      kind: 'phase',
+      name: phase.name,
+      level: LEVELS[state.colony.level + 1],
+      index: phase.index,
+    });
 }
 
 function choice(state, player, row, level, type) {
@@ -191,31 +211,10 @@ function upgradeRows({ colony }, player) {
 
 // Compare unlike quantities in raw dust rather than treating a motor and one
 // kilogram of dust as equal. A completed region yields at least one salvage.
-function weight(item) {
+export function weight(item) {
   const recipe = RECIPES[item];
   if (!recipe) return item === 'salvage' ? LANDING.kg : 1;
   return Object.entries(recipe.inputs).reduce((sum, [id, n]) => sum + n * weight(id), 0) / recipe.amount;
-}
-
-function nearestUnlock(hub, rows) {
-  let nearest = null;
-  let best = Infinity;
-  for (const row of rows) {
-    if (!row.command && !row.delivered) continue;
-    const missing = {};
-    let score = 0;
-    for (const [item, n] of Object.entries(remaining(row))) {
-      const need = n - (hub[item] || 0);
-      if (need <= 0) continue;
-      missing[item] = need;
-      score += weight(item) * need;
-    }
-    if (score < best) {
-      best = score;
-      nearest = { name: row.name, missing };
-    }
-  }
-  return nearest;
 }
 
 export function progressView(state, player) {
@@ -242,13 +241,9 @@ export function progressView(state, player) {
     if (line.from <= level) research.push(researchLine(colony, line));
   }
   const upgrades = toolsOnly ? [] : upgradeRows(state, player);
-  const rows = [...advancements, ...research, ...upgrades];
-  if (phase) rows.push(phase);
-  const nearest = nearestUnlock(colony.hub, rows);
   return {
     levelName: LEVELS[level],
     phase,
-    nearest,
     advancements,
     research,
     upgrades,
@@ -308,10 +303,20 @@ export function progressCommand(state, player, command) {
     throw new Error('More supplies needed at the hub.');
   for (const [key, n] of cost) colony.hub[key] -= n;
   grant(state, player, row);
-  state.notice = row.vehicle
-    ? `The ${row.name} is on a pad outside the shop.`
-    : row.ability
-      ? `${row.name} is yours. Fit it at the shop.`
-      : `${row.name} is ready.`;
+  announce(state, {
+    type: 'achieved',
+    kind: 'bought',
+    player: player.id,
+    name: row.cap ? `${row.name}, rank ${row.rank + 1}` : row.name,
+    what: row.vehicle
+      ? 'vehicle'
+      : row.ability
+        ? 'module'
+        : row.tool != null
+          ? 'tool'
+          : type === 'upgradeKit'
+            ? 'upgrade'
+            : 'lab',
+  });
   return true;
 }

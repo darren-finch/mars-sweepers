@@ -6,6 +6,7 @@ import { initProgress, progress, progressCommand, required } from './progression
 import { buildPlans, construct, initLayout } from './construction.js';
 import { flow, receive } from './flow.js';
 import { recallVehicle } from './fleet.js';
+import { updateGoals } from './goals.js';
 import { atHub } from './kit.js';
 import { checkSupply } from './recovery.js';
 import { initInventory, inventoryCommand } from './inventory.js';
@@ -53,11 +54,20 @@ function distribute(state) {
   progress(state);
   checkSupply(state, required(state));
   state.stockChanged = false;
+  updateGoals(state);
 }
 
 // Upgrades happen at the shop or the research lab. The panels only open there,
 // and the worker checks too, so no other screen or stale click can buy remotely.
-const atStation = ['advance', 'research', 'upgradeKit', 'project', 'pauseItem', 'recallVehicle'];
+const atStation = [
+  'upgradeBag',
+  'advance',
+  'research',
+  'upgradeKit',
+  'project',
+  'pauseItem',
+  'recallVehicle',
+];
 
 export function colonyCommand(state, player, command) {
   if (atStation.includes(command.type) && !atHub(state, player))
@@ -89,4 +99,6 @@ export function tickColony(state) {
     state.stockChanged = true;
   }
   if (state.stockChanged) distribute(state);
+  // Dust in a tank counts too, and that changes without touching the hub.
+  else if (colony.ticks % (LANDING.hz / 4) === 0) updateGoals(state);
 }

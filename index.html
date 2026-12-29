@@ -38,9 +38,15 @@
         <div id="soil"></div>
         <div id="home"></div>
       </div>
+      <div id="project">
+        <b id="projectTitle"></b>
+        <progress id="projectBar" max="1" value="0" aria-labelledby="projectTitle"></progress>
+        <span id="projectDetail"></span>
+      </div>
       <div id="goal">
-        <b>Ledger</b> <span id="hint"></span>
+        <div id="now"><b>Ledger</b> <span id="hint"></span></div>
         <div id="nextUnlock"></div>
+        <progress id="goalBar" max="1" value="0" aria-labelledby="nextUnlock"></progress>
       </div>
       <div id="stat">
         <div id="ring"><b class="big" id="pct"></b></div>
@@ -71,14 +77,14 @@
         <div id="prompts"></div>
       </div>
       <div id="btns">
-        <button id="bInventory">Backpack<kbd></kbd></button>
-        <button id="bPack"><span id="packLabel">Pack capsules</span><kbd></kbd></button>
-        <button id="bPickUp">Pick up<kbd></kbd></button>
-        <button id="bBuild" hidden>Build<kbd></kbd></button>
-        <button id="bMonitor" hidden>Open the monitor</button>
-        <button id="bScan" aria-pressed="false" aria-controls="survey">Scan<kbd></kbd></button>
-        <button id="bMap">Map<kbd></kbd></button>
-        <button id="bMenu">Pause<kbd>Esc</kbd></button>
+        <button id="bInventory">Backpack<i data-cap="inventory"></i></button>
+        <button id="bPack"><span id="packLabel">Pack capsules</span><i data-cap="pack"></i></button>
+        <button id="bPickUp">Pick up<i data-cap="pickup"></i></button>
+        <button id="bBuild" hidden>Build<i data-cap="build"></i></button>
+        <button id="bMonitor" hidden>Open the monitor<i data-cap="rightClick"></i></button>
+        <button id="bScan" aria-pressed="false" aria-controls="survey">Scan<i data-cap="scan"></i></button>
+        <button id="bMap">Map<i data-cap="map"></i></button>
+        <button id="bMenu">Pause<i data-cap="esc"></i></button>
       </div>
       <div id="pad">
         <div id="stick"><i></i></div>
@@ -122,7 +128,7 @@
       </header>
       <div id="mapn">
         <div id="mapProgress"></div>
-        <span>Drag to spin the planet · Scroll or pinch to zoom · Esc to go back</span>
+        <span>Drag to spin the planet. Scroll or pinch to zoom. Press Esc to go back.</span>
         <button id="closer" aria-label="Zoom in">+</button>
         <button id="farther" aria-label="Zoom out">−</button>
       </div>

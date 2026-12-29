@@ -36,6 +36,44 @@ const CUES = {
   drop: [['triangle', 170, 85, 0.15, 0.3]],
   pickup: [['triangle', 260, 420, 0.11, 0.24]],
   deny: [['square', 150, 130, 0.11, 0.07]],
+  // Goal reached: a rising chord that lands.
+  achieved: [
+    ['triangle', 523, 525, 0.2, 0.26],
+    ['triangle', 659, 661, 0.22, 0.26, 0.09],
+    ['triangle', 784, 786, 0.26, 0.27, 0.18],
+    ['triangle', 1047, 1049, 0.75, 0.28, 0.28],
+    ['sine', 523, 524, 0.8, 0.2, 0.28],
+    ['sine', 2093, 2095, 0.5, 0.07, 0.3],
+    ['noise', 5200, 7800, 0.3, 0.09, 0.28],
+  ],
+  // New goal: two radio pips and a rising question, clearly not the same sound.
+  assigned: [
+    ['noise', 2300, 2500, 0.05, 0.1],
+    ['square', 880, 880, 0.07, 0.05, 0.03],
+    ['square', 880, 880, 0.07, 0.05, 0.16],
+    ['sine', 440, 660, 0.26, 0.26, 0.3],
+    ['sine', 660, 988, 0.42, 0.2, 0.42],
+  ],
+  // A colony level: brass, bells and confetti poppers.
+  celebrate: [
+    ['noise', 3200, 500, 0.16, 0.55],
+    ['noise', 2600, 420, 0.18, 0.45, 0.14],
+    ['sawtooth', 392, 393, 0.17, 0.12, 0.08],
+    ['sawtooth', 392, 393, 0.17, 0.12, 0.28],
+    ['sawtooth', 523, 524, 0.3, 0.13, 0.48],
+    ['sawtooth', 659, 660, 0.3, 0.13, 0.78],
+    ['sawtooth', 784, 785, 1.5, 0.14, 1.08],
+    ['sawtooth', 523, 524, 1.5, 0.1, 1.08],
+    ['triangle', 262, 262, 1.6, 0.3, 1.08],
+    ['triangle', 1047, 1048, 0.5, 0.2, 1.1],
+    ['triangle', 1319, 1320, 0.5, 0.18, 1.28],
+    ['triangle', 1568, 1570, 0.6, 0.18, 1.46],
+    ['triangle', 2093, 2096, 1.4, 0.18, 1.64],
+    ['noise', 6000, 9000, 1.1, 0.12, 1.1],
+    ['noise', 3000, 520, 0.16, 0.4, 1.12],
+    ['noise', 2700, 480, 0.16, 0.34, 1.62],
+    ['noise', 3300, 560, 0.18, 0.3, 2.2],
+  ],
 };
 
 // Bristles, wind and chimes, all synthesised. Browsers only allow sound after the

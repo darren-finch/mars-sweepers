@@ -9,14 +9,16 @@
   text-shadow: 0 1px 3px #2b1216cc;
   font-variant-numeric: tabular-nums;
 }
-#hud kbd {
-  background: #2b1216e6;
-  color: #fff;
-  border: 1px solid #ffffff59;
-  border-bottom-width: 2px;
-  border-radius: 6px;
-  padding: 1px 7px;
-  margin: 0;
+[data-cap] {
+  display: inline-flex;
+  font-style: normal;
+}
+#btns .cap,
+#prompts .cap:last-of-type {
+  margin-right: 0;
+}
+#prompts .cap {
+  margin-right: 2px;
 }
 .row {
   display: flex;
@@ -73,12 +75,137 @@
   border-radius: 8px;
 }
 
+/* The colony project: the long-term goal, always in view */
+#project {
+  position: absolute;
+  left: 50%;
+  top: var(--edge);
+  transform: translateX(-50%);
+  display: grid;
+  gap: 5px;
+  width: min(520px, calc(100vw - 480px));
+  padding: 8px 14px 9px;
+  border-top: 4px solid var(--rust);
+  border-radius: 4px 4px 12px 12px;
+  background: var(--visor);
+  text-align: center;
+}
+#project b {
+  font:
+    700 22px/1.05 'Barlow Condensed',
+    sans-serif;
+}
+#project span {
+  font-size: 14px;
+  line-height: 1.25;
+}
+#hud progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 16px;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff33;
+}
+#hud progress::-webkit-progress-bar {
+  background: #ffffff33;
+}
+#hud progress::-webkit-progress-value {
+  border-radius: 8px;
+  background: linear-gradient(#ff9a5c, #d3602c);
+  transition: width 0.4s;
+}
+#hud progress::-moz-progress-bar {
+  border-radius: 8px;
+  background: #e2733c;
+}
+#hud #goalBar,
+#hud #tInteract progress {
+  height: 7px;
+  margin-top: 6px;
+}
+#hud #goalBar::-webkit-progress-value,
+#hud #tInteract progress::-webkit-progress-value {
+  background: var(--sky);
+}
+.ready #nextUnlock {
+  color: #8ff0b8;
+}
+.fresh {
+  animation: fresh 1.5s;
+}
+@keyframes fresh {
+  0%,
+  45% {
+    box-shadow: 0 0 0 3px #ffd25e;
+    background: #b4481f;
+  }
+  20%,
+  70% {
+    box-shadow: 0 0 0 9px #ffd25e00;
+  }
+}
+
+/* What was just achieved, then what comes next */
+#banner {
+  position: fixed;
+  inset: max(186px, 25%) auto auto 50%;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 3px;
+  width: max-content;
+  max-width: min(560px, 92vw);
+  margin: 0;
+  padding: 13px 26px 15px;
+  border: 0;
+  border-left: 7px solid var(--sky);
+  border-radius: 6px 14px 14px 6px;
+  background: #2b1216f2;
+  color: #fff;
+  text-align: center;
+  pointer-events: none;
+  z-index: 25;
+  animation: arrive 0.32s cubic-bezier(0.2, 1.6, 0.5, 1);
+}
+#banner b {
+  font:
+    700 31px/1.05 'Barlow Condensed',
+    sans-serif;
+}
+#banner.achieved {
+  border-color: #ffd25e;
+}
+#banner.achieved b {
+  color: #ffd25e;
+}
+#banner.assigned b {
+  color: var(--sky);
+}
+#banner.celebrate {
+  padding: 20px 44px 22px;
+  border-left: 0;
+  border-top: 8px solid #ffd25e;
+  border-radius: 14px;
+  background: var(--rust);
+}
+#banner.celebrate b {
+  font-size: 58px;
+}
+@keyframes arrive {
+  from {
+    transform: translate(-50%, -26px) scale(0.86);
+    opacity: 0;
+  }
+}
+
 /* Ledger's note under the radar */
 #goal {
   position: absolute;
   left: var(--edge);
   top: calc(var(--edge) + min(148px, 30vw, 24vh) + 62px);
-  width: 236px;
+  width: 252px;
   padding: 8px 12px;
   border-left: 3px solid var(--rust);
   border-radius: 4px 10px 10px 4px;
@@ -106,6 +233,7 @@
   gap: 2px;
   font-size: 14px;
   text-align: right;
+  max-width: 212px;
 }
 #stat > span {
   padding: 1px 8px;
@@ -337,9 +465,6 @@
   min-height: 24px;
   font-weight: 600;
 }
-#prompts kbd {
-  margin-right: 6px;
-}
 
 /* Right-edge hints. They are also real buttons for a free pointer or touch. */
 #btns {
@@ -362,11 +487,6 @@
 #btns button:hover {
   color: var(--sky);
 }
-#btns kbd {
-  min-width: 27px;
-  text-align: center;
-  font-size: 14px;
-}
 #btns .dim {
   color: #ffffff8c;
 }
@@ -376,7 +496,7 @@
 #btns [aria-pressed='true'] {
   color: var(--sky);
 }
-.nohints #btns kbd,
+.nohints #btns .cap,
 .nohints #prompts {
   display: none;
 }
@@ -435,7 +555,7 @@
   z-index: 20;
   pointer-events: none;
   left: 50%;
-  top: 13%;
+  top: 132px;
   transform: translateX(-50%);
   width: max-content;
   max-width: min(440px, 86vw);
@@ -451,17 +571,6 @@
     transform: translate(-50%, -10px);
     opacity: 0;
   }
-}
-kbd {
-  font:
-    600 13px Barlow,
-    sans-serif;
-  background: #fff;
-  color: var(--ink);
-  border-radius: 4px;
-  padding: 1px 6px;
-  text-shadow: none;
-  margin-right: 5px;
 }
 #returnView {
   position: fixed;
@@ -539,14 +648,14 @@ kbd {
   max-width: calc(100vw - 2 * (var(--edge) + 158px));
 }
 .touch #prompts,
-.touch #hud kbd,
+.touch #btns .cap,
 .touch #bPack,
 .touch #bPickUp {
   display: none;
 }
 
 /* While building, the builder brings its own aim, prompts and buttons. */
-[data-build] :is(#dot, #say, #tank, #prompts, #btns, #acts, #goal) {
+[data-build] :is(#dot, #say, #look, #tank, #prompts, #btns, #acts, #goal) {
   display: none;
 }
 [data-build] #dock {
@@ -571,7 +680,7 @@ kbd {
     padding: 0 10px;
     background: var(--visor);
   }
-  #btns kbd,
+  #btns .cap,
   #bPack,
   #bPickUp,
   #prompts {
@@ -597,8 +706,41 @@ kbd {
     top: 27%;
   }
 }
+@media (max-width: 900px) {
+  #project {
+    width: calc(100vw - 2 * (var(--edge) + min(148px, 30vw, 24vh)) - 16px);
+  }
+}
 @media (max-width: 640px) {
+  #project {
+    padding: 5px 8px 6px;
+    width: calc(100vw - 2 * var(--edge) - 30vw - 86px - 12px);
+    left: calc(var(--edge) + 30vw + 6px);
+    transform: none;
+  }
+  #project b {
+    font-size: 16px;
+  }
+  #project span {
+    font-size: 12px;
+  }
+  #hud #projectBar {
+    height: 10px;
+  }
   #goal {
+    top: calc(var(--edge) + 30vw + 58px);
+    width: auto;
+    max-width: 68vw;
+    padding: 5px 9px;
+    font-size: 13px;
+  }
+  #now {
+    display: none;
+  }
+  #nextUnlock {
+    margin-top: 0;
+  }
+  #stat > span {
     display: none;
   }
   #toasts {
@@ -649,8 +791,11 @@ kbd {
   }
 }
 @media (max-height: 640px) {
-  #goal {
+  #now {
     display: none;
+  }
+  #nextUnlock {
+    margin-top: 0;
   }
   #survey {
     padding: 6px 8px;
@@ -661,6 +806,34 @@ kbd {
   }
 }
 @media (max-height: 500px) {
+  #project {
+    gap: 3px;
+    padding: 3px 12px 5px;
+  }
+  #project b {
+    font-size: 16px;
+  }
+  #project span {
+    font-size: 12px;
+  }
+  #hud #projectBar {
+    height: 9px;
+  }
+  #goal {
+    top: calc(var(--edge) + min(88px, 24vh) + 52px);
+    width: 190px;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+  #stat > span {
+    display: none;
+  }
+  #banner b {
+    font-size: 22px;
+  }
+  #banner.celebrate b {
+    font-size: 34px;
+  }
   #mini {
     width: min(88px, 24vh);
     font-size: 12px;
@@ -671,7 +844,7 @@ kbd {
     white-space: nowrap;
   }
   .touch #toasts {
-    top: 68px;
+    top: 124px;
   }
   .touch[data-build] #toasts {
     top: 104px;
@@ -682,9 +855,14 @@ kbd {
   #pct {
     font-size: 17px;
   }
+  /* Under the colony bar, which keeps the top of the screen. */
   .touch #btns {
-    top: var(--edge);
+    top: calc(var(--edge) + 62px);
     bottom: auto;
+  }
+  #banner {
+    inset: 118px auto auto 50%;
+    padding: 8px 20px 10px;
   }
   .touch #dock {
     bottom: var(--edge);

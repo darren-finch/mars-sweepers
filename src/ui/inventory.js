@@ -1,7 +1,8 @@
 import { ITEMS } from '../data/factory.js';
 import { rackOf } from '../sim/slots.js';
 import { describeSlot, icon } from './icons.js';
-import { keyName, settings } from './settings.js';
+import { cap } from './keycap.js';
+import { settings } from './settings.js';
 
 const places = ['backpack', 'hotbar'];
 const DRAG = 6; // Pixels of travel that turn a press into a drag.
@@ -40,7 +41,7 @@ export function createInventory({ send, close }) {
   dialog.innerHTML = `
     <header>
       <h2 id="inventoryTitle">Backpack</h2><b class="inv-count"></b>
-      <button data-close><kbd></kbd>Close</button>
+      <button data-close></button>
     </header>
     <div class="inv-body">
       <div class="inv-slots" data-place="backpack" role="group" aria-label="Backpack"></div>
@@ -116,7 +117,7 @@ export function createInventory({ send, close }) {
     if (entry !== null) {
       const amount = picked?.amount ?? count;
       text = amount ? `${name} × ${amount}` : name;
-      if (picked) text += ' · Choose a slot';
+      if (picked) text += '. Choose a slot for it.';
     }
     find('.inv-detail p').textContent = text;
     const stack = entry !== null && typeof entry === 'object';
@@ -132,15 +133,18 @@ export function createInventory({ send, close }) {
     if (!upgrade) return;
     const { hub } = state.colony;
     const costs = Object.entries(upgrade.cost);
-    const html = `<strong>${part === 'pack' ? 'Backpack' : 'Hotbar'} · ${upgrade.slots} slots</strong>${costs
+    const html = `<strong>${part === 'pack' ? 'Backpack' : 'Hotbar'}: ${player()[part === 'pack' ? 'backpack' : 'hotbar'].length} slots now, ${upgrade.slots} next.</strong>${costs
       .map(([id, n]) => {
         const have = Math.floor(hub[id] || 0);
-        return `<span class="${have >= n ? 'met' : ''}">${icon(id)}${ITEMS[id]} ${Math.min(have, n)} / ${n}</span>`;
+        return `<span class="${have >= n ? 'met' : ''}">${icon(id)}${ITEMS[id]}: ${Math.min(have, n)} of ${n}</span>`;
       })
       .join('')}`;
     const text = box.querySelector('p');
     if (text.dataset.html !== html) text.innerHTML = text.dataset.html = html;
-    box.querySelector('button').disabled = costs.some(([id, n]) => (hub[id] || 0) < n);
+    const button = box.querySelector('button');
+    const near = state.inventory.canUpgrade;
+    button.disabled = !near || costs.some(([id, n]) => (hub[id] || 0) < n);
+    button.textContent = near ? 'Upgrade' : 'At Landfall';
   }
 
   function render() {
@@ -149,7 +153,7 @@ export function createInventory({ send, close }) {
     const p = player();
     places.forEach(renderSlots);
     const used = p.backpack.filter(entry => entry !== null).length;
-    find('.inv-count').textContent = `${used} / ${p.backpack.length} slots`;
+    find('.inv-count').textContent = `${used} of ${p.backpack.length} slots used`;
     renderDetail();
     renderUpgrade('pack', state.inventory.packUpgrade);
     renderUpgrade('slots', state.inventory.slotUpgrade);
@@ -299,7 +303,7 @@ export function createInventory({ send, close }) {
       state = s;
       picked = hovered = null;
       status.textContent = '';
-      find('header kbd').textContent = keyName(settings.keys.inventory);
+      find('[data-close]').innerHTML = `${cap('inventory')}Close`;
       dialog.showModal();
       render();
       find('.inv-body').scrollTop = 0;

@@ -113,6 +113,8 @@ export function inventoryView(state, p) {
     packUpgrade: PACKS[p.packRank + 1] ?? null,
     slotUpgrade: TOOL_BELTS[p.beltRank + 1] ?? null,
     atHub: station?.kind === 'hub',
+    // Close enough to the depot to buy backpack and hotbar slots.
+    canUpgrade: atHub(state, p),
     parcel,
     blocked: !!parcel && !Object.keys(parcel.contents).some(item => roomFor(p, item) > 0),
     action: target(state, p, station),
@@ -193,6 +195,8 @@ function upgradeBag(state, p, { part, rank }) {
   p[part === 'pack' ? 'packRank' : 'beltRank']++;
   const list = part === 'pack' ? p.backpack : p.hotbar;
   while (list.length < next.slots) list.push(null);
+  const name = `${part === 'pack' ? 'Backpack' : 'Hotbar'} with ${next.slots} slots`;
+  state.events.push({ type: 'achieved', kind: 'bought', player: p.id, name, what: 'bag' });
 }
 
 // Tools on the rack are in the shop. Reaching for one, or hanging one up, means being there.

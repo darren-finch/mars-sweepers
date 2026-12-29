@@ -254,9 +254,9 @@
   padding: 8px 14px;
   border-top: 1px solid var(--line);
 }
-.b-window kbd {
-  background: var(--ink);
-  color: #fff;
+.b-window footer button {
+  display: flex;
+  align-items: center;
 }
 
 .b-sheet {
@@ -403,8 +403,8 @@
   font-size: 17px;
   touch-action: none;
 }
-.touch .b-prompts :is([data-action='main'], kbd),
-.touch .b-window kbd {
+.touch .b-prompts :is([data-action='main'], .cap),
+.touch .b-window .cap {
   display: none;
 }
 
@@ -418,7 +418,7 @@
   }
 }
 @media (max-width: 900px) {
-  .b-prompts kbd {
+  .b-prompts .cap {
     display: none;
   }
 }

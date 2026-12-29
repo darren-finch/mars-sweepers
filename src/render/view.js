@@ -115,7 +115,7 @@ export function createView(world) {
   let longitude = 0,
     latitude = 0.32,
     zoom = 1;
-  let floor, floorTime;
+  let floor, floorTime, lastPlayer;
 
   function orbitAt(player) {
     longitude = Math.atan2(player.p[0], player.p[2]);
@@ -332,6 +332,7 @@ export function createView(world) {
   }
   function draw(state, orbit, input = {}, title = false) {
     const player = state.players[0];
+    lastPlayer = player;
     inOrbit = orbit;
     const far = orbit ? Math.max(6000, radius * (5 + 4 / cam.aspect)) : 3600;
     if (cam.far !== far) {
@@ -394,6 +395,7 @@ export function createView(world) {
     flash,
     // Show something the simulation just did.
     react({ type, cells }) {
+      if (type === 'celebrate') return effects.celebrate(lastPlayer, feet);
       if (['place', 'demolish', 'upgrade'].includes(type)) equipment.strike();
       effects.burst(type, cells);
     },

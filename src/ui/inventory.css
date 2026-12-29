@@ -36,12 +36,10 @@
   font-weight: 600;
 }
 #inventoryPanel header button {
+  display: flex;
+  align-items: center;
   color: var(--ink);
   background: white;
-}
-#inventoryPanel header kbd {
-  background: var(--ink);
-  color: white;
 }
 #inventoryPanel .inv-body {
   overflow-y: auto;
@@ -113,7 +111,7 @@
     sans-serif;
   color: var(--soft);
 }
-.touch #inventoryPanel header kbd {
+.touch #inventoryPanel header .cap {
   display: none;
 }
 .inv-ghost {

@@ -8,8 +8,9 @@ const mouse = side => `<svg class="cap mouse" viewBox="0 0 24 28" role="img" ari
 </svg>`;
 const escape = text => text.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const fixed = {
-  left: mouse('Left click'),
-  right: mouse('Right click'),
+  // Not "left" and "right": those are walking keys.
+  leftClick: mouse('Left click'),
+  rightClick: mouse('Right click'),
   scroll: mouse('Scroll'),
   esc: 'Esc',
 };

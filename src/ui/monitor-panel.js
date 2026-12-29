@@ -83,7 +83,7 @@ export function createMonitor({ close, focus }) {
     show(state, inHand) {
       handheld = inHand;
       station.show(state);
-      if (inHand) station.dialog.querySelector('[data-close]').innerHTML = `${cap('right')}Close`;
+      if (inHand) station.dialog.querySelector('[data-close]').innerHTML = `${cap('rightClick')}Close`;
     },
   };
 }

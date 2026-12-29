@@ -58,7 +58,9 @@ function apply(snapshot) {
     const salvage = completed.reduce((n, id) => n + state.world.biome[id], 0);
     ui.message(`Survey complete. ${salvage} salvage delivered to the hub.`);
   }
-  events.forEach(feedback);
+  const milestone = event => event.type === 'achieved' || event.type === 'assigned';
+  events.filter(event => !milestone(event)).forEach(feedback);
+  ui.milestones(events.filter(milestone));
   if (notice) ui.message(notice);
 }
 
@@ -72,10 +74,10 @@ function sweepHint() {
   if (!state.kit.mk) return 'Pick a tool from your hotbar to sweep.';
   if (state.full)
     return player.vehicle
-      ? 'Tank full. Unload at a station.'
-      : `Tank full. Press ${keyName(keys.pack)} to pack capsules, or unload at a station.`;
-  if (biome > state.kit.mk) return `${BIOMES[biome].dust} needs Mk.${biome} equipment.`;
-  if (!state.world.remaining[state.target]) return 'Already surveyed. Try the scanner.';
+      ? 'The tank is full. Unload it at a hopper or at Landfall.'
+      : `Your tank is full. Press ${keyName(keys.pack)} to pack it into capsules.`;
+  if (biome > state.kit.mk) return `${BIOMES[biome].dust} needs a Mk.${biome} tool.`;
+  if (!state.world.remaining[state.target]) return 'This region is clean. Scan to find the next one.';
 }
 
 worker.onmessage = ({ data }) => {

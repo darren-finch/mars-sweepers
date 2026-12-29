@@ -1,0 +1,57 @@
+import { milestoneText } from './goal.js';
+
+const SECONDS = { achieved: 1.9, assigned: 1.9, celebrate: 4.5 };
+
+// Achievements all count, and come first. Of the new goals, only the newest of each
+// kind still matters: one delivery can finish several phases at once.
+export function arrange(events) {
+  const goals = new Map();
+  for (const event of events) if (event.type === 'assigned') goals.set(event.kind, event);
+  return [...events.filter(event => event.type === 'achieved'), ...goals.values()];
+}
+
+// Shows one banner at a time: what was achieved first, then what comes next. The
+// sound plays with its banner, so the two beats never talk over each other.
+export function createMilestones({ cue, assigned }) {
+  const node = document.createElement('div');
+  node.id = 'banner';
+  node.setAttribute('role', 'status');
+  // A popover sits above open panels, so buying something in the shop shows too.
+  const floats = 'popover' in node;
+  if (floats) node.popover = 'manual';
+  node.hidden = true;
+  node.innerHTML = '<b></b><span></span>';
+  document.body.append(node);
+  let queue = [],
+    timer;
+
+  function next() {
+    clearTimeout(timer);
+    timer = undefined;
+    const event = queue.shift();
+    if (floats && node.matches(':popover-open')) node.hidePopover();
+    node.hidden = true;
+    if (!event) return;
+    const { title, text, cue: name } = milestoneText(event);
+    node.className = name;
+    node.children[0].textContent = title;
+    node.children[1].textContent = text;
+    node.hidden = false;
+    if (floats) node.showPopover();
+    cue(name);
+    if (event.type === 'assigned') assigned(event.kind);
+    timer = setTimeout(next, SECONDS[name] * 1000);
+  }
+
+  return {
+    add(events) {
+      if (!events.length) return;
+      queue = arrange([...queue, ...events]);
+      if (timer === undefined) next();
+    },
+    clear() {
+      queue = [];
+      next();
+    },
+  };
+}

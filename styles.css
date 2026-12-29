@@ -468,9 +468,6 @@ input.switch:checked::after {
 #controlList dd {
   margin: 0;
 }
-.body kbd {
-  background: #f3e8e5;
-}
 #fps {
   position: fixed;
   left: 50%;

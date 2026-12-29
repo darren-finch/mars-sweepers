@@ -18,6 +18,7 @@ const looks = {
 };
 // Dust flicked up by a working brush: particles a second for each metre of brush.
 const sweep = { rate: 46, most: 130, up: 1.15, out: 1.1, size: 0.024, seconds: 0.55 };
+const CONFETTI = { count: 420, radius: 6.5, low: 2.6, high: 4.2, spread: 1.7, seconds: 5.2 };
 const scraps = [STEEL, RUST, WHITE, YEL];
 const spread = () => Math.random() - 0.5;
 
@@ -85,6 +86,70 @@ export function createEffects(world, root) {
         });
       }
     }
+  }
+
+  // Paper squares falling slowly all around the player, wherever they are.
+  const paper = [RUST, BLUE, YEL, WHITE, 0x7cc8ff];
+  const shower = new T.InstancedMesh(
+    new T.PlaneGeometry(1, 0.62),
+    new T.MeshBasicMaterial({ side: T.DoubleSide, toneMapped: false }),
+    CONFETTI.count,
+  );
+  shower.frustumCulled = false;
+  shower.visible = false;
+  root.add(shower);
+  let pieces = [];
+  const sideways = new T.Vector3(),
+    ahead = new T.Vector3();
+  function celebrate(player, feet) {
+    if (calm || !player || !feet) return;
+    up.fromArray(player.p);
+    ahead.fromArray(player.forward);
+    sideways.crossVectors(ahead, up);
+    pieces = Array.from({ length: CONFETTI.count }, (_, i) => {
+      const angle = Math.random() * Math.PI * 2;
+      // Most of it ahead of the player, where it can be seen.
+      const away = 0.8 + Math.sqrt(Math.random()) * CONFETTI.radius;
+      const forward = Math.sin(angle) * away + CONFETTI.radius * 0.35;
+      shower.setColorAt(i, color.setHex(paper[i % paper.length]));
+      return {
+        up: up.clone(),
+        p: feet
+          .clone()
+          .addScaledVector(up, CONFETTI.low + Math.random() * CONFETTI.high)
+          .addScaledVector(sideways, Math.cos(angle) * away)
+          .addScaledVector(ahead, forward),
+        side: sideways.clone(),
+        axis: new T.Vector3(spread(), spread(), spread()).normalize(),
+        fall: 0.75 + Math.random() * 0.75,
+        sway: Math.random() * 6,
+        spin: 2 + Math.random() * 6,
+        size: 0.055 + Math.random() * 0.06,
+        wait: Math.random() * CONFETTI.spread,
+        age: 0,
+      };
+    });
+    shower.instanceColor.needsUpdate = true;
+  }
+  function updateConfetti(seconds) {
+    shower.visible = pieces.length > 0;
+    if (!pieces.length) return;
+    let flying = 0;
+    pieces.forEach((piece, i) => {
+      piece.age += seconds;
+      const t = piece.age - piece.wait;
+      const live = t > 0 && t < CONFETTI.seconds;
+      if (t < CONFETTI.seconds) flying++;
+      if (live)
+        piece.p
+          .addScaledVector(piece.up, -piece.fall * seconds)
+          .addScaledVector(piece.side, Math.sin(piece.sway + t * 2.6) * 0.5 * seconds);
+      const fade = live ? Math.min(1, (CONFETTI.seconds - t) * 1.5) : 0;
+      turn.setFromAxisAngle(piece.axis, piece.sway + t * piece.spin);
+      shower.setMatrixAt(i, matrix.compose(piece.p, turn, size.setScalar(piece.size * fade)));
+    });
+    shower.instanceMatrix.needsUpdate = true;
+    if (!flying) pieces = [];
   }
 
   // Throw dust from the hands into the chute while the deposit key is held.
@@ -165,6 +230,7 @@ export function createEffects(world, root) {
       const item = Object.keys((vehicle ?? player).cargo)[0] ?? stack?.item;
       pour(player, feet, action.cell, item, seconds);
     } else owed = 0;
+    updateConfetti(seconds);
     flick(state, seconds);
     if (!live.length) {
       mesh.visible = false;
@@ -194,8 +260,13 @@ export function createEffects(world, root) {
 
   return {
     burst,
+    celebrate,
     update,
     dispose() {
+      shower.removeFromParent();
+      shower.dispose();
+      shower.geometry.dispose();
+      shower.material.dispose();
       mesh.removeFromParent();
       mesh.dispose();
       mesh.geometry.dispose();

@@ -19,14 +19,12 @@ function setup(size = 0) {
 test('new contractors start with one brush; existing kit survives initialisation', () => {
   const { state, player, view, send, colony } = setup();
   assert.deepEqual(player.owned, [0]);
-  assert.deepEqual(view().nearest, { name: 'Build hammer', missing: view().advancements[0].cost });
   assert.equal(progressCommand(state, player, { type: 'build' }), false);
   const first = view().advancements[0];
   assert.throws(() => send(first.command));
   assert.deepEqual(colony.hub, {});
   assert.throws(() => send({ type: 'advance', key: 'kiln' }));
   colony.hub.red = first.cost.red - 1;
-  assert.deepEqual(view().nearest.missing, { red: 1 });
   assert.throws(() => send({ ...first.command, cost: {} }));
   colony.hub.red = first.cost.red;
   send(first.command);

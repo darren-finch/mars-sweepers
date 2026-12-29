@@ -5,6 +5,7 @@ import { equipment } from './kit.js';
 import { inventoryView } from './inventory.js';
 import { HANDLING } from '../data/inventory.js';
 import { siteOf } from '../world/lattice.js';
+import { goalView } from './goals.js';
 import { progressView } from './progression.js';
 import { siteView, statsView } from './flow.js';
 import { PLANETS } from '../data/planet.js';
@@ -27,7 +28,7 @@ function report(snapshot, player, force, watch) {
   if (!edited && colony.ticks - lastReport < LANDING.hz / 4) return;
   lastReport = colony.ticks;
   lastLayout = colony.layoutVersion;
-  snapshot.progress = progressView(state, player);
+  snapshot.progress = { ...progressView(state, player), goal: goalView(state, player) };
   snapshot.stats = statsView(state);
   // Contents change constantly, so only nearby buildings and the one being
   // watched are sent. The rest stay in the worker.

@@ -10,36 +10,33 @@ import { createShop } from './shop-panel.js';
 import { createInventory } from './inventory.js';
 import { createBuilder } from './build-menu.js';
 import { createSitePanel, problemOf, siteName } from './site-panel.js';
-import { withKeys } from './keycap.js';
+import { cap, withKeys } from './keycap.js';
+import { goalLine, projectLine } from './goal.js';
+import { createMilestones } from './milestones.js';
 import { DISPLAY, LOOK_METRES } from '../data/interface.js';
 import { createControls } from './controls.js';
 import { describeSlot } from './icons.js';
 import { createPauseMenu } from './pause.js';
-import { change, keyName, onSettings, settings } from './settings.js';
+import { change, onSettings, settings } from './settings.js';
 import { createSurvey, dustPercent } from './survey.js';
 
 const get = id => document.getElementById(id);
 const count = new Intl.NumberFormat('en-US');
 const isTouch = () => document.body.classList.contains('touch');
-// The buttons down the right-hand edge double as key hints.
-const hintKeys = {
-  bInventory: 'inventory',
-  bPack: 'pack',
-  bPickUp: 'pickup',
-  bBuild: 'build',
-  bScan: 'scan',
-  bMap: 'map',
-};
-
 function write(id, value) {
   const node = get(id);
   if (node.textContent !== value) node.textContent = value;
 }
 
+// The same for lines with keys drawn in them.
+function paint(id, html) {
+  const node = get(id);
+  if (node.dataset.html !== html) node.innerHTML = node.dataset.html = html;
+}
+
 // Key hints follow the player's own key choices.
-function showKeys({ keys, hints }) {
-  for (const [id, action] of Object.entries(hintKeys))
-    get(id).querySelector('kbd').textContent = keyName(keys[action]);
+function showKeys({ hints }) {
+  for (const node of document.querySelectorAll('[data-cap]')) node.innerHTML = cap(node.dataset.cap);
   get('goal').hidden = !hints;
   get('hud').classList.toggle('nohints', !hints);
 }
@@ -75,9 +72,8 @@ function fillBelt(player, colony) {
 function targetText(world, target, mk) {
   const type = world.biome[target];
   if (!type || !world.remaining[target]) return '';
-  const dust = BIOMES[type].dust;
-  const left = dustPercent(world.remaining[target]);
-  return `${dust} · ${left}% left${type > mk ? ` · Needs Mk.${type}` : ''}`;
+  const left = `${BIOMES[type].dust}, ${dustPercent(world.remaining[target])}% left.`;
+  return type > mk ? `${left} It needs a Mk.${type} tool.` : left;
 }
 
 export function createUI({ choose, save, orbit, quit, erase, command, view, feedback }) {
@@ -86,7 +82,6 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
   let overlay = '',
     latest,
     beltKey,
-    promptKey,
     wasLocked = false;
   const attempt = async order => {
     try {
@@ -110,6 +105,11 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
   };
   const inventory = createInventory({ send: command, close });
   const site = createSitePanel({ send: command, close, feedback });
+  const fresh = []; // Parts of the HUD that just got a new goal.
+  const milestones = createMilestones({
+    cue: name => feedback({ type: name }),
+    assigned: kind => fresh.push(kind === 'phase' ? 'project' : 'goal'),
+  });
   let look = null; // The building, belt, station or vehicle in front of the player.
   const builder = createBuilder({
     send: command,
@@ -247,6 +247,7 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
 
   function showTitle(saves = []) {
     playing = busy = false;
+    milestones.clear();
     close(false);
     menu.forceClose();
     setOrbit(false);
@@ -275,7 +276,7 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     const { radius, F } = PLANETS[i];
     const minutes = Math.round((2 * Math.PI * radius) / LANDING.walk / 60);
     button.querySelector('small').textContent =
-      `${count.format(10 * F * F + 2)} regions · ${minutes} min lap`;
+      `${count.format(10 * F * F + 2)} regions. A lap takes ${minutes} minutes.`;
     button.onclick = async () => {
       loading(i);
       try {
@@ -291,7 +292,7 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
 
   function play() {
     close(false);
-    beltKey = promptKey = '';
+    beltKey = '';
     playing = true;
     busy = false;
     menu.forceClose();
@@ -437,20 +438,17 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
 
   // The row beneath the hotbar only offers what works right now.
   function updatePrompts({ colony, inventory: inv, kit }, vehicle) {
-    const { keys } = settings;
     const rows = [];
     const stack = holdsStack();
-    if (!vehicle && !colony.advancements.length)
-      rows.push([['forward', 'left', 'back', 'right'].map(id => keyName(keys[id])).join(''), 'Walk']);
-    if (vehicle) rows.push([keyName(keys.run), 'Lift the brushes'], [keyName(keys.interact), 'Get out']);
-    else if (player().tool === HAMMER) rows.push([keyName(keys.build), 'Build']);
-    else if (player().tool === MONITOR) rows.push(['Right click', 'Open the monitor']);
-    else if (kit.mk) rows.push(['Left click', 'Sweep']);
-    if (!vehicle && stack) rows.push([keyName(keys.pack), 'Drop']);
+    if (!vehicle && !colony.advancements.length) rows.push([['forward', 'left', 'back', 'right'], 'Walk']);
+    if (vehicle) rows.push([['run'], 'Lift the brushes'], [['interact'], 'Get out']);
+    else if (player().tool === HAMMER) rows.push([['build'], 'Build']);
+    else if (player().tool === MONITOR) rows.push([['rightClick'], 'Open the monitor']);
+    else if (kit.mk) rows.push([['leftClick'], 'Sweep']);
+    if (!vehicle && stack) rows.push([['pack'], 'Drop']);
     else if (!vehicle && inv.packable)
-      rows.push([keyName(keys.pack), `Pack ${inv.packable} ${inv.packable === 1 ? 'capsule' : 'capsules'}`]);
-    if (inv.parcel) rows.push([keyName(keys.pickup), inv.blocked ? 'No room to pick up' : 'Pick up']);
-    const key = rows.join('|');
+      rows.push([['pack'], `Pack ${inv.packable} ${inv.packable === 1 ? 'capsule' : 'capsules'}`]);
+    if (inv.parcel) rows.push([['pickup'], inv.blocked ? 'No room to pick up' : 'Pick up']);
     get('tPickUp').hidden = !inv.parcel;
     get('tPack').hidden = !stack && !kit.tank;
     get('tPack').textContent = stack ? 'Drop' : 'Pack';
@@ -458,17 +456,7 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     get('bPack').classList.toggle('dim', !stack && !inv.packable);
     get('bPickUp').classList.toggle('dim', !inv.parcel);
     get('bBuild').classList.toggle('dim', player().tool !== HAMMER);
-    if (key === promptKey) return;
-    promptKey = key;
-    get('prompts').replaceChildren(
-      ...rows.map(([key, text]) => {
-        const node = document.createElement('span');
-        const kbd = document.createElement('kbd');
-        kbd.textContent = key;
-        node.append(kbd, text);
-        return node;
-      }),
-    );
+    paint('prompts', rows.map(([keys, text]) => `<span>${keys.map(cap).join('')}${text}</span>`).join(''));
   }
 
   function updateTank({ kit, full }, load) {
@@ -482,18 +470,46 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     get('tbar').style.height = `${Math.min(100, (load * 100) / (kit.tank || 1))}%`;
   }
 
-  function hint({ colony, world, inventory: inv, kit }, vehicle, load) {
-    const { keys } = settings;
+  // What to do with your hands right now. The goal line below says what it is for.
+  function hint({ colony, world, inventory: inv, kit, full }, vehicle, load) {
     const p = player();
-    if (vehicle) return 'Hold Run to lift the brushes.';
-    if (p.tool === MONITOR) return 'Right click to check hub stock and production.';
-    if (p.tool === HAMMER) return `Press ${keyName(keys.build)} to choose what to build.`;
-    if (!kit.mk && !holdsStack()) return 'Pick a tool with 1 to 9, or open your backpack.';
-    if (load > 0 || holdsStack() || inv.packable)
-      return `Take it to the deposit station inside Landfall and hold ${keyName(keys.interact)}.`;
-    return colony.hub.red > 0 || colony.finished > world.sites[0].regions.length || p.owned.includes(HAMMER)
-      ? 'Visit the shop and the research lab at Landfall.'
+    if (vehicle)
+      return full
+        ? 'The tank is full. Unload at a hopper or at Landfall.'
+        : 'Hold {run} to lift the brushes and drive faster.';
+    if (p.tool === MONITOR) return '{rightClick} Check hub stock and production.';
+    if (p.tool === HAMMER) return '{build} Choose what to build.';
+    if (!kit.mk && !holdsStack())
+      return 'Pick a tool from your hotbar, or open your backpack with {inventory}.';
+    if (full) return 'Your tank is full. {pack} Pack the dust into capsules.';
+    if (holdsStack() || inv.packable)
+      return 'Take the dust to Landfall and {hold interact} at the deposit station.';
+    if (load > 0) return 'Keep sweeping until your tank is full.';
+    if (latest.progress.goal?.ready) return 'Head to Landfall. There is something waiting for you.';
+    return colony.finished > world.sites[0].regions.length
+      ? 'Sweep more dust. Every finished region pays salvage.'
       : 'Find red dust beyond the blue lines. The depot floor is clean enough.';
+  }
+
+  function updateGoals({ progress, colony, world, players: [p] }) {
+    const { goal } = progress;
+    const next = goalLine(goal, { used: p.modules.length, slots: colony.level });
+    write('nextUnlock', next);
+    get('goalBar').hidden = !goal || goal.action !== 'buy';
+    get('goalBar').value = goal?.share ?? 0;
+    get('goal').classList.toggle('ready', !!goal?.ready);
+    const line = projectLine(progress, colony, world.count);
+    write('projectTitle', line.title);
+    write('projectDetail', line.detail);
+    get('projectBar').value = line.share;
+    // The change happened while a panel covered the HUD. Point it out now.
+    if (overlay) return;
+    for (const id of fresh.splice(0)) {
+      const node = get(id);
+      node.classList.remove('fresh');
+      void node.offsetWidth;
+      node.classList.add('fresh');
+    }
   }
 
   function update(state, orbitMode) {
@@ -517,9 +533,9 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     else if (overlay === 'site') site.update(state);
     else if (overlay && overlay !== 'focus') stations[overlay].update(state);
     const progress = colony.finished / world.count;
-    const regions = `${count.format(colony.finished)} / ${count.format(world.count)} regions`;
+    const regions = `${count.format(colony.finished)} of ${count.format(world.count)} regions are clean.`;
     if (inOrbit) {
-      write('mapProgress', `${PLANETS[world.size].name} planet · ${regions}`);
+      write('mapProgress', `${PLANETS[world.size].name} planet. ${regions}`);
       return;
     }
     const vehicle = colony.vehicles.find(v => v.id === p.vehicle);
@@ -542,21 +558,20 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     write('regions', regions);
     get('ring').style.setProperty('--fill', `${100 * progress}%`);
     get('storm').hidden = !storm;
-    const { levelName, nearest } = state.progress;
     const red = count.format(Math.floor(colony.hub.red || 0));
-    write('hub', `${levelName} · ${red} kg red · ${count.format(colony.hub.salvage || 0)} salvage`);
-    const needs = Object.entries(nearest?.missing ?? {})
-      .filter(([, n]) => n > 0)
-      .map(([k, n]) => `${count.format(Math.ceil(n))} ${ITEMS[k].toLowerCase()}`);
-    write('nextUnlock', nearest ? `${nearest.name} · ${needs.join(', ') || 'Ready at Landfall'}` : '');
+    write('hub', `The hub holds ${red} kg red dust and ${count.format(colony.hub.salvage || 0)} salvage.`);
     let text = '';
     if (state.full && !inv.action)
-      text = vehicle || isTouch() ? 'Tank full' : `Full · ${keyName(settings.keys.pack)} to pack capsules`;
+      text =
+        vehicle || isTouch()
+          ? 'Your tank is full.'
+          : 'Your tank is full. {pack} Pack the dust into capsules.';
     else if (!inv.action && state.kit.mk) text = targetText(world, target, state.kit.mk);
     get('say').hidden = !text || looking;
     get('say').classList.toggle('alert', state.full);
-    write('say', text);
-    write('hint', hint(state, vehicle, load));
+    paint('say', withKeys(text));
+    paint('hint', withKeys(hint(state, vehicle, load)));
+    updateGoals(state);
     survey.draw(world, p, scanning, colony);
   }
 
@@ -565,6 +580,7 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     loading,
     play,
     message,
+    milestones: milestones.add,
     read: controls.read,
     afterDraw: builder.frame,
     update,
