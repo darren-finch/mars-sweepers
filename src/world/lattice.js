@@ -47,9 +47,22 @@ export function walk(world, cell, heading, steps = 1) {
 
 // Go some steps along a heading, turn 60 degrees, then go some more. Every nearby
 // cell has exactly one such offset, which is how copied layouts are stored.
-export function offsetCell(world, cell, [heading, ahead, aside]) {
+export function offsetCell(world, cell, offset) {
+  return offsetSpot(world, cell, offset)?.cell ?? null;
+}
+
+// Headings are numbered cell by cell, and the numbers shift where two faces of the
+// planet meet. This also says by how much, so a direction can be kept across a seam.
+export function offsetSpot(world, cell, [heading, ahead, aside]) {
   const corner = walk(world, cell, heading % 6, ahead);
-  return corner && (walk(world, corner.cell, (corner.heading + 1) % 6, aside)?.cell ?? null);
+  const spot = corner && walk(world, corner.cell, (corner.heading + 1) % 6, aside);
+  return spot && { cell: spot.cell, shift: (spot.heading - heading - 1 + 12) % 6 };
+}
+
+// The heading at one cell that points the same way as a heading at another.
+export function sameHeading(world, from, to, heading) {
+  const offset = offsetTo(world, from, to);
+  return offset ? (heading + offsetSpot(world, from, offset).shift) % 6 : heading;
 }
 
 export function offsetTo(world, from, to) {

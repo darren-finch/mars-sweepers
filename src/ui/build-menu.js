@@ -1,4 +1,4 @@
-import { BELT_SECTION, BUILDINGS, DECKS, ITEMS, RECIPES } from '../data/factory.js';
+import { BELT_SECTION, buildCost, BUILDINGS, DECKS, ITEMS, RECIPES } from '../data/factory.js';
 import { BUILD_KEYS } from '../data/interface.js';
 import { LANDING } from '../data/landing.js';
 import { ADVANCEMENTS } from '../data/progression.js';
@@ -14,7 +14,7 @@ import {
   unlocked,
   upgradeCost,
 } from '../sim/layout.js';
-import { cellPoint } from '../world/lattice.js';
+import { cellPoint, sameHeading } from '../world/lattice.js';
 import { cross, dot, mix, unit } from '../world/surface.js';
 import { icon } from './icons.js';
 import { moveFocus } from './inventory.js';
@@ -240,7 +240,7 @@ export function createBuilder(hooks) {
         .map(kind => {
           const tag = LAYOUT[kind]
             ? ''
-            : Object.entries(costOf(kind, BUILDINGS[kind].tier))
+            : Object.entries(buildCost(kind))
                 .map(([item, n]) => `${icon(item)}${n}`)
                 .join('');
           return `<button data-card="${kind}" class="${canUse(kind) ? '' : 'locked'}">
@@ -403,6 +403,9 @@ export function createBuilder(hooks) {
   function refresh(next = pick()) {
     if (page !== 'aim') return;
     look = next;
+    // Keep the ghost facing the same way as it moves over a seam in the grid.
+    if (next && cursor != null && next.cell !== cursor)
+      rotation = sameHeading(state.world, cursor, next.cell, rotation);
     const id = (cursor = next?.cell ?? null);
     ghost = hit = problem = null;
     if (id != null) {

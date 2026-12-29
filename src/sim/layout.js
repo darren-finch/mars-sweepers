@@ -2,7 +2,7 @@
 import { BELT_SECTION, BUILDINGS, buildCost, DECKS, SLOTS } from '../data/factory.js';
 import { DEPOT, HALL, PROPS } from '../data/scenery.js';
 import { FLAGS } from '../world/generate.js';
-import { cellPoint, cellRing, footprint, offsetCell, regionOf, spacing, walk } from '../world/lattice.js';
+import { cellPoint, cellRing, footprint, offsetSpot, regionOf, spacing, walk } from '../world/lattice.js';
 import { direction, dot, mix, unit } from '../world/surface.js';
 
 export function unlocked(colony, kind) {
@@ -168,8 +168,8 @@ export function refusal({ colors }) {
 // Turn a copied offset and heading to match where the layout is going.
 export function pasted(world, cell, rotation, { offset, rotation: own }) {
   const [heading, ahead, aside] = offset;
-  const turned = [(heading + rotation) % 6, ahead, aside];
-  return { cell: offsetCell(world, cell, turned), rotation: (rotation + own) % 6 };
+  const spot = offsetSpot(world, cell, [(heading + rotation) % 6, ahead, aside]);
+  return spot ? { cell: spot.cell, rotation: (rotation + own + spot.shift) % 6 } : { cell: null, rotation };
 }
 
 /* Docks */

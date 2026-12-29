@@ -11,7 +11,9 @@ import {
   footprint,
   offsetCell,
   offsetTo,
+  facing,
   regionOf,
+  sameHeading,
   spacing,
   walk,
 } from '../src/world/lattice.js';
@@ -68,6 +70,23 @@ test('walking straight and back returns to the start; offsets survive a round tr
     ])
       assert.deepEqual(offsetTo(world, home, offsetCell(world, home, offset)), offset);
   }
+});
+
+test('a heading keeps pointing the same way across the seam that runs through Landfall', () => {
+  const [world] = worlds;
+  const home = cellOf(world, world.sites[0].id);
+  let shifted = 0;
+  for (let k = 0; k < 6; k++) {
+    const near = walk(world, home, k, 14).cell;
+    const far = walk(world, home, (k + 2) % 6, 14).cell;
+    for (let heading = 0; heading < 6; heading++) {
+      const same = sameHeading(world, near, far, heading);
+      if (same !== heading) shifted++;
+      const angle = dot(facing(world, near, heading), facing(world, far, same));
+      assert.ok(angle > 0.97, `turned ${Math.round((Math.acos(angle) * 180) / Math.PI)} degrees`);
+    }
+  }
+  assert.ok(shifted > 0, 'this test should cross a seam');
 });
 
 test('footprints are whole metres across and never repeat a cell', () => {

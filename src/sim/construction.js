@@ -2,7 +2,7 @@ import { BUILDINGS, DECKS, ITEMS, RECIPES } from '../data/factory.js';
 import { refund } from './inventory.js';
 import { FLAGS } from '../world/generate.js';
 import { TOOLS } from '../data/kit.js';
-import { cellOf, footprint, offsetTo } from '../world/lattice.js';
+import { cellOf, footprint, offsetSpot, offsetTo } from '../world/lattice.js';
 import { setSolids } from './collide.js';
 import { emptySlots, isMachine } from './flow.js';
 import {
@@ -281,7 +281,9 @@ function copy({ world, colony }, ids) {
     ({ id, kind, mk, rotation, cell, deck, recipe, filter, filterIn, filterOut, mode }) => {
       const offset = offsetTo(world, first.cell, cell);
       check(offset, 'That group is too spread out to copy.');
-      return { id, kind, mk, rotation, offset, deck, recipe, filter, filterIn, filterOut, mode };
+      // Store which way it faces as seen from the first building.
+      const facing = (rotation - offsetSpot(world, first.cell, offset).shift + 6) % 6;
+      return { id, kind, mk, rotation: facing, offset, deck, recipe, filter, filterIn, filterOut, mode };
     },
   );
   const picked = new Set(group.map(b => b.id));
