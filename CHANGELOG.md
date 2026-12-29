@@ -1,5 +1,11 @@
 # Changelog
 
+## 29 December 2026: Capsule controls and HUD plan
+
+- Added `plan/12-capsule-controls-hud.md`: the owner’s capsule, hammer, packager and HUD revision, with clickable Moon Sweepers screenshot URLs for the on-foot HUD, build mode, build menu, Tab backpack, capsules, deposit, packager, belts and vehicle tank.
+- Pointed `AGENTS.md` and `plan/00-overview.md` at that document. Game code is unchanged.
+- `AGENTS.md` now asks for a commit after each stage and each major feature.
+
 ## 28 December 2026
 
 - Plan version 1 written (plan/).

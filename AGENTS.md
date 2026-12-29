@@ -17,6 +17,7 @@ The full design is in `plan/`. It is the source of truth. If the code and the pl
 | `plan/11-open-questions.md` | Before starting a stage. Each question has a default answer the plan assumes |
 | `plan/09-technical.md` | Before writing any code: architecture, data model, performance budgets, file layout |
 | `plan/02` to `plan/08` | The design detail for whatever your stage touches |
+| `plan/12-capsule-controls-hud.md` | Before changing inventory, the hammer, the HUD, the backpack or the packager. Open every HUD URL in that file |
 
 ## 2. Current state of the code
 
@@ -138,7 +139,8 @@ Keep the current build's look:
 5. Run the full test suite, the autopilot and the balance simulator.
 6. Check every "Done when" item in `plan/10-stages.md`. A stage is not done until all of them pass.
 7. Update `CHANGELOG.md` with what changed, what was tested and anything left over.
-8. Stop and report to the owner before starting the next stage.
+8. Commit each stage, and each major feature within or between stages, as soon as it works and its tests pass. Don't start the next one on top of uncommitted work.
+9. Stop and report to the owner before starting the next stage.
 
 ## 6. Testing
 

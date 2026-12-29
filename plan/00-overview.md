@@ -54,6 +54,7 @@ The game ends when every region on Mars is clean.
 | 09-technical.md | Architecture for 635,000 regions, unlimited robots and later co-op |
 | 10-stages.md | The build order in nine stages, with tasks, acceptance tests and risks |
 | 11-open-questions.md | Answered questions and the few still open |
+| 12-capsule-controls-hud.md | Capsule inventory, hammer as a tool, packager, Moon Sweepers HUD references |
 
 ## Stages at a glance
 
