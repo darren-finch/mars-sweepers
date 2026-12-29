@@ -22,6 +22,7 @@ import { createEffects } from './effects.js';
 import { createLocalWeather } from './local-weather.js';
 import { createFinds } from './finds.js';
 import { createCrew } from './crew.js';
+import { createRobots } from './robots.js';
 
 // How far apart to look along the line of sight, and how tall things are.
 const PICK = {
@@ -41,6 +42,9 @@ const PICK = {
     filter: 2,
     priority: 2.3,
     unloader: 2.2,
+    dock: 2.9,
+    beacon: 2.8,
+    fence: 4,
     rocket: 12,
   },
 };
@@ -61,6 +65,7 @@ export function createView(world) {
   const finds = createFinds(world, root);
   const pins = globePins(world, root, planet.relief);
   const crew = createCrew(world, root, pins);
+  const robots = createRobots(world, root, planet.relief);
   let showRegions = false;
   const ring = new T.Mesh(
     new T.RingGeometry(0.86, 1, 64),
@@ -325,6 +330,7 @@ export function createView(world) {
     observer.p = focus?.p ?? player.p;
     crew.update(state, orbit);
     const regions = orbit && !title && showRegions;
+    robots.update(state, orbit, title || regions);
     planet.update(observer.p, orbit, regions);
     pins.update(orbit && !title ? state : null, eye, regions);
     scenery.update(
@@ -380,6 +386,7 @@ export function createView(world) {
       return { longitude, latitude };
     },
     flash,
+    launch: robots.launch,
     // Show something the simulation just did.
     react({ type, cells }) {
       if (type === 'celebrate') return effects.celebrate(lastPlayer, feet);
@@ -393,6 +400,7 @@ export function createView(world) {
     dispose() {
       for (const { mesh } of flashes) disposeMesh(mesh);
       crew.dispose();
+      robots.dispose();
       pins.dispose();
       disposeMesh(ring);
       equipment.dispose();

@@ -243,8 +243,8 @@ export function machineMotion(site, paint) {
     let changed = false;
     for (const machine of machines.values()) {
       const { report, kind } = machine;
-      // A dust trap has no recipe: it works whenever nothing is wrong.
-      const working = report && (report.working ?? (kind === 'trap' && !report.reason));
+      // Traps and docks have no recipe: they work whenever nothing is wrong.
+      const working = report && (report.working ?? !report.reason);
       const target = working && !calm ? 1 : 0;
       machine.speed += (target - machine.speed) * Math.min(1, seconds * LOOK.ease);
       if (machine.speed > 0.01) {

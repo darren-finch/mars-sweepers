@@ -31,6 +31,8 @@ export const SOUNDS = {
   ratchet: { from: 'MACHMech_Mechanism Counting Machine', level: -21, group: 'start' },
   collapse: { from: 'Woosh Debris', length: 1.6, level: -19 },
   servo: { from: 'ROBTMvmt_Tower Deploy', level: -19 },
+  // Something a Crumb says to itself.
+  chirp: { from: 'TOONMisc_Bird Flutes 3', length: 0.8, low: 300, level: -24 },
   box: { from: takes('impactSoft_medium'), level: -21, group: 'start' },
 
   // Footsteps. Slowed-down snow is the closest thing here to deep dust.

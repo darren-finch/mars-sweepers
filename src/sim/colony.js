@@ -3,13 +3,14 @@ import { FACTORY } from '../data/factory.js';
 import { siteOf } from '../world/lattice.js';
 import { dot, mix } from '../world/surface.js';
 import { initProgress, progress, progressCommand, required } from './progression.js';
-import { buildPlans, construct, initLayout } from './construction.js';
+import { buildPlans, construct, initLayout, settle } from './construction.js';
 import { flow, receive } from './flow.js';
 import { recallVehicle } from './fleet.js';
 import { updateGoals } from './goals.js';
 import { atHub } from './kit.js';
 import { checkSupply } from './recovery.js';
 import { initInventory, inventoryCommand } from './inventory.js';
+import { initRobots, robotCommand, tickRobots } from './robots.js';
 
 export function initColony(state) {
   const { colony } = state;
@@ -23,6 +24,7 @@ export function initColony(state) {
   initProgress(state);
   initLayout(state);
   initInventory(state);
+  initRobots(state);
 }
 
 // Same reach rules as a hand deposit, so the blower stream aims at the building
@@ -97,33 +99,41 @@ const atStation = [
   'project',
   'pauseItem',
   'recallVehicle',
+  'buyRobot',
+  'upgradeFleet',
 ];
 
 export function colonyCommand(state, player, command) {
   if (atStation.includes(command.type) && !atHub(state, player))
     throw new Error('Go back to Landfall. Upgrades happen at the shop and the research lab.');
   if (command.type === 'recallVehicle') recallVehicle(state, command.vehicle);
-  else if (!inventoryCommand(state, player, command) && !progressCommand(state, player, command))
-    construct(state, player, command);
+  else if (inventoryCommand(state, player, command)) state.stockChanged = true;
+  else if (progressCommand(state, player, command)) {
+    if (command.key === 'fence') settle(state);
+  } else if (!robotCommand(state, command)) construct(state, player, command);
   distribute(state);
+}
+
+function credit(state, id) {
+  const { colony, world } = state;
+  colony.hub.salvage = (colony.hub.salvage || 0) + world.biome[id];
+  state.stockChanged = true;
+  const i = colony.regrown.indexOf(id);
+  if (i < 0) return;
+  colony.regrown.splice(i, 1);
+  colony.layoutVersion++;
 }
 
 export function tickColony(state) {
   const { completed, colony, world } = state;
+  tickRobots(state);
   while (state.credited < completed.length) {
     const id = completed[state.credited++];
-    const tier = world.biome[id];
-    if (state.supply) state.supply[tier] -= LANDING.kg;
-    colony.hub.salvage = (colony.hub.salvage || 0) + tier;
-    if (colony.regrown.length) {
-      const i = colony.regrown.indexOf(id);
-      if (i !== -1) {
-        colony.regrown.splice(i, 1);
-        colony.layoutVersion++;
-      }
-    }
-    state.stockChanged = true;
+    if (state.supply) state.supply[world.biome[id]] -= LANDING.kg;
+    credit(state, id);
   }
+  // Robots finish regions too, without the fanfare a contractor gets.
+  for (const id of state.tidied?.splice(0) ?? []) credit(state, id);
   // A belt can carry cargo between open ends with no machines built yet.
   if (
     colony.ticks % (LANDING.hz / FACTORY.hz) === 0 &&

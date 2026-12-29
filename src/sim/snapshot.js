@@ -12,6 +12,7 @@ import { goalView } from './goals.js';
 import { inventoryView } from './inventory.js';
 import { equipment } from './kit.js';
 import { progressView } from './progression.js';
+import { fleetView, robotDots, robotReporter } from './robots.js';
 
 const pick = (source, keys) => Object.fromEntries(keys.map(key => [key, source[key]]));
 const BUILDING_KEYS = [
@@ -67,8 +68,9 @@ function nearbySites({ world, colony }, player, watch) {
 // One observer per screen. It remembers what that screen was last told.
 // full: send the layout again. now: don't wait for the slower progress report.
 export function createObserver() {
-  let lastReport, lastLayout;
+  let lastReport, lastLayout, lastDots;
   const reportBelts = beltReporter();
+  const reportRobots = robotReporter();
 
   return function observe(state, player, { full = false, now = false, watch } = {}) {
     const { world, colony } = state;
@@ -97,6 +99,8 @@ export function createObserver() {
     };
     const active = reportBelts(state, player);
     if (active) snapshot.activeBelts = active;
+    const robots = reportRobots(state, player);
+    if (robots) snapshot.robots = robots;
 
     // Keep belts' individual buffers and production history out of most reports.
     // Send static geometry on edits and lightweight activity between edits.
@@ -107,6 +111,12 @@ export function createObserver() {
     snapshot.progress = { ...progressView(state, player), goal: goalView(state, player) };
     snapshot.stats = statsView(state);
     snapshot.sites = nearbySites(state, player, watch);
+    snapshot.fleet = fleetView(state);
+    // Dots on the orbit map only need to be roughly right.
+    if (edited || colony.ticks - lastDots >= 5 * LANDING.hz) {
+      lastDots = colony.ticks;
+      snapshot.robotDots = robotDots(state);
+    }
     snapshot.colony.hub = colony.hub;
     snapshot.colony.advancements = colony.advancements;
     if (edited) {

@@ -1,5 +1,6 @@
 import { BUILDINGS, DUST, FACTORY, goods, ITEMS, RECIPES } from '../data/factory.js';
 import { STACK } from '../data/inventory.js';
+import { ROBOT } from '../data/robots.js';
 import { crateSlots, isMachine } from '../sim/flow.js';
 import { affordable, upgradeCost } from '../sim/layout.js';
 import { describeSlot, icon } from './icons.js';
@@ -222,6 +223,44 @@ export function createSitePanel({ send, close, feedback }) {
     fill('full', undefined, held / limit);
   }
 
+  /* Robot docks */
+
+  const crewOf = b => state.fleet?.docks.find(dock => dock.id === b.id);
+
+  function dockHtml(b) {
+    const dock = crewOf(b);
+    const others = (state.fleet?.docks.length ?? 0) > 1;
+    return `<div class="s-status"><p data-live="status"></p><progress data-live="full" max="1"></progress></div>
+      <dl class="s-facts">
+        <div><dt>Crumbs</dt><dd data-live="crew"></dd></div>
+        <div><dt>Waiting for work</dt><dd data-live="idle"></dd></div>
+        <div><dt>Regions left</dt><dd data-live="open"></dd></div>
+        <div><dt>Works within</dt><dd>${ROBOT.radius[b.mk]} m</dd></div>
+        <div><dt>Power</dt><dd>${POWER[BUILDINGS.dock.power]}</dd></div>
+        <div><dt>Crumbs are built at</dt><dd>Mk.${state.fleet?.kinds.crumb.top ?? 1}</dd></div>
+      </dl>
+      <p>Buy Crumbs at the shop, on the Robots tab. New ones go to the nearest dock with a free slot.</p>
+      ${dock?.idle && others ? '<div class="s-actions"><button data-act="moveCrew">Send waiting Crumbs to another dock</button></div>' : ''}`;
+  }
+
+  function dockLive(b) {
+    const dock = crewOf(b);
+    if (!dock) return;
+    const { reason } = live();
+    const sends = state.colony.belts.some(line => line.from === id && !line.planned);
+    const tail = reason
+      ? problemOf(reason)
+      : sends
+        ? ''
+        : 'Connect a belt to the blue output to send the dust home.';
+    body.querySelector('.s-status')?.classList.toggle('bad', !!reason);
+    fill('status', `Holds ${whole.format(dock.held)} of ${whole.format(dock.buffer)} kg. ${tail}`.trim());
+    fill('full', undefined, dock.held / dock.buffer);
+    fill('crew', `${dock.crew} of ${dock.slots}`);
+    fill('idle', String(dock.idle));
+    fill('open', whole.format(dock.open));
+  }
+
   function smallHtml(b) {
     let html = `<p>${controlText(BUILDINGS[b.kind].description)}</p>`;
     if (b.path) html += `<div class="s-status"><p data-live="status"></p></div>`;
@@ -290,10 +329,18 @@ export function createSitePanel({ send, close, feedback }) {
     const machine = isMachine(b.kind);
     if (b.planned)
       return paint(body, `<p>This is waiting for supplies.</p><div class="s-cost">${costRow(b.cost)}</div>`);
-    const main = machine ? machineHtml(b) : isStorage(b.kind) ? storageHtml(b) : smallHtml(b);
+    const page = machine
+      ? machineHtml
+      : isStorage(b.kind)
+        ? storageHtml
+        : b.kind === 'dock'
+          ? dockHtml
+          : smallHtml;
+    const main = page(b);
     paint(body, main + upgradeHtml(b));
     if (machine) machineLive();
     else if (isStorage(b.kind)) storageLive(b);
+    else if (b.kind === 'dock') dockLive(b);
     else if (b.path) beltLive();
   }
 
@@ -319,6 +366,7 @@ export function createSitePanel({ send, close, feedback }) {
     if (act === 'close') return close();
     if (act === 'upgrade') return run({ type: 'upgrade', target: id });
     if (act === 'store') return run({ type: 'store', target: id });
+    if (act === 'moveCrew') return run({ type: 'moveCrew', dock: id });
     if (act === 'take') return run({ type: 'take', target: id });
     if (field) return run({ type: 'configure', target: id, [field]: value || null });
     if (store) return run({ type: 'store', target: id, item: store });

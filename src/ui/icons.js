@@ -108,7 +108,7 @@ export function toolIcon(id) {
   </svg>`;
 }
 
-// Suit modules and vehicles, for the shop.
+// Suit modules, vehicles and robots, for the shop.
 const kitArt = {
   tether:
     '<path fill="none" stroke="#0b6fc4" stroke-width="5" d="M8 33C6 14 22 30 24 16"/><path fill="#b4481f" d="M17 6h16v11H17z"/>',
@@ -125,6 +125,11 @@ const kitArt = {
     '<path fill="#b4481f" d="M16 9h20v17H16z"/><path fill="#7cc8ff" d="M20 12h9v7h-9z"/><circle fill="#9aa0ab" cx="12" cy="27" r="10"/><circle fill="#33272e" cx="32" cy="31" r="6"/>',
   hauler:
     '<path fill="#fff" d="M3 11h22v15H3z"/><path fill="#b4481f" d="M25 14h10l4 7v5H25z"/><circle fill="#33272e" cx="9" cy="30" r="5"/><circle fill="#33272e" cx="20" cy="30" r="5"/><circle fill="#33272e" cx="33" cy="30" r="5"/>',
+  crumb:
+    '<path fill="#fff" d="M5 21Q21 9 37 21v8H5z"/><path fill="#0b6fc4" d="M4 27h34v5H4z"/><circle fill="#7cc8ff" cx="15" cy="22" r="3.4"/><circle fill="#7cc8ff" cx="27" cy="22" r="3.4"/><path fill="#f2b632" d="M3 33h12v4H3zm24 0h12v4H27z"/><path fill="none" d="M29 15V7"/><circle fill="#b4481f" cx="29" cy="6" r="2.2"/>',
+  mop: '<path fill="#b4481f" d="M17 18 25 3l9 5-8 14z"/><path fill="#fff" d="M3 22Q21 11 39 22v8H3z"/><path fill="#b4481f" d="M2 28h38v5H2z"/><circle fill="#7cc8ff" cx="12" cy="24" r="3"/><circle fill="#7cc8ff" cx="20" cy="24" r="3"/><path fill="#f2b632" d="M2 34h11v5H2zm13.500 0h11v5h-11zM29 34h11v5H29z"/>',
+  orbital:
+    '<path fill="#fff" d="M9 17Q21 4 33 17l4 7H5z"/><path fill="#0b6fc4" d="M13 15q8-6 16 0v4H13z"/><path fill="#b4481f" d="M2 23h9v5H2zm29 0h9v5h-9z"/><path fill="none" stroke="#0b6fc4" stroke-width="2.600" d="M10 33h22M14 38h14"/>',
 };
 export const kitIcon = key =>
   `<svg viewBox="0 0 42 42" aria-hidden="true" stroke="#2b1216" stroke-width="1.4" stroke-linejoin="round">${kitArt[key]}</svg>`;

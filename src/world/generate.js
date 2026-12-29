@@ -2,7 +2,7 @@ import { LANDSCAPE as L, PLANETS, SITES } from '../data/planet.js';
 import { createGrid, neighbours, regionAt } from './grid.js';
 import { fillBiomes, hash, noise, smooth } from './biomes.js';
 
-export const FLAGS = { building: 1, colony: 2, ruin: 4, large: 8, hidden: 16 };
+export const FLAGS = { building: 1, colony: 2, ruin: 4, large: 8, hidden: 16, fenced: 32 };
 
 function footprint(world, centre, target) {
   const regions = [centre];

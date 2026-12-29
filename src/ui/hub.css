@@ -301,6 +301,28 @@
   min-height: 52px;
   font-size: 18px;
 }
+.shop .batch {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 6px;
+}
+.shop .docks {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shop .docks li {
+  display: grid;
+  gap: 3px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #f4efe9;
+}
+.shop .docks button {
+  margin-top: 4px;
+}
 #shopPanel .slots {
   display: grid;
   grid-template-columns: auto 1fr auto;

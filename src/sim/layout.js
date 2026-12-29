@@ -216,10 +216,15 @@ const sides = {
   filter: [[3], [0, 1]],
   priority: [[3], [0, 1, 5]],
   trap: [[], [0]],
+  dock: [[], [0]],
+  beacon: [[], []],
+  fence: [[], []],
   belt: [[], []],
   ramp: [[], []],
   bridge: [[], []],
 };
+// Which sides take goods in and which send them out.
+export const mouthsOf = kind => sides[kind] ?? [[3], [0]];
 const docked = new WeakMap();
 
 // Where belts meet a building. Inputs are at the back, one deck for each
@@ -239,7 +244,7 @@ export function docksOf(world, b) {
     result.inputs = inputs;
     result.outputs = outputs;
   } else {
-    const [ins, outs] = sides[b.kind] ?? [[3], [0]];
+    const [ins, outs] = mouthsOf(b.kind);
     const at = side => walk(world, b.cell, (b.rotation + side) % 6, reach);
     const deck = b.deck ?? 1;
     for (const side of ins)

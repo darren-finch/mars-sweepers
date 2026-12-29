@@ -2,6 +2,7 @@ import { TOOLS, VEHICLES } from '../data/kit.js';
 import { STARTERS } from '../data/progression.js';
 import { equipment } from '../sim/kit.js';
 import { rackOf } from '../sim/slots.js';
+import { robotCards, robotDetail } from './fleet-page.js';
 import { icon, kitIcon, toolIcon } from './icons.js';
 import { cap } from './keycap.js';
 import { controlText } from './settings.js';
@@ -27,7 +28,7 @@ function placeOf(p, tool) {
 }
 
 export function createShop({ send, close }) {
-  const picked = { tools: null, suit: null, vehicles: null };
+  const picked = { tools: null, suit: null, vehicles: null, robots: null };
 
   // A wall of cards on the left and the chosen one, in full, on the right.
   function wall(tab, cards, detail, heading = '') {
@@ -198,16 +199,29 @@ export function createShop({ send, close }) {
     });
   }
 
+  const robots = context =>
+    context.state.fleet
+      ? wall('robots', robotCards(context.state), card => robotDetail(card, context))
+      : '<p>Counting the robots…</p>';
+
   const station = createStation({
     id: 'shopPanel',
     title: 'Shop',
-    tabs: { tools: 'Tools', suit: 'Suit', vehicles: 'Vehicles' },
-    pages: { tools, suit, vehicles },
+    tabs: { tools: 'Tools', suit: 'Suit', vehicles: 'Vehicles', robots: 'Robots' },
+    pages: { tools, suit, vehicles, robots },
     close,
     async onCommand(command, state) {
       const { name, ...order } = command;
       await send(order);
       const p = state.players[0];
+      if (order.type === 'buyRobot')
+        return order.kind === 'crumb'
+          ? 'Built. It is on its way to a dock.'
+          : 'Built. It is already looking for dust.';
+      if (order.type === 'upgradeFleet') return 'Unlocked. Your robots will come in for their parts.';
+      if (order.type === 'moveCrew') return 'They are on their way.';
+      if (order.type === 'fleetAuto')
+        return order.on ? 'Crumbs will move to a dock with work.' : 'Crumbs will stay at their docks.';
       if (order.type === 'equip') return `${TOOLS[order.tool].name} is in your hand.`;
       if (order.type === 'moveItem') return `${name} is back on the rack. Its dust is safe.`;
       if (order.type === 'recallVehicle') return 'It is on a pad outside the shop.';

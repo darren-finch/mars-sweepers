@@ -1,5 +1,6 @@
 import { BELT_RATES, BUILDINGS, DUST, FACTORY as F, ITEMS, RECIPES, SLOTS } from '../data/factory.js';
 import { LANDING } from '../data/landing.js';
+import { ROBOT } from '../data/robots.js';
 import { siteOf } from '../world/lattice.js';
 import { dot } from '../world/surface.js';
 
@@ -54,7 +55,7 @@ export const isMachine = kind => Object.hasOwn(machines, kind);
 export const emptySlots = kind => Array.from({ length: SLOTS[kind] ?? 0 }, () => ({}));
 
 function accepts(b, item, slot) {
-  if (b.kind === 'trap') return false;
+  if (b.kind === 'trap' || b.kind === 'dock') return false;
   if (b.kind === 'crate' || b.kind === 'silo') return !b.filterIn || b.filterIn === item;
   if (b.kind === 'unloader') return !b.filter || b.filter === item;
   const rules = machines[b.kind];
@@ -281,7 +282,7 @@ function dispatch(colony, b, lines) {
 
 // Minute totals plus one-second buckets for the rolling live rate. Only
 // resources which have ever been produced or consumed need a saved series.
-function record(stats, item, made, used) {
+export function record(stats, item, made, used) {
   const row = (stats.items[item] ??= { seconds: Array(60).fill(null), history: [], current: [0, 0] });
   const index = Math.floor((stats.ticks % minute) / F.hz);
   const pair = (row.seconds[index] ??= [0, 0]);
@@ -423,7 +424,7 @@ export function flow(state) {
     else if (b.kind === 'trap') collect(state, b, stats);
     else if (b.kind === 'hopper' && mass(b.output) >= F.hopperCapacity) {
       b.reason = b.mk >= 3 ? 'Catcher full' : 'Blocked output';
-    }
+    } else if (b.kind === 'dock' && mass(b.output) > ROBOT.buffer[b.mk] - 1) b.reason = 'Blocked output';
     dispatch(colony, b, lines);
   }
   clock(stats);

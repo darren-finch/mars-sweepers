@@ -8,7 +8,7 @@ import { depotDocks } from '../src/world/depot.js';
 import { cellPoint, walk } from '../src/world/lattice.js';
 import { begin, act } from '../src/sim/commands.js';
 import { docksOf, route } from '../src/sim/layout.js';
-import { upgrade } from '../src/save/migrate.js';
+import { SAVE_VERSION, upgrade } from '../src/save/migrate.js';
 
 const small = generate(0);
 for (const size of [0, 1, 2]) {
@@ -91,7 +91,7 @@ test('version 9: reroute a loaded hub belt, refund a stranded one exactly once',
   colony.nextId = 5;
   s.version = 9;
   upgrade(s);
-  assert.equal(s.version, 10);
+  assert.equal(s.version, SAVE_VERSION);
   assert.equal(colony.belts.length, 1);
   assert.ok(docksOf(world, hub).inputs.some(d => d.cell === old.path.at(-1)));
   assert.equal(old.segments.length, old.path.length);

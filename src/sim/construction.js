@@ -1,8 +1,10 @@
 import { BUILDINGS, DECKS, ITEMS, RECIPES } from '../data/factory.js';
+import { ROBOT } from '../data/robots.js';
 import { refund, withinReach } from './inventory.js';
 import { FLAGS } from '../world/generate.js';
 import { TOOLS } from '../data/kit.js';
-import { cellOf, footprint, offsetSpot, offsetTo } from '../world/lattice.js';
+import { cellOf, footprint, offsetSpot, offsetTo, siteOf } from '../world/lattice.js';
+import { direction, dot } from '../world/surface.js';
 import { setSolids } from './collide.js';
 import { emptySlots, isMachine } from './flow.js';
 import {
@@ -21,6 +23,7 @@ import {
   upgradeCost,
   without,
 } from './layout.js';
+import { nearest } from './paths.js';
 
 function check(condition, reason) {
   if (!condition) throw new Error(reason);
@@ -39,13 +42,27 @@ function empty(stock, b) {
 // Mark the regions under finished buildings, and tell the collision code. Both
 // follow from the building list, so nothing here needs saving.
 const marked = new WeakMap();
-function settle({ world, colony }) {
+export function settle({ world, colony }) {
   forget(colony);
-  for (const region of marked.get(world) ?? []) world.flags[region] &= ~FLAGS.building;
+  for (const region of marked.get(world) ?? []) world.flags[region] &= ~(FLAGS.building | FLAGS.fenced);
   const regions = new Set();
   const standing = colony.buildings.filter(b => !b.planned && b.kind !== 'hub');
   for (const b of standing) for (const region of b.regions) regions.add(region);
   for (const region of regions) world.flags[region] |= FLAGS.building;
+  // Storm dust never settles near a static fence.
+  const metres = ROBOT.fence * (1 + ROBOT.fenceBonus * (colony.research?.fence || 0));
+  for (const b of standing) {
+    if (b.kind !== 'fence') continue;
+    const p = siteOf(world, b);
+    const shelter = id => {
+      world.flags[id] |= FLAGS.fenced;
+      regions.add(id);
+      return false;
+    };
+    nearest(world, b.region, shelter, {
+      inside: id => dot(direction(world, id), p) > Math.cos(metres / world.radius),
+    });
+  }
   marked.set(world, regions);
   setSolids(world, standing);
 }

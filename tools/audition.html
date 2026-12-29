@@ -5,20 +5,72 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Mars Sweepers sounds</title>
     <style>
-      body { margin: 0; padding: 24px; background: #2b1216; color: #f4efe9; font: 16px/1.45 Barlow, sans-serif; }
-      h1, h2 { font-family: 'Barlow Condensed', sans-serif; margin: 24px 0 8px; }
-      main { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
-      .sound { background: #f4efe9; color: #2b1216; border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; grid-template-columns: 1fr auto; align-items: center; }
-      .sound small { grid-column: 1 / -1; color: #6b4a44; }
-      button { min-height: 44px; min-width: 76px; border: 0; border-radius: 6px; background: #b4481f; color: #fff; font: inherit; cursor: pointer; }
-      button.on { background: #0b6fc4; }
-      label { display: flex; gap: 6px; align-items: center; grid-column: 1 / -1; }
-      textarea { width: 100%; box-sizing: border-box; min-height: 90px; font: inherit; }
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #2b1216;
+        color: #f4efe9;
+        font:
+          16px/1.45 Barlow,
+          sans-serif;
+      }
+      h1,
+      h2 {
+        font-family: 'Barlow Condensed', sans-serif;
+        margin: 24px 0 8px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+        gap: 10px;
+      }
+      .sound {
+        background: #f4efe9;
+        color: #2b1216;
+        border-radius: 8px;
+        padding: 10px 12px;
+        display: grid;
+        gap: 6px;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+      }
+      .sound small {
+        grid-column: 1 / -1;
+        color: #6b4a44;
+      }
+      button {
+        min-height: 44px;
+        min-width: 76px;
+        border: 0;
+        border-radius: 6px;
+        background: #b4481f;
+        color: #fff;
+        font: inherit;
+        cursor: pointer;
+      }
+      button.on {
+        background: #0b6fc4;
+      }
+      label {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        grid-column: 1 / -1;
+      }
+      textarea {
+        width: 100%;
+        box-sizing: border-box;
+        min-height: 90px;
+        font: inherit;
+      }
     </style>
   </head>
   <body>
     <h1>Every recorded sound in the game</h1>
-    <p>Play each one. Tick any you don't like, then copy the list at the bottom into the chat. In the game most of these are quieter, and mixed with other sounds.</p>
+    <p>
+      Play each one. Tick any you don't like, then copy the list at the bottom into the chat. In the game most
+      of these are quieter, and mixed with other sounds.
+    </p>
     <main></main>
     <h2>Sounds to change</h2>
     <textarea readonly placeholder="Nothing ticked yet."></textarea>
@@ -29,8 +81,12 @@
       const folder = new URL('../media/sound/', import.meta.url);
       const list = await (await fetch(new URL('sounds.json', folder))).json();
       const uses = {
-        engine: ['vehicles'], gravel: ['vehicles'], drone: ['Tidy drone'], room: ['inside Landfall'],
-        breeze: ['wind'], storm: ['storms'],
+        engine: ['vehicles'],
+        gravel: ['vehicles'],
+        drone: ['Tidy drone'],
+        room: ['inside Landfall'],
+        breeze: ['wind'],
+        storm: ['storms'],
       };
       const add = (name, use) => (uses[name] ??= []).push(use);
       for (const [cue, { play }] of Object.entries(RECORDED)) for (const [name] of play) add(name, cue);
@@ -52,13 +108,17 @@
           await audio.resume();
           if (source) return source.stop();
           const file = takes > 1 ? `${name}-${(take++ % takes) + 1}.ogg` : `${name}.ogg`;
-          const buffer = await audio.decodeAudioData(await (await fetch(new URL(file, folder))).arrayBuffer());
+          const buffer = await audio.decodeAudioData(
+            await (await fetch(new URL(file, folder))).arrayBuffer(),
+          );
           source = audio.createBufferSource();
           source.buffer = buffer;
           source.loop = !!loop;
           if (loop) source.loopEnd = loop;
           source.connect(audio.destination);
-          source.onended = () => ((source = null), (button.textContent = 'Play'), button.classList.remove('on'));
+          source.onended = () => (
+            (source = null), (button.textContent = 'Play'), button.classList.remove('on')
+          );
           source.start();
           if (loop) (button.textContent = 'Stop'), button.classList.add('on');
         };

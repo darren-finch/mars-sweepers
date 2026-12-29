@@ -50,6 +50,12 @@ const CUES = {
   drop: [['triangle', 170, 85, 0.15, 0.3]],
   pickup: [['triangle', 260, 420, 0.11, 0.24]],
   deny: [['square', 150, 130, 0.11, 0.07]],
+  // A capsule leaving a barrel.
+  fire: [
+    ['noise', 420, 130, 0.22, 0.6],
+    ['sine', 150, 52, 0.26, 0.5],
+    ['noise', 1300, 3200, 0.5, 0.07, 0.05],
+  ],
   // Goal reached: a rising chord that lands.
   achieved: [
     ['triangle', 523, 525, 0.2, 0.26],
@@ -161,6 +167,14 @@ export function createSound() {
     pitch.exponentialRampToValueAtTime(to, end);
     source.start(start);
     source.stop(end + 0.02);
+  }
+
+  function cue(name, loudness = 1) {
+    if (!audio || loudness < 0.01) return;
+    const keep = loudness * playRecorded(name, loudness);
+    if (keep)
+      for (const [kind, from, to, seconds, volume, delay] of CUES[name] ?? [])
+        play([kind, from, to, seconds, volume * keep, delay]);
   }
 
   function blowerLoop() {
@@ -377,12 +391,14 @@ export function createSound() {
       ease(gusts.gain, playing ? gust * (storm ? 0.9 : 0.24) * calmer : 0);
       ease(gusts.frequency, storm ? 520 : 260);
     },
-    cue(name) {
-      if (!audio) return;
-      const keep = playRecorded(name);
-      if (keep)
-        for (const [kind, from, to, seconds, volume, delay] of CUES[name] ?? [])
-          play([kind, from, to, seconds, volume * keep, delay]);
+    cue,
+    // Capsules fired nearby. A busy fleet plays the two closest, not all of them.
+    shots(shots, { world, players: [{ p }] }) {
+      shots
+        .map(({ from }) => Math.hypot(p[0] - from[0], p[1] - from[1], p[2] - from[2]) * world.radius)
+        .sort((a, b) => a - b)
+        .slice(0, 2)
+        .forEach(metres => cue('fire', 0.8 * Math.max(0, 1 - metres / SOUNDSCAPE.fireRange) ** 2));
     },
     chime() {
       if (!audio) return;

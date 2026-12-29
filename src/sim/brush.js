@@ -2,9 +2,11 @@ import { LANDING as rules } from '../data/landing.js';
 import { RAW_DUST } from '../data/kit.js';
 import { LANDSCAPE } from '../data/planet.js';
 import { noise } from '../world/biomes.js';
+import { FLAGS } from '../world/generate.js';
 import { neighbours, regionAt } from '../world/grid.js';
 import { centre, maskPoints } from '../world/surface.js';
 import { equipment, tierBonus } from './kit.js';
+import { sweepOrder } from './robot-motion.js';
 
 const cells = rules.maskSize ** 2;
 const kgPerUnit = rules.kg / (cells * 255);
@@ -268,9 +270,98 @@ export function brush(state, carrier, point, tool = equipment(state.colony, carr
   return kg;
 }
 
+/* Robots */
+
+// Large rocks hide some of a region's cells. Robots ask about many regions, so this
+// keeps its own short memory instead of pushing the player's surroundings out.
+const covers = new WeakMap();
+function coverOf(state, id) {
+  const { world } = state;
+  if (world.features[id] !== 2) return null;
+  if (!covers.has(world)) covers.set(world, new Map());
+  const known = covers.get(world);
+  let entry = known.get(id);
+  if (!entry) {
+    if (known.size >= 256) known.delete(known.keys().next().value);
+    const { covered, open } = samples({ world, samples: new Map() }, id);
+    known.set(id, (entry = { covered, open }));
+  }
+  return entry;
+}
+
+export function regionKg(state, id) {
+  const open = coverOf(state, id)?.open ?? cells;
+  return ((state.world.remaining[id] / 65535) * rules.kg * open) / cells;
+}
+
+// A robot has swept from job.k to k along its strips. Far from any contractor only the
+// total changes. Close by, the strips are cut into the brush marks, including the part
+// it had already done before anyone was near enough to see. Returns the kilograms.
+export function clearCells(state, kind, job, k, detailed) {
+  const { world } = state;
+  const id = job.region;
+  const before = world.remaining[id];
+  if (!before) return 0;
+  const fresh = !world.masks.has(id);
+  if (fresh && !detailed) {
+    // Someone else may have taken dust since the job began. Never put any back.
+    // The last speck is left for settleRegion, which counts the region as finished.
+    const left = Math.max(1, Math.min(before, Math.round(job.left * (1 - k / cells))));
+    world.remaining[id] = left;
+    state.changed.add(id);
+    const kg = ((before - left) * job.kg) / job.left;
+    if (state.supply) state.supply[world.biome[id]] -= kg;
+    return kg;
+  }
+  const cover = coverOf(state, id);
+  const covered = cover?.covered,
+    open = cover?.open ?? cells;
+  const order = sweepOrder(kind);
+  const mask = touch(state, id);
+  if (fresh && job.k) {
+    const level = Math.min(255, Math.round((job.left * 255) / 65535));
+    for (let n = 0; n < cells; n++) if (!covered?.[order[n]]) mask[order[n]] = n < job.k ? 0 : level;
+  }
+  let units = 0;
+  for (let n = job.k; n < k; n++) {
+    const i = order[n];
+    if (covered?.[i]) continue;
+    units += mask[i];
+    mask[i] = 0;
+  }
+  const left = Math.max(1, before - Math.round((units * 65535) / (open * 255)));
+  world.remaining[id] = left;
+  state.changed.add(id);
+  const kg = units * kgPerUnit;
+  if (state.supply) state.supply[world.biome[id]] -= kg;
+  return kg;
+}
+
+// Count up what is really left once a robot has finished with a region.
+export function settleRegion(state, id) {
+  const { world, colony } = state;
+  if (!world.remaining[id]) return false;
+  const mask = world.masks.get(id);
+  if (mask) {
+    const cover = coverOf(state, id);
+    const open = cover?.open ?? cells;
+    let units = 0;
+    for (let i = 0; i < cells; i++) if (!cover?.covered[i]) units += mask[i];
+    world.remaining[id] = Math.round((units * 65535) / (open * 255));
+  }
+  if (world.remaining[id] > 65535 * (1 - rules.finish)) return false;
+  world.remaining[id] = 0;
+  world.masks.delete(id);
+  state.changed.add(id);
+  colony.finished++;
+  (state.tidied ??= []).push(id);
+  return true;
+}
+
 export function drift(state, id, fraction) {
   const { world } = state;
-  if (!world.remaining[id] || world.remaining[id] === 65535 || world.flags[id] & 1) return;
+  const sheltered = FLAGS.building | FLAGS.fenced;
+  if (!world.remaining[id] || world.remaining[id] === 65535 || world.flags[id] & sheltered) return;
   const mask = touch(state, id),
     amount = Math.floor(Math.min(rules.drift, fraction) * 255);
   for (let i = 0; i < cells; i++) mask[i] = Math.min(255, mask[i] + amount);

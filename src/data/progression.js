@@ -122,6 +122,13 @@ export const ADVANCEMENTS = [
       'broom',
     ),
     blueprint('crate', 'Storage crate', 'Hold E to unload here. Add a belt later.', { brick: 180 }, 'kiln'),
+    blueprint(
+      'crumb',
+      'Crumb robot and dock',
+      'Crumbs live in a robot dock, sweep the regions around it and bring the dust back.',
+      { brick: 220, salvage: 6 },
+      'crate',
+    ),
     tool('wide', 3, { brick: 260, salvage: 5 }, 'Sweep a whole region of red dust on one tank.', 'broom'),
     blueprint(
       'splitter',
@@ -220,6 +227,20 @@ export const ADVANCEMENTS = [
       'Dune roller',
       'Roll through basalt grit with a wide drum and a 5,000 kg tank.',
       { frame: 80, motor: 35 },
+      'assembler',
+    ),
+    blueprint(
+      'mop',
+      'Mother Mop',
+      'A big sweeper that never goes home. It fires its dust at a hopper Mk.3 or better.',
+      { motor: 60, fiber: 200, frame: 60 },
+      'bridge',
+    ),
+    blueprint(
+      'fence',
+      'Static fence',
+      'Keep storm dust from drifting back over half-swept regions.',
+      { tile: 160, wire: 120 },
       'assembler',
     ),
     blueprint(

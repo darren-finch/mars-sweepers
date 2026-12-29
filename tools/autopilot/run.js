@@ -164,6 +164,12 @@ function print(r) {
     const { seconds, targetSeconds, north, south } = r.lap;
     console.log(`  lap ${ms(seconds / 60)} min (${targetSeconds / 60} ±5%), north ${north}, south ${south}`);
   }
+  if (r.fleet) {
+    const { total, near, fps, simMs, estimateMB } = r.fleet;
+    console.log(
+      `  ${total} robots (${near} near): ${ms(fps)} fps, simulation p95 ${ms(simMs.p95)} max ${ms(simMs.max)} ms, ~${estimateMB.toFixed(1)} MB`,
+    );
+  }
   if (r.misses.length)
     console.log(`  budget misses${r.waived ? ' (software waiver)' : ''}: ${r.misses.join(', ')}`);
   for (const error of r.errors) console.error(`  ${error}`);

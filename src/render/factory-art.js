@@ -5,11 +5,15 @@ import { slots } from './belt-stream.js';
 import { hasKit, kit, kitFigure, paintedMaterial } from './kit.js';
 import { DETAILS, MOVING } from './machine-parts.js';
 import { BUILDINGS, RECIPES, SLOTS } from '../data/factory.js';
+import { JUNCTIONS, mouthsOf } from '../sim/layout.js';
 
 const { PI, sin, cos } = Math;
 const original = { hopper: 0, kiln: 1, smelter: 2, electrolyzer: 3, assembler: 4, recycler: 5, rocket: 6 };
 const paint = [DARK, RUST, BLUE, YEL, 0x57c9d3, 0xb4daff];
 const windowBlue = 0x183949;
+const LAMP = { emissive: 0xffb03c, emissiveIntensity: 1.6 };
+// Complete as they are: no slab, control box or belt mouths.
+const STANDALONE = new Set(['bridge', 'ramp', 'beacon', 'fence']);
 
 function band(g, radius, y, color, x = 0, z = 0) {
   mk(g, tor(radius, 0.065), color, x, y, z).rotation.x = PI / 2;
@@ -22,16 +26,6 @@ function vessel(g, x, z, r, height, color) {
   mk(g, box(0.18, height * 0.65, 0.09), windowBlue, x, height * 0.55, z + r);
   mk(g, box(0.08, height * 0.39, 0.1), BLUE, x, height * 0.42, z + r, GLOW);
 }
-
-// Nominal headings for blueprint pictures. On the ground each mouth is placed
-// from the actual dock, even where the lattice stretches at a face boundary.
-const lanes = {
-  splitter: [[3], [0, 1, 5]],
-  merger: [[3, 2, 4], [0]],
-  filter: [[3], [0, 1]],
-  priority: [[3], [0, 1, 5]],
-  unloader: [[3], [0]],
-};
 
 function junction(g, kind) {
   const color = { splitter: BLUE, merger: RUST, priority: YEL, filter: 0x469999, unloader: STEEL }[kind];
@@ -110,7 +104,9 @@ export function depositGeometry(output = false) {
 
 function pictureMouths(g, kind) {
   const lip = Math.ceil(BUILDINGS[kind].size / 2) - 0.5;
-  const [inputs, outputs] = lanes[kind] ?? [kind === 'trap' ? [] : [3], [0]];
+  // Nominal headings. On the ground each mouth is placed from the actual dock,
+  // even where the lattice stretches at a face boundary.
+  const [inputs, outputs] = mouthsOf(kind);
   function add(side, deck, output) {
     const port = mouth(output);
     port.rotation.y = (side * PI) / 3;
@@ -125,7 +121,8 @@ function pictureMouths(g, kind) {
 // A feed column at the back and a support for the output at the front.
 function portSupports(g, kind) {
   const lip = Math.ceil(BUILDINGS[kind].size / 2) - 0.5;
-  const inputs = kind === 'trap' ? 0 : (SLOTS[kind] ?? 1);
+  const [ins, outs] = mouthsOf(kind);
+  const inputs = ins.length ? (SLOTS[kind] ?? 1) : 0;
   if (inputs) {
     const back = new T.Group();
     back.rotation.y = PI;
@@ -137,7 +134,7 @@ function portSupports(g, kind) {
     mk(back, box(1.36, 0.16, 0.42), RUST, 0, inputs + 0.9, lip - 0.5);
     mk(back, box(0.95, inputs, lip * 0.45), STEEL, 0, inputs / 2 + 0.2, lip * 0.72 - 0.4);
   }
-  mk(g, box(0.95, 0.72, lip * 0.45), STEEL, 0, 0.6, lip * 0.72 - 0.4);
+  if (outs.length) mk(g, box(0.95, 0.72, lip * 0.45), STEEL, 0, 0.6, lip * 0.72 - 0.4);
 }
 
 function workshop(g, kind) {
@@ -234,6 +231,40 @@ function extraModel(kind) {
       }
       break;
     }
+    case 'dock':
+      // A shed with its door on the left. The dust leaves at the front.
+      if (kit(g, 'shed', 0, 0.12, -0.3, [1.62, 2.2, 1.34], PI)) {
+        kit(g, 'dish', 0.6, 2.25, -0.55, 1.1, 0.8);
+        kit(g, 'beacon', -0.8, 2.25, 0.15, 0.55);
+      } else {
+        mk(g, box(3.4, 2.1, 2.6), WHITE, 0, 1.2, -0.35);
+        mk(g, box(0.1, 1.5, 1.7), DARK, -1.72, 0.95, -0.35);
+        mk(g, box(3.6, 0.2, 2.8), BLUE, 0, 2.3, -0.35);
+      }
+      mk(g, box(1.5, 0.9, 0.9), WHITE, 0, 0.6, 1.2);
+      mk(g, box(1.6, 0.14, 1), RUST, 0, 1.1, 1.2);
+      for (const z of [-0.9, 0.4]) mk(g, box(0.9, 0.05, 0.12), YEL, -1.5, 0.25, z);
+      break;
+    case 'beacon':
+      mk(g, cyl(0.32, 0.4, 0.16, 16), DARK, 0, 0.08);
+      mk(g, cyl(0.09, 0.12, 2.1, 12), WHITE, 0, 1.1);
+      for (const y of [0.6, 1.2, 1.8]) mk(g, cyl(0.125, 0.125, 0.12, 12), RUST, 0, y);
+      if (!kit(g, 'beacon', 0, 2.1, 0, 1.15)) mk(g, sph(0.2), YEL, 0, 2.3, 0, LAMP);
+      mk(g, cyl(0.16, 0.16, 0.05, 16), YEL, 0, 2.12, 0, LAMP);
+      break;
+    case 'fence':
+      mk(g, cyl(0.95, 1.05, 0.2, 24), 0x565b6b, 0, 0.08);
+      mk(g, cyl(0.26, 0.4, 1, 16), WHITE, 0, 0.65);
+      mk(g, cyl(0.09, 0.09, 3, 12), STEEL, 0, 2.2);
+      for (const [y, r] of [
+        [1.5, 0.62],
+        [2.1, 0.5],
+        [2.7, 0.38],
+      ])
+        band(g, r, y, y > 2.5 ? BLUE : STEEL);
+      mk(g, sph(0.24), WHITE, 0, 3.8, 0, GLOW);
+      for (const a of [0, PI / 2]) mk(g, box(1.24, 0.05, 0.05), BLUE, 0, 1.5).rotation.y = a;
+      break;
     case 'trap':
     case 'reclaimer': {
       const wind = kind === 'trap';
@@ -359,7 +390,7 @@ export function slotGeometry() {
 
 // Machines that make something carry a lamp on their control box. Green means
 // working, yellow short of goods and red blocked. The panels say it in words.
-export const LAMPS = new Set(['trap', 'reclaimer', ...Object.values(RECIPES).map(r => r.machine)]);
+export const LAMPS = new Set(['trap', 'reclaimer', 'dock', ...Object.values(RECIPES).map(r => r.machine)]);
 export function lampSpot(kind, up = 0) {
   return [BUILDINGS[kind].size / 2 - 0.47, 1.44 + up, -0.32];
 }
@@ -486,8 +517,8 @@ function model(kind, tier, plain) {
   let core;
   if (cores[kind]) cores[kind]((core = new T.Group()));
   else core = Object.hasOwn(original, kind) ? machModel(original[kind]) : extraModel(kind);
-  if (kind === 'bridge' || kind === 'ramp') return core;
-  if (lanes[kind]) {
+  if (STANDALONE.has(kind)) return core;
+  if (JUNCTIONS.includes(kind)) {
     g.add(core);
     return g;
   }
@@ -505,7 +536,7 @@ function model(kind, tier, plain) {
     portSupports(g, kind);
     controls(g, tier, size / 2 - 0.3);
     if (LAMPS.has(kind)) mk(g, cyl(0.035, 0.035, 0.62, 8), STEEL, ...lampSpot(kind, -0.3));
-    if (hasKit() && !plain) DETAILS[kind]?.(g);
+    if (hasKit() && !plain) DETAILS[kind]?.(g, tier);
   }
   return g;
 }
@@ -528,7 +559,7 @@ export function factoryGeometry(kind, tier = 1, picture = false, { still = pictu
       piece.position.set(...part.at);
       g.add(piece);
     }
-  if (picture && !['hub', 'ramp', 'bridge'].includes(kind)) pictureMouths(g, kind);
+  if (picture && kind !== 'hub') pictureMouths(g, kind);
   return bake(g);
 }
 

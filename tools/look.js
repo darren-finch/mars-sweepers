@@ -319,6 +319,120 @@ try {
     await photo('small-close', [9, 2.6, 6.5], [6, 1.6, 15], 50);
   }
 
+  if (wanted('robots')) {
+    // A dock, a catcher and a small fleet on a red plain, left to work for a while.
+    await setup(async ({ saved, lattice, surface: { unit, mix, dot } }) => {
+      const { addRobot } = await import('/src/sim/robots.js');
+      const { world, colony, players } = saved;
+      const r = world.radius;
+      const centre = id => unit(Array.from(world.centres.subarray(3 * id, 3 * id + 3)));
+      const far = (a, b) => r * Math.acos(Math.min(1, dot(a, b)));
+      const home = centre(world.sites[0].id);
+      let best = -1;
+      for (let id = 12; id < world.count && best < 0; id++) {
+        const away = far(centre(id), home);
+        if (away < 100 || away > 420 || world.biome[id] !== 1) continue;
+        const around = [];
+        for (let k = 0; k < world.count; k++) if (far(centre(k), centre(id)) < 32) around.push(k);
+        if (around.every(k => world.biome[k] === 1 && world.features[k] !== 2)) best = id;
+      }
+      const middle = centre(best);
+      for (let id = 0; id < world.count; id++)
+        if (world.remaining[id] && far(centre(id), middle) < 17) (world.remaining[id] = 0), colony.finished++;
+      const front = lattice.facing(world, lattice.cellOf(world, best), 0);
+      const side = [0, 1, 2].map(
+        k => front[(k + 1) % 3] * middle[(k + 2) % 3] - front[(k + 2) % 3] * middle[(k + 1) % 3],
+      );
+      const { regionAt } = await import('/src/world/grid.js');
+      const put = (kind, mk, ahead, across) => {
+        const p = unit(mix(mix(middle, front, r, ahead), side, 1, across));
+        const cell = lattice.cellAt(world, p);
+        const region = regionAt(world, ...p);
+        colony.buildings.push({
+          id: colony.nextId++,
+          kind,
+          mk,
+          region,
+          regions: [region],
+          cell,
+          cells: [cell],
+          rotation: 3,
+          input: [],
+          output: {},
+          cost: {},
+          planned: false,
+        });
+      };
+      put('dock', 1, 2, -5);
+      put('hopper', 3, 3, 5);
+      put('beacon', 1, -1, 0);
+      put('fence', 3, 8, 0);
+      colony.layoutVersion++;
+      colony.level = 4;
+      colony.satellites = 1;
+      const state = { world, colony, players };
+      for (const [kind, n] of [
+        ['crumb', 8],
+        ['mop', 2],
+        ['orbital', 1],
+      ])
+        for (let i = 0; i < n; i++) addRobot(state, kind).at = best;
+      players[0].p = unit(mix(middle, front, r, -14));
+      players[0].forward = unit(mix(front, players[0].p, 1, -dot(front, players[0].p)));
+      players[0].pitch = -0.08;
+      colony.time = colony.skyOffset = 0;
+    });
+    await page.evaluate(() => new Promise(done => setTimeout(done, 6000)));
+    await shoot('robots');
+    await photo('robots-near', [-9, 4, 4], [-1, 0.5, 18], 55);
+    await page.evaluate(() => new Promise(done => setTimeout(done, 12000)));
+    await photo('robots-wide', [-20, 16, -4], [0, 0, 18], 60);
+    for (const kind of ['crumb', 'mop', 'orbital']) {
+      // Follow one of each kind.
+      const spot = await page.evaluate(kind => {
+        const { state } = window.marsSweepers;
+        const scene = [...state.nearRobots.values()].filter(r => r.kind === kind);
+        return scene.map(r => [r.job.type, r.at, r.note]);
+      }, kind);
+      console.log(kind, JSON.stringify(spot));
+    }
+    await page.evaluate(() => window.marsSweepers.orbit());
+    await page.evaluate(() => new Promise(done => setTimeout(done, 6000)));
+    await shoot('robots-orbit');
+    await page.evaluate(() => window.marsSweepers.orbit());
+    // The dock's own panel, then the shop's Robots tab, on a desktop and a phone.
+    await page.addStyleTag({
+      content: 'body > dialog[open]:not(#none) { visibility: visible !important; }',
+    });
+    await setup(({ saved, lattice, surface: { unit, mix, dot } }) => {
+      const { world, colony, players } = saved;
+      const dock = colony.buildings.find(b => b.kind === 'dock');
+      const at = lattice.siteOf(world, dock);
+      const front = lattice.facing(world, dock.cell, dock.rotation);
+      const p = unit(mix(at, front, world.radius, 4.5));
+      Object.assign(players[0], { p, forward: unit(mix(at, p, 1, -dot(at, p))), pitch: -0.12 });
+      for (const kind of ['crumb', 'mop']) colony.advancements.push(kind);
+      Object.assign(colony.hub, { brick: 900, red: 5000, salvage: 300, gear: 90, plate: 80, wire: 400 });
+    });
+    await page.waitForTimeout(1500);
+    await page.keyboard.press('e');
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: path.join(out, 'panel-dock.png') });
+    await page.keyboard.press('Escape');
+    await stand([2.2, -2.4], [6.4, -5], -0.02);
+    await page.waitForTimeout(1500);
+    await page.keyboard.press('e');
+    await page.waitForTimeout(700);
+    await page.click('#shopPanel [data-tab="robots"]');
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(out, 'panel-robots.png') });
+    await page.setViewportSize({ width: 390, height: 780 });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(out, 'panel-robots-phone.png') });
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.keyboard.press('Escape');
+  }
+
   if (wanted('ruin')) {
     for (const [index, name] of [
       [1, 'westgate'],

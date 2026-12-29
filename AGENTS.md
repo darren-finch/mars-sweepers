@@ -77,7 +77,8 @@ Both are written to fail safely when missing. In the new build, use IndexedDB sa
 | Hub | Colony base storage: unlimited per resource, one inventory shared across all hubs |
 | Salvage | Resource earned by finishing regions |
 | Catcher hopper | Hopper Mk.3 or above. Catches capsules fired by Mother Mops, Orbital sweepers and launchers |
-| Crew | Far-away robots simulated as a group per sector |
+| Job | One timed thing a robot is doing: drive, sweep, unload or refit. Near and far robots use the same jobs |
+| Crew | The Crumbs that belong to one robot dock |
 | Ledger | The depot's contract computer. The voice of memos, goals and the tutorial |
 | Robot dock | Home for Crumb robots: slots, buffer, power, an output. Fleet size is limited by docks, not price |
 | Ability | A level's signature tool or suit module, such as Dust tether or Ground pound |
@@ -107,7 +108,7 @@ These are acceptance tests, not goals:
 - **Loading:** a large save opens in at most 3 s.
 
 ### Saves
-- **Format:** every save has a version number. Version 10 migrates version 9 belts to exterior hub ports and adds open belts and discoveries. Version 9 rebuilt every region id, so only saves older than 9 are deleted when the game opens.
+- **Format:** every save has a version number. Version 11 adds robots. Version 10 migrates version 9 belts to exterior hub ports and adds open belts and discoveries. Version 9 rebuilt every region id, so only saves older than 9 are deleted when the game opens.
 - **No breaking changes** to the save format after Stage 1 without a migration in `src/save/migrate.js` and a test for it.
 - **Storage:** IndexedDB, compressed with the browser's `CompressionStream`. Each world has its own save. Autosave every 5 minutes overwrites that world's current save. From Stage 12, co-op worlds save on the dedicated server, using the same versioned format.
 
@@ -181,7 +182,7 @@ These are pitfalls the plan does not spell out.
 - **Stage 2:** remove money completely, including from the HUD, the data, saves and messages.
 - **Stage 3:** belts carry amounts per segment, not one object per item. Draw individual capsules only near the camera.
 - **Stage 4:** improve what exists; add no gameplay. Repaint every kit part, keep orange for inputs and blue for outputs, and keep the current 60° belts. Stop for the owner's approval of the contractor, the sample machine and the main sounds.
-- **Stage 5:** build the far-away crew simulation together with nearby robots, not afterwards. Test that the two agree within 10%.
+- **Stage 5:** near and far robots run the same timed jobs in `src/sim/robots.js`. Keep the test that the two agree within 10%.
 - **Stage 6:** sunlight depends on each panel's position on the planet, so one side is always at night.
 - **Stage 9:** balance only by changing `src/data/`. If a number cannot be tuned there, move it there first.
 - **Co-op came early.** Stages 12 and 13 were built on 29 December 2026, before Stage 5, at the owner's request. Every later stage must keep co-op working: put new state in the world, colony or player it belongs to, add new commands to the list in `server/room.js`, send what the screen needs through `src/sim/snapshot.js`, and run `npm run coop-check`. Raise `PROTOCOL` in `src/net/protocol.js` when an old page could misread the server.
@@ -235,6 +236,7 @@ When the owner changes a design decision, record it here and update the matching
 | 29 Dec 2026 | Models and sound become Stage 4, before robots, so everything already in the game looks and sounds good first. Later stages move up by one: robots 5, power 6, colonies 7, achievements 8, balance 9, Babylon.js 10, live site 11, co-op 12, OCI servers 13. Rows above this one use the old numbers. Source packs live in `assets/` (ignored); imported parts live in `media/` (committed). Later stages use the packs first for new models and sounds | 00, 03, 09, 10, 11, 14 to 19, REVIEW-AND-PROMPTS, AGENTS |
 | 29 Dec 2026 | The owner approved the contractor and asked for the rest of Stage 4 to continue without stopping for each approval | 18, 19 |
 | 29 Dec 2026 | The owner asked for co-op on servers as soon as possible, so Stages 12 and 13 were built before Stage 5. For now the OCI machine also serves the website, which needs no Cloudflare account. It pulls `main` from the public GitHub repo every minute, so a push is a deploy | 10, 15, 16, 17, AGENTS |
+| 29 Dec 2026 | Built Stage 5. Every robot is a timed job, near or far, so there are no per-sector crews. Up to six robots refit at once. Robots that fire capsules keep ten and then stop when no hopper has room, and crawl at 10% with no hopper in range. Robots are bought on a Robots tab in the shop | 05, 09, AGENTS |
 
 ## 10. Starting prompts
 

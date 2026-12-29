@@ -15,7 +15,8 @@ const COMMANDS = new Set(
   (
     'brew bed slot drive store take select equip unequip moveItem pack drop pickUp upgradeBag ' +
     'advance research upgradeKit project pauseItem recallVehicle ' +
-    'build route remove move copy paste configure upgrade'
+    'build route remove move copy paste configure upgrade ' +
+    'buyRobot upgradeFleet fleetAuto moveCrew'
   ).split(' '),
 );
 
@@ -265,9 +266,11 @@ export class Room {
       return out;
     };
     // Belt loads replace the last ones, so an unchanged report still has to go out.
-    const { activeBelts, ...steady } = rest;
+    // Robots are only mentioned when they change, so they skip the comparison too.
+    const { activeBelts, robots, ...steady } = rest;
     const parts = fields(steady, '');
     if (activeBelts) parts.push(`"activeBelts":[${activeBelts}]`);
+    if (robots) parts.push(`"robots":${JSON.stringify(robots)}`);
     parts.push(`"colony":{${fields(colony, 'colony.')}}`);
     return `{${parts}}`;
   }

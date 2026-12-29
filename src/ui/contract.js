@@ -2,6 +2,7 @@ import { PLANETS, BIOMES } from '../data/planet.js';
 import { LANDING } from '../data/landing.js';
 import { FACTORY, goods, ITEMS } from '../data/factory.js';
 import { HAMMER, MONITOR, TOOLS, VEHICLES } from '../data/kit.js';
+import { ROBOT } from '../data/robots.js';
 import { STATIONS } from '../data/scenery.js';
 import { equipment } from '../sim/kit.js';
 import { createLab } from './lab-panel.js';
@@ -499,7 +500,10 @@ export function createUI({
     const problem = problemOf(now.reason);
     const lines = [];
     if (b.kind === 'hopper')
-      return [`The hopper holds ${whole(sum(now.output))} of ${count.format(FACTORY.hopperCapacity)} kg.`];
+      return [
+        `The hopper holds ${whole(sum(now.output))} of ${count.format(FACTORY.hopperCapacity)} kg.`,
+        ...(ROBOT.catches[b.mk] ? [`It catches ${ROBOT.catches[b.mk]} capsules a minute.`] : []),
+      ];
     lines.push(`{interact} Open the ${name}.`);
     if (b.path) {
       const held = sum(now.output);
@@ -520,6 +524,13 @@ export function createUI({
         lines.push('Orange inputs are on the back. The blue output is on the front.');
       if (problem) lines.push(`!${problem}`);
       else if (now.working) lines.push(`Making ${goods(now.item)}.`);
+    } else if (b.kind === 'dock') {
+      const dock = latest.fleet?.docks.find(d => d.id === b.id);
+      if (dock)
+        lines.push(
+          `${dock.crew} of ${dock.slots} slots have a Crumb. It holds ${whole(dock.held)} of ${count.format(dock.buffer)} kg.`,
+        );
+      if (problem) lines.push(`!${problem}`);
     } else if (b.kind === 'crate' || b.kind === 'silo') {
       const limit = b.kind === 'crate' ? FACTORY.crateSlots * FACTORY.crateSlot : FACTORY.siloCapacity;
       lines.push(`It holds ${whole(sum(now.output))} of ${count.format(limit)} kg.`);

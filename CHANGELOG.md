@@ -1,5 +1,17 @@
 # Changelog
 
+## 29 December 2026: Stage 5, robots
+
+- **Crumbs** live in robot docks, sweep the regions around them and bring the dust back. **Mother Mops** sweep wide strips and fire capsules at hoppers Mk.3 or better. Orbital sweepers are ready for the satellites in Stage 7.
+- New buildings: the robot dock, the priority beacon that calls robots to an area, and the static fence that keeps storm dust off finished ground.
+- The shop has a **Robots** tab: buy one, five or ten at a price that never rises, see what the fleet is doing and why any of it has stopped, open the next Mk, and move waiting Crumbs to another dock. Robots come in for their new parts by themselves.
+- A dock whose output is blocked fills up and its Crumbs stop. The dock's panel, the Robots tab and the look-at line all say so.
+- Robots drive, turn their brushes and leave clean strips. Capsules fly to their hopper. Dots show the whole fleet from orbit. Big robots with a problem show a warning sign.
+- Crumbs chirp now and then, and brushes and shots are heard nearby.
+- Saves move to version 11, and older saves gain an empty fleet. The co-op protocol moves to 2.
+- **Checked:** 225 Node tests, 19 of them new: blocked docks stop their Crumbs, near and far progress agree within 10%, and Crumbs alone finish every red region on a small planet. Desktop and touch-emulated autopilot passed all three planets. It now also puts 2,000 Crumbs on the large planet, 489 of them near the player: 240 fps, 0.3 ms of simulation and about 193 MB. The four-window co-op check passed.
+- **Not checked:** nobody has listened to the robot sounds. A real phone has not been tested. The balance simulator does not know about robots yet; Stage 9 adds them.
+
 ## 29 December 2026: Co-op, and Terraform to put it online
 
 Stages 12 and 13, built early at the owner's request.

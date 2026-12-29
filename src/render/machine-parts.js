@@ -8,8 +8,15 @@ const { PI, abs, cos, sin } = Math;
 
 // Fixed detail, in metres from the middle of the footprint.
 export const DETAILS = {
-  hopper(g) {
+  hopper(g, tier) {
     kit(g, 'pipeBend', -1.05, 0, -0.72, 0.36, PI);
+    // From Mk.3 it catches capsules: a wide collar and a dish to guide them in.
+    if (tier < 3) return;
+    kit(g, 'dish', -0.98, 1.7, 0.75, 0.95, -0.7);
+    for (const s of [-1, 1]) {
+      mk(g, box(2.5, 0.42, 0.09), YEL, 0, 2.2, s * 1.16).rotation.x = s * 0.5;
+      mk(g, box(0.09, 0.42, 2.5), YEL, s * 1.16, 2.2, 0).rotation.z = -s * 0.5;
+    }
   },
   crate(g) {
     kit(g, 'boxSmall', -0.75, 2.1, 0.35, 0.82, 0.3);

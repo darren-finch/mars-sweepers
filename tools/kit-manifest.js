@@ -152,6 +152,20 @@ export const PARTS = {
   dishLarge: space('satelliteDish_large', { paint: { dark: 'blue' } }),
   frame: space('structure_detailed', blueTrim),
 
+  // Robots, power and transport.
+  shed: space('hangar_smallA', { paint: { metalRed: 'blue', dark: 'slate' } }),
+  dish: space('satelliteDish', { paint: { metalRed: 'blue' } }),
+  funnelTall: factory('hopper-high-square', { paint: { shell: 'blue', trim: 'white' } }),
+  coilPipe: space('pipe_open', { paint: { metalDark: 'blue' } }),
+  coilRing: space('pipe_ringHigh', blueTrim),
+  coilStand: space('pipe_ringSupport', blueTrim),
+  supports: space('supports_high', rustTrim),
+  gate: space('gate_complex', blueTrim),
+  platform: space('platform_large', blueTrim),
+  pod: space('monorail_trainPassenger', { paint: { metalRed: 'blue', dark: 'visor' } }),
+  craftCargo: space('craft_cargoB', { paint: { metalRed: 'blue', dark: 'visor' } }),
+  craftRacer: space('craft_racer', { paint: { metalRed: 'blue', dark: 'visor' } }),
+
   // The supply rocket.
   rocketTop: space('rocket_topA', rustTrim),
   rocketSides: space('rocket_sidesA', rustTrim),

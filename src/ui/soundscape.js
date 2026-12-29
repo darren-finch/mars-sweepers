@@ -5,6 +5,8 @@ import { ENGINES, LOCAL_SOUND, SOUNDSCAPE as MIX, SWEEP_SOUND } from '../data/au
 import { HALL } from '../data/scenery.js';
 import { regionAt } from '../world/grid.js';
 import { bareHeight, heightAt } from '../world/surface.js';
+import { LANDING } from '../data/landing.js';
+import { robotSpot } from '../sim/robot-motion.js';
 
 const ACTIONS = ['bomb', 'pulse', 'recall'];
 
@@ -15,8 +17,24 @@ export function surfaceAt(world, p) {
   return world.biome[id] === 5 ? 'iceStep' : 'dustStep';
 }
 
+// The closest robot at work, looked up a few times a second.
+function nearestRobot({ world, nearRobots, colony }, p) {
+  let found = null,
+    metres = Infinity;
+  for (const robot of nearRobots?.values() ?? []) {
+    if (robot.job.type !== 'sweep' && robot.job.type !== 'drive') continue;
+    const q = robotSpot(world, robot, colony.time * LANDING.hz);
+    const away = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) * world.radius;
+    if (away < metres) [found, metres] = [robot, away];
+  }
+  return found && { robot: found, metres };
+}
+
 export function createSoundscape() {
   let last, travelled, peak, speed, readyAt, falling, nextHit;
+  let robot = null,
+    nextLook = 0,
+    nextChirp = 0;
 
   return function listen({ state, playing, sweeping, lifted = false, storm, time }) {
     const hits = [];
@@ -80,6 +98,22 @@ export function createSoundscape() {
         }
       }
       if (player.modules?.includes('drone')) loop('drone', MIX.drone);
+
+      if (time >= nextLook || time < nextLook - 1) {
+        nextLook = time + 0.25;
+        robot = nearestRobot(state, p);
+      }
+      if (robot) {
+        const { kind, job } = robot.robot;
+        const near = Math.max(0, 1 - robot.metres / MIX.robotRange) ** 2;
+        const big = kind === 'crumb' ? 0 : 1;
+        if (job.type === 'sweep') loop('broom', MIX.robotBrush * (1 + big) * near, big ? 0.62 : 1.15);
+        if (big) loop('drone', MIX.robotBrush * near, 0.6);
+        if (robot.metres < MIX.chirpRange && (time >= nextChirp || time < nextChirp - 60)) {
+          nextChirp = time + MIX.chirpEvery * (0.6 + 0.8 * Math.abs(Math.sin(time * 37.1)));
+          hits.push({ name: big ? 'chug' : 'chirp', volume: 1 - robot.metres / MIX.chirpRange });
+        }
+      }
 
       // Landfall stands on +Z. Inside, the wind drops and the hall hums.
       const indoors = p[2] > 0 && Math.hypot(p[0], p[1]) * radius < HALL && altitude < 4;

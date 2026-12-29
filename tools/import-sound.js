@@ -89,7 +89,9 @@ function settle(samples, { level, peak = PEAK }) {
 function encode(samples, file, loop) {
   const input = Buffer.from(samples.buffer, samples.byteOffset, samples.byteLength);
   const args = ['-v', 'error', '-y', '-f', 'f32le', '-ar', String(RATE), '-ac', '1', '-i', '-'];
-  args.push('-c:a', 'libopus', '-b:a', loop ? '56k' : '64k', '-map_metadata', '-1', file);
+  args.push('-c:a', 'libopus', '-b:a', loop ? '56k' : '64k', '-map_metadata', '-1');
+  // The same recording always makes the same file, so Git only sees real changes.
+  args.push('-fflags', '+bitexact', '-flags:a', '+bitexact', file);
   execFileSync('ffmpeg', args, { input });
 }
 

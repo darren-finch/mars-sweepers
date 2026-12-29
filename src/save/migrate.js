@@ -1,12 +1,13 @@
 import { DEPOT } from '../data/scenery.js';
 import { costOf, route } from '../sim/layout.js';
+import { initRobots } from '../sim/robots.js';
 import { depotDocks, dockPair } from '../world/depot.js';
 import { cellPoint } from '../world/lattice.js';
 
 // Version 9 rebuilt every region and put buildings on a 1 m grid. Nothing from
 // before it can be converted, so older saves are deleted when the game opens.
 // Later versions must convert from here instead.
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 const OLDEST = 9;
 
 export const isRetired = ({ version }) => !(version >= OLDEST);
@@ -110,6 +111,8 @@ export function upgrade(state) {
   if (state.version === 9) fitDeposits(state);
   if (state.colony.depotOffsets) state.world.depotOffsets = state.colony.depotOffsets;
   if (state.version === 9) moveHubBelts(state);
+  // Version 11 added robots. A world without any starts with an empty fleet.
+  if (state.version < 11) initRobots(state);
   state.version = SAVE_VERSION;
   return state;
 }

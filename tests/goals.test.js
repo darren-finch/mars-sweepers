@@ -84,7 +84,7 @@ test('required work comes first, then kit, then blueprints, then research and sl
   colony.advancements.push('monitor', 'broom', 'wide', 'blower', 'scuttle');
   refresh();
   assert.equal(goal().name, 'Storage crate');
-  colony.advancements.push('crate', 'splitter');
+  colony.advancements.push('crate', 'splitter', 'crumb');
   refresh();
   assert.match(goal().name, /slots|rank/);
   assert.ok(events().every(e => e.type === 'assigned'));

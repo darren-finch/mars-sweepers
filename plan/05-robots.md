@@ -57,7 +57,7 @@ Robot prices never rise. Instead, every robot needs support from the factory.
 
 - Robots can never sweep dust above their Mk, and the Mk can only rise after the colony reaches it.
 - **Upgrading a fleet:** once the colony reaches a new level, you unlock a fleet upgrade, such as "Crumb Mk.3", with a one-off research cost.
-- **Retrofitting each robot:** each robot then needs its own parts. Robots drive to the nearest hub by themselves, one at a time, and are retrofitted as soon as the hub holds enough parts. The fleet screen shows the progress, for example 40 of 230 Crumbs at Mk.3.
+- **Retrofitting each robot:** each robot then needs its own parts. Robots drive to the nearest hub by themselves, up to six at a time, and are retrofitted as soon as the hub holds enough parts. The fleet screen shows the progress, for example 40 of 230 Crumbs at Mk.3.
 - **Why it works this way:**
   - Bigger fleets cost more to upgrade, which is fair.
   - The player never has to click 230 times.
@@ -76,6 +76,7 @@ Robot prices never rise. Instead, every robot needs support from the factory.
 - **Limits:** each catcher accepts a set number of capsules a minute, so one catcher cannot serve a hundred Mother Mops. A catcher that is full, or whose belt is backed up, refuses capsules.
 - **Ranges grow** by 20% with each Mk upgrade and with Capsule rate research.
 - **Out of range:** a Mother Mop or Orbital sweeper with no catcher in range, or with every catcher in range full, slows to 10% speed and shows a warning icon.
+  - With a catcher in range but no room, it keeps up to ten capsules and then stops until there is room.
   - This is the main limit on the big robots: they are only as good as the hopper and belt network around them.
 
 ## What stops the end game being cheesed
@@ -90,7 +91,7 @@ Moon Sweepers' end game can be won by buying lots of R.O.N.I.s and capsule catch
 
 ## Simulating hundreds of robots
 
-- **Near the player:** robots within about 250 m, or in view, are simulated and drawn one by one.
-- **Far away:** robots are grouped by sector and simulated as a crew. The game knows how many robots of each type and Mk work in that sector. It works out how many region layers they finish each second, applies that progress in batches, and sends their dust to the catchers and hoppers in that area as flows.
-- **Switching:** when the player arrives, the crew turns back into individual robots spread over the regions they were working.
+- **One rule everywhere:** every robot works through timed jobs: drive, sweep, unload and refit. A job is worked out once when it starts, so a robot costs almost nothing while it is busy. There are no separate crews for far sectors, and nothing has to be handed over when the player arrives.
+- **Near the player:** robots within 280 m are drawn one by one, and those within 90 m cut real brush marks as they go. The screen works out each robot's movement from its job.
+- **Far away:** the same jobs run, and a region's dust comes off when the job ends.
 - **Budget:** the targets are 2,000 robots on desktop and 500 on phones without frame drops. The game shows a soft warning above that, and robots past the warning still work but are only drawn as map dots.

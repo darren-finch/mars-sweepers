@@ -105,6 +105,10 @@ export function budgetMisses(result, limits) {
   if (Number(fps.toFixed(1)) < limits.fps) misses.push('fps');
   if (simMs.max > limits.simMs) misses.push('simMs');
   if (memory.estimateMB > limits.memoryMB) misses.push('memoryMB');
+  const { fleet } = result;
+  if (fleet && Number(fleet.fps.toFixed(1)) < limits.fps) misses.push('fleet fps');
+  if (fleet && fleet.simMs.p95 > limits.simMs) misses.push('fleet simMs');
+  if (fleet && fleet.estimateMB > limits.memoryMB) misses.push('fleet memoryMB');
   if (saveMs >= limits.saveMs) misses.push('saveMs');
   if (loadMs >= limits.loadMs) misses.push('loadMs');
   return misses;

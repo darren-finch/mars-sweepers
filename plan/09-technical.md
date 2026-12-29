@@ -25,7 +25,7 @@ Mars Sweepers/
     data/              every tunable number: planets, biomes, tools, vehicles, robots, machines, recipes, research, projects, achievements
     world/             regions.js, biomes.js, features.js, terrain.js, colonies.js, storms.js
     render/            planet-lod.js, dust-slabs.js, sweep-masks.js, models/, sky.js, orbit-view.js
-    sim/               commands.js, player.js, tools.js, vehicles.js, robots.js, robot-crews.js, pathfinding.js, factory.js, power.js, launchers.js, progression.js
+    sim/               commands.js, player.js, tools.js, vehicles.js, robots.js, robot-motion.js, paths.js, factory.js, power.js, launchers.js, progression.js
     ui/                hud.js, build-menu.js, hub-panel.js, research.js, projects.js, stats.js, achievements.js, memos.js
     save/              save.js, migrate.js, cloud.js
   tools/
@@ -81,20 +81,20 @@ Mars Sweepers/
 - **Plain JavaScript:** the game is written in JavaScript, not WebAssembly. Most of the work is drawing, which runs on the graphics card whatever language drives it, and typed arrays make the simulation fast in JavaScript.
 - **Two threads:**
   - **Main thread:** rendering, input, the interface and the player's own movement.
-  - **Simulation worker (a Web Worker):** world state, robots and crews, factory, power, launchers, storms, progression and world generation.
+  - **Simulation worker (a Web Worker):** world state, robots, factory, power, launchers, storms, progression and world generation.
 - **Talking between them:**
   - The main thread sends commands, the same commands the co-op rules require.
-  - The worker sends back compact change lists each tick: changed regions, building states, robot positions near the player, inventory changes.
+  - The worker sends back compact change lists each tick: changed regions, building states, new robot jobs near the player, inventory changes.
   - Where the page is served with cross-origin isolation headers, both threads can share the region arrays through SharedArrayBuffer instead. The game must work without them.
-- **WebAssembly only where measured:** if profiling shows a hot spot the worker can't keep up with, rewrite that piece in Rust compiled to WebAssembly, behind the same interface. Likely candidates are pathfinding, far-away robot crews and world generation. Nothing else should be WebAssembly.
+- **WebAssembly only where measured:** if profiling shows a hot spot the worker can't keep up with, rewrite that piece in Rust compiled to WebAssembly, behind the same interface. Likely candidates are pathfinding, robots and world generation. Nothing else should be WebAssembly.
 
 ## Simulation
 
 | System | Rate | Notes |
 |---|---|---|
 | Player, tools, vehicles | Every frame | |
-| Nearby robots | 20 Hz | One by one |
-| Far robot crews | 1 Hz | Per sector, applied in batches |
+| Robots | When a job ends | The same timed jobs near and far |
+| Brush marks of nearby robots | 5 Hz | Within 90 m of a player |
 | Factory flows | 10 Hz | Each belt segment holds the goods actually on that metre. Nearby loads are drawn from those contents and travel with them. Capsules are drawn only near the camera |
 | Power | 2 Hz | Grids found with union-find over pylons and towers |
 | Progression and achievements | 2 Hz | |
@@ -122,7 +122,7 @@ Until Stage 12, co-op is not built, but the code must not rule it out.
 ## Saving
 
 - **Where saves live:** in the browser's IndexedDB, because the current localStorage limit of about 5 MB is too small for a large planet. From Stage 12, co-op worlds save on the dedicated server instead.
-- **What a save holds:** compressed region arrays (gzip through the browser's built-in compression), buildings, the factory graph, robot crews, inventory, progression and settings.
+- **What a save holds:** compressed region arrays (gzip through the browser's built-in compression), buildings, the factory graph, robots and their jobs, inventory, progression and settings.
   - An early large-planet save should be about 1 MB; late saves are smaller because finished regions compress well.
 - **Per-player parts** are saved separately from the world and colony, so a co-op guest can keep their personal kit.
 - **Cloud copy:** single-player saves stay in IndexedDB. Stage 12 co-op worlds save on the dedicated server. Stage 13 copies those server saves to object storage.
@@ -148,7 +148,7 @@ Until Stage 12, co-op is not built, but the code must not rule it out.
 | Risk | Plan |
 |---|---|
 | The large planet runs too slowly on phones | Lower the near radius and mask count on phones; offer the large planet with a warning |
-| Robot crews look wrong when the player arrives | Lay crew progress over the actual regions when they turn back into individuals |
+| Robots look wrong when the player arrives | Near and far robots run the same jobs, so there is nothing to hand over |
 | Belt and capsule counts grow huge | Belts move amounts, not objects; only nearby capsules are drawn |
 | Save size near the database limits | Chunked cloud save with gzip; local save is the main copy |
 | Pacing misses the targets | Every tunable number lives in `src/data`; the simulator runs after every stage |

@@ -54,10 +54,11 @@ function feedback(event) {
 }
 
 function apply(snapshot) {
-  const { changes, completed, notice, activeBelts, events = [], ...next } = snapshot;
+  const { changes, completed, notice, activeBelts, robots, events = [], ...next } = snapshot;
   if (next.world) {
     view?.dispose();
     state = next;
+    state.nearRobots = new Map();
     view = createView(state.world);
   } else {
     Object.assign(state.colony, next.colony);
@@ -65,6 +66,12 @@ function apply(snapshot) {
     Object.assign(state, next);
   }
   if (activeBelts) state.colony.activeBelts = activeBelts;
+  if (robots) {
+    for (const id of robots.gone) state.nearRobots.delete(id);
+    for (const robot of robots.near) state.nearRobots.set(robot.id, robot);
+    for (const shot of robots.shots) view.launch(shot, state.colony.time);
+    if (robots.shots.length) sound.shots(robots.shots, state);
+  }
   for (const [id, remaining, mask] of changes) {
     state.world.remaining[id] = remaining;
     if (mask) state.world.masks.set(id, mask);

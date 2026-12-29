@@ -552,6 +552,76 @@ async function contactSheet(page, shots, file) {
   await writeFile(file, Buffer.from(png, 'base64'));
 }
 
+// Two thousand robots at work, with one busy dock in front of the player. This is
+// the fleet size the plan promises, measured in the real page.
+async function measureFleet(page, planet) {
+  await page.evaluate(async size => {
+    const game = window.marsSweepers;
+    const { loadGame, saveGame } = await import('/src/save/save.js');
+    const { addRobot } = await import('/src/sim/robots.js');
+    const { cellOf } = await import('/src/world/lattice.js');
+    const { direction, dot, mix, unit } = await import('/src/world/surface.js');
+    await game.save();
+    const saved = await loadGame(size);
+    const { world, colony, players } = saved;
+    const far = (a, b) =>
+      world.radius * Math.acos(Math.min(1, dot(direction(world, a), direction(world, b))));
+    const home = world.sites[0].id;
+    const docks = [];
+    // Spread them out, starting near Landfall.
+    const step = Math.max(1, Math.floor(world.count / 40000));
+    const open = [];
+    for (let id = 12; id < world.count; id += step)
+      if (world.biome[id] === 1 && !world.features[id] && !world.flags[id] && far(id, home) > 60)
+        open.push(id);
+    open.sort((a, b) => far(a, home) - far(b, home));
+    for (const id of open) {
+      if (docks.length === 84) break;
+      if (docks.some(b => far(b.region, id) < 90)) continue;
+      const cell = cellOf(world, id);
+      docks.push({
+        id: colony.nextId++,
+        kind: 'dock',
+        mk: 5,
+        region: id,
+        regions: [id],
+        cell,
+        cells: [cell],
+        rotation: 0,
+        input: [],
+        output: {},
+        cost: {},
+        planned: false,
+      });
+    }
+    colony.buildings.push(...docks);
+    colony.layoutVersion++;
+    for (let i = 0; i < 2000; i++) {
+      const dock = docks[i % docks.length];
+      Object.assign(addRobot({ world, colony, players }, 'crumb'), { dock: dock.id, at: dock.region });
+    }
+    colony.layoutVersion++;
+    const [player] = players;
+    const p = direction(world, docks[0].region);
+    player.p = unit(mix(p, [0, 1, 0], world.radius, -14));
+    player.forward = unit(mix([0, 1, 0], player.p, 1, -player.p[1]));
+    player.pitch = -0.1;
+    player.vehicle = null;
+    await saveGame(saved);
+    await game.choose(size);
+  }, planet.size);
+  await page.waitForTimeout(9000);
+  const { fps, frameMs, simMs, workerBytes } = await measureFrames(page);
+  const { estimateMB } = await measureMemory(page, workerBytes);
+  const { total, near, swept } = await page.evaluate(() => {
+    const { fleet, nearRobots, colony } = window.marsSweepers.state;
+    return { total: fleet.kinds.crumb.total, near: nearRobots.size, swept: colony.swept };
+  });
+  assert.equal(total, 2000);
+  assert(near >= 20, `Only ${near} robots near the player`);
+  return { fps, frameMs, simMs, estimateMB, total, near, swept };
+}
+
 export async function fly(page, planet, result, sheetPath) {
   await ready(page);
   result.startMs = await choose(page, planet);
@@ -593,6 +663,7 @@ export async function fly(page, planet, result, sheetPath) {
       Math.abs(seconds - result.lap.targetSeconds) <= result.lap.targetSeconds * 0.05,
     `Lap took ${seconds} s; expected ${result.lap.targetSeconds} s ±5%`,
   );
+  if (planet.size === 2) result.fleet = await measureFleet(page, planet);
   if (!planet.size) {
     await checkFactory(page, planet.size, sheetPath);
     await checkOpenBelts(page);

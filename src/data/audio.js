@@ -54,6 +54,9 @@ export const VOICES = {
   priority: voice('sine', 270, 0.036, 2050, 0.1, 2.2, 0.85, 29),
   crate: voice('triangle', 132, 0.041, 960, 0.15, 1.6, 0.93, 9),
   silo: voice('sine', 102, 0.037, 420, 0.16, 0.47, 0.29, 3),
+  dock: voice('triangle', 148, 0.044, 1250, 0.16, 2.7, 0.52, 7),
+  beacon: voice('sine', 620, 0.018, 2600, 0.05, 0.8, 0.97, 5),
+  fence: voice('sawtooth', 100, 0.021, 900, 0.09, 14, 0.24, 3),
   unloader: voice('triangle', 192, 0.037, 1600, 0.14, 4.3, 0.75, 28),
 };
 
@@ -167,6 +170,9 @@ export const RECORDED = {
   chips: { keep: 0, play: [['chips', 0.35]] },
   shards: { keep: 0, play: [['shards', 0.3]] },
   crackle: { keep: 0, play: [['crackle', 0.3]] },
+  chirp: { keep: 0, play: [['chirp', 0.3, 0, 1.25]] },
+  chug: { keep: 0, play: [['chirp', 0.4, 0, 0.6]] },
+  fire: { keep: 0.8, play: [['popper', 0.35, 0, 0.7]] },
 };
 
 const sweep = (loop, volume, rate, hit, every, hitVolume = 1) => ({
@@ -215,6 +221,7 @@ export const MACHINE_LAYERS = {
   smelter: ['flame', 0.5, 1.02],
   press: ['works', 0.32, 0.8],
   recycler: ['works', 0.4, 1.22],
+  dock: ['fan', 0.25, 0.7],
   trap: ['fan', 0.4, 1],
   reclaimer: ['fan', 0.45, 0.8],
   spinner: ['fan', 0.35, 1.3],
@@ -258,6 +265,11 @@ export const SOUNDSCAPE = {
   storm: 0.95,
   muffled: 0.3,
   weatherRange: 60,
+  robotRange: 26, // Metres at which a robot's brushes can no longer be heard.
+  robotBrush: 0.2,
+  chirpRange: 15,
+  chirpEvery: 6, // Seconds between remarks, from any of them.
+  fireRange: 260,
   works: 0.16, // The hum of a busy yard, at its fullest.
   brushKept: 0.45, // Code-made brush noise left under a recording.
   gustsKept: 0.6,
