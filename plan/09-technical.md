@@ -40,12 +40,12 @@ Mars Sweepers/
 
 | Array | Type | Per region | Large planet |
 |---|---|---|---|
-| Biome (1–5) | Uint8 | 1 byte | 0.6 MB |
-| Remaining dust | Uint16 | 2 bytes | 1.3 MB |
-| Flags: building, colony, ruin, large feature, beacon | Uint8 | 1 byte | 0.6 MB |
-| Sector | Uint16 | 2 bytes | 1.3 MB |
-| Ground height | Float32 | 4 bytes | 2.5 MB |
-| Centre position | Float32 × 3 | 12 bytes | 7.6 MB |
+| Biome (1–5) | Uint8 | 1 byte | 0.7 MB |
+| Remaining dust | Uint16 | 2 bytes | 1.4 MB |
+| Flags: building, colony, ruin, large feature, beacon | Uint8 | 1 byte | 0.7 MB |
+| Sector | Uint16 | 2 bytes | 1.4 MB |
+| Ground height | Float32 | 4 bytes | 2.7 MB |
+| Centre position | Float32 × 3 | 12 bytes | 8.1 MB |
 
 - **Neighbours** are worked out from the grid's indices whenever needed, so no table is stored. That saves 15 MB on the large planet.
 - **Biomes** are generated once from the planet seed, using latitude and two scales of noise, then adjusted until the distance rules and shares in 02-world.md hold.
@@ -117,7 +117,7 @@ Co-op is not part of this plan, but the code must not rule it out.
   - An early large-planet save should be about 1 MB; late saves are smaller because finished regions compress well.
 - **Per-player parts** are saved separately from the world and colony, so a co-op guest can keep their personal kit.
 - **Cloud copy:** for signed-in players, saved through the artifact database in chunks of 200 KB under the player's private area, with a small index document. It is uploaded every few minutes and when the tab closes, and never replaces a save with more play time.
-  - **Versions:** every save carries a version number, and loading runs migrations in order. Stage 1 starts version 3; version 4 enlarges the sweep masks. Version 5 moves red dust into hub stock and tank cargo, retains existing tools, and stores progression and factory state. Version 6 adds personal backpack stock, upgrade ranks, assigned hotbar slots and shared ground packages with stable IDs. Version 7 gives each tool its own tank, turns the backpack into slots of tools and stacks, and makes the build hammer a tool; anything that doesn't fit the new slots becomes a ground package. Version 8 turns each packager into a hopper and keeps its stock and belts. Older saves keep their current tool in slot one and all other owned tools on the rack. Saves from version 2 (the build before Stage 1) cannot be converted and are deleted when the game opens.
+  - **Versions:** every save carries a version number, and loading runs migrations in order. Stage 1 starts version 3; version 4 enlarges the sweep masks. Version 5 moves red dust into hub stock and tank cargo, retains existing tools, and stores progression and factory state. Version 6 adds personal backpack stock, upgrade ranks, assigned hotbar slots and shared ground packages with stable IDs. Version 7 gives each tool its own tank, turns the backpack into slots of tools and stacks, and makes the build hammer a tool; anything that doesn't fit the new slots becomes a ground package. Version 8 turns each packager into a hopper and keeps its stock and belts. Older saves keep their current tool in slot one and all other owned tools on the rack. Version 9 belongs to the plan 13 revision: crate slots, belt decks, and vehicle parking positions outside the shop. Saves from version 2 (the build before Stage 1) cannot be converted and are deleted when the game opens. The 12 m grid in that revision also deletes earlier saves.
 
 ## Testing
 

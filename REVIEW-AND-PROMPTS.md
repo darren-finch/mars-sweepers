@@ -17,7 +17,7 @@
 
 ### World
 - **Planet sizes:** small, medium and large take 15, 30 and 60 minutes to walk around. Their radii are 645 m, 1,289 m and 2,578 m.
-- **Regions** are the planet's hexagonal cells, always called "regions" in the game. They are 12.3 m across on every planet: 39,692, 158,762 and 635,042 of them.
+- **Regions** are the planet's hexagonal cells, always called "regions" in the game. They are 12 m across on every planet: 42,252, 169,002 and 676,002 of them.
 - **Dust:** each region holds one dust layer, 22.5 cm deep (1/8 of the player's height), of one kind. A region is finished at 95% clean.
 - **Biomes:**
 
@@ -39,7 +39,7 @@
 - **Mk tiers:** every tool, vehicle, robot and building comes in Mk.1 to Mk.5, matching the dust tier. A Mk.N item can only handle dust up to tier N.
 - **Three sizes of step:**
   - Colony projects in three phases each.
-  - 59 advancements that unlock specific things, including each level's abilities.
+  - 59 advancements that unlock specific things. Tools, vehicles and suit modules are bought in the shop; the research lab keeps colony projects, advancements and research. Both open only at the hub. A handheld resource monitor tool can show stock and production from the field. Right click with it in hand opens the GUI.
   - Research, always available, for speed and efficiency.
 - **100 achievements.**
 - **No-grind rules:** the next unlock is never more than 10, 15 or 20 minutes away on small, medium or large.
@@ -129,8 +129,8 @@ Build the new world. This stage replaces the old dust grid and resets saves for 
 
 Keep the current art style. The Stage 0 game in this folder is the look to keep: lighting, sky, ground colours, the Landfall depot, and the procedural models in src/render/. Add a little detail where a model looks sparse. Do not replace those models with simpler stand-ins, and do not invent a new low-poly style. The old single-file game in legacy/ is the same look, for reference.
 
-1. Run world state and generation in a Web Worker from the start, driven by commands from the main thread (see "Threads and WebAssembly" in plan/09-technical.md). Prove the large planet can be generated (F = 252, 635,042 regions, radius 2,578 m) with the typed-array data model, then measure frame time. Performance work must still meet the look rules in this prompt.
-2. Region grid for all three planets (F = 63, 126, 252), with sectors of about 500 regions and the 12 pentagons. Regions, never hexes, in anything a player sees.
+1. Run world state and generation in a Web Worker from the start, driven by commands from the main thread (see "Threads and WebAssembly" in plan/09-technical.md). Prove the large planet can be generated (F = 260, 676,002 regions, radius 2,578 m) with the typed-array data model, then measure frame time. Performance work must still meet the look rules in this prompt.
+2. Region grid for all three planets (F = 65, 130, 260), with sectors of about 500 regions and the 12 pentagons. Regions, never hexes, in anything a player sees.
 3. Biome generation with the shares and distance rules in plan/02-world.md, seeded and deterministic. Each region is exactly one biome for gameplay. Drawing must blend biome colours across neighbouring regions so the ground still looks like continuous Mars, with ragged edges and no hard hex colour steps. Landfall sits on the equator in red plains, using the current depot, on a 37-region clean plaza. Westgate, Eastreach and the Vault placed in their biomes with ruins under the dust. The crashed supply drop opposite Landfall.
 4. Biome scenery for all five biomes, drawn near the player; large features fill their region. Scenery uses the same art style as the current rocks and depot.
 5. The 22.5 cm dust layer near the player, with 72 x 72 sweep masks and smooth, rounded brush edges, clearing to bare ground with blue survey lines. Dust must meet cleanly at every region edge, including pentagons: no gaps, cracks or floating outlines. A continuous near-ground mesh is fine. Separate slabs are fine only if they share edges or overlap so the seams stay closed. A region finishes at 95%.
@@ -157,7 +157,7 @@ Replace money with resources and build the progression system.
 3b. Abilities and suit modules from plan/04-tools-and-vehicles.md: Leaf blower, Dust tether, Jump jets, Ground pound, Tidy drone, Sonic pulse, Recall (to Landfall until other pads exist) and Heat aura. Module slots: 1 at Foundry, +1 per later level, swapped at any hub. Ability tuning research. Orbital strike comes in Stage 6. Abilities are personal kit (co-op groups).
 4. Colony levels with three-phase colony projects, the advancements list and every research line from plan/03-progression.md, all driven by files in src/data/. Partial deliveries count. Use the shared and personal upgrade groups.
 5. Existing vehicles moved onto Mk tiers.
-6. Screens: colony project, advancements, research; the HUD panel showing the nearest unlock and what is missing.
+6. Screens: colony project, advancements and research at the hub; the HUD goal card showing the next unlock with current progress, written as sentences; a large colony project bar at the top middle of the screen.
 7. Extend tools/balance-sim.js for the new progression and report the longest gap between unlocks.
 
 Done when: a small planet can be played from the toothbrush to Frostline with tools alone (temporary costs are fine before the factory exists), the simulator shows no gap over 10 minutes, and saves from Stage 1 still load. Update CHANGELOG.md. Stop and report.
@@ -239,7 +239,7 @@ Read AGENTS.md, then plan/08-achievements.md, the no-grind rules in plan/03-prog
 Add all 100 achievements and the milestone flow.
 1. Every achievement in plan/08-achievements.md, data-driven, with tracking, rewards (salvage, suit colours, depot paint) and colony or personal ownership for co-op later. Counts tied to planet size scale with it.
 2. Achievement screen with categories and progress bars.
-3. HUD goal panel showing the nearest unlock and the three closest achievements.
+3. HUD goal panel showing the next unlock and the three closest achievements, written as sentences, each with current progress. Milestone feedback plays when an achievement is earned and again when a new priority goal is assigned.
 4. Pop-ups, sounds and Ledger lines for milestones.
 
 Done when: every achievement can be earned in a test save, and the simulator shows an unlock or achievement at least every 10 minutes on the small planet. Update CHANGELOG.md. Stop and report.

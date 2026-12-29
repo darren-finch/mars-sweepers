@@ -4,7 +4,8 @@
 
 - **Rewards:** most give a small salvage bundle, and a few unlock suit colours or depot paint.
 - **Scaling:** the counts below are for the small planet. Counts tied to planet size (regions, belt length, throughput) scale with the planet, and the rest stay fixed.
-- **Screen:** achievements are grouped by category, with progress bars on counting achievements and the next three closest shown on the HUD's goal panel.
+- **Screen:** achievements are grouped by category, with progress bars on counting achievements and the next three closest shown on the HUD's goal panel. Every achievement goal shows current progress against its target.
+- **Feedback:** an achievement plays one cue when it is earned. When a new priority achievement is assigned to the HUD goal panel, play the assignment cue from plan 13.
 
 ## Cleaning and regions (15)
 

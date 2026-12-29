@@ -19,20 +19,20 @@ The game ends when every region on Mars is clean.
 | Lore | Last contractor; four colony bases; the colonists wake on Founding Day | 01 |
 | Money | Removed, with no sell option. Everything costs resources from the hub | 03, 07 |
 | Planet size | Small 15 min, medium 30 min, large 60 min to walk a full lap | 02 |
-| Regions | Hexagonal cells called regions, the same size on every planet (12.3 m across): 39,692, 158,762 and 635,042 | 02 |
+| Regions | Hexagonal cells called regions, the same size on every planet (12 m across): 42,252, 169,002 and 676,002 | 02 |
 | Dust | One layer per region, 1/8 of the player's height, one kind per region set by its biome | 02 |
 | Biomes | Five biomes with their own scenery; deep frost at the poles; the start is always in red plains on the equator | 02 |
 | Gravity | True Mars gravity; steps never block movement; large props do | 02 |
 | Colony levels | Landing (red dust), Foundry (iron sand), Quarry (basalt grit), Glassworks (glass sand), Frostline (deep frost) | 03 |
 | Technology | Every tool, vehicle, robot and building comes in Mk.1 to Mk.5, one Mk per dust tier | 03 |
-| Between levels | Smaller advancements unlock vehicles and buildings; research adds speed and efficiency | 03 |
+| Between levels | Smaller advancements unlock buildings and systems; the shop sells tools, vehicles and suit modules; research adds speed and efficiency. Upgrades happen at the hub. A handheld monitor tool can show stock and production from the field | 03, 13 |
 | Tools | A required tool family for every dust, four sizes per family | 04 |
 | Abilities | Two per colony level that each remove a chore (Dust tether, Ground pound, Recall, Heat aura and more); suit modules in limited slots | 04 |
 | Buried colonies | Westgate in the basalt flats, Eastreach in the glass dunes, the Vault under the south frost cap | 02 |
 | Robots | No limit on numbers; flat costs; limited by logistics (robot docks, catchers, power, belts); no upkeep; upgraded with the colony and never before | 05 |
 | Mother Mop and Orbital sweepers | Fire dust capsules at catcher hoppers over long ranges; Orbital sweepers only at Frostline | 05 |
 | Hub | Stores an unlimited amount of every resource; field storage for buffering | 06 |
-| Building | With a build hammer the player buys early; only on finished regions; belts and pylons may cross unfinished ones on stilts; full refunds | 06 |
+| Building | With a build hammer the player buys early; snaps to a 1 m hex grid; only on finished regions; belts and pylons may cross unfinished ones on gantries; full refunds | 06, 13 |
 | Factory | Belts with capacity, splitters, mergers, filters, storage, machines, production stats, build menu | 06 |
 | Power and transport | Solar with real day and night, batteries, grid links, capsule launchers; transit pads for the player, buildable from Glassworks | 06 |
 | Technology | JavaScript with the simulation in a Web Worker; WebAssembly only for measured hot spots | 09 |
@@ -51,10 +51,11 @@ The game ends when every region on Mars is clean.
 | 06-factory.md | Hub, storage, belts, logistics, machines, power, launchers, build menu, build rules |
 | 07-resources.md | All raw and processed resources, recipes, what each is used for |
 | 08-achievements.md | The 100 achievements |
-| 09-technical.md | Architecture for 635,000 regions, unlimited robots and later co-op |
+| 09-technical.md | Architecture for 676,000 regions, unlimited robots and later co-op |
 | 10-stages.md | The build order in nine stages, with tasks, acceptance tests and risks |
 | 11-open-questions.md | Answered questions and the few still open |
 | 12-capsule-controls-hud.md | Capsule inventory, hammer as a tool, Moon Sweepers HUD references |
+| 13-finish-panels-belts.md | 99% finish, sweep dust, machine and storage panels, shop, research lab, resources monitor, goal HUD, 12 m regions, 1 m hex building, gantries and stacked machine slots |
 
 ## Stages at a glance
 

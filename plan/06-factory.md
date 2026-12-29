@@ -6,6 +6,7 @@
 - **One shared inventory:** all hubs share it. Anything built anywhere draws from it, and the build menu always shows what you have.
 - **Delivery:** hold E at the physical deposit station, or at a hopper, to unload every tool tank, everything stacked in the hotbar and backpack, and the current vehicle. A hopper keeps whatever will not fit. Hold E at a storage crate to empty only the tool in hand and the current vehicle. Belts, capsules, robots and the fitted Dust tether deliver automatically.
 - **Colony projects** take their goods from the hub automatically while a project is active. The project screen can pause deliveries for any item, so the factory can keep it.
+- **Resources monitor:** an interactable screen in the shop shows hub stock and production, the same views as the old Colony Hub stock and Production tabs. A remote resource monitor can be bought on Landing for 50 kg of red dust. It is a hotbar tool like the build hammer. With it in hand, right click shows the same stock and production rates from anywhere.
 
 ## Never running out
 
@@ -42,9 +43,9 @@ This should only happen in exceptional cases. If it does, the player is never st
 
 ## Build rules
 
-- **Region-based placement:** buildings snap to regions. Small buildings take one region; large ones take three or seven.
+- **Hex build grid:** buildings and belts snap to a 1 m hex grid, separate from the 12 m regions. Footprints are whole metres; see plan 13.
 - **Only on finished regions:** a building needs every region under it finished.
-- **Belts, pylons and transmission towers** may stand on stilts over unfinished regions. Robots and players clean underneath them, so long routes never wait for the land.
+- **Belts, gantries, pylons and transmission towers** may stand over unfinished regions. Robots and players clean underneath them, so long routes never wait for the land.
 - **Plenty of room:** red plains cover about 30% of the planet and can be finished from the start (see 02-world.md), and Landfall begins with 37 clean regions, so early building is never stuck.
 - **Removing** a building returns 100% of its materials, buffered items and connected belt cargo to the contractor’s free slots. Excess stays in a package on the ground. Press F to collect what fits; packages persist across saves until empty. Unpaid plans never issue refunds.
 
@@ -60,9 +61,9 @@ This should only happen in exceptional cases. If it does, the player is never st
 | Belt Mk.4 | Glass | 250 kg/s | Glassworks |
 | Belt Mk.5 | Frost | 600 kg/s | Frostline |
 
-- **Routing:** belts run from region centre to region centre, so a belt can leave a region in up to six directions.
+- **Routing:** belts run cell to cell on the 1 m hex build grid, so a belt can leave a cell in up to six directions. Standard deck heights are 1 m, 2 m, 3 m and 4 m. Stacked belts share a gantry. A ramp tower changes deck by 1 m. See plan 13.
 - **Appearance:** treads move in the direction of travel. Nearby loads show recognizable goods or marked dust containers based on actual segment contents. Respect reduced motion.
-- **Placing:** drag from one region to another. The route preview finds a path around obstacles and shows its length and full cost before you confirm.
+- **Placing:** drag from one building slot to another. The route preview finds a path around obstacles and shows its length, deck and full cost before you confirm.
 - **Upgrading:** select a belt line and choose Upgrade. The whole line is upgraded in one action if the hub has the parts.
 
 ### Logistics buildings
@@ -109,18 +110,20 @@ Recipes are in 07-resources.md.
 
 | Machine | Tier | Size | Power |
 |---|---|---|---|
-| Kiln | Red | 1 region | None at Mk.1, small from Mk.2 |
-| Smelter | Iron | 1 region | Medium |
-| Press | Iron | 1 region | Small |
-| Recycler | Iron | 1 region | Small |
-| Spinner | Basalt | 1 region | Small |
-| Assembler | Basalt | 3 regions | Medium |
-| Refinery | Glass | 3 regions | Large |
-| Melter | Frost | 1 region | Medium |
-| Electrolyzer | Frost | 3 regions | Large |
-| Mixer | Frost | 1 region | Small |
-| Fabricator | Frost | 3 regions | Large |
-| Rocket works | Frost | 7 regions, the Vault only | Very large |
+| Kiln | Red | 4 m | None at Mk.1, small from Mk.2 |
+| Smelter | Iron | 4 m | Medium |
+| Press | Iron | 4 m | Small |
+| Recycler | Iron | 4 m | Small |
+| Spinner | Basalt | 4 m | Small |
+| Assembler | Basalt | 8 m | Medium |
+| Refinery | Glass | 8 m | Large |
+| Melter | Frost | 4 m | Medium |
+| Electrolyzer | Frost | 8 m | Large |
+| Mixer | Frost | 4 m | Small |
+| Fabricator | Frost | 8 m | Large |
+| Rocket works | Frost | 12 m, the Vault only | Very large |
+
+Every machine has visible input slots stacked on a feed column, one slot per ingredient, at the matching belt deck. The rocket works has four slots. Details are in plan 13.
 
 - **Mk upgrades:** every machine can be upgraded to the current Mk. Each Mk adds 50% crafting speed and unlocks that tier's recipes in multi-tier machines (the Kiln makes bricks at Mk.1 and basalt tiles from Mk.3, for example).
 - **Recipe choice:** a machine runs the recipe you pick, or "auto": whatever its inputs allow, preferring higher value.
@@ -139,7 +142,7 @@ Recipes are in 07-resources.md.
 
 ## Production stats screen
 
-Opened from the hub or with a key. For each item it shows:
+Opened from the resources monitor in the shop, or by right click with the handheld resource monitor in hand. For each item it shows:
 
 - Made and used per minute, with a 10-minute graph.
 - Which buildings make and use it.
@@ -151,7 +154,7 @@ Opened from the hub or with a key. For each item it shows:
 - **Categories:** Logistics · Production · Storage · Power · Transport · Robots · Colony.
 - **Each entry shows:** a picture, its Mk, its cost with your current amounts beside each ingredient, its power use, and what it unlocks next.
 - **Search** box, and number keys for the last nine items used.
-- **Placing:** a ghost preview snaps to regions and colours each region green (buildable), yellow (needs finishing) or red (blocked). Belts and pylons show their route and full cost. The wheel rotates, R moves a placed building, X demolishes, T changes Mk or upgrades, middle click copies and right click cancels.
+- **Placing:** a ghost preview snaps to the 1 m hex build grid and colours the regions under it green (buildable), yellow (needs finishing) or red (blocked). Belts and pylons show their route, deck and full cost. The wheel rotates, R moves a placed building, X demolishes, T changes Mk or upgrades, middle click copies and right click cancels. Belt height steps through the four decks.
 - **Tools inside the menu:**
   - Upgrade, which works on one building or a whole selected line.
   - Copy and paste for any group of buildings, which saves layouts for reuse.

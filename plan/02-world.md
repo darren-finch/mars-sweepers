@@ -12,8 +12,8 @@ Regions are the same size on every planet, so bigger planets simply have more of
 | Radius | 645 m | 1,289 m | 2,578 m |
 | Circumference | 4.05 km | 8.10 km | 16.2 km |
 | Surface | 5.2 km² | 20.9 km² | 83.5 km² |
-| Regions | 39,692 | 158,762 | 635,042 |
-| Region size | 132 m², 12.3 m across | same | same |
+| Regions | 42,252 | 169,002 | 676,002 |
+| Region size | about 125 m², 12 m across | same | same |
 | Walk from Landfall to Westgate, Eastreach or the Vault | 3.8 min | 7.5 min | 15 min |
 | Horizon from eye height | 47 m | 66 m | 94 m |
 
@@ -22,15 +22,15 @@ Regions are the same size on every planet, so bigger planets simply have more of
 ## The region grid
 
 - The planet is divided into **regions**, the game's name for its hexagonal cells. "Region" is the word used everywhere players can see it.
-- The grid is a Goldberg polyhedron: an icosahedron with each edge cut into F steps, giving 10F² + 2 regions. F is 63, 126 and 252, so each planet has exactly four times the regions of the one before.
+- The grid is a Goldberg polyhedron: an icosahedron with each edge cut into F steps, giving 10F² + 2 regions. F is 65, 130 and 260, so each planet has four times the regions of the one before, apart from the 12 pentagons. A region averages 12 m across.
 - Every region is a hexagon except 12 pentagons. The poles each sit on a pentagon. The other ten are survey markers, each with a small monument, and finding them is an achievement set.
-- Regions are grouped into sectors of about 500 regions: 79, 318 and 1,270 sectors. Sectors drive robot planning, far-away simulation, saving and the sector-clean milestones.
+- Regions are grouped into sectors of about 500 regions: 85, 338 and 1,352 sectors. Sectors drive robot planning, far-away simulation, saving and the sector-clean milestones.
 
 ## Dust
 
 - **One dust layer:** every region is covered by a single layer of dust, 1/8 of the player's height (22.5 cm deep). It is a real 3D layer, so clearing it visibly lowers the ground. Neighbouring regions meet with no gaps or cracks, including the 12 pentagons.
 - **One kind per region:** each region holds one kind of dust, set by its biome.
-- **Amount:** a region holds 1 kg of dust per square metre, about 132 kg per region. These are game units, not real densities.
+- **Amount:** a region holds 1 kg of dust per square metre, about 125 kg per region. These are game units, not real densities.
 - **Totals:** 5.2 million kg on small, 20.9 million on medium and 83.5 million on large.
 - **Sweeping:**
   - The region being worked shows real brush marks, through a fine grid of 72 × 72 cells inside it. Brush marks have smooth, rounded edges with soft banks. The cells never show.

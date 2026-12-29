@@ -20,7 +20,7 @@ Every stage follows the co-op rules in 09-technical.md (players as a list, chang
 
 **Goal:** big planets of biomes, covered in 3D dust regions you can sweep.
 
-- Goldberg region grid at F = 63, 126 and 252, with sectors and the 12 pentagons.
+- Goldberg region grid at F = 65, 130 and 260, with sectors and the 12 pentagons. Regions average 12 m across.
 - Planet radii of 645 m, 1,289 m and 2,578 m.
 - Biome generation with the shares and distance rules in 02-world.md, biome scenery, colony sites in their biomes, and Landfall's clean plaza on the equator.
 - New world data model and sweep masks.
@@ -48,13 +48,13 @@ Every stage follows the co-op rules in 09-technical.md (players as a list, chang
 **Goal:** no money; the colony levels and Mk tiers drive everything.
 
 - Hub inventory, unlimited per resource and shared by all hubs.
-- Slot-grid backpack on Tab, separate from Colony, with backpack and hotbar upgrades. A tank for each tool, and 1 kg capsules that stack 10 to a slot. Hold E at the station for manual deposits. See 12-capsule-controls-hud.md.
+- Slot-grid backpack on Tab, with backpack and hotbar upgrades. A tank for each tool, and 1 kg capsules that stack 10 to a slot. Hold E at the station for manual deposits. See 12-capsule-controls-hud.md.
 - Every cost moved to resources. Money is removed from the HUD and the data.
 - Salvage from finished regions.
 - All 20 core tools and the special tools except the build hammer, with the over-tier bonus.
 - Abilities and suit modules from 04-tools-and-vehicles.md, with module slots and the Ability tuning research: Leaf blower, Dust tether, Jump jets, Ground pound, Tidy drone, Sonic pulse, Recall (to Landfall until other pads exist) and Heat aura. Orbital strike comes in Stage 6.
 - Colony levels, colony projects with three phases each, advancements and research, all driven by data files.
-- The project, advancement and research screens; the HUD's nearest-unlock panel.
+- The project, advancement and research screens at the research lab; the shop for tools, vehicles and suit modules; upgrades only at those stations; the HUD goal card written as sentences, with current progress on every HUD and tree goal, a large colony project bar at the top middle, and keycap icons on control hints.
 - Vehicles moved to Mk tiers. Only the vehicles from the current build are included at this stage; new ones come in Stage 6.
 
 **Done when:** a full small planet can be played from the toothbrush to Frostline with tools alone (no factory yet, using temporary costs), and the simulator shows no gap over 10 minutes.
@@ -64,12 +64,12 @@ Every stage follows the co-op rules in 09-technical.md (players as a list, chang
 **Goal:** a real factory game.
 
 - The first-person build hammer, a hotbar tool bought as the first advancement, with B for build mode. A hopper empties every tool and the backpack, and a belt carries the goods home. Aim full-sized 3D previews at the ground. Demolition returns goods to the backpack and any excess to a persistent package.
-- Region-snapped building, the finished-region rule and stilts for belts.
+- Building on the 1 m hex grid, the finished-region rule and gantries for belts.
 - The build menu: categories, search, ghost previews, route preview with cost, rotate, upgrade, copy and paste, box demolish with full refunds, planned ghosts that build themselves.
 - Belts Mk.1 to Mk.5 with capacity, moving treads and identifiable goods; splitter, merger, filter splitter, priority splitter, belt bridge, unloader.
 - Storage crate and silo.
 - Every machine and every recipe in 07-resources.md, with Mk upgrades.
-- Production stats screen with problem flags.
+- Production stats screen with problem flags, on the shop resources monitor and on the handheld resource monitor after it is bought. Right click with that tool in hand opens the stats.
 - The reclaimer, dust traps and biome regrowth ("Never running out" in 06-factory.md), with a test that forces a shortage and checks that regrowth fires and unblocks the project.
 - Advancements and projects switched to the real factory costs.
 
@@ -129,8 +129,8 @@ Every stage follows the co-op rules in 09-technical.md (players as a list, chang
 **Goal:** 100 achievements and a milestone flow that never goes quiet.
 
 - Every achievement in 08-achievements.md, with tracking, rewards and the achievement screen.
-- HUD goal panel showing the next three closest achievements and the nearest unlock.
-- Pop-ups, sounds and Ledger lines for milestones.
+- HUD goal panel showing the next three closest achievements and the next unlock, written as sentences, each with current progress.
+- Distinct visual and audio feedback when a milestone is achieved, and again when a new priority goal is assigned. Ledger lines for milestones.
 
 **Done when:** every achievement can be earned in a test save, and the simulator shows an achievement or unlock at least every 10 minutes on the small planet.
 

@@ -2,7 +2,7 @@
 
 Owner request after the first-person hammer pass. Copy Moon Sweepers controls and HUD layout. Keep Mars Sweepers names and the Stage 1 look (rust, white, ink, blue). Do not copy Moon Sweepers names such as Building Tool, Capsule Catcher or Lunar Surface Department. Do not add money.
 
-**Status:** built on 29 December 2026. See `CHANGELOG.md`. Keep using the pictures below when changing these screens. The packager described here was removed the same day: a hopper now empties every tool and the backpack.
+**Status:** built on 29 December 2026. See `CHANGELOG.md`. Keep using the pictures below when changing these screens. The packager described here was removed the same day: a hopper now empties every tool and the backpack. A later plan pass writes HUD lines as sentences, adds keycap icons, and moves upgrades to the hub stations. See [`plan/13-finish-panels-belts.md`](13-finish-panels-belts.md).
 
 This document is the implementation brief for that revision. Open every HUD URL below before drawing a screen. Match layout, spacing and control placement. Restyle with Mars colours. Ignore money, sell panels, flags and Moon Sweepers names.
 
@@ -106,17 +106,19 @@ https://images.steamusercontent.com/ugc/14974810628917969359/815F151623C748B665E
 
 ## Controls
 
-Keep WASD, Shift, Space, mouse look, left-click sweep, hold E, M map, C colony, 1–9, Esc. Capture Tab with `preventDefault`. Escape still closes panels and remains the only menu key.
+Keep WASD, Shift, Space, mouse look, left-click sweep, hold E, M map, 1–9, Esc. Capture Tab with `preventDefault`. Escape still closes panels and remains the only menu key. The shop, research lab and shop resources monitor open with E at Landfall. C does not open a panel. The remote resource monitor is a hotbar tool. With it in hand, right click opens hub stock and production rates. See [`plan/13-finish-panels-belts.md`](13-finish-panels-belts.md).
 
 **On foot**
 - **Tab** opens and closes the backpack, including while the hammer is out. Free **I** for remapping.
 - **Q** packs the held tool tank into capsules, or drops / throws the held capsule stack.
 - **F** picks up a nearby capsule or ground package. F no longer takes out the hammer.
 - **B** with the build hammer in hand enters build mode. Without the hammer, B does nothing useful and the hint says to equip the hammer.
+- **Right click** with the resource monitor in hand opens and closes its GUI.
 - **G** scans for dust. Q is now pack / drop.
-- **1–9** select hotbar slots. A slot may hold a tool, the hammer, or up to 10 capsules of one dust.
+- **1–9** select hotbar slots. A slot may hold a tool, the hammer, the resource monitor, or up to 10 capsules of one dust.
 - Wheel cycles the hotbar on foot.
 - Left click sweeps with a cleaning tool. **X** remains the remappable sweep key on foot.
+- **Ctrl** uses Ground pound in midair when that module is fitted. Either Ctrl key works.
 
 **Hammer in hand / build mode**
 - Right click or **B** opens blueprints.
@@ -125,13 +127,17 @@ Keep WASD, Shift, Space, mouse look, left-click sweep, hold E, M map, C colony, 
 - Middle click copies the aimed piece. Right click cancels.
 - Switch tools with 1–9 or the wheel to leave build mode.
 
-Touch keeps large Place / Pack / Pick up / Backpack / Build buttons. Update pause help, the corner reminder and remappable `ACTIONS`.
+Touch keeps large Place / Pack / Pick up / Backpack / Build buttons. With the resource monitor in hand, touch shows a large Monitor button that opens the same GUI as right click. Update pause help, the corner reminder and remappable `ACTIONS`.
 
 ## Build hammer as a tool
 
 Add the build hammer to [`src/data/kit.js`](../src/data/kit.js) as a special tool with `tank: 0`. The first Landing advancement still unlocks it, then it lives on the rack / hotbar / backpack like any other tool. [`src/sim/construction.js`](../src/sim/construction.js) checks that the held tool is the hammer, not `player.hammer`. Change the advancement text in [`src/data/progression.js`](../src/data/progression.js) from “Press F” to putting the hammer on the hotbar and pressing B.
 
 The hammer has no dust container. Bottom-left HUD shows the hammer name and no fill gauge. See the build mode URL above.
+
+## Resource monitor as a tool
+
+The remote resource monitor is a special tool with `tank: 0`, bought in the shop. It lives on the hotbar, backpack or shop rack like the hammer. Bottom-left HUD shows the monitor name and no fill gauge. With it in hand, right click opens hub stock and production. See [`plan/13-finish-panels-belts.md`](13-finish-panels-belts.md).
 
 ## Per-tool tanks
 
@@ -146,10 +152,10 @@ The backpack screen does **not** show tanks. Tank fill appears on the bottom-lef
 Replace the two-tab kg transfer UI with a Moon Sweepers-style overlay. Use the Tab inventory URLs above.
 
 - Top or side: hotbar slots.
-- Main grid: backpack slots. Start with **10**. Upgrades add slots (20 / 30 / 40), paid with hub resources. Numbers live in [`src/data/inventory.js`](../src/data/inventory.js).
+- Main grid: backpack slots. Start with **10**. Upgrades add slots (20 / 30 / 40), paid with hub resources. Numbers live in [`src/data/inventory.js`](../src/data/inventory.js). Each backpack or hotbar upgrade shows current slots against the next size, and hub stock against the cost.
 - Drag, click-to-move, and right-click to split a stack. Moving a tool or capsule stack between hotbar and backpack is the whole job of this screen.
 - Each slot holds one tool, or up to **10** capsules / goods of one type.
-- No tank meters, no hub stock list, no amount spinner. Hub supplies stay on hold E at the station and the Colony panel.
+- No tank meters, no hub stock list, no amount spinner. Hub supplies stay on hold E at the station, the resources monitor in the shop, and the handheld resource monitor after it is bought.
 - Tools may sit in the backpack. Clearing a hotbar slot can move the tool into a free backpack slot; if the backpack is full, the tool stays on the rack.
 - Mars has no crew locker. Do not add a second shared grid.
 
@@ -191,16 +197,17 @@ Ground capsules are pooled meshes near the camera, never one object per region.
 
 Rebuild [`index.html`](../index.html) HUD and [`src/ui/contract.js`](../src/ui/contract.js) toward the reference shots:
 
-- Bottom left: held tool name, vertical or bar tank, kg, FULL. Hidden tank when the hammer is held.
+- Bottom left: held tool name, vertical or bar tank, kg, FULL. Hidden tank when the hammer or resource monitor is held.
 - Bottom centre: circular hotbar slots. Selected slot outlined. Tool slots show a small tank fill. Capsule slots show type colour and count.
-- Bottom centre prompts: context actions such as Sweep, Pack capsule, Build, Place.
-- Right edge: key hints for Tab, Q, F, B, M, Esc, following the player’s remaps.
+- Bottom centre prompts: context actions such as Sweep, Pack capsule, Build, Place. Each prompt shows a keycap icon for the bound key, then the action in words.
+- Right edge: key hints for Tab, Q, F, B, M and Esc, as keycap icons that follow the player’s remaps. With the resource monitor in hand, show the right-mouse icon.
 - Top left: keep the nearby-region minimap, restyled toward the hex radar.
+- Top middle: a large colony project progress bar. It names the next colony level, the current phase, and delivered against needed. See plan 13.
 - Top right: keep planet / sector cleanliness.
-- Keep Ledger goals, but restyle them as a compact top-left card under or beside the minimap.
+- Keep Ledger goals as a compact top-left card under or beside the minimap. Write those goals as short sentences. The card shows the current field action and the next unlock with current progress. See plan 13.
 - Mars palette only: ink `#2b1216`, rust `#b4481f`, white `#f4efe9`, blue `#0b6fc4`, sky `#7cc8ff`. Barlow / Barlow Condensed. 44 px targets. `prefers-reduced-motion`.
 
-Colony, map, scan and pause stay reachable. The old rectangular tank card and Backpack button can remain as a small fallback on touch.
+The shop, research lab, map, scan and pause stay reachable. Upgrades happen only at the shop or research lab. The old rectangular tank card and Backpack button can remain as a small fallback on touch.
 
 ## Build menu layout
 

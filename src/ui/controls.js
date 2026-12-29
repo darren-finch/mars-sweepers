@@ -94,6 +94,10 @@ export function createControls({ orbit, select, pack, pickUp, scan, pause, lockF
   const runDown = () =>
     down('run') || (settings.keys.run === 'ShiftLeft' && held.has('ShiftRight') && !uses('ShiftRight'));
   const uses = code => Object.values(settings.keys).includes(code);
+  // Either Ctrl key pounds unless Right Ctrl has been given another job.
+  const poundCode = code =>
+    code === settings.keys.pound ||
+    (settings.keys.pound === 'ControlLeft' && code === 'ControlRight' && !uses('ControlRight'));
 
   window.addEventListener('keydown', event => {
     if (event.metaKey || mode === 'off' || event.defaultPrevented) return;
@@ -107,11 +111,11 @@ export function createControls({ orbit, select, pack, pickUp, scan, pause, lockF
       // dispatch the same keys to Recall or orbit.
       if (code === keys.jump && !event.repeat) jump();
       if (code === keys.run && settings.runMode === 'toggle' && !event.repeat) running = !running;
-      if (code.startsWith('Arrow') || uses(code)) event.preventDefault();
+      if (code.startsWith('Arrow') || uses(code) || poundCode(code)) event.preventDefault();
       if (!event.repeat) held.add(code);
       return;
     }
-    if (uses(code) || code.startsWith('Arrow')) event.preventDefault();
+    if (uses(code) || poundCode(code) || code.startsWith('Arrow')) event.preventDefault();
     if (event.repeat) return;
     if (code === 'Escape') {
       // While the mouse is captured the browser uses Escape to release it, and
@@ -133,7 +137,7 @@ export function createControls({ orbit, select, pack, pickUp, scan, pause, lockF
       if (code === keys.build) return panel('build');
       if (code === keys.pack) return pack();
       if (code === keys.pickup) return pickUp();
-      if (code === keys.pound) pound = true;
+      if (poundCode(code)) pound = true;
       if (code === keys.recall) recall = true;
       if (/^Digit[1-9]$/.test(code)) {
         const index = Number(code[5]) - 1;

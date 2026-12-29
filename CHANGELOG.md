@@ -1,5 +1,39 @@
 # Changelog
 
+## 29 December 2026: Goal HUD, hub upgrades and milestone feedback
+
+- Updated the plan: HUD goals and look-at lines are written as short sentences, and control hints use keycap icons that follow remaps.
+- C no longer opens upgrades. Colony projects, advancements, research, kit and module fitting happen only at the shop or research lab.
+- Added a remote resource monitor, bought on Landing for 50 kg of red dust. It is a hotbar tool like the build hammer. With it in hand, right click opens hub stock and production rates. The shop monitor stays. Y no longer opens production.
+- Milestones play distinct visual and audio feedback when the condition is achieved, and again when a new priority goal is assigned so the player knows the work has changed.
+- Every goal on the HUD and in the shop, research lab, backpack upgrades and achievement screens shows current progress toward that goal.
+- The current colony project is a large progress bar at the top middle of the screen. A colony level-up plays a celebration sound and rains confetti around the player. Colony project phases use the normal advancement sounds.
+- Updated `plan/13-finish-panels-belts.md` and the matching notes in the plan, `AGENTS.md` and `REVIEW-AND-PROMPTS.md`. Game code is unchanged.
+
+## 29 December 2026: Shop and research lab plan
+
+- Updated `plan/13-finish-panels-belts.md`: the shop, research lab and resources monitor are separate Landfall stations. The shop sells tools, suit modules and vehicles, takes tools back after an upgrade, parks bought vehicles outside the hub, and recalls vehicles onto free pads. The lab holds colony projects, advancements and research, without kit purchases. The monitor shows hub stock and production.
+- Updated the matching notes in the plan, `AGENTS.md` and lore. Game code is unchanged.
+
+## 29 December 2026: Ground pound on Ctrl
+
+- Ground pound now uses Ctrl. Either Ctrl key works. Saved controls that still had Ground pound on G or V move to Ctrl; a key the player chose is kept.
+- Pause help and the README list the new key. V stays free on foot, so it can lay belts while the hammer is in hand.
+
+## 29 December 2026: Storage silo panel picture
+
+- Replaced the storage silo panel URL in `plan/13-finish-panels-belts.md`. The old picture showed the silo in the world with the Open prompt, before the HUD opened. The new picture is the opened silo panel.
+
+## 29 December 2026: Gantry belts, stacked slots and 12 m regions
+
+- Updated `plan/13-finish-panels-belts.md` with the owner’s factory layout: 12 m regions, a 1 m hex build grid, 1 m belts, gantries at 1 m / 2 m / 3 m / 4 m, ramp towers, stacked machine input slots, and whole-metre footprints. The rocket works uses the same stacked-slot rule with a fourth layer.
+- Updated the matching region counts, sizes and build rules in the plan, `AGENTS.md` and `REVIEW-AND-PROMPTS.md`. Game code is unchanged.
+
+## 29 December 2026: Finish, panels and belts plan
+
+- Added `plan/13-finish-panels-belts.md`: the owner’s follow-up for 99% finish, rougher brush marks, sweep dust, machine and storage panels, the Landfall research lab, hammer belt hotkeys, live belt previews and belt corners, with clickable Moon Sweepers screenshot URLs.
+- Pointed `AGENTS.md` and `plan/00-overview.md` at that document. Game code is unchanged.
+
 ## 29 December 2026: Hoppers empty every tool and the backpack
 
 - Removed the packager. A hub or a hopper now empties every tool tank and everything stacked in the hotbar and backpack. A storage crate still takes only the tool in hand.

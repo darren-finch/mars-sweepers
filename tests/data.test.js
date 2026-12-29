@@ -2,7 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BUILDINGS, buildCost, ITEMS, RECIPES } from '../src/data/factory.js';
 import { TOOLS, VEHICLES } from '../src/data/kit.js';
+import { ACTIONS } from '../src/data/interface.js';
 import { BIOMES, PLANETS } from '../src/data/planet.js';
+
+test('ground pound defaults to Ctrl', () => {
+  assert.equal(ACTIONS.find(action => action.id === 'pound').key, 'ControlLeft');
+});
 
 test('each planet has a complete biome distribution and a tool family per tier', () => {
   assert.deepEqual(

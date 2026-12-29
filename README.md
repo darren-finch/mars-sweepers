@@ -25,7 +25,7 @@ Choose a planet. For large, first check **Enable large planet**. You start looki
 - Far from Landfall, hold E at a hopper to empty every tool and your backpack. A belt carries the goods home. A storage crate takes only the tool in hand.
 - Demolition packs the refunded materials and cargo. Anything that won’t fit stays in a package. Press F to take what fits, and come back after depositing.
 - Y opens production stats. Select a problem to inspect the line; return to your suit when finished.
-- Hold jump with Jump jets equipped. V uses Ground pound in midair and R uses Recall when those modules are fitted. Hold Shift when driving to lift the brushes.
+- Hold jump with Jump jets equipped. Ctrl uses Ground pound in midair and R uses Recall when those modules are fitted. Hold Shift when driving to lift the brushes.
 - G scans nearby regions and shows bearings to the five biomes. M opens orbit; drag to spin the planet and scroll to zoom.
 - Escape pauses and opens the menu, with display, graphics, sound and control settings. Every key can be changed there.
 - Touch controls include a movement stick, drag to look, a sweep toggle and pinch to zoom in orbit.

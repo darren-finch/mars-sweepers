@@ -4,7 +4,7 @@
 
 | # | Question | Answer |
 |---|---|---|
-| 1 | Same region size on every planet? | Yes: 12.3 m everywhere, giving 39,692, 158,762 and 635,042 regions |
+| 1 | Same region size on every planet? | Yes: 12 m everywhere, giving 42,252, 169,002 and 676,002 regions |
 | 2 | Lap measured walking or running? | Walking, 4.5 m/s |
 | 3 | Where does each kind of dust occur? | One layer per region, 1/8 of the player's height. Each dust has its own biome with locality. Deep frost gathers at the poles. The start is on the equator, always in a red dust biome. Each biome has its own scenery |
 | 4 | How many layers? | Replaced by the answer to 3: one layer |

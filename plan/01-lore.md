@@ -7,7 +7,7 @@ Then a storm lasted eleven years and buried everything. Earth stopped answering 
 
 You arrive on the last supply drop: one contractor, one depot, one toothbrush. The contract cannot be cancelled and the occupancy clause is clear. The colonists may only be woken when **100% of the site is clean**, and the site is the entire planet.
 
-There is no payroll and no shop, because there is nobody to pay. The depot's fabricator builds whatever you can feed it. Everything you own is made from Mars.
+There is no payroll and no money, because there is nobody to pay. The depot shop fabricates tools, suit modules and vehicles from hub stock. The research lab unlocks machines and technology. A cheap handheld monitor can read hub stock from the field. Upgrades still happen at the depot. Everything you own is made from Mars.
 
 ## Tone
 
@@ -55,7 +55,7 @@ Each base is a cluster of ruined buildings that rises out of the dust as you cle
 | When | Beat |
 |---|---|
 | Start | Ledger's first memo: "Welcome aboard. Your equipment budget has been approved." It is a toothbrush |
-| First region finished | The blue survey lines appear. Ledger files "Plot 1 of 39,692: clean" |
+| First region finished | The blue survey lines appear. Ledger files "Plot 1 of 42,252: clean" |
 | Foundry | The foundry roars back to life; Ledger tries to schedule a ribbon-cutting |
 | Westgate found | First audio logs: the colonists describe the storm arriving |
 | Quarry | Ledger notices the colony's plans for four bases and starts "tracking" the others |

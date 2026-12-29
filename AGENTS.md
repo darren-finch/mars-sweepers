@@ -18,6 +18,7 @@ The full design is in `plan/`. It is the source of truth. If the code and the pl
 | `plan/09-technical.md` | Before writing any code: architecture, data model, performance budgets, file layout |
 | `plan/02` to `plan/08` | The design detail for whatever your stage touches |
 | `plan/12-capsule-controls-hud.md` | Before changing inventory, the hammer, the HUD or the backpack. Open every HUD URL in that file |
+| `plan/13-finish-panels-belts.md` | Before changing finish, sweeping look, building panels, storage, the shop, the research lab, the resources monitor, the goal HUD, the build grid or belts. Open every HUD URL in that file |
 
 ## 2. Current state of the code
 
@@ -57,7 +58,7 @@ Both are written to fail safely when missing. In the new build, use IndexedDB sa
 
 | Term | Meaning |
 |---|---|
-| Region | One hexagonal cell of the planet's grid, 12.3 m across. 12 of them are pentagons. Players never see the word "hex" |
+| Region | One hexagonal cell of the planet's grid, 12 m across. 12 of them are pentagons. Players never see the word "hex" |
 | Biome | A large patch of one kind of dust: red plains, rust fields, basalt flats, glass dunes, frost caps (at the poles) |
 | Dust layer | The single 22.5 cm layer covering a region, of its biome's dust |
 | Finished region | At least 95% of its dust removed; blue survey lines show. Only finished regions can be built on |
@@ -86,7 +87,7 @@ Both are written to fail safely when missing. In the new build, use IndexedDB sa
 - **Every tunable number** lives in `src/data/`: prices, rates, recipes, research, projects, achievements and planet sizes. No balance numbers in logic files. This is what makes Stage 8 balancing possible.
 - **Deterministic simulation:** same save and same inputs give the same result. Use a seeded random generator for world generation and simulation, never `Math.random()` there. Visual effects can use `Math.random()`.
 - **No dead ends.** A player must never be able to lock themselves out of progress by using up a resource. Keep the budget rule test passing (see "Never running out" in `plan/06-factory.md`).
-- **No per-region objects.** Region state lives in typed arrays. Never create a JavaScript object or three.js object per region. There are up to 635,042 of them.
+- **No per-region objects.** Region state lives in typed arrays. Never create a JavaScript object or three.js object per region. There are up to 676,002 of them.
 - **Built for co-op later:** players live in a list, every change goes through a command, ids are stable, and upgrades follow the shared and personal groups. See `plan/09-technical.md` and `plan/03-progression.md`.
 - **Readable code.** Normal line lengths, named functions, short comments that say why. Do not imitate the dense style of `current-build/game.js`.
 
@@ -124,7 +125,7 @@ Keep the current build's look:
 | White | `#f4efe9` |
 
 - Panels are white cards with a rust header. The HUD is white text on translucent ink.
-- Labels are in sentence case, written in plain words a player understands, with no developer jargon.
+- Labels are in sentence case, written in plain words a player understands, with no developer jargon. HUD goals and look-at lines are short sentences. Control hints show a keycap icon for the bound key.
 - Buttons are at least 44 px tall. Everything must work by mouse and keyboard and on a phone touch screen.
 - Respect `prefers-reduced-motion`.
 - Keep the current 3D look in every stage: lighting, sky, ground colours, Landfall depot, and the procedural models in `src/render/`. Enrich models and textures as you go, matching the established materials, markings and level of detail. Do not replace those models with simpler stand-ins.
@@ -200,6 +201,14 @@ When the owner changes a design decision, record it here and update the matching
 | 29 Dec 2026 | First-person hammer and 3D ghosts replace the overhead planner. Separate personal inventory, upgradable backpack and assignable tool slots. Hold E at a station to unload; demolition refunds go to the backpack, then persistent packages. Moving conveyor treads carry recognizable goods. | 03, 04, 06, 09, 10 |
 | 29 Dec 2026 | The build hammer is an ordinary hotbar tool and B enters build mode with it in hand. Tab opens a slot-grid backpack. Every cleaning tool has its own tank, shown on the HUD and hotbar only. Q packs dust into 1 kg capsules, 10 to a slot, and F picks things up. Capsules reach the hub by hand. A hopper empties every tool and the backpack, and a belt carries the goods home. The HUD and Build window follow the Moon Sweepers layout in Mars colours. Scan moves to G and Ground pound to V. Replaces the inventory and key choices in the row above | 03, 04, 06, 09, 10, 12 |
 | 29 Dec 2026 | The packager is removed. A hub or a hopper empties every tool tank and everything stacked in the hotbar and backpack. A storage crate still takes only the tool in hand. Saved packagers become hoppers | 00, 03, 04, 06, 09, 10 |
+| 29 Dec 2026 | Ground pound uses Ctrl. Either Ctrl key works. V is free on foot | 12, 13 |
+| 29 Dec 2026 | Regions average 12 m across. Building snaps to a 1 m hex grid. Belts use gantries at 1 m, 2 m, 3 m and 4 m, with ramp towers. Machines have stacked input slots, one per ingredient. Factory footprints are whole metres | 00, 01, 02, 06, 09, 10, 11, 13, AGENTS |
+| 29 Dec 2026 | The shop and research lab are separate stations. The shop sells tools, suit modules and vehicles, takes tools back, and parks or recalls vehicles without stacking them. The lab holds colony projects, advancements and research, minus kit purchases. A resources monitor in the shop shows hub stock and production | 00, 01, 03, 04, 06, 09, 10, 12, 13 |
+| 29 Dec 2026 | HUD text is written as sentences, and control hints use keycap icons. C no longer opens upgrades; the player returns to the shop or research lab. A remote resource monitor costs 50 kg of red dust on Landing and shows hub stock and production rates. Milestones play distinct visual and audio feedback when achieved and when received | 00, 01, 03, 04, 06, 08, 10, 12, 13, AGENTS |
+| 29 Dec 2026 | Every goal on the HUD and in the progression trees shows current progress toward that goal | 03, 08, 10, 12, 13, AGENTS |
+| 29 Dec 2026 | The remote resource monitor is a hotbar tool like the build hammer. With it in hand, right click opens hub stock and production rates. Y no longer opens production | 00, 01, 04, 06, 10, 12, 13, AGENTS |
+| 29 Dec 2026 | Milestone feedback plays when a goal is achieved, and again when a new priority milestone or advancement is assigned to the player or colony | 08, 10, 13, AGENTS |
+| 29 Dec 2026 | The colony project is a large progress bar at the top middle of the screen. A colony level-up plays a celebration sound and rains confetti around the player. Colony project phases use the normal advancement sounds | 03, 10, 12, 13, AGENTS |
 
 ## 10. Starting prompts
 

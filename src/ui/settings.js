@@ -44,6 +44,8 @@ function load() {
     const code = stored.keys?.[id];
     if (old && ((id === 'sweep' && code === 'KeyE') || (id === 'stats' && code === 'KeyI'))) continue;
     if (!stored.keys?.pack && RETIRED_KEYS[id] === code) continue;
+    // Ground pound moved from G to V, then to Ctrl. Keep a key the player chose.
+    if (id === 'pound' && (code === 'KeyG' || code === 'KeyV')) continue;
     if (typeof code !== 'string' || used.has(code)) continue;
     settings.keys[id] = code;
     used.add(code);

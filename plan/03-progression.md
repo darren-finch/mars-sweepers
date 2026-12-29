@@ -30,7 +30,7 @@ Reaching a level never sweeps anything by itself. It makes the next Mk available
 
 ## Colony projects
 
-Each level-up is one colony project in three phases, delivered from the hub. Every phase is a large delivery of goods. Finishing a phase gives an immediate reward, so a level-up is three milestones, not one.
+Each level-up is one colony project in three phases, delivered from the hub. Every phase is a large delivery of goods. Finishing a phase gives an immediate reward, so a level-up is three milestones, not one. The current phase stays on a large progress bar at the top middle of the HUD. Phases 1 and 2 play the normal advancement sounds. Completing phase 3 raises the colony level, plays a celebration sound and rains confetti around the player. See [`plan/13-finish-panels-belts.md`](13-finish-panels-belts.md).
 
 Costs below are small-planet first-pass numbers. Medium multiplies by 4 and large by 14. The simulator tunes all of these in Stage 8.
 
@@ -77,6 +77,7 @@ Costs below are small-planet first-pass numbers. Medium multiplies by 4 and larg
 - Advancements are smaller projects that open during a level.
 - Each one costs goods of that level and earlier, and unlocks one thing.
 - Within a level they form a short chain, so there is always one open.
+- The research lab holds colony projects, advancements and research. Tool, vehicle and suit-module unlocks are bought in the shop. Both stations open only with E at the hub. There is no remote upgrade panel. See [`plan/13-finish-panels-belts.md`](13-finish-panels-belts.md).
 - **Bold** entries are the level's abilities (see 04-tools-and-vehicles.md). The Grit pick, the first breaker tool, now comes free with Quarry.
 
 | Level | Advancements, in suggested order |
@@ -89,7 +90,7 @@ Costs below are small-planet first-pass numbers. Medium multiplies by 4 and larg
 
 ## Research
 
-- **Rules:** levels of speed and efficiency, bought with goods of the current tier and the one below. Each line has a level cap that rises with the colony level, and every research takes effect immediately.
+- **Rules:** levels of speed and efficiency, bought with goods of the current tier and the one below. Each line has a level cap that rises with the colony level, and every research takes effect immediately. Research lives at the research lab. Tool unlocks that used to sit on the Research tab are bought in the shop.
 - **Steady steps:** research is the smallest step and is tuned so the next affordable research is usually 3 to 8 minutes away.
 
 | Line | Per level | Levels per colony level |
@@ -146,7 +147,7 @@ These are hard requirements, checked by the simulator and the autopilot playtest
 
 1. **Always a next step:** some research, advancement, project phase or achievement is always reachable within 10 minutes (small), 15 (medium) or 20 (large).
 2. **Gaps between big steps:** no more than 1.5 h between colony project phases on small (4 h medium, 8 h large).
-3. **Something to aim for:** the HUD always shows the nearest unlock and how much of each ingredient is still needed.
+3. **Something to aim for:** the HUD always shows the next unlock with current progress, written as a short sentence, and the current colony project as a large progress bar at the top middle of the screen. Every goal in the shop, research lab and other progression trees also shows current progress. The player can keep working in the field and still know what to do next. Buying and fitting still happen at the hub.
 4. **Partial deliveries count.** Goods go into a project as soon as they reach the hub, with a live progress bar.
 5. **A shrinking end:** the final cleanup speeds up rather than slowing down. The last regions glow, robots get an end-game bonus once 90% is finished (+50% speed) and the Titan, Hover skimmer and Orbital sweepers make the final percent quick.
 6. **No dead time:** waiting is never the best play. Machines never sit idle for want of a button press.
