@@ -22,7 +22,7 @@ The game ends when every region on Mars is clean.
 | Regions | Hexagonal cells called regions, the same size on every planet (12.3 m across): 39,692, 158,762 and 635,042 | 02 |
 | Dust | One layer per region, 1/8 of the player's height, one kind per region set by its biome | 02 |
 | Biomes | Five biomes with their own scenery; deep frost at the poles; the start is always in red plains on the equator | 02 |
-| Gravity | True Mars gravity; steps never block movement | 02 |
+| Gravity | True Mars gravity; steps never block movement; large props do | 02 |
 | Colony levels | Landing (red dust), Foundry (iron sand), Quarry (basalt grit), Glassworks (glass sand), Frostline (deep frost) | 03 |
 | Technology | Every tool, vehicle, robot and building comes in Mk.1 to Mk.5, one Mk per dust tier | 03 |
 | Between levels | Smaller advancements unlock vehicles and buildings; research adds speed and efficiency | 03 |

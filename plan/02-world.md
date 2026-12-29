@@ -17,7 +17,7 @@ Regions are the same size on every planet, so bigger planets simply have more of
 | Walk from Landfall to Westgate, Eastreach or the Vault | 3.8 min | 7.5 min | 15 min |
 | Horizon from eye height | 47 m | 66 m | 94 m |
 
-**Gravity** is true Mars gravity, 3.71 m/s², on every planet. Jumps are long and floaty, and steps between regions never block the player or vehicles.
+**Gravity** is true Mars gravity, 3.71 m/s², on every planet. Jumps are long and floaty, and steps between regions never block the player or vehicles. Large boulders, colony buildings, survey monuments, the weather station and the crashed supply drop do block walking.
 
 ## The region grid
 
@@ -28,12 +28,13 @@ Regions are the same size on every planet, so bigger planets simply have more of
 
 ## Dust
 
-- **One dust layer:** every region is covered by a single layer of dust, 1/8 of the player's height (22.5 cm deep). It is a real 3D slab, so clearing it visibly lowers the ground.
+- **One dust layer:** every region is covered by a single layer of dust, 1/8 of the player's height (22.5 cm deep). It is a real 3D layer, so clearing it visibly lowers the ground. Neighbouring regions meet with no gaps or cracks, including the 12 pentagons.
 - **One kind per region:** each region holds one kind of dust, set by its biome.
 - **Amount:** a region holds 1 kg of dust per square metre, about 132 kg per region. These are game units, not real densities.
 - **Totals:** 5.2 million kg on small, 20.9 million on medium and 83.5 million on large.
 - **Sweeping:**
-  - The region being worked shows real brush marks, through a fine grid of about 24 × 24 cells inside it.
+  - The region being worked shows real brush marks, through a fine grid of 72 × 72 cells inside it. Brush marks have smooth, rounded edges with soft banks. The cells never show.
+  - A pass clears the full height of the dust. Walking fast never leaves a thin film behind. A ring on the ground shows the brush footprint.
   - Cleared cells show the bare ground underneath, with faint blue colony survey lines along the region's edges.
   - A region is **finished** when at least 95% of its dust is gone. The last crumbs vanish with a soft chime and a ring of light.
 - **Finishing a region** gives salvage (see 07-resources.md) and makes it buildable.
@@ -68,7 +69,7 @@ Each kind of dust lives in its own biome. Biomes are large connected patches, so
    | Frost caps | At the poles, a quarter-lap away |
 
 4. **Shares:** each biome's share of the planet stays within ±2 points of the table above.
-5. **Boundaries** follow region edges. Every region is exactly one biome.
+5. **Boundaries** follow region edges. Every region is exactly one biome for gameplay. Drawing blends biome colours across neighbouring regions, so the ground still looks like continuous Mars, with ragged edges and no hard hex colour steps.
 
 ### Biome features
 
@@ -83,7 +84,7 @@ Each biome has its own scenery, generated from a seeded random generator and dra
 | Frost caps | Ice spires, frozen sheets, blue cracks, gas vents that puff frost into the air |
 
 - Most features are scenery on top of regions.
-- Large ones (big boulders, column clusters, ice spires) fill a whole region. That region counts as finished and cannot be built on.
+- Large ones (big boulders, column clusters, ice spires) fill most of a region. Dust lies all around them and is swept like any other. Only the ground under the rock is left out of the count. The region cannot be built on, even when finished.
 - About one large feature in every 60 regions hides a buried object or an audio log.
 
 ## Colony sites

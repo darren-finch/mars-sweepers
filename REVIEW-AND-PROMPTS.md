@@ -126,17 +126,21 @@ Done when: the ported game plays the same as current-build on all three planets,
 Read AGENTS.md, then plan/00-overview.md, plan/02-world.md, plan/09-technical.md and the Stage 1 section of plan/10-stages.md.
 
 Build the new world. This stage replaces the old dust grid and resets saves for the last time.
-1. Run world state and generation in a Web Worker from the start, driven by commands from the main thread (see "Threads and WebAssembly" in plan/09-technical.md). Prove performance first: generate the large planet (F = 252, 635,042 regions, radius 2,578 m) with the typed-array data model, the quadtree terrain and the far-region data texture, and measure frame time before adding detail.
-2. Region grid for all three planets (F = 63, 126, 252), with sectors of about 500 regions and the 12 pentagons. Regions, never hexes, in anything a player sees.
-3. Biome generation with the shares and distance rules in plan/02-world.md, seeded and deterministic. Landfall on the equator in red plains with a 37-region clean plaza. Westgate, Eastreach and the Vault placed in their biomes with ruins under the dust. The crashed supply drop opposite Landfall.
-4. Biome scenery for all five biomes, drawn near the player; large features fill their region.
-5. The 22.5 cm dust layer as instanced slabs near the player, with 24 x 24 sweep masks, clearing to bare ground with blue survey lines. A region finishes at 95%.
-6. Sweeping with the four Mk.1 brush tools only (temporary money-free costs are fine), the survey scanner and Mars gravity (3.71 m/s2). Storm drift on unfinished regions only.
-7. Rebuild the orbit view and minimap for the new data.
-8. New save format version 3 in IndexedDB with CompressionStream, split into world, colony and per-player parts, and the old-save notice. Follow the co-op rules in plan/09-technical.md: players as a list, changes as commands, stable ids.
-9. Tests for region math and biomes; autopilot lap test.
 
-Done when: autopilot laps on foot measure 15, 30 and 60 minutes within 5%, frame time and memory budgets pass on all three planets, a large save loads in under 3 s, and biome tests pass. Update CHANGELOG.md. Stop and report, including measured frame times.
+Keep the current art style. The Stage 0 game in this folder is the look to keep: lighting, sky, ground colours, the Landfall depot, and the procedural models in src/render/. Add a little detail where a model looks sparse. Do not replace those models with simpler stand-ins, and do not invent a new low-poly style. The old single-file game in legacy/ is the same look, for reference.
+
+1. Run world state and generation in a Web Worker from the start, driven by commands from the main thread (see "Threads and WebAssembly" in plan/09-technical.md). Prove the large planet can be generated (F = 252, 635,042 regions, radius 2,578 m) with the typed-array data model, then measure frame time. Performance work must still meet the look rules in this prompt.
+2. Region grid for all three planets (F = 63, 126, 252), with sectors of about 500 regions and the 12 pentagons. Regions, never hexes, in anything a player sees.
+3. Biome generation with the shares and distance rules in plan/02-world.md, seeded and deterministic. Each region is exactly one biome for gameplay. Drawing must blend biome colours across neighbouring regions so the ground still looks like continuous Mars, with ragged edges and no hard hex colour steps. Landfall sits on the equator in red plains, using the current depot, on a 37-region clean plaza. Westgate, Eastreach and the Vault placed in their biomes with ruins under the dust. The crashed supply drop opposite Landfall.
+4. Biome scenery for all five biomes, drawn near the player; large features fill their region. Scenery uses the same art style as the current rocks and depot.
+5. The 22.5 cm dust layer near the player, with 72 x 72 sweep masks and smooth, rounded brush edges, clearing to bare ground with blue survey lines. Dust must meet cleanly at every region edge, including pentagons: no gaps, cracks or floating outlines. A continuous near-ground mesh is fine. Separate slabs are fine only if they share edges or overlap so the seams stay closed. A region finishes at 95%.
+6. Sweeping with the four Mk.1 brush tools only (temporary money-free costs are fine), using the current toothbrush, hand scrubber, push broom and wide broom models. Add the survey scanner and Mars gravity (3.71 m/s2). Storm drift on unfinished regions only.
+7. Rebuild the orbit view and minimap for the new data, keeping the current orbit look. Far ground and the orbit globe blend biome colours the same way as the near ground.
+8. New save format version 3 in IndexedDB with CompressionStream, split into world, colony and per-player parts, and delete saves from before Stage 1. Follow the co-op rules in plan/09-technical.md: players as a list, changes as commands, stable ids.
+9. Tests for region math and biomes; autopilot lap test.
+10. Open the game in a browser on all three planets and inspect Landfall, the starting tools, nearby dust, a pentagon, a biome edge, and the orbit view. Fix any gaps, hard colour steps, or models that look worse than the current Stage 0 build.
+
+Done when: autopilot laps on foot measure 15, 30 and 60 minutes within 5%, frame time and memory budgets pass on all three planets, a large save loads in under 3 s, biome tests pass, and the browser check in step 10 passes. Update CHANGELOG.md. Stop and report, including measured frame times and what you saw in the browser.
 ```
 
 ### Stage 2: resources and progression

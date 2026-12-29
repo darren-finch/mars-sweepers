@@ -1,0 +1,246 @@
+import { CONTROLS } from '../data/interface.js';
+import { BRUSHES, LANDING } from '../data/landing.js';
+import { settings } from './settings.js';
+
+const byId = id => document.getElementById(id);
+const axis = n => Math.max(-1, Math.min(1, n));
+
+export function createControls({ orbit, equip, scan, pause, lockFailed }) {
+  const view = byId('view');
+  const stick = byId('stick');
+  const held = new Set();
+  const drags = new Map();
+  let mode = 'off';
+  let stickId, mouseId;
+  let mx = 0,
+    my = 0;
+  let yaw = 0,
+    pitch = 0,
+    zoom = 0;
+  let dragX = 0,
+    dragY = 0;
+  let sweeping = false,
+    running = false;
+  let wasLocked = false;
+  let jumpUntil = 0;
+  let lastRead = performance.now();
+  let lastWheel = -Infinity;
+  let tool = 0;
+  const locked = () => document.pointerLockElement === view;
+  const toggled = id => byId(id).getAttribute('aria-pressed') === 'true';
+  const toggle = id => byId(id).setAttribute('aria-pressed', String(!toggled(id)));
+  const touch = () => document.body.classList.add('touch');
+  if (matchMedia('(pointer: coarse)').matches) touch();
+
+  function centreStick() {
+    stickId = undefined;
+    mx = my = 0;
+    stick.firstElementChild.style.transform = '';
+  }
+
+  function reset() {
+    held.clear();
+    drags.clear();
+    centreStick();
+    mouseId = undefined;
+    jumpUntil = 0;
+    yaw = pitch = zoom = dragX = dragY = 0;
+    sweeping = running = false;
+    byId('tRun').setAttribute('aria-pressed', 'false');
+    byId('tSweep').setAttribute('aria-pressed', 'false');
+  }
+
+  function setMode(next) {
+    reset();
+    mode = next;
+    lastRead = performance.now();
+    if (mode !== 'ground' && locked()) document.exitPointerLock();
+    if (mode !== 'off') view.focus({ preventScroll: true });
+  }
+
+  function look(dx, dy, scale) {
+    const speed = scale * settings.lookSpeed;
+    yaw += dx * speed;
+    pitch += dy * speed * (settings.invert ? 1 : -1);
+  }
+
+  // Several UI reads can occur before the next simulation tick on fast displays.
+  function jump() {
+    jumpUntil = performance.now() + 1000 / LANDING.hz;
+  }
+
+  const down = action => held.has(settings.keys[action]);
+  // Either Shift key runs unless one of them has been given another job.
+  const runDown = () =>
+    down('run') || (settings.keys.run === 'ShiftLeft' && held.has('ShiftRight') && !uses('ShiftRight'));
+  const uses = code => Object.values(settings.keys).includes(code);
+
+  window.addEventListener('keydown', event => {
+    if (event.metaKey || mode === 'off') return;
+    const { code } = event;
+    const { keys } = settings;
+    if (event.ctrlKey && !code.startsWith('Control')) return;
+    if (event.target.tagName === 'BUTTON' && (code === 'Space' || code === 'Enter')) return;
+    if (uses(code) || code.startsWith('Arrow')) event.preventDefault();
+    if (event.repeat) return;
+    if (code === 'Escape') {
+      // While the mouse is captured the browser uses Escape to release it, and
+      // pointerlockchange pauses. preventDefault stops this same key press from
+      // closing the menu it opens.
+      if (locked()) return;
+      event.preventDefault();
+      return mode === 'orbit' ? orbit() : pause();
+    }
+    if (code === keys.map) return orbit();
+    if (mode === 'orbit') {
+      if (code === 'Equal' || code === 'NumpadAdd') zoom -= CONTROLS.zoomStep;
+      if (code === 'Minus' || code === 'NumpadSubtract') zoom += CONTROLS.zoomStep;
+    } else {
+      if (code === keys.scan) return scan();
+      if (/^Digit[1-4]$/.test(code)) return equip(Number(code[5]) - 1);
+      if (code === keys.jump) jump();
+      if (code === keys.sweep && settings.sweepMode === 'toggle') sweeping = !sweeping;
+      if (code === keys.run && settings.runMode === 'toggle') running = !running;
+    }
+    held.add(code);
+  });
+  window.addEventListener('keyup', e => held.delete(e.code));
+  window.addEventListener('blur', reset);
+  document.addEventListener('visibilitychange', reset);
+  document.addEventListener('pointerlockchange', () => {
+    const lost = wasLocked && !locked();
+    wasLocked = locked();
+    if (locked() && mode !== 'ground') return document.exitPointerLock();
+    if (!lost) return;
+    reset();
+    // Escape, or switching to another window. Both should pause.
+    if (mode === 'ground') pause();
+  });
+
+  // A denied lock (for example in an embedded frame) still permits click-drag.
+  async function lock() {
+    try {
+      await view.requestPointerLock?.();
+    } catch {
+      // Dragging still works. Browsers also refuse for a second after Escape.
+      lockFailed();
+    }
+  }
+  view.addEventListener('contextmenu', e => e.preventDefault());
+  view.addEventListener('pointerdown', e => {
+    if (mode === 'off') return;
+    if (e.pointerType === 'touch') touch();
+    // Before asking for the mouse: a pending lock refuses pointer capture.
+    if (!locked()) {
+      drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      view.setPointerCapture(e.pointerId);
+    }
+    if (mode === 'ground' && e.pointerType === 'mouse') {
+      if (e.button === 0) {
+        mouseId = e.pointerId;
+        if (settings.sweepMode === 'toggle' && locked()) sweeping = !sweeping;
+      }
+      if (!locked()) lock();
+    }
+  });
+  document.addEventListener('mousemove', e => {
+    if (mode === 'ground' && locked()) look(e.movementX, e.movementY, CONTROLS.mouse);
+  });
+  view.addEventListener('pointermove', e => {
+    const point = drags.get(e.pointerId);
+    if (!point || locked()) return;
+    if (mode === 'orbit' && drags.size === 2) {
+      const [first, second] = drags.values();
+      const anchor = first === point ? second : first;
+      const before = Math.hypot(point.x - anchor.x, point.y - anchor.y);
+      const after = Math.hypot(e.clientX - anchor.x, e.clientY - anchor.y);
+      if (before && after) zoom += Math.log(before / after);
+    } else if (mode === 'orbit') {
+      dragX += e.clientX - point.x;
+      dragY += e.clientY - point.y;
+    } else look(e.clientX - point.x, e.clientY - point.y, CONTROLS.drag);
+    point.x = e.clientX;
+    point.y = e.clientY;
+  });
+  function release(e) {
+    drags.delete(e.pointerId);
+    if (e.pointerId === mouseId) mouseId = undefined;
+    if (e.pointerId === stickId) centreStick();
+  }
+  window.addEventListener('pointerup', release);
+  window.addEventListener('pointercancel', release);
+  view.addEventListener(
+    'wheel',
+    e => {
+      if (mode === 'off' || !e.deltaY) return;
+      e.preventDefault();
+      const sign = Math.sign(e.deltaY);
+      if (mode === 'orbit') zoom += sign * CONTROLS.zoomStep;
+      else if (e.timeStamp - lastWheel >= CONTROLS.wheelDelay) {
+        lastWheel = e.timeStamp;
+        equip((tool + sign + BRUSHES.length) % BRUSHES.length);
+      }
+    },
+    { passive: false },
+  );
+
+  function steer(e) {
+    if (stickId !== e.pointerId) return;
+    const { left, top, width } = stick.getBoundingClientRect();
+    const x = (e.clientX - left - width / 2) / (width * 0.4);
+    const y = (e.clientY - top - width / 2) / (width * 0.4);
+    const length = Math.hypot(x, y);
+    const scale = length < CONTROLS.deadZone ? 0 : 1 / Math.max(1, length);
+    mx = x * scale;
+    my = -y * scale;
+    const reach = width * 0.3;
+    stick.firstElementChild.style.transform = `translate(${mx * reach}px, ${-my * reach}px)`;
+  }
+  stick.onpointerdown = e => {
+    if (stickId !== undefined) return;
+    stickId = e.pointerId;
+    stick.setPointerCapture(stickId);
+    steer(e);
+  };
+  stick.onpointermove = steer;
+  stick.onlostpointercapture = release;
+  byId('tSweep').onclick = () => toggle('tSweep');
+  byId('tRun').onclick = () => toggle('tRun');
+  byId('tJump').onclick = jump;
+  byId('closer').onclick = () => {
+    zoom -= CONTROLS.zoomStep;
+  };
+  byId('farther').onclick = () => {
+    zoom += CONTROLS.zoomStep;
+  };
+
+  function read() {
+    const now = performance.now();
+    const turn = Math.min(0.05, (now - lastRead) / 1000) * CONTROLS.turn;
+    const ground = mode === 'ground';
+    const hold = settings.sweepMode === 'hold';
+    const input = {
+      move: ground ? axis(my + down('forward') - down('back')) : 0,
+      strafe: ground ? axis(mx + down('right') - down('left')) : 0,
+      yaw: yaw + turn * (held.has('ArrowRight') - held.has('ArrowLeft')),
+      pitch: pitch + turn * (held.has('ArrowUp') - held.has('ArrowDown')),
+      jump: ground && lastRead < jumpUntil,
+      sweep: ground && (sweeping || toggled('tSweep') || (hold && (mouseId !== undefined || down('sweep')))),
+      run: ground && (running || toggled('tRun') || (settings.runMode === 'hold' && runDown())),
+      zoom,
+      dragX,
+      dragY,
+    };
+    lastRead = now;
+    yaw = pitch = zoom = dragX = dragY = 0;
+    return input;
+  }
+  return {
+    read,
+    setMode,
+    lock,
+    setTool(index) {
+      tool = index;
+    },
+  };
+}

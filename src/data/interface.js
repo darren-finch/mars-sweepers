@@ -1,0 +1,130 @@
+// Input is in radians per pixel, except keyboard turning (radians per second).
+export const CONTROLS = {
+  mouse: 0.0023,
+  drag: 0.006,
+  turn: 1.85,
+  zoomStep: 0.09,
+  wheelDelay: 120,
+  deadZone: 0.12,
+};
+
+export const DISPLAY = {
+  refreshMs: 100,
+  noticeMs: 3500,
+  miniRadius: 68,
+  scanRadius: 30,
+  rescanMetres: 2,
+  scanBatch: 65536,
+};
+
+// Keys the player can change. Escape, the number row and the arrows are fixed.
+export const ACTIONS = [
+  { id: 'forward', label: 'Walk forward', key: 'KeyW' },
+  { id: 'back', label: 'Walk back', key: 'KeyS' },
+  { id: 'left', label: 'Step left', key: 'KeyA' },
+  { id: 'right', label: 'Step right', key: 'KeyD' },
+  { id: 'run', label: 'Run', key: 'ShiftLeft' },
+  { id: 'jump', label: 'Jump', key: 'Space' },
+  { id: 'sweep', label: 'Sweep (or left click)', key: 'KeyE' },
+  { id: 'scan', label: 'Scan for dust', key: 'KeyQ' },
+  { id: 'map', label: 'Map', key: 'KeyM' },
+];
+
+export const QUALITY = {
+  low: { resolution: 60, shadows: 'off' },
+  medium: { resolution: 85, shadows: 'low' },
+  high: { resolution: 100, shadows: 'high' },
+};
+
+const percent = v => `${v}%`;
+const holdOrPress = [
+  ['hold', 'Hold'],
+  ['toggle', 'Press once'],
+];
+// Everything on the settings pages. The first page is also the first one shown.
+export const SETTINGS = [
+  {
+    page: 'Display',
+    fields: [
+      { id: 'fullscreen', label: 'Full screen', value: false, session: true },
+      { id: 'fov', label: 'Field of view', value: 72, min: 60, max: 100, step: 2, text: v => `${v}°` },
+      { id: 'brightness', label: 'Brightness', value: 100, min: 60, max: 150, step: 5, text: percent },
+      { id: 'hints', label: 'Show hints and controls', value: true },
+      { id: 'fps', label: 'Show frame rate', value: false },
+    ],
+  },
+  {
+    page: 'Graphics',
+    fields: [
+      {
+        id: 'quality',
+        label: 'Quality',
+        value: 'high',
+        touch: 'medium',
+        options: [
+          ['low', 'Low'],
+          ['medium', 'Medium'],
+          ['high', 'High'],
+          ['custom', 'Custom'],
+        ],
+      },
+      {
+        id: 'resolution',
+        label: 'Sharpness',
+        value: 100,
+        touch: 85,
+        min: 50,
+        max: 130,
+        step: 5,
+        text: percent,
+      },
+      {
+        id: 'shadows',
+        label: 'Shadows',
+        value: 'high',
+        touch: 'low',
+        options: [
+          ['off', 'Off'],
+          ['low', 'Soft'],
+          ['high', 'Sharp'],
+        ],
+      },
+      {
+        id: 'frameLimit',
+        label: 'Frame rate limit',
+        value: 'none',
+        options: [
+          ['30', '30'],
+          ['60', '60'],
+          ['120', '120'],
+          ['none', 'None'],
+        ],
+      },
+    ],
+  },
+  {
+    page: 'Sound',
+    fields: [
+      { id: 'volume', label: 'Overall volume', value: 80, min: 0, max: 100, step: 5, text: percent },
+      { id: 'effects', label: 'Sweeping and chimes', value: 80, min: 0, max: 100, step: 5, text: percent },
+      { id: 'wind', label: 'Wind', value: 60, min: 0, max: 100, step: 5, text: percent },
+    ],
+  },
+  {
+    page: 'Controls',
+    fields: [
+      {
+        id: 'lookSpeed',
+        label: 'Look speed',
+        value: 1,
+        min: 0.3,
+        max: 2.5,
+        step: 0.1,
+        text: v => `${v.toFixed(1)}×`,
+      },
+      { id: 'invert', label: 'Invert up and down', value: false },
+      { id: 'sweepMode', label: 'Sweep button', value: 'hold', options: holdOrPress },
+      { id: 'runMode', label: 'Run button', value: 'hold', options: holdOrPress },
+    ],
+  },
+];

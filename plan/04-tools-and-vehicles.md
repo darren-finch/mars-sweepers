@@ -10,16 +10,16 @@
 
 ## Core tools: 20
 
-Rates are first-pass values: sweep rate (kg a second on dust of the tool's own tier), width, tank size.
+Mk.1 brushes clear the full dust layer in one pass. Width and tank size are what separate them. Later tool families still list a sweep rate (kg a second on dust of their own tier), plus width and tank size.
 
 ### Mk.1 Brushes (red dust): Landing
 
-| Tool | How you get it | Rate | Width | Tank | Note |
-|---|---|---|---|---|---|
-| Toothbrush | Start | 1.5 | 0.6 m | 25 kg | The contract's equipment budget |
-| Hand scrubber | Advancement | 3 | 0.9 m | 50 kg | |
-| Push broom | Advancement | 5 | 1.4 m | 90 kg | |
-| Wide broom | Advancement | 8 | 2.2 m | 140 kg | Best red dust stripper on foot |
+| Tool | How you get it | Width | Tank | Note |
+|---|---|---|---|---|
+| Toothbrush | Start | 0.6 m | 25 kg | The contract's equipment budget |
+| Hand scrubber | Advancement | 0.9 m | 50 kg | |
+| Push broom | Advancement | 1.4 m | 90 kg | |
+| Wide broom | Advancement | 2.2 m | 140 kg | Best red dust stripper on foot |
 
 ### Mk.2 Magnets (iron sand): Foundry
 

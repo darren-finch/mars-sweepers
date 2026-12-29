@@ -3,6 +3,10 @@
 // Usage: npm run sim [-- small,medium,large [efficiency]]   (efficiency 0..1, default 0.6)
 import { pathToFileURL } from 'node:url';
 import { DATA as D } from '../src/data/balance.js';
+import { PLANETS, BIOMES } from '../src/data/planet.js';
+import { LANDING, BRUSHES } from '../src/data/landing.js';
+import { generate } from '../src/world/generate.js';
+import { openShare } from '../src/sim/brush.js';
 
 function run(key, log, EFF = 0.6) {
   const M = D.MAPS[key],
@@ -194,7 +198,40 @@ function run(key, log, EFF = 0.6) {
 
 export const simulate = (planet, efficiency = 0.6) => run(planet, false, efficiency);
 
+function survey(size) {
+  const world = generate(size);
+  const kg = new Float64Array(BIOMES.length);
+  // Dust under a large rock cannot be swept. Regions are near enough equal, so a few give the share.
+  const rocks = world.featureIds.filter(id => world.features[id] === 2).slice(0, 20);
+  const open = rocks.reduce((sum, id) => sum + openShare(world, id), 0) / rocks.length;
+  for (let id = 0; id < world.count; id++) {
+    kg[world.biome[id]] +=
+      ((world.remaining[id] * LANDING.kg) / 65535) * (world.features[id] === 2 ? open : 1);
+  }
+  console.log(
+    PLANETS[size].name,
+    '·',
+    world.count,
+    'regions ·',
+    BIOMES.slice(1)
+      .map((type, i) => `${type.dust}: ${Math.round(kg[i + 1]).toLocaleString()} kg`)
+      .join(' | '),
+  );
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const eff = +process.argv[3] || 0.6;
-  for (const k of (process.argv[2] || 'small,medium,large').split(',')) run(k, true, eff);
+  const keys = (process.argv[2] || 'small,medium,large').split(',');
+  console.log('Stage 1 · dust available on the starting worlds');
+  for (const k of keys) survey(PLANETS.findIndex(p => p.name.toLowerCase() === k));
+  console.log('Minimum walk to clear one red region (excludes travel and unloading):');
+  for (const brush of BRUSHES) {
+    const mass = LANDING.kg * LANDING.finish;
+    const loads = Math.ceil(mass / brush.tank);
+    // A pass clears the full layer, so the limit is covering the region at walking speed.
+    const seconds = mass / (LANDING.walk * brush.width);
+    console.log(`${brush.name}: ${seconds.toFixed(1)} seconds, ${loads} tank load${loads === 1 ? '' : 's'}`);
+  }
+  console.log('\nStage 0 economy reference only · Stage 1 has no progression beyond brushes');
+  for (const k of keys) run(k, true, eff);
 }

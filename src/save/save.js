@@ -1,232 +1,145 @@
-// Saving to and loading from localStorage.
-import { shared } from '../core/shared.js';
-import { $, ceil, floor, max, round } from '../core/util.js';
-import {
-  HN,
-  N,
-  NN,
-  cellHex,
-  dirty,
-  dust,
-  flash,
-  hexDone,
-  hexSec,
-  hinit,
-  hsum,
-  secDone,
-} from '../world/regions.js';
-import { H, V, flat, fromLoc, up } from '../world/terrain.js';
-import { addNode, beltG, layBelt } from '../sim/factory.js';
-import { flags, relics, scatter, scene } from '../render/renderer.js';
-import { devM, weather } from '../world/weather.js';
-import { addCar, bombs, inp, push, use } from '../sim/player.js';
-import { fresh } from '../sim/state.js';
-import { CARS, TOOLS } from '../data/index.js';
-import { spawnBot } from '../sim/robots.js';
+import { LANDING } from '../data/landing.js';
+import { checkVersion, upgrade, SAVE_VERSION } from './migrate.js';
 
-shared.save = save;
-/* ---------- Saving ---------- */
-/* Each planet has its own save, kept in this browser's localStorage. */
-const b64 = u => {
-  let s = '';
-  for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192));
-  return btoa(s);
-};
-const unb = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-function pack() {
-  const b = new Uint8Array(ceil(HN / 8));
-  let s = '',
-    last = 0,
-    n = 0;
-  for (let h = 0; h < HN; h++) {
-    if (!hinit[h]) continue;
-    if (hexDone[h]) b[h >> 3] |= 1 << (h & 7);
-    else {
-      const q = round((hsum[h] / hinit[h]) * 20);
-      if (q < 19 && n < 24000) {
-        n++;
-        s += (h - last).toString(36) + String.fromCharCode(65 + max(2, q));
-        last = h;
-      }
-    }
-  }
-  return [b64(b), s];
-}
-function unpack([b, s]) {
-  b = unb(b);
-  const lv = new Uint8Array(HN).fill(20);
-  let h = 0;
-  for (const m of s.matchAll(/([0-9a-z]*)([A-Z])/g)) {
-    h += parseInt(m[1] || '0', 36);
-    lv[h] = m[2].charCodeAt(0) - 65;
-  }
-  for (let h = 0; h < HN; h++)
-    if (hinit[h] && (b[h >> 3] >> (h & 7)) & 1) {
-      hexDone[h] = 1;
-      hsum[h] = 0;
-      lv[h] = 0;
-      secDone[hexSec[h]]++;
-    }
-  for (let k = 0; k < NN; k++) {
-    const h = cellHex[k];
-    if (h < 0 || lv[h] === 20) continue;
-    const d = dust[k],
-      v = floor((d * lv[h]) / 20);
-    dust[k] = v;
-    if (!hexDone[h]) hsum[h] -= d - v;
-  }
-  for (let f = 0; f < 6; f++) dirty[f] = [0, 0, N - 1, N - 1];
-}
-const r3 = v => ({
-  x: +v.x.toFixed(5),
-  y: +v.y.toFixed(5),
-  z: +v.z.toFixed(5),
-});
-const r1 = a => a.map(v => +(+v).toFixed(1));
-export const state = () => ({
-  ...shared.G,
-  size: shared.size,
-  load: r1(shared.G.load),
-  ship: r1(shared.G.ship),
-  cars: shared.G.cars.map(c => ({
-    t: c.t,
-    p: r3(c.p),
-    f: r3(c.f),
-    load: r1(c.load),
-  })),
-  nodes: shared.nodes.map((n, i) => {
-    const o = [...n.out];
-    for (const c of shared.caps) if (c.n === n) o[c.k] += c.kg;
-    return {
-      k: n.k,
-      p: r3(n.p),
-      to: n.to,
-      inp: r1(n.inp),
-      out: r1(o),
-    };
-  }),
-  bag: r1([0, 1, 2, 3, 4].map(i => shared.bots.reduce((a, b) => a + b.load[i], 0))),
-  p: r3(shared.P.p),
-  f: r3(shared.P.f),
-  map: pack(),
-});
-export const KEY = k => 'ms2-' + k;
-export const readLocal = k => {
-  try {
-    return JSON.parse(localStorage.getItem(KEY(k)));
-  } catch (e) {
-    return null;
-  }
-};
-shared.live = false;
-let localOK = true;
-function save() {
-  if (!shared.live) return;
-  const s = JSON.stringify(state());
-  try {
-    localStorage.setItem(KEY(shared.size), s);
-    localStorage.setItem('ms2-size', shared.size);
-    localOK = true;
-  } catch (e) {
-    localOK = false;
-  }
-  save.last = s;
-  return s;
-}
-const vec = o => V(o.x, o.y, o.z).normalize();
-export function setup(d) {
-  for (const n of shared.nodes) n.belt?.traverse(o => o.isInstancedMesh && o.dispose());
-  beltG.clear();
-  shared.nodes = [];
-  shared.caps = [];
-  shared.bots.forEach(b => scene.remove(b.m));
-  shared.bots = [];
-  shared.carM.forEach(m => scene.remove(m));
-  shared.carM = [];
-  shared.devil = null;
-  devM.visible = false;
-  weather.w = 0;
-  bombs.forEach(b => scene.remove(b.m));
-  bombs.length = 0;
-  shared.P.cd = shared.P.buzz = 0;
-  shared.stormK = 0;
-  flash.length = 0;
-  shared.popN = shared.popM = 0;
-  const f = fresh();
-  shared.G = d
-    ? {
-        ...f,
-        ...d,
-        ups: {
-          ...f.ups,
-          ...d.ups,
-        },
-        ship: f.ship.map((v, i) => d.ship?.[i] || v),
-      }
-    : f;
-  while (shared.G.own.length < TOOLS.length) shared.G.own.push(0);
-  secDone.fill(0);
-  if (d?.map) unpack(d.map);
-  shared.G.hexes = secDone.reduce((a, b) => a + b, 0);
-  const ns = d?.nodes || [];
-  for (const n of ns) addNode(n.k, vec(n.p), n.to < ns.length ? n.to : -1, n);
-  shared.nodes.forEach(layBelt);
-  if (d?.bag)
-    shared.give(
-      {
-        sell: 1,
-      },
-      d.bag,
-    );
-  shared.G.cars.forEach(c => {
-    c.p = vec(c.p);
-    c.f = flat(V(c.f.x, c.f.y, c.f.z), up(c.p));
-    c.v = 0;
-    push(c, CARS[c.t].rad, 0, CARS[c.t].over);
-    addCar(c);
-  });
-  for (let i = 0; i < shared.G.bots; i++) spawnBot();
-  for (let i = 0; i < shared.G.mops; i++) spawnBot(1);
-  flags.forEach((g, i) => (g.f.visible = !!shared.G.cert[i]));
-  relics.forEach((g, i) => {
-    g.visible = !shared.G.finds[i];
-    g.out = 0;
-    g.h = H(shared.RELIC[i]) - 1.6;
-  });
-  shared.P.p = shared.G.p ? vec(shared.G.p) : fromLoc(0, 15);
-  shared.P.f = flat(shared.G.f ? V(shared.G.f.x, shared.G.f.y, shared.G.f.z) : V(0, 0, -1), up(shared.P.p));
-  for (const k of ['p', 'f', 'map', 'bag', 'nodes', 'size']) delete shared.G[k];
-  Object.assign(shared.P, {
-    y: H(shared.P.p),
-    vy: 0,
-    pitch: -0.12,
-    car: -1,
-    build: false,
-    in: false,
-  });
-  inp.tog = false;
-  $('tSweep').classList.remove('on');
-  $('goal').dataset.g = 'none';
-  shared.bar();
-  push(shared.P, 0.45);
-  scatter(true);
-}
-export const goHome = () => {
-  if (shared.P.car >= 0) use();
-  shared.P.p = fromLoc(0, 15);
-  shared.P.f = V(0, 0, -1);
-  shared.P.y = 0;
-  shared.P.vy = 0;
-  scatter(true);
-};
-setInterval(() => {
-  if (shared.playing) save();
-}, 15000);
-addEventListener('pagehide', () => {
-  if (shared.playing) save();
-});
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && shared.playing) save();
-});
+const STORE = 'planets';
+const pending = new Map();
 
-/* ---------- Loop ---------- */
+// The original game kept its saves in localStorage. They cannot be converted, so
+// the owner asked for them to be removed. Current saves live in IndexedDB.
+const OLD_KEYS = ['ms2-small', 'ms2-medium', 'ms2-large', 'ms2-size', 'ms-prefs'];
+export function deleteOldSaves() {
+  try {
+    for (const key of OLD_KEYS) globalThis.localStorage?.removeItem(key);
+  } catch {
+    // Storage is blocked, so there is nothing to remove either.
+  }
+}
+
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('mars-sweepers', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore(STORE);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+// One record per planet makes replacement atomic, including when a player leaves.
+// A successful put request alone does not guarantee the transaction committed.
+async function transact(mode, operation) {
+  const db = await openDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, mode);
+      const request = operation(tx.objectStore(STORE));
+      tx.oncomplete = () => resolve(request.result);
+      tx.onabort = () => reject(tx.error ?? new Error('Save transaction aborted'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+function gzip(blob) {
+  return new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+}
+
+function unpack(data) {
+  return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip')));
+}
+
+// v3 world: one UTF-8 header line, then raw dust, flags and brush marks in LRU order.
+// Static geometry, sites and biomes come from the seed, not a second copy of the grid.
+function snapshotWorld({ size, seed, count, remaining, flags, masks }) {
+  // Thousands of tiny Blob parts stall the worker when the cache is full.
+  const stride = masks.values().next().value?.byteLength ?? 0;
+  const header = JSON.stringify({ size, seed, count, stride, ids: [...masks.keys()] });
+  const marks = new Uint8Array(stride * masks.size);
+  let offset = 0;
+  for (const mask of masks.values()) {
+    if (mask.byteLength !== stride) throw new Error('Inconsistent brush mark dimensions');
+    marks.set(mask, offset);
+    offset += stride;
+  }
+  return new Blob([header, '\n', remaining, flags, marks]);
+}
+
+async function restoreWorld(size, data) {
+  const [{ generate }, buffer] = await Promise.all([
+    import('../world/generate.js'),
+    unpack(data).arrayBuffer(),
+  ]);
+  const bytes = new Uint8Array(buffer);
+  const newline = bytes.indexOf(10);
+  const header = JSON.parse(new TextDecoder().decode(bytes.subarray(0, newline)));
+  if (header.size !== size) throw new Error('Save belongs to another planet');
+  const world = generate(size, header.seed);
+  if (world.count !== header.count) throw new Error('Saved region count changed');
+
+  let offset = newline + 1;
+  for (const field of [world.remaining, world.flags]) {
+    const target = new Uint8Array(field.buffer, field.byteOffset, field.byteLength);
+    target.set(new Uint8Array(buffer, offset, target.length));
+    offset += target.length;
+  }
+  const { ids, stride } = header;
+  if (ids.length && stride > LANDING.maskSize ** 2) throw new Error('Brush marks are too detailed');
+  if (offset + ids.length * stride !== bytes.length) throw new Error('Invalid brush marks in save');
+  world.masks = new Map();
+  for (const id of ids) {
+    world.masks.set(id, bytes.slice(offset, offset + stride));
+    offset += stride;
+  }
+  return world;
+}
+
+export async function saveGame(state) {
+  const { version, world, colony, players } = state;
+  if (version !== SAVE_VERSION) throw new Error(`Unsupported save version: ${version}`);
+  const { size } = world;
+
+  // Snapshot before yielding so subsequent simulation ticks cannot mix into this save.
+  const terrain = snapshotWorld(world);
+  const shared = new Blob([JSON.stringify(colony)]);
+  const personal = players.map(player => ({ id: player.id, blob: new Blob([JSON.stringify(player)]) }));
+
+  // Autosave and leaving the game can overlap. Commit in call order, even if an
+  // earlier write failed or the later snapshot would compress faster.
+  const write = (pending.get(size) ?? Promise.resolve()).then(async () => {
+    const [world, colony, ...parts] = await Promise.all([
+      gzip(terrain),
+      gzip(shared),
+      ...personal.map(player => gzip(player.blob)),
+    ]);
+    const players = personal.map(({ id }, i) => ({ id, data: parts[i] }));
+    await transact('readwrite', store => store.put({ version, world, colony, players }, size));
+  });
+  pending.set(
+    size,
+    write.catch(() => {}),
+  );
+  return write;
+}
+
+export async function hasSave(size) {
+  await pending.get(size);
+  return (await transact('readonly', store => store.count(size))) > 0;
+}
+
+export async function loadGame(size) {
+  await pending.get(size);
+  const record = await transact('readonly', store => store.get(size));
+  if (!record) return null;
+  const parts = checkVersion(record);
+  const [world, colony, ...players] = await Promise.all([
+    restoreWorld(size, parts.world),
+    unpack(parts.colony).json(),
+    ...parts.players.map(player => unpack(player.data).json()),
+  ]);
+  return upgrade({ version: parts.version, world, colony, players });
+}
+
+export async function deleteSave(size) {
+  await pending.get(size);
+  await transact('readwrite', store => store.delete(size));
+}

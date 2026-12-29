@@ -1,43 +1,62 @@
 // Depot, hall, stations and the wall map.
-import { PI, T, cos, round, sin } from '../core/util.js';
-import { HALL, WALL } from '../data/index.js';
-import { FINDS } from '../data/content.js';
-import { STN } from '../world/regions.js';
-import { scene } from './renderer.js';
-import { DARK, GLOW, RUST, STEEL, YEL, sph, toolModel, tor } from './models.js';
-import { shared } from '../core/shared.js';
+import * as T from 'three';
+import { BIOMES } from '../data/planet.js';
+import { HALL, WALL, STN } from '../data/scenery.js';
+import { regionAt } from '../world/grid.js';
+import * as shared from './models.js';
+const { DARK, GLOW, RUST, STEEL, YEL, sph, toolModel, tor } = shared;
+const { PI, cos, round, sin } = Math;
 
-const mc = document.createElement('canvas');
-mc.width = 256;
-mc.height = 128;
-const mcx = mc.getContext('2d');
-const beacon = [];
-const signs = [];
+function mapTexture(world) {
+  const canvas = new OffscreenCanvas(256, 128);
+  const ctx = canvas.getContext('2d');
+  const pixels = ctx.createImageData(256, 128);
+  for (let y = 0; y < 128; y++) {
+    const lat = ((63.5 - y) * PI) / 128;
+    for (let x = 0; x < 256; x++) {
+      const lon = ((x - 127.5) * PI) / 128;
+      const id = regionAt(world, sin(lon) * cos(lat), sin(lat), cos(lon) * cos(lat));
+      const color = BIOMES[world.biome[id]].color;
+      const i = 4 * (256 * y + x);
+      pixels.data[i] = color >> 16;
+      pixels.data[i + 1] = (color >> 8) & 255;
+      pixels.data[i + 2] = color & 255;
+      pixels.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+  ctx.strokeStyle = '#ffffff50';
+  for (let x = 0; x < 256; x += 32) {
+    for (let y = 0; y < 128; y += 32) ctx.strokeRect(x, y, 32, 32);
+  }
+  ctx.fillStyle = '#0b6fc4';
+  ctx.fillRect(124, 60, 8, 8);
+  ctx.strokeStyle = '#fff';
+  ctx.strokeRect(124, 60, 8, 8);
+  const t = new T.CanvasTexture(canvas);
+  t.colorSpace = T.SRGBColorSpace;
+  return t;
+}
+
 function sign(g, w, h, a, b, x, y, z) {
-  const c = document.createElement('canvas');
-  c.width = 1024;
-  c.height = round((1024 * h) / w);
+  const c = new OffscreenCanvas(1024, round((1024 * h) / w));
   const q = c.getContext('2d'),
     t = new T.CanvasTexture(c),
     H2 = c.height;
   t.colorSpace = T.SRGBColorSpace;
   t.anisotropy = 4;
-  const ink = () => {
-    q.fillStyle = '#b4481f';
-    q.fillRect(0, 0, 1024, H2);
-    q.fillStyle = '#fff';
-    q.textAlign = 'center';
-    q.textBaseline = 'middle';
-    q.font = `700 ${H2 * (b ? 0.5 : 0.66)}px "Barlow Condensed","Arial Narrow",sans-serif`;
-    q.fillText(a, 512, H2 * (b ? 0.36 : 0.53), 960);
-    if (b) {
-      q.font = `600 ${H2 * 0.24}px "Barlow Condensed","Arial Narrow",sans-serif`;
-      q.fillText(b, 512, H2 * 0.77, 960);
-    }
-    t.needsUpdate = true;
-  };
-  ink();
-  signs.push(ink);
+  q.fillStyle = '#b4481f';
+  q.fillRect(0, 0, 1024, H2);
+  q.fillStyle = '#fff';
+  q.textAlign = 'center';
+  q.textBaseline = 'middle';
+  q.font = `700 ${H2 * (b ? 0.5 : 0.66)}px "Barlow Condensed","Arial Narrow",sans-serif`;
+  q.fillText(a, 512, H2 * (b ? 0.36 : 0.53), 960);
+  if (b) {
+    q.font = `600 ${H2 * 0.24}px "Barlow Condensed","Arial Narrow",sans-serif`;
+    q.fillText(b, 512, H2 * 0.77, 960);
+  }
+  t.needsUpdate = true;
   shared.mk(g, shared.box(w + 0.16, h + 0.16, 0.1), shared.WHITE, x, y, z);
   const s = shared.mk(
     g,
@@ -49,17 +68,9 @@ function sign(g, w, h, a, b, x, y, z) {
   );
   s.castShadow = false;
 }
-document.fonts
-  ?.load('700 40px "Barlow Condensed"')
-  .then(() => signs.forEach(f => f()))
-  .catch(() => {});
-const mapTex = new T.CanvasTexture(mc);
-mapTex.colorSpace = T.SRGBColorSpace;
-const trophies = [];
-shared.camp = new T.Group();
-{
-  const g = shared.camp;
-  scene.add(g);
+export function baseCamp(world) {
+  const g = new T.Group();
+  g.name = 'Landfall';
   shared.mk(g, shared.cyl(10.6, 10.9, 0.16, 64), 0x565b6b, 0, -0.02, 0, { roughness: 0.6 }).castShadow =
     false;
   const ring = shared.mk(g, tor(3.9, 0.06), 0xffffff, 0, 0.08, 0, GLOW);
@@ -73,7 +84,7 @@ shared.camp = new T.Group();
   shared.mk(g, shared.cyl(0.35, 0.35, 9.4, 16), shared.WHITE, 0, 4.8, -1.6);
   shared.mk(g, shared.cyl(0.42, 0.42, 0.3, 16), RUST, 0, 9.4, -1.6);
   shared.mk(g, shared.cyl(0.42, 0.42, 0.3, 16), RUST, 0, 3, -1.6);
-  sign(g, 3.6, 0.95, 'Sell dust here', 'Stand by the chute', 0, 3.75, -1.2);
+  sign(g, 3.6, 0.95, 'Dust intake', 'No personal belongings', 0, 3.75, -1.2);
   // the hall: 24 wall panels, three open doorways, windows, a dome you can stand on
   const glass = new T.MeshStandardMaterial({
     color: 0x9fd4ff,
@@ -117,7 +128,7 @@ shared.camp = new T.Group();
     6,
     1.3,
     'Red Planet Sanitation',
-    'Depot and staff room. Please wipe your feet.',
+    'Landfall depot. Please wipe your feet.',
     0,
     WALL + 0.75,
     HALL + 0.55,
@@ -160,7 +171,7 @@ shared.camp = new T.Group();
       b.rotation.x = -PI / 2 + 0.12;
       b.position.set(1.7, 2.2, -0.2);
       p.add(b);
-      sign(p, 2.4, 0.5, 'Supply shop', '', 0, 2.95, -0.7);
+      sign(p, 2.4, 0.5, 'Tool supplies', '', 0, 2.95, -0.7);
     }
     if (o.id === 'map') {
       shared.mk(p, shared.cyl(0.5, 0.7, 0.95, 20), shared.WHITE, 0, 0.48, 0.1);
@@ -169,7 +180,7 @@ shared.camp = new T.Group();
       const m = shared.mk(
         p,
         new T.PlaneGeometry(2.8, 1.4),
-        new T.MeshBasicMaterial({ map: mapTex, transparent: true }),
+        new T.MeshBasicMaterial({ map: mapTexture(world) }),
         0,
         1.77,
         0.06,
@@ -207,16 +218,9 @@ shared.camp = new T.Group();
     for (const y of [0.75, 1.75]) shared.mk(p, shared.box(3.9, 0.08, 0.6), STEEL, 0, y, 0);
     for (const x of [-1.95, 1.95]) shared.mk(p, shared.box(0.1, 2, 0.6), shared.WHITE, x, 1, 0);
     sign(p, 2.6, 0.5, 'Lost property', '', 0, 2.95, -0.1);
-    FINDS.forEach((_, i) => {
-      const m = shared.relicModel(i);
-      m.scale.setScalar(0.75);
-      m.position.set(-1.6 + (i % 6) * 0.64, i < 6 ? 0.79 : 1.79, 0.05);
-      p.add(m);
-      trophies.push(m);
-    });
   }
   // comms and solar
-  shared.mk(g, shared.cyl(1.9, 2.2, 0.5, 20), 0x565b6b, 9, 0.25, -10);
+  shared.mk(g, shared.cyl(1.9, 2.2, 1, 20), 0x565b6b, 9, 0, -10);
   shared.mk(g, shared.cyl(0.18, 0.3, 5, 12), STEEL, 9, 2.8, -10);
   const e = shared.mk(
     g,
@@ -234,12 +238,11 @@ shared.camp = new T.Group();
       metalness: 0.5,
     });
     p.rotation.x = 0.5;
-    shared.mk(g, shared.cyl(0.08, 0.08, 1.5, 8), STEEL, -13, 0.75, z);
+    shared.mk(g, shared.cyl(0.08, 0.08, 2, 8), STEEL, -13, 0.5, z);
     for (let k = -2; k < 3; k++) {
       const q = shared.mk(g, shared.box(0.04, 0.1, 2.2), shared.WHITE, -13 + k * 0.92, 1.5, z);
       q.rotation.x = 0.5;
     }
   }
+  return g;
 }
-
-export { mapTex, mcx, trophies };

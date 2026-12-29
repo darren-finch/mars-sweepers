@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <title>Mars Sweepers</title>
     <meta
-      name="claude:search"
-      content="Mars Sweepers is a first-person 3D cleaning and factory game in the browser. You start with a toothbrush and clean a whole round Mars hex by hex, on a small, medium or large planet. Buy brooms, eight vehicles and robots, and run belts from hoppers through kilns, smelters and assemblers to sell better goods. Orange dunes, blue sunsets, an orbit view. Similar in genre to planet-cleaning, power-washing and automation simulators."
+      name="description"
+      content="The whole of Mars needs sweeping. You have a toothbrush. Explore five biomes and clean the red planet, one region at a time."
     />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link
@@ -13,156 +13,129 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23b4481f'/%3E%3Cpath d='M3 20q9-10 26-7' stroke='%23f4efe9' stroke-width='4' fill='none'/%3E%3C/svg%3E"
+    />
     <script type="importmap">
       { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
     </script>
   </head>
   <body>
-    <canvas id="view" aria-label="Mars, seen from inside your helmet"></canvas>
+    <canvas id="view" aria-label="Mars, seen from inside your helmet" tabindex="-1"></canvas>
 
     <div id="hud" hidden>
       <div id="stat">
-        <div id="money" class="big">$0</div>
-        <div id="pct">0% of Mars swept</div>
+        <div class="row"><b class="big" id="pct"></b><span id="regions"></span></div>
         <div class="bar"><i id="pbar"></i></div>
-        <div id="goal"></div>
+        <div class="row"><span id="hub"></span><span id="storm" hidden>Storm</span></div>
+        <div id="goal"><b>Ledger</b> <span id="hint"></span></div>
       </div>
       <div id="mini">
-        <canvas id="mm" width="160" height="160"></canvas><span id="sec"></span><br /><span id="soil"></span>
+        <canvas id="mm" width="512" height="512" aria-label="Nearby regions, facing ahead"></canvas>
+        <div id="soil"></div>
+        <div id="home"></div>
       </div>
-      <div id="toasts" role="status"></div>
+      <div id="survey" hidden>
+        <h2>Survey scanner</h2>
+        <div id="range"></div>
+        <div id="bearings"></div>
+      </div>
       <div id="dot"></div>
-      <div id="pop" aria-hidden="true"></div>
-      <div id="say" hidden></div>
-      <div id="bbar" hidden>
-        <div id="bmach"></div>
-        <button id="bnext">Next destination (R)</button><button id="bstop">Cancel (F)</button>
-      </div>
+      <div id="say"></div>
       <div id="tank">
-        <div id="belt"></div>
+        <div id="belt" role="group" aria-label="Mk.1 brushes"></div>
         <div class="row"><span id="tool"></span><span id="kg"></span></div>
         <div class="bar"><i id="tbar"></i></div>
       </div>
-      <div id="keys">
-        <div><kbd>Mouse</kbd>hold to sweep</div>
-        <div><kbd>WASD</kbd>move <kbd>Shift</kbd>run</div>
-        <div><kbd>Space</kbd>jump <kbd>E</kbd>use or drive</div>
-        <div><kbd>1–9</kbd>or wheel, switch tool</div>
-        <div><kbd>F</kbd>build <kbd>L</kbd>lamp</div>
-      </div>
+      <div id="keys"></div>
       <div id="btns">
-        <button id="bShop">Shop<span> (B)</span></button><button id="bMap">Map<span> (M)</span></button
-        ><button id="bMenu">Menu</button>
+        <button id="bScan" aria-pressed="false" aria-controls="survey">Scan<span></span></button>
+        <button id="bMap">Map<span></span></button>
+        <button id="bMenu">Pause<span> (Esc)</span></button>
       </div>
       <div id="pad">
         <div id="stick"><i></i></div>
         <div id="acts">
-          <button id="tSweep">Sweep</button><button id="tJump">Jump</button><button id="tUse">Use</button
-          ><button id="tBuild">Build</button>
+          <button id="tSweep" aria-pressed="false">Sweep</button>
+          <button id="tJump">Jump</button>
+          <button id="tRun" aria-pressed="false">Run</button>
         </div>
       </div>
     </div>
 
     <section id="title">
+      <div class="agency"><i></i> Red Planet Sanitation</div>
       <h1>Mars<br />Sweepers</h1>
       <p>
-        The whole planet is filthy, and the cleaning budget was one toothbrush. Clock in, sweep it up, sell
-        it, and build a machine that does it for you.
+        Earth stopped answering. Your contract didn’t. Clean the whole planet, starting with one toothbrush.
       </p>
       <div id="planets">
-        <button id="pl_small"><b>Small planet</b><small></small><span>New game</span></button
-        ><button id="pl_medium"><b>Medium planet</b><small></small><span>New game</span></button
-        ><button id="pl_large"><b>Large planet</b><small></small><span>New game</span></button>
+        <button id="pl_small" disabled><b>Small planet</b><small></small><span></span></button>
+        <button id="pl_medium" disabled><b>Medium planet</b><small></small><span></span></button>
+        <button id="pl_large" disabled><b>Large planet</b><small></small><span></span></button>
       </div>
-      <p id="load" role="status" hidden></p>
+      <div id="titleOptions">
+        <button class="quiet" id="bSettings">Settings</button>
+        <label id="largeOption"
+          ><input type="checkbox" id="allowLarge" /> Enable large planet (may run slowly)</label
+        >
+      </div>
+      <p id="load" role="status">Checking contracts…</p>
     </section>
 
-    <section class="panel" id="shop" hidden>
-      <div class="card">
-        <header>
-          <h2>Shop</h2>
-          <span class="big" id="smoney"></span><button data-x>Close</button>
-        </header>
-        <nav id="tabs">
-          <button data-tab="gear">Tools</button><button data-tab="cars">Vehicles and robots</button
-          ><button data-tab="fact">Factory</button><button data-tab="book">Recipes</button>
-        </nav>
-        <div class="body" id="slist"></div>
-      </div>
-    </section>
-    <section class="panel" id="map" hidden>
-      <canvas id="mapc"></canvas>
+    <section id="map" hidden>
       <header>
         <h2>Mars from orbit</h2>
-        <button data-x>Back to the ground</button>
+        <button id="back">Back to the ground</button>
       </header>
-      <p id="mapn"></p>
-    </section>
-    <section class="panel" id="menu" hidden>
-      <div class="card small">
-        <header><h2>On break</h2></header>
-        <div class="body">
-          <div class="set">
-            <label for="sens">Look speed</label
-            ><input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1" /><label for="vol"
-              >Volume</label
-            ><input type="range" id="vol" min="0" max="1" step="0.05" value="0.6" />
-          </div>
-          <div id="how">
-            <p>
-              Clean a hex and you get paid for it, plus the dust you sell. Finished hexes stay clean, even in
-              a storm. The farther you go from the depot, the deeper the dust and the bigger the bonus.
-            </p>
-            <p>
-              Your tank empties by itself beside the depot chute or any hopper. Vehicles unload against the
-              depot’s outside wall or beside a hopper.
-            </p>
-            <p>
-              Raw dust is cheap. Send it through machines first: hopper, then kiln or smelter, then the depot.
-              Press E beside one to change where its belt goes.
-            </p>
-            <p>
-              <kbd>WASD</kbd>move <kbd>Mouse</kbd>sweep <kbd>E</kbd>use or drive <kbd>1–9</kbd>tools
-              <kbd>F</kbd>build <kbd>R</kbd>next destination <kbd>B</kbd>shop <kbd>M</kbd>map <kbd>L</kbd>lamp
-            </p>
-          </div>
-          <div class="stack">
-            <button id="resume">Back to work</button
-            ><button class="quiet" id="home">Take me back to the depot</button
-            ><button class="quiet" id="quit">Save and pick a planet</button
-            ><button class="quiet" id="reset">Start this planet over</button>
-          </div>
-        </div>
+      <div id="mapn">
+        <div id="mapProgress"></div>
+        <span>Drag to spin the planet · Scroll or pinch to zoom · Esc to go back</span>
+        <button id="closer" aria-label="Zoom in">+</button>
+        <button id="farther" aria-label="Zoom out">−</button>
       </div>
     </section>
-    <section class="panel" id="node" hidden>
-      <div class="card small">
+    <div id="toasts" role="status" hidden></div>
+    <div id="fps" hidden></div>
+    <dialog id="menu" aria-labelledby="menuTitle">
+      <div class="card">
         <header>
-          <h2 id="nodeh"></h2>
-          <button data-x>Close</button>
+          <h2 id="menuTitle">Paused</h2>
+          <button id="resume">Resume</button>
         </header>
-        <div class="body">
-          <img id="nodep" alt="" />
-          <div id="nodet"></div>
-          <div class="stack">
-            <button id="nodeaim">Send the belt somewhere else</button
-            ><button class="quiet" id="nodecut">Remove it for 75% back</button>
-          </div>
+        <div class="columns">
+          <nav id="tabs" role="tablist" aria-label="Menu pages"></nav>
+          <div class="body" id="page" role="tabpanel" tabindex="-1"></div>
         </div>
+        <footer>
+          <span id="saved" role="status"></span>
+          <button class="quiet" id="save">Save</button>
+          <button class="quiet" id="quit">Save and quit to title</button>
+        </footer>
       </div>
-    </section>
-    <section class="panel" id="end" hidden>
-      <div class="card small">
-        <header><h2>Mars is clean</h2></header>
-        <div class="body">
-          <p id="endt"></p>
-          <div class="stack">
-            <button id="again">Pick another planet</button
-            ><button class="quiet" data-x>Stay and admire it</button>
-          </div>
-        </div>
-      </div>
-    </section>
+    </dialog>
+    <template id="guide">
+      <h3>Your job</h3>
+      <p>
+        Walk past the blue survey lines at Landfall and brush up the red dust. At 95% clean, a region finishes
+        itself. Storms can’t touch finished regions.
+      </p>
+      <p id="unload"></p>
+      <p>
+        Scan to see how much dust each nearby region has left. The arrows point to the nearest patch of each
+        kind of dust.
+      </p>
+      <h3>Controls</h3>
+      <dl id="controlList"></dl>
+      <p>
+        On a touch screen, use the stick to walk and drag anywhere else to look. Tap Sweep or Run to switch it
+        on or off.
+      </p>
+      <h3>Start again</h3>
+      <p id="eraseNote">Erases this planet’s save and starts it from the beginning.</p>
+      <button class="danger" id="erase">Start this planet over</button>
+    </template>
 
     <script type="module" src="src/main.js"></script>
   </body>

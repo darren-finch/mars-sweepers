@@ -99,7 +99,7 @@ These are acceptance tests, not goals:
 - **Loading:** a large save opens in at most 3 s.
 
 ### Saves
-- **Format:** every save has a version number. Stage 1 starts version 3.
+- **Format:** every save has a version number. Stage 1 started at version 3; the current version is 4.
 - **No breaking changes** to the save format after Stage 1 without a migration in `src/save/migrate.js` and a test for it.
 - **Storage:** IndexedDB, compressed with the browser's `CompressionStream`. Each planet size has its own save.
 
@@ -126,6 +126,8 @@ Keep the current build's look:
 - Labels are in sentence case, written in plain words a player understands, with no developer jargon.
 - Buttons are at least 44 px tall. Everything must work by mouse and keyboard and on a phone touch screen.
 - Respect `prefers-reduced-motion`.
+- Keep the current 3D look as well: lighting, sky, ground colours, Landfall depot, and the procedural models in `src/render/`. Add a little detail where a model looks sparse. Do not replace those models with simpler stand-ins.
+- Dust meets cleanly at region edges, including pentagons. Biome colours blend across neighbouring regions. Hard hex colour steps are a fail.
 
 ## 5. How to work through a stage
 
@@ -158,9 +160,10 @@ These are pitfalls the plan does not spell out.
 - **Stage 0:** port the current build into the new folder layout with no change in behaviour, so later stages start from working code. Keep `current-build/` untouched as the reference.
 - **Stage 1 rendering:**
   - **Precision:** draw relative to the camera; the large planet is 2.6 km in radius.
-  - **Near regions** are instanced dust slabs. Far regions are a shader reading a per-region data texture.
+  - **Near dust** is a 22.5 cm layer that meets cleanly at region edges, including pentagons. Far regions are a shader reading a per-region data texture, with biome colours blended across neighbours.
+  - **Look:** keep the Stage 0 lighting, sky, depot and models. Check Landfall, the starting tools, nearby dust, a pentagon, a biome edge and the orbit view in the browser on all three planets.
   - **Gravity** is true Mars gravity, 3.71 m/s².
-  - **Prove performance early:** build the large planet first and test frame rates before adding detail.
+  - **Prove performance early:** build the large planet first and test frame rates. Performance work still has to meet the look rules.
 - **Stage 1 lap test:** the autopilot walks a great circle through both poles at 4.5 m/s. The result must be 15, 30 or 60 minutes, within 5%.
 - **Stage 2:** remove money completely, including from the HUD, the data, saves and messages.
 - **Stage 3:** belts carry amounts per segment, not one object per item. Draw individual capsules only near the camera.
@@ -188,6 +191,9 @@ When the owner changes a design decision, record it here and update the matching
 | 28 Dec 2026 | Colony reserve removed. Biome regrowth added as the guarantee against running out | 02, 06, 10, 11 |
 | 28 Dec 2026 | Open questions 14 to 18 accepted as suggested. Added safeguards against running out of a resource: budget rule, colony reserve, reclaimer, dust traps | 03, 06, 07, 10, 11 |
 | 28 Dec 2026 | Plan version 2: one dust layer with biomes, equal-size regions ("regions", not "hexes"), start on the equator in red plains, Mars gravity, build hammer, no sell option, long robot firing ranges, upgrade groups ready for co-op | All plan files |
+| 28 Dec 2026 | Stage 1 keeps the current art style. Dust meets with no gaps at region edges. Biome colours blend across neighbours. Landfall and the Mk.1 tools reuse the current models, with a little extra detail if needed | 02, 09, 10, REVIEW-AND-PROMPTS, AGENTS |
+| 29 Dec 2026 | Dust clears with smooth, rounded edges (72 × 72 masks). Regions with large rocks hold dust around the rock. Orbit has relief, rocks and landmarks, and dragging moves the ground with the pointer. Escape is the only menu key and opens a pause menu with display, graphics, sound and control settings. Saves from before Stage 1 are deleted | 02, 09, 10, REVIEW-AND-PROMPTS, AGENTS |
+| 29 Dec 2026 | Mk.1 brushes clear the full dust height in one pass. A ring shows the brush footprint. Large boulders and large props block walking | 02, 03, 04 |
 
 ## 10. Starting prompts
 

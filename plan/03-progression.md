@@ -94,7 +94,7 @@ Costs below are small-planet first-pass numbers. Medium multiplies by 4 and larg
 
 | Line | Per level | Levels per colony level |
 |---|---|---|
-| Brush speed (tools) | +12% sweep rate | 3 |
+| Brush speed (tools) | Mk.1 brushes already clear a pass completely. Later tool families gain +12% sweep rate | 3 |
 | Bristle width (tools) | +6% width | 2 |
 | Tank size (tools and vehicles) | +20% capacity | 3 |
 | Suit servos | +8% walk and run speed | 2 |

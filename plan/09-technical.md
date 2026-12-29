@@ -54,19 +54,21 @@ Mars Sweepers/
 
 ### Sweep masks
 
-- **Detail only where it's needed:** the fine brush-mark detail exists only for regions being worked near the player. Each one gets a 24 × 24 byte mask of its dust.
+- **Detail only where it's needed:** the fine brush-mark detail exists only for regions being worked near the player. Each one gets a 72 × 72 byte mask of its dust, about 21 MB if all 4,096 are in use.
 - **Up to 4,096 masks** are kept, and the least recently touched is folded back into the region's single "remaining dust" number when space runs out.
 - **Far work skips masks:** robots far away change only the remaining-dust number.
 
 ## Rendering
 
+- **Look:** keep the current Stage 0 art style: lighting, sky, ground colours, Landfall depot, and the procedural models. Add detail where a model looks sparse. Do not replace those models with simpler stand-ins.
 - **Planet surface:** quadtree chunks on the 20 icosahedron faces, at three levels of detail. Everything is drawn relative to the camera, so precision holds on the 2.6 km planet.
 - **Dust near the player** (about 250 m):
-  - **Instanced six-sided slabs,** 22.5 cm tall, one per region, coloured and textured by biome.
-  - **Partly swept slabs** use their mask from a texture atlas, which cuts holes that show the ground below.
+  - A 22.5 cm dust layer, coloured and textured by biome.
+  - Neighbouring regions meet with no gaps, cracks or floating outlines, including the 12 pentagons. A continuous near-ground mesh is fine. Separate slabs are fine only if they share edges or overlap so the seams stay closed.
+  - **Partly swept dust** is drawn from the 72 × 72 masks as one smooth height texture around the player, so marks have rounded edges and soft banks. Square or stepped edges are a fail.
   - **Finished regions** show bare ground with blue survey lines at the edges.
-- **Far regions:** the terrain shader reads a per-region data texture holding biome, remaining dust and finished state, so far ground shows the right colours and heights without separate objects.
-- **Orbit view:** a low-detail globe coloured from the same data texture. Buildings, belts, launcher arcs and robots are drawn as icons.
+- **Far regions:** the terrain shader reads a per-region data texture holding biome, remaining dust and finished state, so far ground shows the right colours and heights without separate objects. Biome colours blend across neighbouring regions. Hard hex colour steps are a fail.
+- **Orbit view:** a low-detail globe coloured from the same data texture, with the same blended biome colours. It has raised relief, craters, oversized rocks at their real places and models of the landmarks, so it never looks flat. Dragging moves the ground with the pointer. Buildings, belts, launcher arcs and robots are drawn as icons.
 - **Capsules and robots** are drawn individually near the player and as map dots elsewhere.
 
 ## Threads and WebAssembly
@@ -115,7 +117,7 @@ Co-op is not part of this plan, but the code must not rule it out.
   - An early large-planet save should be about 1 MB; late saves are smaller because finished regions compress well.
 - **Per-player parts** are saved separately from the world and colony, so a co-op guest can keep their personal kit.
 - **Cloud copy:** for signed-in players, saved through the artifact database in chunks of 200 KB under the player's private area, with a small index document. It is uploaded every few minutes and when the tab closes, and never replaces a save with more play time.
-- **Versions:** every save carries a version number, and loading runs migrations in order. Stage 1 starts version 3. Saves from version 2 (the current build) cannot be converted and show a "this planet was from an older contract" notice.
+- **Versions:** every save carries a version number, and loading runs migrations in order. Stage 1 starts version 3; version 4 enlarges the sweep masks and upgrades version 3 saves. Saves from version 2 (the build before Stage 1) cannot be converted and are deleted when the game opens.
 
 ## Testing
 
@@ -125,7 +127,7 @@ Co-op is not part of this plan, but the code must not rule it out.
 | Biome tests | Shares within ±2 points; the distance rules from Landfall hold; Landfall is in red plains; colony sites sit in the right biome |
 | Factory tests | Throughput limits, splitter fairness, filter correctness, no lost items |
 | Power tests | Day and night output, brownout behaviour |
-| Save tests | Save, load and compare; old-save notice |
+| Save tests | Save, load and compare; upgrades from older versions; old saves deleted |
 | Autopilot | Headless browser playing scripted routines on each planet: lap time, sweep rates, frame time |
 | Balance simulator | Unlock timeline per planet, longest gap between unlocks, total time against the targets |
 

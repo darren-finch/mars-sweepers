@@ -25,19 +25,23 @@ Every stage follows the co-op rules in 09-technical.md (players as a list, chang
 - Biome generation with the shares and distance rules in 02-world.md, biome scenery, colony sites in their biomes, and Landfall's clean plaza on the equator.
 - New world data model and sweep masks.
 - The simulation worker: world state and generation run in a Web Worker from the start, driven by commands from the main thread (see "Threads and WebAssembly" in 09-technical.md).
-- Terrain with quadtree detail levels, dust slabs near the player, and the far-region data texture.
+- Terrain with quadtree detail levels, a gap-free 22.5 cm dust layer near the player, and the far-region data texture.
 - Sweeping with Mk.1 tools: masks, the 22.5 cm dust layer clearing to bare ground, finished regions showing survey lines.
 - True Mars gravity (3.71 m/s²) and the survey scanner.
 - Orbit view rebuilt for the new data.
-- New save format in IndexedDB, with the old-save notice.
+- New save format in IndexedDB. Saves from before Stage 1 are deleted.
+- A pause menu on Escape with display, graphics, sound and control settings.
+- Keep the current art style: lighting, sky, Landfall depot, and the existing tool models. Add a little detail where a model looks sparse. Do not replace those models with simpler stand-ins.
+- Dust meets cleanly at every region edge, including pentagons. Biome colours blend across neighbouring regions, with no hard hex colour steps.
 
 **Done when:**
 - Measured laps on foot are 15, 30 and 60 minutes, within 5%.
 - Frame time targets are met on all three planets.
 - A large planet saves and loads in under 3 s.
 - Biome tests pass.
+- A browser check on all three planets shows Landfall, the starting tools, nearby dust, a pentagon, a biome edge and the orbit view, with no dust gaps, no hard biome colour steps, and no models that look worse than the Stage 0 build.
 
-**Risks:** the biggest stage, and the one most likely to need rendering rework. Keep the large planet behind a setting until frame rates pass.
+**Risks:** the biggest stage, and the one most likely to need rendering rework. Keep the large planet behind a setting until frame rates pass. Performance work still has to meet the look rules above.
 
 ## Stage 2: resources and progression
 

@@ -1,0 +1,194 @@
+import { DISPLAY } from '../data/interface.js';
+import { BIOMES } from '../data/planet.js';
+import { neighbours, regionAt } from '../world/grid.js';
+
+const colours = BIOMES.map(b => b && `#${b.color.toString(16).padStart(6, '0')}`);
+const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
+const dot = (v, c, i) => v[0] * c[i] + v[1] * c[i + 1] + v[2] * c[i + 2];
+const arrow = (x, y) => arrows[(Math.round((Math.atan2(x, y) * 4) / Math.PI) + 8) % 8];
+export const dustPercent = remaining => Math.round((remaining * 100) / 65535);
+
+// Nearest centre is the one with the largest dot product. Spread a full scan
+// across frames and keep showing the last complete set while moving.
+export function createLocator() {
+  const best = new Float64Array(BIOMES.length);
+  const ids = new Int32Array(BIOMES.length);
+  const result = new Int32Array(BIOMES.length).fill(-1);
+  let origin;
+  let cursor = 0;
+
+  function step({ centres, biome, radius, count }, p) {
+    if (!cursor) {
+      if (
+        origin &&
+        Math.hypot(origin[0] - p[0], origin[1] - p[1], origin[2] - p[2]) * radius < DISPLAY.rescanMetres
+      )
+        return;
+      origin = [...p];
+      best.fill(-Infinity);
+      ids.fill(-1);
+    }
+    const end = Math.min(cursor + DISPLAY.scanBatch, count);
+    for (; cursor < end; cursor++) {
+      const type = biome[cursor];
+      const d = dot(origin, centres, cursor * 3);
+      if (d > best[type]) {
+        best[type] = d;
+        ids[type] = cursor;
+      }
+    }
+    if (cursor === count) {
+      result.set(ids);
+      cursor = 0;
+      return true;
+    }
+  }
+  return { step, result };
+}
+
+function distance(world, p, id) {
+  const c = world.centres;
+  const i = id * 3;
+  // Chord length keeps metre precision even at short distances on large Mars.
+  const chord = Math.hypot(c[i] - p[0], c[i + 1] - p[1], c[i + 2] - p[2]);
+  return 2 * world.radius * Math.asin(Math.min(1, chord / 2));
+}
+
+function bearing(world, player, right, id) {
+  if (id < 0) return '…';
+  const i = id * 3;
+  const metres = Math.round(distance(world, player.p, id));
+  const direction = arrow(dot(right, world.centres, i), dot(player.forward, world.centres, i));
+  return `${direction} ${metres} m`;
+}
+
+export function createSurvey() {
+  const canvas = document.getElementById('mm');
+  const ctx = canvas.getContext('2d');
+  const half = canvas.width / 2;
+  ctx.translate(half, half);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  const nearby = new Set();
+  const ring = [];
+  const right = [0, 0, 0];
+  const rows = BIOMES.map((biome, index) => {
+    if (!biome) return null;
+    const row = document.createElement('div');
+    const swatch = document.createElement('i');
+    swatch.style.background = colours[index];
+    const reading = document.createElement('b');
+    row.append(swatch, biome.name, reading);
+    document.getElementById('bearings').append(row);
+    return reading;
+  });
+  let locator = createLocator();
+  let previous;
+
+  function draw(world, player, scanning) {
+    const { p, forward } = player;
+    const { centres, biome, remaining } = world;
+    // Skip rasterising the map when idle. A storm or brush may still change
+    // dust without the contractor moving, so include visible dust in the key.
+    if (
+      previous &&
+      previous.scanning === scanning &&
+      p.every((n, i) => n === previous.p[i] && forward[i] === previous.forward[i])
+    ) {
+      let dust = 0;
+      for (const id of nearby) dust += remaining[id];
+      if (dust === previous.dust) return;
+    }
+    previous = { p: [...p], forward: [...forward], scanning, dust: 0 };
+    const here = regionAt(world, ...p);
+    // Heading up, right = forward cross local up. Works at both poles.
+    right[0] = forward[1] * p[2] - forward[2] * p[1];
+    right[1] = forward[2] * p[0] - forward[0] * p[2];
+    right[2] = forward[0] * p[1] - forward[1] * p[0];
+    const radius = scanning ? DISPLAY.scanRadius : DISPLAY.miniRadius;
+    const scale = (half * world.radius) / (radius + (scanning ? 5 : 0));
+    const x = id => dot(right, centres, id * 3) * scale;
+    const y = id => -dot(forward, centres, id * 3) * scale;
+    ctx.clearRect(-half, -half, canvas.width, canvas.height);
+
+    // Grow only the visible patch, plus a border for partially visible cells.
+    // Each corner is shared by three region centres, including at pentagons.
+    const cutoff = Math.cos((radius + 16) / world.radius);
+    nearby.clear();
+    nearby.add(here);
+    for (const id of nearby) {
+      previous.dust += remaining[id];
+      neighbours(world, id, ring);
+      const cx = x(id),
+        cy = y(id);
+      ctx.beginPath();
+      let prev = ring[ring.length - 1];
+      for (const next of ring) {
+        if (dot(p, centres, 3 * next) >= cutoff) nearby.add(next);
+        ctx.lineTo((cx + x(prev) + x(next)) / 3, (cy + y(prev) + y(next)) / 3);
+        prev = next;
+      }
+      ctx.closePath();
+      const clean = remaining[id] === 0;
+      ctx.fillStyle = scanning || !clean ? colours[biome[id]] : '#543b3b';
+      ctx.fill();
+      ctx.lineWidth = clean ? 3 : 1.5;
+      ctx.strokeStyle = clean ? '#7cc8ff' : '#50232988';
+      ctx.stroke();
+    }
+    if (scanning) {
+      for (const id of nearby) {
+        if (id !== here && distance(world, p, id) <= radius) {
+          label(String(dustPercent(remaining[id])), x(id), y(id), 30);
+        }
+      }
+      const type = biome[here];
+      document.getElementById('range').textContent =
+        `${radius} m · % left · Here: ${dustPercent(remaining[here])}%`;
+      for (let n = 1; n < rows.length; n++) {
+        rows[n].textContent = n === type ? 'Here' : bearing(world, player, right, locator.result[n]);
+      }
+    } else {
+      const home = world.sites[0].id;
+      if (nearby.has(home) && distance(world, p, home) > 6) label('L', x(home), y(home), 42);
+      const north = Math.atan2(right[1], forward[1]);
+      label('N', Math.sin(north) * (half - 30), -Math.cos(north) * (half - 30), 40);
+    }
+    document.getElementById('soil').textContent = BIOMES[biome[here]].name;
+    const home = world.sites[0].id;
+    document.getElementById('home').textContent =
+      here === home ? 'Landfall' : `Landfall ${bearing(world, player, right, home)}`;
+    ctx.beginPath();
+    ctx.moveTo(0, -25);
+    ctx.lineTo(18, 19);
+    ctx.lineTo(0, 11);
+    ctx.lineTo(-18, 19);
+    ctx.closePath();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#2b1216';
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+  }
+
+  function label(text, x, y, size) {
+    ctx.font = `700 ${size}px "Barlow Condensed", sans-serif`;
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#2b1216';
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(text, x, y);
+  }
+
+  return {
+    draw,
+    reset() {
+      locator = createLocator();
+      previous = null;
+    },
+    locate(world, p) {
+      if (locator.step(world, p)) previous = null;
+    },
+  };
+}

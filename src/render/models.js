@@ -1,7 +1,7 @@
 // Procedural models for tools, vehicles, machines, robots and relics.
-import { shared } from '../core/shared.js';
-import { PI, T, cos, sin } from '../core/util.js';
+import * as T from 'three';
 import { M_ } from './renderer.js';
+const { PI, cos, sin } = Math;
 
 /* ---------- Model kit ---------- */
 const mk = (g, geo, c, x = 0, y = 0, z = 0, o) => {
@@ -11,17 +11,13 @@ const mk = (g, geo, c, x = 0, y = 0, z = 0, o) => {
   g.add(m);
   return m;
 };
-shared.mk = mk;
 const box = (a, b, c) => new T.BoxGeometry(a, b, c);
-shared.box = box;
 const cyl = (a, b, h, n = 20) => new T.CylinderGeometry(a, b, h, n);
-shared.cyl = cyl;
 export const sph = (r, ...q) => new T.SphereGeometry(r, 24, 16, ...q);
 export const tor = (r, t) => new T.TorusGeometry(r, t, 10, 28);
 const WHITE = 0xf4efe9;
-shared.WHITE = WHITE;
 const BLUE = 0x2f8fe0;
-shared.BLUE = BLUE;
+export { mk, box, cyl, WHITE, BLUE };
 export const RUST = 0xc9532a;
 export const DARK = 0x33272e;
 export const STEEL = 0x9aa0ab;
@@ -30,6 +26,45 @@ export const GLOW = {
   emissive: 0x7cc8ff,
   emissiveIntensity: 1.6,
 };
+
+// Bake the kit's fixed pieces into one draw per material, retaining glass, lights
+// and shadow flags. Run before placing the group; articulated models stay separate.
+export function batchModel(group) {
+  group.updateMatrixWorld(true);
+  const batches = new Map();
+  group.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    const key = mesh.material.id * 2 + Number(mesh.castShadow);
+    if (!batches.has(key)) batches.set(key, []);
+    batches.get(key).push(mesh);
+  });
+  for (const parts of batches.values()) {
+    if (parts.length === 1) continue;
+    const positions = [];
+    const normals = [];
+    const indices = [];
+    for (const part of parts) {
+      const geometry = part.geometry.applyMatrix4(part.matrixWorld);
+      const offset = positions.length / 3;
+      const { position, normal } = geometry.attributes;
+      for (let i = 0; i < position.array.length; i++) {
+        positions.push(position.array[i]);
+        normals.push(normal.array[i]);
+      }
+      const count = geometry.index?.count ?? position.count;
+      for (let i = 0; i < count; i++) indices.push(offset + (geometry.index?.array[i] ?? i));
+      part.removeFromParent();
+      geometry.dispose();
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
+    geo.setIndex(indices);
+    mk(group, geo, parts[0].material).castShadow = parts[0].castShadow;
+  }
+  return group;
+}
+
 const wheel = (g, r, w, x, y, z) => {
   const m = mk(g, cyl(r, r, w, 18), DARK, x, y, z);
   m.rotation.z = PI / 2;
@@ -57,7 +92,9 @@ export function toolModel(i) {
     a.scale.set(1, 0.9, 1.3);
     const s = mk(g, cyl(0.075, 0.1, 0.5, 14), WHITE, 0.03, -0.02, z + 0.3);
     s.rotation.x = PI / 2;
-    const b = mk(g, tor(0.085, 0.02), BLUE, 0.02, 0.01, z + 0.14);
+    mk(g, tor(0.085, 0.02), BLUE, 0.02, 0.01, z + 0.14);
+    mk(g, tor(0.085, 0.009), RUST, 0.02, 0.01, z + 0.18);
+    mk(g, sph(0.039), WHITE, -0.061, 0.068, z - 0.03).scale.z = 1.5;
   };
   if (i === 0) {
     rod(0.022, 0.62, BLUE);
@@ -577,4 +614,4 @@ const relicModel = i => {
   ][i]();
   return g;
 };
-shared.relicModel = relicModel;
+export { relicModel };

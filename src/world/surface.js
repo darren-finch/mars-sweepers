@@ -1,0 +1,124 @@
+import { neighbours } from './grid.js';
+import { LANDING } from '../data/landing.js';
+
+export function direction(world, id) {
+  const i = 3 * id,
+    c = world.centres;
+  return [c[i], c[i + 1], c[i + 2]];
+}
+
+export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const scale = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+export const unit = a => scale(a, 1 / Math.hypot(...a));
+export const cross = (a, b) => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
+export const mix = (a, b, u, v) => [a[0] * u + b[0] * v, a[1] * u + b[1] * v, a[2] * u + b[2] * v];
+export const midpoint = (a, b) => a.map((x, i) => (x + b[i]) / 2);
+
+export function centre(world, id) {
+  return scale(direction(world, id), world.radius + world.height[id]);
+}
+
+// Dual of the triangular lattice. Sum in canonical order so all three
+// owners emit the very same corner, even across icosahedron faces.
+export function corners(world, id) {
+  const ring = neighbours(world, id),
+    c = world.centres,
+    h = world.height;
+  const points = [];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i],
+      b = ring[(i + 1) % ring.length];
+    const lo = Math.min(id, a, b),
+      hi = Math.max(id, a, b),
+      mid = id + a + b - lo - hi;
+    const x = 3 * lo,
+      y = 3 * mid,
+      z = 3 * hi;
+    const dx = c[x] + c[y] + c[z],
+      dy = c[x + 1] + c[y + 1] + c[z + 1],
+      dz = c[x + 2] + c[y + 2] + c[z + 2];
+    const r = (world.radius + (h[lo] + h[mid] + h[hi]) / 3) / Math.sqrt(dx * dx + dy * dy + dz * dz);
+    points.push([dx * r, dy * r, dz * r, lo, mid, hi]);
+  }
+  const o = centre(world, id);
+  if (dot(o, cross(mix(points[0], o, 1, -1), mix(points[1], o, 1, -1))) < 0) points.reverse();
+  return points;
+}
+
+// Unfold a mask into six quadrilateral tiles. Each is bounded by the
+// centre, two edge midpoints and one corner. Split one pentagon edge
+// in two: every mask uses every byte, including at the poles.
+export function tiles(origin, polygon, visit) {
+  const points = polygon.slice();
+  if (points.length === 5) points.push(midpoint(points[4], points[0]));
+  for (let i = 0; i < 6; i++) {
+    const b = points[i];
+    visit(origin, midpoint(points[(i + 5) % 6], b), b, midpoint(b, points[(i + 1) % 6]), i);
+  }
+}
+
+export const cols = LANDING.maskSize / 3,
+  rows = LANDING.maskSize / 2;
+export const maskIndex = (tile, x, y) =>
+  (Math.floor(tile / 3) * rows + y) * LANDING.maskSize + (tile % 3) * cols + x;
+
+// Linear on either side of the centre-to-corner diagonal, matching the mesh.
+export function tilePoint(o, a, b, c, u, v) {
+  const d = u > v ? a : c;
+  const w = Math.min(u, v),
+    k = Math.abs(u - v);
+  return o.map((x, i) => x + (d[i] - x) * k + (b[i] - x) * w);
+}
+
+export function maskPoints(world, id) {
+  const result = new Float32Array(3 * LANDING.maskSize ** 2);
+  tiles(centre(world, id), corners(world, id), (o, a, b, c, t) => {
+    for (let y = 0; y < rows; y++)
+      for (let x = 0; x < cols; x++) {
+        // tilePoint without its temporary arrays: this runs for thousands of cells.
+        const u = (x + 0.5) / cols,
+          v = (y + 0.5) / rows;
+        const d = u > v ? a : c,
+          w = Math.min(u, v),
+          k = Math.abs(u - v);
+        const i = 3 * maskIndex(t, x, y);
+        for (let n = 0; n < 3; n++) result[i + n] = o[n] + (d[n] - o[n]) * k + (b[n] - o[n]) * w;
+      }
+  });
+  return result;
+}
+
+// Intersect the player's radial line with a triangle of the dual fan.
+export function heightAt(world, id, p) {
+  const o = centre(world, id),
+    poly = corners(world, id);
+  const offset = mix(p, o, dot(p, o), -1);
+  let best = -Infinity,
+    value = world.height[id],
+    cell = 0;
+  tiles(o, poly, (origin, a, b, c, t) => {
+    for (const [s, e] of [
+      [a, b],
+      [b, c],
+    ]) {
+      const x = mix(s, o, 1, -1),
+        y = mix(e, o, 1, -1);
+      const det = dot(cross(x, y), p);
+      const u = dot(cross(offset, y), p) / det,
+        v = dot(cross(x, offset), p) / det;
+      const score = Math.min(u, v, 1 - u - v);
+      if (score <= best) continue;
+      best = score;
+      value = dot(p, o) + u * dot(p, x) + v * dot(p, y) - world.radius;
+      const column = Math.floor(Math.max(0, s === a ? u + v : u) * cols);
+      const row = Math.floor(Math.max(0, s === a ? v : u + v) * rows);
+      cell = maskIndex(t, Math.min(cols - 1, column), Math.min(rows - 1, row));
+    }
+  });
+  const mask = world.masks.get(id);
+  return value + LANDING.depth * (mask ? mask[cell] / 255 : world.remaining[id] / 65535);
+}

@@ -1,157 +1,192 @@
-// Autopilot: plays the real game in a headless browser and checks that the main systems work.
-// Usage: npm run autopilot [-- --planets=small,medium --build=current-build --headed --offline]
-//   --build=current-build  runs the old single-file build instead, for comparison
-//   --offline              serves three.js from node_modules and blocks other outside requests
-// First time only: npx playwright install chromium
-import fs from 'node:fs';
+// PowerShell: npm run autopilot -- --help
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import { startServer } from '../serve.js';
+import { fly, planets } from './flight.js';
+import { budgets, budgetMisses } from './metrics.js';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const OUT = path.join(ROOT, 'tools', 'autopilot', 'out');
-const arg = (name, dflt) => {
-  const a = process.argv.find(x => x.startsWith(`--${name}`));
-  return a ? (a.includes('=') ? a.split('=')[1] : true) : dflt;
-};
-const planets = String(arg('planets', 'small,medium,large')).split(',');
-const build = String(arg('build', '.'));
-const offline = !!arg('offline', false);
-const THREE_DIR = path.join(ROOT, 'node_modules', 'three', 'build');
+const out = fileURLToPath(new URL('./out/', import.meta.url));
+const three = fileURLToPath(new URL('../../node_modules/three/build/three.module.js', import.meta.url));
+const { values: options } = parseArgs({
+  options: {
+    planet: { type: 'string' },
+    planets: { type: 'string' },
+    channel: { type: 'string' },
+    mobile: { type: 'boolean' },
+    headed: { type: 'boolean' },
+    offline: { type: 'boolean' },
+    shots: { type: 'boolean' },
+    'allow-software': { type: 'boolean' },
+    help: { type: 'boolean', short: 'h' },
+  },
+});
 
-// Each step runs inside the page with m = window.marsSweepers and returns a result object.
-const STEPS = [
-  [
-    'toothbrush picks up dust',
-    `m.P.p=m.fromLoc(0,16);m.P.f=m.V(0,0,1);m.P.pitch=-.6;m.inp.sweep=true;
-    for(let i=0;i<300;i++)m.step(.03);m.inp.sweep=false;const kg=m.tot(m.G.load);return {ok:kg>0.2,tank:+kg.toFixed(2)}`,
-  ],
-  [
-    'finishing a hex pays its bonus',
-    `const p=m.fromLoc(0,22),h=m.hexAt(p.x,p.y,p.z),c=m.hexV(h),b=m.G.money;
-    for(let i=0;i<40&&!m.hexDone[h];i++)m.sweep(c,6,50);m.step(.03);return {ok:m.hexDone[h]===1&&m.G.hexes>=1&&m.G.money>b,hexes:m.G.hexes,bonus:+(m.G.money-b).toFixed(2)}`,
-  ],
-  [
-    'sell at the depot chute',
-    `m.P.p=m.fromLoc(0,3);for(let i=0;i<60;i++)m.step(.03);return {ok:m.G.money>0&&m.tot(m.G.load)<.01,money:+m.G.money.toFixed(2)}`,
-  ],
-  [
-    'buy every tool and five vehicles',
-    `m.G.money=9e8;for(let i=5;i<15;i++)m.G.ship[i]=1e7;m.open('shop');return {ok:true}`,
-    'shop',
-  ],
-  [
-    'drive a vehicle',
-    `m.close();const c=m.G.cars[0];c.p=m.fromLoc(4,40);c.load=[0,0,0,0,0];m.P.p=c.p.clone();m.step(.01);m.P.car=0;
-    const h=m.G.hexes;m.keys.KeyW=true;for(let i=0;i<300;i++)m.step(.05);m.keys.KeyW=false;return {ok:m.tot(c.load)>0,loaded:Math.round(m.tot(c.load)),hexes:m.G.hexes-h}`,
-  ],
-  [
-    'factory line: hoppers, smelter, kiln, assembler',
-    `m.P.car=-1;const mk=(k,x,z,to)=>{m.addNode(k,m.fromLoc(x,z),to);return m.nodes.length-1};
-    const asm=mk(4,34,4,-1),sm=mk(2,44,12,asm),ki=mk(1,30,24,-1),h1=mk(0,60,18,sm),h2=mk(0,34,44,ki);m.nodes.forEach(m.layBelt);
-    m.nodes[h1].out[1]=600;m.nodes[h1].out[3]=600;m.nodes[h2].out[0]=300;m.nodes[h2].out[2]=300;const a=[...m.G.ship];
-    for(let i=0;i<2600;i++)m.step(.05);const d=m.G.ship.map((v,i)=>Math.round(v-a[i]));
-    return {ok:d[5]>0&&d[10]>0,bricks:d[5],ingots:d[7],solarPanels:d[10]}`,
-  ],
-  [
-    'robots',
-    `for(let i=0;i<4;i++)m.spawnBot();const h=m.G.hexes;for(let i=0;i<1200;i++)m.step(.05);return {ok:m.bots.length>=4,hexesFinished:m.G.hexes-h}`,
-  ],
-  [
-    'simulation speed',
-    `const t=performance.now();for(let i=0;i<300;i++)m.step(.016);const ms=(performance.now()-t)/300;return {ok:ms<16,msPerStep:+ms.toFixed(2)}`,
-  ],
-  ['orbit view', `m.open('map');return {ok:true}`, 'map'],
-  ['save', `m.close();const s=m.save();return {ok:!!s&&s.length>1000,bytes:s?s.length:0}`],
-];
+if (options.help) {
+  console.log(`npm run autopilot -- [options]
+  --planet=large         One planet; default all. Also --planets=small,medium
+  --shots                Write a 3x3 PNG per planet to tools/autopilot/out/
+  --mobile               Landscape touch viewport, phone budgets (not real phone hardware)
+  --headed               Show the browser
+  --channel=chromium     Select browser (Windows tries installed Chrome first)
+  --offline              Skip web fonts; three.js is always local
+  --allow-software       Report performance misses without failing on a software GPU only`);
+  process.exit(0);
+}
 
-async function runPlanet(browser, base, planet, report) {
-  const page = await browser.newPage({ viewport: { width: 1000, height: 640 } });
-  const errors = [];
-  page.on('pageerror', e => errors.push(String(e.message || e)));
-  page.on('console', msg => {
-    if (msg.type() === 'error' && !/Failed to load resource/.test(msg.text())) errors.push(msg.text());
-  });
-  await page.route('**/*', route => {
-    const url = route.request().url();
-    const three = url.match(/cdn\.jsdelivr\.net\/npm\/three@0\.160\.0\/build\/(.+)$/);
-    if (three && fs.existsSync(path.join(THREE_DIR, three[1])))
-      return route.fulfill({
-        body: fs.readFileSync(path.join(THREE_DIR, three[1])),
-        contentType: 'text/javascript',
+const mode = options.mobile ? 'mobile' : 'desktop';
+const limits = budgets[mode];
+const device = options.mobile
+  ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }
+  : { viewport: { width: 1280, height: 720 } };
+const names = options.planet ?? options.planets;
+const selected =
+  names === undefined
+    ? planets
+    : names.split(',').map(name => {
+        const planet = planets.find(p => p.name === name.trim().toLowerCase());
+        if (!planet) throw new Error(`Unknown planet "${name}". Choose small, medium or large.`);
+        return planet;
       });
-    if (offline && !url.startsWith(base)) return route.abort();
-    return route.continue();
-  });
-  const r = { planet, build, steps: [], errors };
-  const t0 = Date.now();
-  try {
-    await page.goto(base + (build === '.' ? '' : build.replace(/\/?$/, '/')) + 'index.html');
-    await page.waitForSelector(`#pl_${planet}`, { timeout: 60000 });
-    await page.waitForTimeout(1500);
-    await page.click(`#pl_${planet}`);
-    await page.waitForSelector('#hud:not([hidden])', { timeout: 240000 });
-  } catch (e) {
-    errors.push('could not start the planet: ' + String(e.message || e).split('\n')[0]);
-    await page.close();
-    r.ok = false;
-    report.push(r);
-    return r;
-  }
-  r.secondsToPlay = +((Date.now() - t0) / 1000).toFixed(1);
-  for (const [name, code, extra] of STEPS) {
-    let res;
+
+async function launch() {
+  const config = {
+    headless: !options.headed,
+    args: ['--enable-gpu', '--enable-precise-memory-info'],
+  };
+  // Use full Chrome/Chromium's modern headless mode, not the GPU-less headless shell.
+  if (process.platform === 'win32' && !options.channel) {
     try {
-      res = await page.evaluate(`(()=>{const m=window.marsSweepers;${code}})()`);
-      if (extra === 'shop') {
-        await page.click('[data-tab=gear]');
-        for (const id of ['t1', 't2', 't3', 't5', 't4', 't6', 't7', 't8']) await page.click('#b_' + id);
-        await page.click('[data-tab=cars]');
-        for (const id of ['c0', 'c1', 'c2', 'c3', 'c4']) await page.click('#b_' + id);
-        res = await page.evaluate(
-          `(()=>{const m=window.marsSweepers;return {ok:m.G.own.every(Boolean)&&m.G.cars.length>=5,tools:m.G.own.filter(Boolean).length,vehicles:m.G.cars.length}})()`,
-        );
-      }
-      if (extra === 'map') {
-        await page.waitForTimeout(400);
-        res.ok = await page.isVisible('#map');
-      }
+      return await chromium.launch({ ...config, channel: 'chrome' });
     } catch (e) {
-      res = { ok: false, error: String(e.message || e).split('\n')[0] };
+      if (!/not found|not installed|doesn't exist/i.test(e.message)) throw e;
+      console.warn('Chrome unavailable; using Playwright Chromium.');
     }
-    r.steps.push({ name, ...res });
-    if (!res.ok) break;
   }
-  fs.mkdirSync(OUT, { recursive: true });
-  await page.evaluate(`window.marsSweepers.close()`).catch(() => {});
-  await page.screenshot({ path: path.join(OUT, `${build === '.' ? 'new' : 'old'}-${planet}.png`) });
-  await page.close();
-  r.ok = r.steps.length === STEPS.length && r.steps.every(s => s.ok) && errors.length === 0;
-  report.push(r);
-  return r;
+  return chromium.launch({ ...config, channel: options.channel ?? 'chromium' });
 }
 
-const server = await startServer(0);
-const base = `http://localhost:${server.address().port}/`;
-const browser = await chromium.launch({ headless: !arg('headed', false) });
-const report = [];
-for (const planet of planets) {
-  const r = await runPlanet(browser, base, planet, report);
-  console.log(
-    `\n${r.ok ? 'PASS' : 'FAIL'}  ${planet} planet (${build === '.' ? 'new build' : build}), ready to play in ${r.secondsToPlay} s`,
-  );
-  for (const s of r.steps) {
-    const { name, ok, ...rest } = s;
-    console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}  ${JSON.stringify(rest)}`);
+async function renderer(browser) {
+  const cdp = await browser.newBrowserCDPSession();
+  try {
+    const { gpu } = await cdp.send('SystemInfo.getInfo');
+    return gpu.auxAttributes?.glRenderer || gpu.devices[0]?.deviceString || 'unknown';
+  } finally {
+    await cdp.detach();
   }
-  for (const e of r.errors) console.log('  error: ' + e.slice(0, 300));
 }
-fs.writeFileSync(
-  path.join(OUT, `report-${build === '.' ? 'new' : 'old'}.json`),
-  JSON.stringify(report, null, 2),
-);
-await browser.close();
-server.close();
-console.log(`\nScreenshots and report: ${path.relative(ROOT, OUT)}`);
-process.exit(report.every(r => r.ok) ? 0 : 1);
+
+async function routeRequest(route, base) {
+  const url = route.request().url();
+  if (url === 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js') {
+    return route.fulfill({
+      path: three,
+      contentType: 'text/javascript',
+      headers: { 'Access-Control-Allow-Origin': '*' },
+    });
+  }
+  if (options.offline && url.startsWith('https://fonts.googleapis.com/')) {
+    return route.fulfill({ body: '', contentType: 'text/css' });
+  }
+  if (options.offline && !url.startsWith(base)) return route.abort();
+  return route.continue();
+}
+
+async function runPlanet(browser, base, planet, gpu) {
+  const context = await browser.newContext(device);
+  const errors = [];
+  const result = { planet: planet.name, mode, gpu, limits, errors };
+  const sheet = options.shots ? path.join(out, `${planet.name}-${mode}.png`) : null;
+  let timer;
+  try {
+    const page = await context.newPage();
+    page.on('pageerror', error => errors.push(error.stack || error.message));
+    page.on('crash', () => errors.push('Renderer crashed'));
+    page.on('console', msg => {
+      if (msg.type() === 'error') errors.push(`${msg.text()} (${msg.location().url})`);
+    });
+    await context.route('**/*', route => routeRequest(route, base));
+    await page.goto(base);
+    // page.evaluate has no default timeout if a worker command stops replying.
+    await Promise.race([
+      fly(page, planet, result, sheet),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Flight timed out')), 180000);
+      }),
+    ]);
+  } catch (e) {
+    errors.push(e.stack || e.message);
+  } finally {
+    clearTimeout(timer);
+    await context.close();
+  }
+  result.misses = result.memory ? budgetMisses(result, limits) : [];
+  const software = /swiftshader|llvmpipe|software|basic render|warp/i.test(result.gpu);
+  result.waived = Boolean(result.misses.length && software && options['allow-software']);
+  result.ok = !errors.length && (!result.misses.length || result.waived);
+  return result;
+}
+
+function print(r) {
+  const status = !r.ok ? 'FAIL' : r.waived ? 'WARN' : 'PASS';
+  console.log(`\n${status} ${r.planet} (${mode})`);
+  console.log(`  WebGL: ${r.gpu}`);
+  const ms = n => n.toFixed(2);
+  if (r.frameMs) {
+    console.log(`  ${r.samples} rAF intervals, ${ms(r.fps)} fps (target ${limits.fps})`);
+    for (const [name, values] of [
+      ['frame', r.frameMs],
+      ['simulation', r.simMs],
+    ]) {
+      const target = name === 'simulation' ? ` (max ${limits.simMs} ms)` : '';
+      const { mean, median, p95, max } = values;
+      console.log(
+        `  ${name} ms mean ${ms(mean)}, median ${ms(median)}, p95 ${ms(p95)}, max ${ms(max)}${target}`,
+      );
+    }
+  }
+  if (r.memory) {
+    const { estimateMB, source, excludes } = r.memory;
+    console.log(`  ~${estimateMB.toFixed(1)}/${limits.memoryMB} MB: ${source}; excludes ${excludes}`);
+  }
+  if (r.sweep) {
+    const { kg, seconds, kgPerSecond } = r.sweep;
+    console.log(`  sweep ${kg.toFixed(3)} kg in ${seconds} s (${kgPerSecond.toFixed(3)} kg/s)`);
+  }
+  if (r.loadMs !== undefined) {
+    const target = `save/load each < ${limits.loadMs} ms`;
+    console.log(`  start ${ms(r.startMs)} ms, save ${ms(r.saveMs)} ms, load ${ms(r.loadMs)} ms (${target})`);
+  }
+  if (r.masksRestored) console.log(`  ${r.masksRestored} swept mask(s) restored byte for byte`);
+  if (r.lap) {
+    const { seconds, targetSeconds, north, south } = r.lap;
+    console.log(`  lap ${ms(seconds / 60)} min (${targetSeconds / 60} ±5%), north ${north}, south ${south}`);
+  }
+  if (r.misses.length)
+    console.log(`  budget misses${r.waived ? ' (software waiver)' : ''}: ${r.misses.join(', ')}`);
+  for (const error of r.errors) console.error(`  ${error}`);
+}
+
+await mkdir(out, { recursive: true });
+const browser = await launch();
+const server = await startServer(0);
+try {
+  const base = `http://localhost:${server.address().port}/`;
+  const gpu = await renderer(browser);
+  console.log(`${browser.version()} · ${gpu} · ${mode} ${device.viewport.width}×${device.viewport.height}`);
+  const report = [];
+  for (const planet of selected) {
+    const result = await runPlanet(browser, base, planet, gpu);
+    print(result);
+    report.push(result);
+  }
+  const file = path.join(out, `report-${mode}.json`);
+  await writeFile(file, JSON.stringify(report, null, 2));
+  console.log(`\nReport: ${path.relative(process.cwd(), file)}`);
+  if (report.some(r => !r.ok)) process.exitCode = 1;
+} finally {
+  server.close();
+  await browser.close();
+}
