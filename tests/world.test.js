@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { LANDING } from '../src/data/landing.js';
 import { PLANETS } from '../src/data/planet.js';
 import { createGrid, neighbours, regionAt, triangle } from '../src/world/grid.js';
 import { generate } from '../src/world/generate.js';
@@ -39,11 +40,11 @@ function checkGrid(grid) {
 }
 
 test('all face seams, pentagons, cyclic neighbours and centre lookups survive cloning', () => {
-  for (const F of [1, 2, 7, 63, 126, 252]) checkGrid(structuredClone(createGrid(F)));
+  for (const F of [1, 2, 7, 65, 130, 260]) checkGrid(structuredClone(createGrid(F)));
 });
 
 test('the renderer and point lookup agree immediately around shared triangle centroids', () => {
-  const grid = createGrid(63);
+  const grid = createGrid(65);
   const p = grid.centres;
   for (let face = 0; face < 20; face++) {
     for (let i = 0; i < grid.F; i++) {
@@ -149,7 +150,7 @@ function checkSectors(world) {
     }
     assert.ok(size >= 400 && size <= 600);
   }
-  assert.equal(done.size, [79, 318, 1270][world.size]);
+  assert.equal(done.size, [85, 338, 1352][world.size]);
 }
 
 function checkTerrain(world) {
@@ -187,13 +188,18 @@ function checkTerrain(world) {
   }
 }
 
-for (const [size, count] of [39692, 158762, 635042].entries()) {
+for (const [size, count] of [42252, 169002, 676002].entries()) {
   test(`${PLANETS[size].name}: terrain, sector features, sites, biome shares and distances`, t => {
     const start = performance.now();
     const world = generate(size);
     t.diagnostic(`Generated ${world.count} regions in ${(performance.now() - start).toFixed(1)} ms`);
     assert.equal(world.count, count);
     assert.equal(world.radius, [645, 1289, 2578][size]);
+    // A hexagon 12 m between flat sides covers about 125 m², and dust is 1 kg a square metre.
+    const area = (4 * Math.PI * world.radius ** 2) / count;
+    const across = Math.sqrt((2 * area) / Math.sqrt(3));
+    assert.ok(Math.abs(across - 12) < 0.1, `${across} m across`);
+    assert.ok(Math.abs(LANDING.kg - area) < 1, `${area} m²`);
     checkBiomes(world);
     checkSites(world);
     checkSectors(world);

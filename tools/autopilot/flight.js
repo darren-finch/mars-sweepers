@@ -5,9 +5,9 @@ import { SAVE_VERSION } from '../../src/save/migrate.js';
 import { measureFrames, measureMemory } from './metrics.js';
 
 export const planets = [
-  { name: 'small', size: 0, count: 39692, minutes: 15 },
-  { name: 'medium', size: 1, count: 158762, minutes: 30 },
-  { name: 'large', size: 2, count: 635042, minutes: 60 },
+  { name: 'small', size: 0, count: 42252, minutes: 15 },
+  { name: 'medium', size: 1, count: 169002, minutes: 30 },
+  { name: 'large', size: 2, count: 676002, minutes: 60 },
 ];
 
 async function ready(page) {

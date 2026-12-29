@@ -16,7 +16,8 @@ export const LANDING = {
   spawn: 21,
   deposit: 12,
   depth: 0.225,
-  kg: 132,
+  // One kilogram a square metre, so this is also the size of a region (m²).
+  kg: 124,
   // A region is finished once this share of its dust is gone.
   finish: 0.99,
   // Brush marks: 72 × 72 cells a region, about 20 cm each.

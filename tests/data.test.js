@@ -12,7 +12,7 @@ test('ground pound defaults to Ctrl', () => {
 test('each planet has a complete biome distribution and a tool family per tier', () => {
   assert.deepEqual(
     PLANETS.map(p => 10 * p.F ** 2 + 2),
-    [39692, 158762, 635042],
+    [42252, 169002, 676002],
   );
   assert.ok(Math.abs(BIOMES.slice(1).reduce((a, b) => a + b.share, 0) - 1) < 1e-8);
   assert.equal(new Set(TOOLS.map(t => t.name)).size, 24);

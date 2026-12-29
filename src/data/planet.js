@@ -1,7 +1,7 @@
 export const PLANETS = [
-  { name: 'Small', radius: 645, F: 63, sectors: 79, seed: 7143 },
-  { name: 'Medium', radius: 1289, F: 126, sectors: 318, seed: 14107 },
-  { name: 'Large', radius: 2578, F: 252, sectors: 1270, seed: 27821 },
+  { name: 'Small', radius: 645, F: 65, sectors: 85, seed: 7143 },
+  { name: 'Medium', radius: 1289, F: 130, sectors: 338, seed: 14107 },
+  { name: 'Large', radius: 2578, F: 260, sectors: 1352, seed: 27821 },
 ];
 
 // Stage 0 ground shader's linear RGB colours encoded as sRGB for THREE.Color.
