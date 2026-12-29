@@ -1,5 +1,14 @@
 # Changelog
 
+## 29 December 2026: Stage 4B, recorded sound
+
+- 44 recorded sounds now play with the code-made ones: brushes, brooms, vacs, breakers, sonics and thermals; footsteps on dust, frost and bare ground; landings; engines and tyres; wind, storms and passing squalls; the hall's hum; every machine; building, packing, goals and abilities.
+- Every button clicks, and Ledger types out a new goal.
+- If a recording is missing or cannot be decoded, the code-made sound plays as before. The music, sliders, distance fade and limit of four machine voices are unchanged.
+- The files take 1.1 MB. `npm run import-sound` rebuilds them, `npm run listen` measures the mix, and `tools/audition.html` plays them all.
+- **Not checked:** nobody has listened to these yet. They were chosen and balanced by measurement, and wait for the owner's approval.
+- **Checked:** 193 Node tests. Measured 26 moments in Chrome: none reach full scale, sweeping stays within 3 dB of its old loudness, and a pause is silent. Desktop and touch-emulated autopilot passed all three planets at 4.17 ms a frame. Memory on the large planet rose from about 262 MB to 332 MB on desktop, and measured 306 of 350 MB in phone emulation. A real phone has not been tested.
+
 ## 29 December 2026: Stage 4A, models
 
 - Every box and drum in the game now has softly bevelled edges, including Landfall, machines, tools and vehicles.

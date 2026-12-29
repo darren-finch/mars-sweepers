@@ -109,7 +109,7 @@ The source packs are in `assets/`, which Git ignores. Chosen parts are imported 
 - The size and memory limits in 19-recorded-sound.md pass.
 - The game still plays every sound with the recordings missing.
 
-**Risks:** the kits looking like a different game, and very quiet brush recordings. Repaint every part, and keep any current model or sound that is better.
+**Risks:** the kits looking like a different game, and recordings chosen by measurement before anyone has heard them. Repaint every part, and keep any current model or sound that is better.
 
 **From here on,** every stage builds its new models and sounds from these packs first, through the same import scripts. If a pack has nothing suitable, make the model with a Blender script in the same style.
 

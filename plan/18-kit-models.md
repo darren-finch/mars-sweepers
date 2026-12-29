@@ -6,6 +6,14 @@ The game still uses three.js in this stage. Stage 10 ports the result to Babylon
 
 **Later stages use these packs too.** Rows marked with a later stage are built when that stage adds the building, not now.
 
+## State on 29 December 2026
+
+Stage 4A is built. The part list is `tools/kit-manifest.js`, and what each machine wears is in `src/render/machine-parts.js`. Those are now the source of truth for current buildings; the tables below still guide later stages.
+
+- **Added while building:** soft bevelled edges on every box and drum in `src/render/soft-shapes.js`, smoke from working chimneys, and state lamps drawn in code in place of the kit's traffic light.
+- **Changed:** the crane swings by itself rather than following progress. The rocket stands complete. The domes stand alone, without corridors between them. Kenney is credited in `README.md`, because the game has no credits screen until the ending.
+- **Kept:** belts, ramps, bridges, hand tools, the roller and hauler, and rocks outside the red plains. The contractor's first-person gloves already matched.
+
 ## The source kits
 
 Both kits are in `assets/`, which Git ignores. The game never loads them directly.

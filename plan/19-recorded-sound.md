@@ -4,6 +4,16 @@ Stage 4B. This stage mixes recorded sounds from the Sonniss GDC 2026 bundle with
 
 Do it after Stage 4A. Rows for things that do not exist yet, such as robots, launchers and the satellite, are added by the stage that builds them.
 
+## State on 29 December 2026
+
+Built, and waiting for the owner to listen. Picks were made from names and measurements, so any of them can change.
+
+- **To hear them all:** run `npm start` and open `http://localhost:8000/tools/audition.html`. Tick what sounds wrong.
+- **To swap one:** change `tools/sound-manifest.js` and run `npm run import-sound`. Levels are in `src/data/audio.js`.
+- **To check the mix:** `npm run listen` plays the game and measures its output.
+- **Built differently from the tables below:** gameplay sounds follow `RECORDED`, `SWEEP_SOUND` and `MACHINE_LAYERS` in `src/data/audio.js`, which are now the source of truth. Placing uses Kenney metal hits. Goals are typed out by Ledger. Glass storms use fast wind.
+- **Left for later stages:** audio logs and memos, the Vault's room tone, transit pads, robots, launchers, the satellite and the Orbital strike.
+
 ## What is in the folder
 
 `assets/sonnis-game-audio/` is ignored by Git. Checked on 29 December 2026:
@@ -138,7 +148,7 @@ The folder has five parts, `Sonniss.com-GDC2026-GameAudioBundle1of5` to `5of5`, 
 | `Tire Skids on Gravel` | 33 s | Short pieces for vehicles |
 | `ClothMovement24`, `ClothMovement29` | 2 s | Suit movement |
 
-**The brush recordings are very quiet.** The broom averages -50 dB and the hair brush -67 dB, against about -20 dB for most files. Raising them that far will also raise background hiss. Clean and filter them, and keep the code-made brush underneath. If the hair brush is still too noisy, record a real brush on sand or sugar with a phone.
+**The brush recordings are very quiet, but clean.** The broom sits about 45 dB above its own noise and the hair brush about 26 dB, so both can be raised safely. They are in the game now, over the code-made brush.
 
 ## Order of work
 

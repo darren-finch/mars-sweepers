@@ -1,6 +1,17 @@
-import { BELT_START, BLOWER, FACTORY_AUDIO, MUSIC, VOICES } from '../data/audio.js';
+import {
+  BELT_START,
+  BLOWER,
+  FACTORY_AUDIO,
+  MACHINE_LAYERS,
+  MUSIC,
+  RECORDED,
+  SOUNDSCAPE,
+  VOICES,
+} from '../data/audio.js';
 import { createFactoryMix } from './factory-sound.js';
+import { createSamples, loadSoundList } from './samples.js';
 import { onSettings } from './settings.js';
+import { createSoundscape } from './soundscape.js';
 
 // Short cues are layers of [kind, start Hz, end Hz, seconds, volume, delay].
 const CUES = {
@@ -87,6 +98,10 @@ export function createSound() {
     phrase = 0,
     nextPhrase = 0;
   const factoryMix = createFactoryMix();
+  const listen = createSoundscape();
+  const recordings = loadSoundList();
+  const running = new Set();
+  let samples;
   const loops = new Map();
 
   function channel(output, level) {
@@ -107,6 +122,19 @@ export function createSound() {
     source.buffer = noise;
     source.loop = true;
     return source;
+  }
+
+  // Weather has its own slider. Everything else belongs to the effects one.
+  const outdoors = new Set(['breeze', 'storm', 'static', 'iceDrift']);
+
+  // Play a cue's recordings. Returns how much of its code-made version to keep.
+  function playRecorded(name, volume = 1) {
+    const cue = samples && RECORDED[name];
+    if (!cue) return 1;
+    let heard = false;
+    for (const [sound, level, delay, rate] of cue.play)
+      heard = samples.play(sound, effects, level * volume, { delay, rate }) || heard;
+    return heard ? cue.keep : 1;
   }
 
   function play([kind, from, to, seconds, volume, delay = 0]) {
@@ -184,12 +212,18 @@ export function createSound() {
     cycle.connect(channel(motor.frequency, v.bend));
     cycle.start();
     motor.start();
-    const level = value => output.gain.setTargetAtTime(value, audio.currentTime, FACTORY_AUDIO.fade);
+    const [sound, volume, rate] = MACHINE_LAYERS[kind] ?? [];
+    const layer = sound && samples?.loop(sound, output);
+    const level = value => {
+      output.gain.setTargetAtTime(value, audio.currentTime, FACTORY_AUDIO.fade);
+      layer?.set(value > 0 ? volume : 0, rate);
+    };
     return {
       kind,
       level,
       stop() {
         level(0);
+        layer?.stop();
         const end = audio.currentTime + 6 * FACTORY_AUDIO.fade;
         for (const source of [motor, cycle, hiss.source]) source.stop(end);
       },
@@ -272,6 +306,7 @@ export function createSound() {
       blower = blowerLoop();
       applyVolumes();
       updateMusic();
+      recordings.then(list => (samples = createSamples(audio, list)));
     }
     if (audio.state !== 'running') audio.resume();
   }
@@ -284,6 +319,22 @@ export function createSound() {
     applyVolumes();
   });
 
+  function updateSoundscape(scene) {
+    // The title screen has no scene, so anything still running fades out.
+    const { hits, loops: wanted } = scene ? listen(scene) : { hits: [], loops: {} };
+    if (!samples) return {};
+    for (const { name, volume } of hits) playRecorded(name, volume);
+    if (scene?.playing && lastMix?.length)
+      wanted.works = { volume: (SOUNDSCAPE.works * lastMix.length) / FACTORY_AUDIO.limit, rate: 1 };
+    for (const name in wanted) running.add(name);
+    const heard = {};
+    for (const name of running) {
+      const { volume = 0, rate } = wanted[name] ?? {};
+      heard[name] = samples.shared(name, outdoors.has(name) ? wind : effects).set(volume, rate) && volume > 0;
+    }
+    return heard;
+  }
+
   return {
     // Called every frame. Silence is also a state: the loops fade out when paused.
     update({
@@ -291,6 +342,7 @@ export function createSound() {
       music = playing,
       state,
       sweeping = false,
+      lifted = false,
       blowing = false,
       storm = false,
       time = 0,
@@ -303,11 +355,15 @@ export function createSound() {
       if (!audio) return;
       updateMusic();
       updateFactory(playing && state && volumes.volume && volumes.effects ? factoryMix(state) : null);
+      const scene = state && { state, playing, sweeping: sweeping || blowing, lifted, storm, time };
+      const heard = updateSoundscape(scene);
       // Dust rushes into the intake, rising in pitch as the hold completes.
       ease(pour.gain, playing && pouring ? 0.2 + 0.25 * pouring : 0);
       ease(pour.frequency, 600 + 900 * pouring);
       const stroke = 0.75 + 0.25 * Math.sin(time * 15);
-      ease(brush.gain, playing && sweeping && !blowing ? 0.22 * stroke : 0);
+      const brushing = ['bristles', 'broom', 'vacuum', 'flame'].some(name => heard[name]);
+      const under = brushing ? SOUNDSCAPE.brushKept : 1;
+      ease(brush.gain, playing && sweeping && !blowing ? 0.22 * stroke * under : 0);
       ease(brush.frequency, 2300 + 500 * stroke);
       if (blower) {
         const spin = 0.92 + 0.08 * Math.sin(time * 28);
@@ -317,20 +373,26 @@ export function createSound() {
         blower.hiss.frequency.setTargetAtTime(BLOWER.hissHz * spin, audio.currentTime, 0.05);
       }
       const gust = 0.7 + 0.3 * Math.sin(time * 0.37) * Math.sin(time * 0.83);
-      ease(gusts.gain, playing ? gust * (storm ? 0.9 : 0.24) : 0);
+      const calmer = heard.breeze ? SOUNDSCAPE.gustsKept : 1;
+      ease(gusts.gain, playing ? gust * (storm ? 0.9 : 0.24) * calmer : 0);
       ease(gusts.frequency, storm ? 520 : 260);
     },
     cue(name) {
-      if (audio) for (const layer of CUES[name] ?? []) play(layer);
+      if (!audio) return;
+      const keep = playRecorded(name);
+      if (keep)
+        for (const [kind, from, to, seconds, volume, delay] of CUES[name] ?? [])
+          play([kind, from, to, seconds, volume * keep, delay]);
     },
     chime() {
       if (!audio) return;
+      const keep = playRecorded('region');
       const note = audio.createOscillator(),
         gain = audio.createGain(),
         now = audio.currentTime;
       note.frequency.setValueAtTime(660, now);
       note.frequency.setValueAtTime(990, now + 0.095);
-      gain.gain.setValueAtTime(0.13, now);
+      gain.gain.setValueAtTime(0.13 * keep, now);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
       note.connect(gain).connect(effects);
       note.start();

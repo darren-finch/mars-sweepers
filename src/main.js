@@ -213,7 +213,7 @@ function frame(now) {
   }
   if (ui.paused) {
     // Keep drawing so display and graphics changes show, but let no time pass.
-    sound.update({ playing: false });
+    sound.update({ playing: false, state });
     view.draw(state, space);
     return;
   }
@@ -235,6 +235,7 @@ function frame(now) {
     music: true,
     state,
     sweeping: input.sweep && !!state.kit.mk && !state.full,
+    lifted: !!input.run,
     blowing: input.sweep && state.kit.special === 'blower',
     storm: state.storm,
     pouring: state.inventory.action ? state.inventory.hold : 0,
@@ -246,6 +247,10 @@ function frame(now) {
     save(true).catch(console.error);
   }
 }
+// Every button in the game clicks, without each screen having to say so.
+document.addEventListener('click', ({ target }) => {
+  if (target.closest?.('button')) sound.cue('press');
+});
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   sound.update({ playing: false });
@@ -266,6 +271,7 @@ window.marsSweepers = {
   equip,
   command,
   metrics,
+  cue: sound.cue,
   toTitle: quit,
   get paused() {
     return ui.paused;

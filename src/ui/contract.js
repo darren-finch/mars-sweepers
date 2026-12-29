@@ -226,6 +226,7 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     }
     controls.setMode('off');
     get('hud').hidden = true;
+    if (tab === 'inventory') feedback({ type: 'bag' });
     if (tab === 'inventory') inventory.show(latest);
     else if (tab === 'site') site.show(latest, look.id);
     else stations[tab].show(latest, tab === 'monitor' ? look?.station !== 'monitor' : undefined);

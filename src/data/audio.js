@@ -82,3 +82,183 @@ export const MUSIC = {
     [[98, 146.83, 220, 329.63], 493.88, 10],
   ],
 };
+
+// Recorded sounds, mixed with the code-made ones above. Names match media/sound/.
+export const SAMPLES = {
+  wander: 0.045, // How far pitch may drift from one play to the next.
+  ease: 0.09, // Seconds for a running sound to follow its level.
+  later: 2500, // Milliseconds before fetching the rarer hits.
+};
+
+// Recordings played with each cue: [sound, volume, delay, rate]. `keep` is how much
+// of the code-made cue stays underneath once they are loaded.
+export const RECORDED = {
+  press: { keep: 0, play: [['press', 0.22]] },
+  bag: { keep: 0, play: [['bag', 0.5]] },
+  place: {
+    keep: 0.5,
+    play: [
+      ['latch', 0.55],
+      ['metal', 0.32, 0.03],
+    ],
+  },
+  rotate: { keep: 0.35, play: [['ratchet', 0.4]] },
+  demolish: {
+    keep: 0.45,
+    play: [
+      ['collapse', 0.6],
+      ['plate', 0.35, 0.05],
+    ],
+  },
+  upgrade: { keep: 0.8, play: [['servo', 0.38]] },
+  beltStart: { keep: 0.8, play: [['ratchet', 0.4]] },
+  deposit: { keep: 0.75, play: [['box', 0.55]] },
+  load: { keep: 0.75, play: [['box', 0.4]] },
+  pack: {
+    keep: 0.7,
+    play: [
+      ['box', 0.35],
+      ['latch', 0.25, 0.1],
+    ],
+  },
+  drop: { keep: 0.6, play: [['box', 0.45]] },
+  pickup: { keep: 0.8, play: [['cloth', 0.3]] },
+  deny: { keep: 0, play: [['deny', 0.4]] },
+  region: { keep: 0.7, play: [['region', 0.5]] },
+  achieved: { keep: 0.7, play: [['achieved', 0.45]] },
+  // Ledger types the new goal out.
+  assigned: {
+    keep: 0.6,
+    play: [
+      ['assigned', 0.4],
+      ['typing', 0.3, 0.05],
+      ['typing', 0.3, 0.17],
+      ['typing', 0.32, 0.26],
+    ],
+  },
+  celebrate: {
+    keep: 0.9,
+    play: [
+      ['popper', 0.55],
+      ['popper', 0.45, 1.1],
+      ['fanfare', 0.5, 1.05],
+    ],
+  },
+  bomb: { keep: 0, play: [['blast', 0.6]] },
+  pulse: { keep: 0, play: [['pulse', 0.55]] },
+  recall: { keep: 0, play: [['recall', 0.5]] },
+  pound: {
+    keep: 0,
+    play: [
+      ['slam', 0.8],
+      ['landing', 0.5],
+    ],
+  },
+  landing: {
+    keep: 0,
+    play: [
+      ['landing', 0.45],
+      ['cloth', 0.25],
+    ],
+  },
+  groundStep: { keep: 0, play: [['groundStep', 0.2]] },
+  dustStep: { keep: 0, play: [['dustStep', 0.3]] },
+  iceStep: { keep: 0, play: [['iceStep', 0.28]] },
+  chips: { keep: 0, play: [['chips', 0.35]] },
+  shards: { keep: 0, play: [['shards', 0.3]] },
+  crackle: { keep: 0, play: [['crackle', 0.3]] },
+};
+
+const sweep = (loop, volume, rate, hit, every, hitVolume = 1) => ({
+  loop,
+  volume,
+  rate,
+  hit,
+  every,
+  hitVolume,
+});
+
+// By tool id. Vacs hum, breakers chip, sonics ring and thermals burn.
+export const SWEEP_SOUND = {
+  0: sweep('bristles', 0.6, 1.12),
+  1: sweep('bristles', 0.65, 0.9),
+  2: sweep('broom', 0.6, 1),
+  3: sweep('broom', 0.7, 0.88),
+  4: sweep('broom', 0.35, 1.2),
+  5: sweep('broom', 0.45, 1.05),
+  6: sweep('broom', 0.5, 0.92),
+  7: sweep('vacuum', 0.5, 0.95),
+  8: sweep(null, 0, 1, 'chips', 0.34),
+  9: sweep('broom', 0.3, 0.8, 'chips', 0.2, 0.7),
+  10: sweep('broom', 0.5, 0.8, 'chips', 0.3, 0.7),
+  11: sweep('vacuum', 0.55, 0.8, 'chips', 0.4, 0.5),
+  12: sweep(null, 0, 1, 'shards', 0.3),
+  13: sweep('broom', 0.35, 1.1, 'shards', 0.3, 0.8),
+  14: sweep('vacuum', 0.5, 1.1, 'shards', 0.5, 0.6),
+  15: sweep('vacuum', 0.5, 1.25, 'shards', 0.6, 0.5),
+  16: sweep('vacuum', 0.4, 1.35, 'crackle', 1.1, 0.7),
+  17: sweep('flame', 0.6, 1.2, 'crackle', 0.9, 0.8),
+  18: sweep('flame', 0.55, 0.95, 'crackle', 0.8, 0.7),
+  19: sweep('vacuum', 0.55, 0.7, 'crackle', 0.9, 0.6),
+  20: sweep('vacuum', 0.4, 1.15),
+};
+
+export const ENGINES = {
+  scuttle: { rate: 1.45, volume: 0.32, top: 9 },
+  roller: { rate: 0.95, volume: 0.45, top: 11 },
+  hauler: { rate: 0.78, volume: 0.5, top: 13 },
+};
+
+// A recorded layer under each machine's own voice: [sound, volume, rate].
+export const MACHINE_LAYERS = {
+  kiln: ['flame', 0.5, 0.78],
+  smelter: ['flame', 0.5, 1.02],
+  press: ['works', 0.32, 0.8],
+  recycler: ['works', 0.4, 1.22],
+  trap: ['fan', 0.4, 1],
+  reclaimer: ['fan', 0.45, 0.8],
+  spinner: ['fan', 0.35, 1.3],
+  assembler: ['crane', 0.38, 1.3],
+  refinery: ['reactor', 0.4, 0.86],
+  melter: ['iceDrift', 0.4, 0.9],
+  electrolyzer: ['reactor', 0.36, 1.25],
+  mixer: ['works', 0.36, 0.64],
+  fabricator: ['reactor', 0.34, 1.08],
+  rocket: ['crane', 0.6, 0.85],
+};
+
+// Loops by the biome of a passing dust whirl, squall or grit storm.
+export const LOCAL_SOUND = [
+  null,
+  [['storm', 0.6, 1.25]],
+  [['storm', 0.65, 1.05]],
+  [
+    ['storm', 0.5, 0.95],
+    ['static', 0.35, 1],
+  ],
+  [['storm', 0.45, 1.45]],
+  [
+    ['storm', 0.45, 1.1],
+    ['iceDrift', 0.5, 1.1],
+  ],
+];
+
+export const SOUNDSCAPE = {
+  shallow: 0.09, // Metres of dust that still sound like bare ground.
+  stride: 1.25, // Metres between steps, plus `reach` seconds' worth of speed.
+  reach: 0.11,
+  jump: 4, // A move further than this in one frame is not walking.
+  settle: 5,
+  drop: 0.35, // Metres of fall before a landing is worth hearing.
+  gravel: 0.42,
+  vehicleBrush: 0.4,
+  drone: 0.09,
+  room: 0.24,
+  breeze: 0.3,
+  storm: 0.95,
+  muffled: 0.3,
+  weatherRange: 60,
+  works: 0.16, // The hum of a busy yard, at its fullest.
+  brushKept: 0.45, // Code-made brush noise left under a recording.
+  gustsKept: 0.6,
+};

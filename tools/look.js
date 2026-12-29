@@ -173,7 +173,7 @@ try {
           for (let i = 0; i < position.count; i++)
             reach = Math.max(reach, Math.hypot(position.getX(i), position.getZ(i)));
           // A bridge stands on three cells, so its corners reach further.
-        const allowed = kind === 'bridge' ? 1.5 : Math.max(BUILDINGS[kind].size / 2 + 0.25, 0.8);
+          const allowed = kind === 'bridge' ? 1.5 : Math.max(BUILDINGS[kind].size / 2 + 0.25, 0.8);
           if (reach > allowed) wide.push(`${kind} reaches ${reach.toFixed(2)} m of ${allowed}`);
           scene.add(new T.Mesh(geometry, paint));
           const camera = new T.PerspectiveCamera(28, w / h, 0.1, 200);

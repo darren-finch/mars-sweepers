@@ -11,7 +11,9 @@
     "autopilot": "node tools/autopilot/run.js",
     "format": "prettier --write src tools tests",
     "look": "node tools/look.js",
-    "import-kit": "node tools/import-kit.js"
+    "import-kit": "node tools/import-kit.js",
+    "import-sound": "node tools/import-sound.js",
+    "listen": "node tools/listen.js"
   },
   "devDependencies": {
     "playwright": "1.63.0",
