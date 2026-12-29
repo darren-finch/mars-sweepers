@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mars Sweepers</title>
+    <meta
+      name="claude:search"
+      content="Mars Sweepers is a first-person 3D cleaning and factory game in the browser. You start with a toothbrush and clean a whole round Mars hex by hex, on a small, medium or large planet. Buy brooms, eight vehicles and robots, and run belts from hoppers through kilns, smelters and assemblers to sell better goods. Orange dunes, blue sunsets, an orbit view. Similar in genre to planet-cleaning, power-washing and automation simulators."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="importmap">
+      { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+    </script>
+  </head>
+  <body>
+    <canvas id="view" aria-label="Mars, seen from inside your helmet"></canvas>
+
+    <div id="hud" hidden>
+      <div id="stat">
+        <div id="money" class="big">$0</div>
+        <div id="pct">0% of Mars swept</div>
+        <div class="bar"><i id="pbar"></i></div>
+        <div id="goal"></div>
+      </div>
+      <div id="mini">
+        <canvas id="mm" width="160" height="160"></canvas><span id="sec"></span><br /><span id="soil"></span>
+      </div>
+      <div id="toasts" role="status"></div>
+      <div id="dot"></div>
+      <div id="pop" aria-hidden="true"></div>
+      <div id="say" hidden></div>
+      <div id="bbar" hidden>
+        <div id="bmach"></div>
+        <button id="bnext">Next destination (R)</button><button id="bstop">Cancel (F)</button>
+      </div>
+      <div id="tank">
+        <div id="belt"></div>
+        <div class="row"><span id="tool"></span><span id="kg"></span></div>
+        <div class="bar"><i id="tbar"></i></div>
+      </div>
+      <div id="keys">
+        <div><kbd>Mouse</kbd>hold to sweep</div>
+        <div><kbd>WASD</kbd>move <kbd>Shift</kbd>run</div>
+        <div><kbd>Space</kbd>jump <kbd>E</kbd>use or drive</div>
+        <div><kbd>1–9</kbd>or wheel, switch tool</div>
+        <div><kbd>F</kbd>build <kbd>L</kbd>lamp</div>
+      </div>
+      <div id="btns">
+        <button id="bShop">Shop<span> (B)</span></button><button id="bMap">Map<span> (M)</span></button
+        ><button id="bMenu">Menu</button>
+      </div>
+      <div id="pad">
+        <div id="stick"><i></i></div>
+        <div id="acts">
+          <button id="tSweep">Sweep</button><button id="tJump">Jump</button><button id="tUse">Use</button
+          ><button id="tBuild">Build</button>
+        </div>
+      </div>
+    </div>
+
+    <section id="title">
+      <h1>Mars<br />Sweepers</h1>
+      <p>
+        The whole planet is filthy, and the cleaning budget was one toothbrush. Clock in, sweep it up, sell
+        it, and build a machine that does it for you.
+      </p>
+      <div id="planets">
+        <button id="pl_small"><b>Small planet</b><small></small><span>New game</span></button
+        ><button id="pl_medium"><b>Medium planet</b><small></small><span>New game</span></button
+        ><button id="pl_large"><b>Large planet</b><small></small><span>New game</span></button>
+      </div>
+      <p id="load" role="status" hidden></p>
+    </section>
+
+    <section class="panel" id="shop" hidden>
+      <div class="card">
+        <header>
+          <h2>Shop</h2>
+          <span class="big" id="smoney"></span><button data-x>Close</button>
+        </header>
+        <nav id="tabs">
+          <button data-tab="gear">Tools</button><button data-tab="cars">Vehicles and robots</button
+          ><button data-tab="fact">Factory</button><button data-tab="book">Recipes</button>
+        </nav>
+        <div class="body" id="slist"></div>
+      </div>
+    </section>
+    <section class="panel" id="map" hidden>
+      <canvas id="mapc"></canvas>
+      <header>
+        <h2>Mars from orbit</h2>
+        <button data-x>Back to the ground</button>
+      </header>
+      <p id="mapn"></p>
+    </section>
+    <section class="panel" id="menu" hidden>
+      <div class="card small">
+        <header><h2>On break</h2></header>
+        <div class="body">
+          <div class="set">
+            <label for="sens">Look speed</label
+            ><input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1" /><label for="vol"
+              >Volume</label
+            ><input type="range" id="vol" min="0" max="1" step="0.05" value="0.6" />
+          </div>
+          <div id="how">
+            <p>
+              Clean a hex and you get paid for it, plus the dust you sell. Finished hexes stay clean, even in
+              a storm. The farther you go from the depot, the deeper the dust and the bigger the bonus.
+            </p>
+            <p>
+              Your tank empties by itself beside the depot chute or any hopper. Vehicles unload against the
+              depot’s outside wall or beside a hopper.
+            </p>
+            <p>
+              Raw dust is cheap. Send it through machines first: hopper, then kiln or smelter, then the depot.
+              Press E beside one to change where its belt goes.
+            </p>
+            <p>
+              <kbd>WASD</kbd>move <kbd>Mouse</kbd>sweep <kbd>E</kbd>use or drive <kbd>1–9</kbd>tools
+              <kbd>F</kbd>build <kbd>R</kbd>next destination <kbd>B</kbd>shop <kbd>M</kbd>map <kbd>L</kbd>lamp
+            </p>
+          </div>
+          <div class="stack">
+            <button id="resume">Back to work</button
+            ><button class="quiet" id="home">Take me back to the depot</button
+            ><button class="quiet" id="quit">Save and pick a planet</button
+            ><button class="quiet" id="reset">Start this planet over</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="panel" id="node" hidden>
+      <div class="card small">
+        <header>
+          <h2 id="nodeh"></h2>
+          <button data-x>Close</button>
+        </header>
+        <div class="body">
+          <img id="nodep" alt="" />
+          <div id="nodet"></div>
+          <div class="stack">
+            <button id="nodeaim">Send the belt somewhere else</button
+            ><button class="quiet" id="nodecut">Remove it for 75% back</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="panel" id="end" hidden>
+      <div class="card small">
+        <header><h2>Mars is clean</h2></header>
+        <div class="body">
+          <p id="endt"></p>
+          <div class="stack">
+            <button id="again">Pick another planet</button
+            ><button class="quiet" data-x>Stay and admire it</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>

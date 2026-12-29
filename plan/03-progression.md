@@ -1,0 +1,153 @@
+# 03. Progression
+
+## Shape of the game
+
+Progress has three speeds, so there is always something close:
+
+| Kind of progress | How often | What it is |
+|---|---|---|
+| Colony level | 4 times a game | The big jump. A new kind of dust and its biome, a new Mk of everything, a new tool family |
+| Advancement | 11 to 13 per level, 59 in all | Mid-size deliveries that unlock a vehicle, robot, building or system |
+| Research | Always available | Small steps in speed and efficiency, bought with goods of the current tier |
+| Achievements | 100 in the game | Recognition, salvage rewards and suit colours |
+
+## Colony levels and Mk tiers
+
+**Mk rule:** an item's Mk number is the dust tier its technology belongs to. A Mk.N tool or robot can sweep dust of tiers 1 to N. Items that first appear at a later level start at that level's Mk.
+
+| Level | Name | New dust | Mk unlocked | Required tool family |
+|---|---|---|---|---|
+| 0 | Landing | Red dust | Mk.1 | Brushes |
+| 1 | Foundry | Iron sand | Mk.2 | Magnets |
+| 2 | Quarry | Basalt grit | Mk.3 | Breakers |
+| 3 | Glassworks | Glass sand | Mk.4 | Sonics |
+| 4 | Frostline | Deep frost | Mk.5 | Thermals |
+| End | Founding Day | — | — | Every region finished |
+
+Reaching a level never sweeps anything by itself. It makes the next Mk available to build and to upgrade into. Robots, tools and vehicles keep their old Mk until you upgrade them.
+
+**Older dust gets quicker to clear.** A tool, vehicle or robot sweeps dust below its own tier faster: +60% per tier of difference. A Mk.5 robot clears red dust at 3.4 times its normal rate, so the early biomes are quick to mop up later in the game.
+
+## Colony projects
+
+Each level-up is one colony project in three phases, delivered from the hub. Every phase is a large delivery of goods. Finishing a phase gives an immediate reward, so a level-up is three milestones, not one.
+
+Costs below are small-planet first-pass numbers. Medium multiplies by 4 and large by 14. The simulator tunes all of these in Stage 8.
+
+### Foundry (level 0 → 1)
+
+| Phase | Delivery | Reward |
+|---|---|---|
+| 1. Clear the furnace hall | 20,000 kg red dust | The Smelter blueprint is revealed (not yet buildable) |
+| 2. Fire bricks | 6,000 bricks | Kiln Mk.1 speed +25% |
+| 3. Restart the foundry | 4,000 bricks, 60 salvage | **Foundry**: iron sand, Mk.2, Magnet tools |
+
+### Quarry (level 1 → 2)
+
+| Phase | Delivery | Reward |
+|---|---|---|
+| 1. Survey the beds | 60,000 kg iron sand, 10,000 bricks | Basalt flats marked on the orbit map |
+| 2. Forge the frames | 8,000 iron plates, 4,000 gears | +1 research level cap in every Mk.2 line |
+| 3. Open the quarry | 6,000 wire, 3,000 gears, 300 salvage | **Quarry**: basalt grit, Mk.3, Breaker tools |
+
+### Glassworks (level 2 → 3)
+
+| Phase | Delivery | Reward |
+|---|---|---|
+| 1. Haul the stone | 120,000 kg basalt grit, 20,000 iron plates | Glass dunes marked on the orbit map |
+| 2. Build the kilns | 12,000 basalt tiles, 8,000 frames | Machine speed +10% everywhere |
+| 3. Light the glassworks | 4,000 motors, 6,000 basalt fiber, 1,000 salvage | **Glassworks**: glass sand, Mk.4, Sonic tools |
+
+### Frostline (level 3 → 4)
+
+| Phase | Delivery | Reward |
+|---|---|---|
+| 1. Melt test | 150,000 kg glass sand, 10,000 frames | Frost caps marked on the orbit map |
+| 2. Wire the colony | 8,000 circuits, 6,000 solar panels | Solar output +15% |
+| 3. Thaw the line | 4,000 motors, 4,000 circuits, 2,500 salvage | **Frostline**: deep frost, Mk.5, Thermal tools |
+
+### Founding Day (the end)
+
+- The end condition is every region finished. No delivery is needed.
+- The final screen shows a "Founding Day ceremony" with planet statistics.
+- From 90% finished onward, the remaining dirty regions glow on the orbit map so the last cleanup is never a hunt.
+
+## Advancements
+
+- Advancements are smaller projects that open during a level.
+- Each one costs goods of that level and earlier, and unlocks one thing.
+- Within a level they form a short chain, so there is always one open.
+- **Bold** entries are the level's abilities (see 04-tools-and-vehicles.md). The Grit pick, the first breaker tool, now comes free with Quarry.
+
+| Level | Advancements, in suggested order |
+|---|---|
+| Landing | Build hammer · Hand scrubber · Hopper and belts · Kiln · Push broom · Leaf blower · Storage crate · Crumb robot and robot dock · Wide broom · Splitter and merger · Scuttle ride-on |
+| Foundry | Smelter and press · **Dust tether** · Reclaimer and dust trap · Magnet rake · **Jump jets** · Solar power (panels, battery, pylon) · Vacuum bomb · Filter splitter · Dash buggy · Capsule launcher · Magnetic backpack vac · Twin-brush quad |
+| Quarry | Spinner and assembler · **Ground pound** · Belt bridge · Dune roller · Skim plow · Silo · **Westgate online** (after finding it) · Mother Mop · **Tidy drone** · Crusher vac |
+| Glassworks | Refinery · **Sonic pulse** · Sonic broom · Long-shot sonic vac · Olympus hauler · Crater crab · **Eastreach online** · **Recall** · Transmission tower · Buildable transit pad · Long-range launcher |
+| Frostline | Melter, electrolyzer and mixer · **Heat aura** · Steam lance · Fabricator · Hover skimmer · Titan harvester · **Vault online** · Rocket works · Satellite launch · **Orbital strike** · Orbital sweeper |
+
+## Research
+
+- **Rules:** levels of speed and efficiency, bought with goods of the current tier and the one below. Each line has a level cap that rises with the colony level, and every research takes effect immediately.
+- **Steady steps:** research is the smallest step and is tuned so the next affordable research is usually 3 to 8 minutes away.
+
+| Line | Per level | Levels per colony level |
+|---|---|---|
+| Brush speed (tools) | +12% sweep rate | 3 |
+| Bristle width (tools) | +6% width | 2 |
+| Tank size (tools and vehicles) | +20% capacity | 3 |
+| Suit servos | +8% walk and run speed | 2 |
+| Jump jets | Fuel and thrust | 1 (from Foundry) |
+| Ability tuning | −10% cooldowns, +10% radius | 2 (from Quarry) |
+| Dock capacity | +1 slot in every robot dock | 2 |
+| Engines (vehicles) | +8% speed, +6% sweep rate | 3 |
+| Belt speed | +15% belt capacity within the current Mk | 2 |
+| Machine speed | +10% crafting speed | 3 |
+| Machine efficiency | 5% less input per recipe, up to 25% at the end | 1 |
+| Dust traps | +25% dust trap output | 1 (from Foundry) |
+| Robot speed | +10% move and sweep | 3 |
+| Robot tanks | +20% Crumb capacity | 2 |
+| Capsule rate | +10% launcher and Mother Mop fire rate | 2 (from Foundry) |
+| Solar efficiency | +8% output | 2 (from Foundry) |
+| Battery density | +20% storage | 2 (from Foundry) |
+| Static fence | Bigger protection radius | 1 (from Quarry) |
+
+## Shared and personal upgrades
+
+Co-op is not built yet, but every upgrade already belongs to a group, so co-op can be added later without redesigning progression.
+
+| Group | In co-op | What's in it |
+|---|---|---|
+| Colony | Shared by everyone | Hub inventory, colony level, colony projects, advancements, buildings, robots, vehicles (any player can drive any vehicle), finished regions |
+| Colony research | Shared by everyone | Every research line: tools, tanks, vehicles, belts, machines, robots, capsules, solar, batteries, static fence |
+| Personal kit | Each player | Which tools they own and each tool's Mk, the build hammer, suit servos, jetpack, suit colours |
+
+- **Paying:** personal items are still paid for from the shared hub. In co-op each player buys their own tools.
+- **Single player:** nothing changes. One player owns everything.
+- **Achievements:** colony achievements (cleaning totals, colony levels, factory goals) are earned by the team. Personal ones (laps, Toothbrush Purist, dust devils) are earned by each player.
+
+## Pacing targets
+
+The targets are for a player with a decent factory. A very efficient factory should beat them by up to about 40%.
+
+| Phase | Small | Medium | Large |
+|---|---|---|---|
+| Landing | 0.8 h | 2.5 h | 5 h |
+| Foundry | 1.4 h | 5 h | 10 h |
+| Quarry | 2 h | 7 h | 15 h |
+| Glassworks | 2.5 h | 8.5 h | 18 h |
+| Frostline and the final cleanup | 3.3 h | 12 h | 27 h |
+| **Total** | **10 h** | **35 h** | **75 h** |
+
+## No-grind rules
+
+These are hard requirements, checked by the simulator and the autopilot playtests in Stages 0 and 8:
+
+1. **Always a next step:** some research, advancement, project phase or achievement is always reachable within 10 minutes (small), 15 (medium) or 20 (large).
+2. **Gaps between big steps:** no more than 1.5 h between colony project phases on small (4 h medium, 8 h large).
+3. **Something to aim for:** the HUD always shows the nearest unlock and how much of each ingredient is still needed.
+4. **Partial deliveries count.** Goods go into a project as soon as they reach the hub, with a live progress bar.
+5. **A shrinking end:** the final cleanup speeds up rather than slowing down. The last regions glow, robots get an end-game bonus once 90% is finished (+50% speed) and the Titan, Hover skimmer and Orbital sweepers make the final percent quick.
+6. **No dead time:** waiting is never the best play. Machines never sit idle for want of a button press.
+7. **No dead ends:** a player can never lock themselves out of progress by using up a resource. See "Never running out" in 06-factory.md.

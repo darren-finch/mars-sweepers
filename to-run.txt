@@ -1,0 +1,2 @@
+Remove-Item -Recurse src\legacy, tools\autopilot\legacy
+Remove-Item src\core\rng.js, src\core\vec.js, src\data\world.js, src\render\near.js, src\render\planet-mesh.js, src\render\scene.js, src\ui\hud.js, src\ui\orbit.js, src\world\client.js, src\world\generate.js, src\world\grid.js, src\world\sim-worker.js, src\world\surface.js, tests\world.test.js

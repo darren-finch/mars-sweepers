@@ -1,0 +1,74 @@
+# Mars Sweepers: implementation plan
+
+Version 2, 28 December 2026. This folder holds the full plan for the next version of Mars Sweepers.
+The current playable build is in `current-build/` and is the starting point for Stage 0.
+
+## The game in one paragraph
+
+You are Red Planet Sanitation's last contractor on Mars. Earth stopped answering years ago, but your contract still runs, and it says the colony site must be completely clean before anyone moves in.
+The whole planet is divided into hexagonal regions, each covered in a layer of dust. The kind of dust depends on the biome: red plains, rust fields, basalt flats, glass dunes and the frost caps at the poles.
+You start with a toothbrush and no money, because there is no money: everything is built from the dust you sweep and the goods your factory makes from it.
+Each kind of dust is a colony level with its own generation of technology, Mk.1 to Mk.5. Along the way you uncover three buried colony bases: Westgate, Eastreach and the Vault at the south pole.
+The game ends when every region on Mars is clean.
+
+## Decisions made so far
+
+| Topic | Decision | Detail in |
+|---|---|---|
+| End condition | Every region on the planet cleaned | 01, 03 |
+| Lore | Last contractor; four colony bases; the colonists wake on Founding Day | 01 |
+| Money | Removed, with no sell option. Everything costs resources from the hub | 03, 07 |
+| Planet size | Small 15 min, medium 30 min, large 60 min to walk a full lap | 02 |
+| Regions | Hexagonal cells called regions, the same size on every planet (12.3 m across): 39,692, 158,762 and 635,042 | 02 |
+| Dust | One layer per region, 1/8 of the player's height, one kind per region set by its biome | 02 |
+| Biomes | Five biomes with their own scenery; deep frost at the poles; the start is always in red plains on the equator | 02 |
+| Gravity | True Mars gravity; steps never block movement | 02 |
+| Colony levels | Landing (red dust), Foundry (iron sand), Quarry (basalt grit), Glassworks (glass sand), Frostline (deep frost) | 03 |
+| Technology | Every tool, vehicle, robot and building comes in Mk.1 to Mk.5, one Mk per dust tier | 03 |
+| Between levels | Smaller advancements unlock vehicles and buildings; research adds speed and efficiency | 03 |
+| Tools | A required tool family for every dust, four sizes per family | 04 |
+| Abilities | Two per colony level that each remove a chore (Dust tether, Ground pound, Recall, Heat aura and more); suit modules in limited slots | 04 |
+| Buried colonies | Westgate in the basalt flats, Eastreach in the glass dunes, the Vault under the south frost cap | 02 |
+| Robots | No limit on numbers; flat costs; limited by logistics (robot docks, catchers, power, belts); no upkeep; upgraded with the colony and never before | 05 |
+| Mother Mop and Orbital sweepers | Fire dust capsules at catcher hoppers over long ranges; Orbital sweepers only at Frostline | 05 |
+| Hub | Stores an unlimited amount of every resource; field storage for buffering | 06 |
+| Building | With a build hammer the player buys early; only on finished regions; belts and pylons may cross unfinished ones on stilts; full refunds | 06 |
+| Factory | Belts with capacity, splitters, mergers, filters, storage, machines, production stats, build menu | 06 |
+| Power and transport | Solar with real day and night, batteries, grid links, capsule launchers; transit pads for the player, buildable from Glassworks | 06 |
+| Technology | JavaScript with the simulation in a Web Worker; WebAssembly only for measured hot spots | 09 |
+| Milestones | 100 achievements, colony projects, advancements, research; no long grind | 03, 08 |
+| Multiplayer | Not built yet, but every system is designed for co-op later. Upgrades are grouped into shared and personal | 03, 09 |
+
+## Documents
+
+| File | What it covers |
+|---|---|
+| 01-lore.md | Story, the four colonies, tone, how lore supports every system |
+| 02-world.md | Planet sizes, regions, dust, biomes and their scenery, colony sites, storms |
+| 03-progression.md | Colony levels, Mk tiers, projects, advancements, research, shared and personal upgrades, pacing, the no-grind rules |
+| 04-tools-and-vehicles.md | All 20 core tools, abilities and suit modules, special tools, 10 vehicles |
+| 05-robots.md | Crumb, Mother Mop, Orbital sweeper, retrofits, pathfinding, limits that stop cheese |
+| 06-factory.md | Hub, storage, belts, logistics, machines, power, launchers, build menu, build rules |
+| 07-resources.md | All raw and processed resources, recipes, what each is used for |
+| 08-achievements.md | The 100 achievements |
+| 09-technical.md | Architecture for 635,000 regions, unlimited robots and later co-op |
+| 10-stages.md | The build order in nine stages, with tasks, acceptance tests and risks |
+| 11-open-questions.md | Answered questions and the few still open |
+
+## Stages at a glance
+
+| Stage | Result | Save reset? |
+|---|---|---|
+| 0 | Project set up in this folder; test and balance tools | No |
+| 1 | New world: big planets, biomes, 3D dust regions, Mars gravity | Yes, the last one |
+| 2 | Resources instead of money, hub, tools Mk.1 to Mk.5, colony levels and research | No |
+| 3 | Factory: build hammer, build menu, belts, logistics, machines, production stats | No |
+| 4 | Robots: unlimited Crumbs, retrofits, pathfinding, Mother Mop | No |
+| 5 | Solar power and long-distance capsule launchers | No |
+| 6 | Buried colonies, lore, Orbital sweepers, the ending | No |
+| 7 | 100 achievements and the milestone screens | No |
+| 8 | Full balance pass on all three planets, phone support, polish | No |
+
+Stage 1 changes the save format completely, so current saves cannot carry over. Every later stage keeps saves working.
+
+All numbers in these documents are first-pass values. Stage 0 builds a balance simulator, and every stage ends by checking pacing with it.

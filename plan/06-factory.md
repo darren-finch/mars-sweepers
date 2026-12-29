@@ -1,0 +1,158 @@
+# 06. Factory, power and building
+
+## The hub
+
+- **Storage:** every colony hub (Landfall, and Westgate, Eastreach and the Vault once online) stores an unlimited amount of every resource.
+- **One shared inventory:** all hubs share it. Anything built anywhere draws from it, and the build menu always shows what you have.
+- **Delivery:** resources enter the hub when they arrive by belt, by capsule, from a vehicle or tank unloaded beside it, or from a robot.
+- **Colony projects** take their goods from the hub automatically while a project is active. The project screen can pause deliveries for any item, so the factory can keep it.
+
+## Never running out
+
+Dust is finite, so the game has safeguards against a player using up a resource the colony still needs. The budget rule prevents it; regrowth guarantees it can never block progress.
+
+| Safeguard | Unlocked | What it does |
+|---|---|---|
+| Budget rule | — | Everything required to finish the game (colony projects, required advancements, the minimum gear) uses at most 35% of the planet's supply of each dust. Checked by the balance simulator as a hard test |
+| Reclaimer | Foundry advancement | Breaks any processed item back into the raw dust it came from at 50% return, slowly. A rescue, not a strategy |
+| Dust trap | Foundry advancement | Placed on a finished region, it gathers that biome's dust from the air forever: 0.3 kg a second, three times that during storms. Mk upgrades follow the biome's tier |
+| Biome regrowth | Always on | The final guarantee. See below |
+
+### Biome regrowth
+
+This should only happen in exceptional cases. If it does, the player is never stuck.
+
+- **Checked:** whenever the hub's stock changes and whenever a region finishes.
+- **Trigger:** a resource needed by the next colony project phase, or by a required advancement, runs out completely. "Runs out" means the hub's stock, plus everything left to make from processed goods in the hub, plus all the dust of that kind still on unfinished regions, is less than what is still needed.
+- **What happens:**
+  - A third of all the finished regions of that biome type, across the whole planet, regrow their dust. For example, if basalt grit runs out, a third of every finished basalt flat on Mars regrows. Regions are chosen in whole patches.
+  - Other biome types are never touched: running out of basalt never puts dust back on red plains, glass dunes or frost caps.
+  - Regions with buildings are never chosen. Belts and pylons on stilts are fine.
+  - Regions closest to the player's hoppers are chosen first.
+  - This is the only time a finished region ever gets dust again.
+- **Progress:** regrown regions count as unfinished. The planet's clean percentage drops a little, but achievements already earned stay earned.
+- **The message:** Ledger tells the player plainly, for example: "Supply alert. The colony has run out of basalt grit, and the Glassworks project still needs 4,200 kg of basalt fiber. Good news: the winds have refilled a third of the basalt flats. They're marked on your map."
+- **Repeats:** it can happen again if needed, at most once per resource per colony level.
+
+## Field storage
+
+- **Storage crate** (Landing): 5,000 kg of up to four items. It works as a drop-off for your tank and vehicle, and outputs to a belt.
+- **Silo** (Quarry): 100,000 kg of one item. It outputs to a belt and can be set to "fill first" or "pass through".
+- **Uses:** buffers between machines, overflow when a belt backs up, and somewhere to empty your tank far from a hub.
+
+## Build rules
+
+- **Region-based placement:** buildings snap to regions. Small buildings take one region; large ones take three or seven.
+- **Only on finished regions:** a building needs every region under it finished.
+- **Belts, pylons and transmission towers** may stand on stilts over unfinished regions. Robots and players clean underneath them, so long routes never wait for the land.
+- **Plenty of room:** red plains cover about 30% of the planet and can be finished from the start (see 02-world.md), and Landfall begins with 37 clean regions, so early building is never stuck.
+- **Removing** a building returns 100% of its materials to the hub. Mistakes cost nothing.
+
+## Belts and logistics
+
+### Belts
+
+| Belt | Tier | Capacity | Unlocked |
+|---|---|---|---|
+| Belt Mk.1 | Red | 15 kg/s | Landing |
+| Belt Mk.2 | Iron | 40 kg/s | Foundry |
+| Belt Mk.3 | Basalt | 100 kg/s | Quarry |
+| Belt Mk.4 | Glass | 250 kg/s | Glassworks |
+| Belt Mk.5 | Frost | 600 kg/s | Frostline |
+
+- **Routing:** belts run from region centre to region centre, so a belt can leave a region in up to six directions.
+- **Placing:** drag from one region to another. The route preview finds a path around obstacles and shows its length and full cost before you confirm.
+- **Upgrading:** select a belt line and choose Upgrade. The whole line is upgraded in one action if the hub has the parts.
+
+### Logistics buildings
+
+| Building | Unlocked | What it does |
+|---|---|---|
+| Hopper | Landing | Drop-off point. Your tank and vehicles empty here. Mk.3 and up catch capsules |
+| Splitter | Landing | One input, up to three outputs, split evenly |
+| Merger | Landing | Up to three inputs, one output |
+| Filter splitter | Foundry | Sends chosen items one way and everything else another |
+| Priority splitter | Foundry | Fills one output first, overflow to the others |
+| Belt bridge | Quarry | Lets one belt cross over another |
+| Unloader | Quarry | Takes items out of a crate, silo or hub onto a belt, so goods stored in a hub can feed a factory |
+| Robot dock | Landing (with the Crumb robot) | Home for Crumb robots: 8 slots at Mk.1 up to 24 at Mk.5, a dust buffer, needs power and a belt or launcher out. See 05-robots.md |
+| Priority beacon | Landing | Tells robots where to work first |
+| Static fence | Quarry | Stops storm drift in a radius |
+
+### Long-distance transport: capsule launchers
+
+| Launcher | Range | Rate | Unlocked |
+|---|---|---|---|
+| Launcher Mk.2 | 300 m | 20 capsules a minute | Foundry |
+| Launcher Mk.3 | 800 m | 30 a minute | Quarry |
+| Launcher Mk.4 | 2 km, over the horizon | 45 a minute | Eastreach online |
+| Launcher Mk.5 | Anywhere on the planet | 60 a minute | Frostline |
+
+- **Payload:** a capsule holds 100 kg (Mk.2) to 800 kg (Mk.5).
+- **Pairing:** each launcher is linked to one receiver, or to a catcher hopper, by clicking the pair.
+- **Power:** launchers need it.
+- **Visible:** the arc of each link is shown in the world and on the orbit map.
+
+### Transit pads
+
+- **What they are:** fast travel for the player through the colony's old tube network.
+- **Colony pads:** each base gets a pad when it comes back online, starting with Westgate. Landfall has one from the start, unused until a second pad exists.
+- **Buildable pads:** from Glassworks (an advancement), the player can build their own pads anywhere on finished regions, to reach far work areas. Each needs power.
+- **The ride:** step on a pad, pick any other pad, and ride a pod for 20 to 40 seconds, depending on distance.
+- **People only:** pads carry players, never goods or vehicles. Moving goods is the factory's job.
+- **Recall:** the Recall module can teleport to any pad, so pads double as Recall points.
+
+## Machines
+
+Recipes are in 07-resources.md.
+
+| Machine | Tier | Size | Power |
+|---|---|---|---|
+| Kiln | Red | 1 region | None at Mk.1, small from Mk.2 |
+| Smelter | Iron | 1 region | Medium |
+| Press | Iron | 1 region | Small |
+| Recycler | Iron | 1 region | Small |
+| Spinner | Basalt | 1 region | Small |
+| Assembler | Basalt | 3 regions | Medium |
+| Refinery | Glass | 3 regions | Large |
+| Melter | Frost | 1 region | Medium |
+| Electrolyzer | Frost | 3 regions | Large |
+| Mixer | Frost | 1 region | Small |
+| Fabricator | Frost | 3 regions | Large |
+| Rocket works | Frost | 7 regions, the Vault only | Very large |
+
+- **Mk upgrades:** every machine can be upgraded to the current Mk. Each Mk adds 50% crafting speed and unlocks that tier's recipes in multi-tier machines (the Kiln makes bricks at Mk.1 and basalt tiles from Mk.3, for example).
+- **Recipe choice:** a machine runs the recipe you pick, or "auto": whatever its inputs allow, preferring higher value.
+
+## Power
+
+- **Solar panels:**
+  - Mk.2 is made from salvage and iron.
+  - Mk.4 and Mk.5 use glass and silicon, and give much more power.
+  - Output follows the sun at each panel's own position, so panels on the night side make nothing and storms cut output by 70%.
+- **Battery banks:** store power for the night.
+- **Pylons:** connect buildings within 40 m into one grid.
+- **Transmission towers** (Eastreach online): link grids up to 1 km apart. A grid that circles the planet always has a day side, which is the reward for building a planet-wide network.
+- **Brownouts:** when demand is higher than supply, every machine on that grid slows down by the same share. Nothing stops dead, and nothing breaks.
+- **Hub baseline:** the hub supplies a small fixed amount of power to buildings within 60 m, so the first powered machines work before you build solar.
+
+## Production stats screen
+
+Opened from the hub or with a key. For each item it shows:
+
+- Made and used per minute, with a 10-minute graph.
+- Which buildings make and use it.
+- Problem flags on buildings: starved of an input, blocked output, no power, catcher full, belt at capacity. Clicking a flag flies the camera to the building.
+
+## Build menu
+
+- **Opens** when the build hammer is in your hand: press F to take it out, or tap Build on touch screens. The hammer is the first advancement, bought with red dust.
+- **Categories:** Logistics · Production · Storage · Power · Transport · Robots · Colony.
+- **Each entry shows:** a picture, its Mk, its cost with your current amounts beside each ingredient, its power use, and what it unlocks next.
+- **Search** box, and number keys for the last nine items used.
+- **Placing:** a ghost preview snaps to regions and colours each region green (buildable), yellow (needs finishing) or red (blocked). Belts and pylons show their route and full cost. R rotates and right-click cancels.
+- **Tools inside the menu:**
+  - Upgrade, which works on one building or a whole selected line.
+  - Copy and paste for any group of buildings, which saves layouts for reuse.
+  - Demolish with a box selection, which refunds 100%.
+- **Can't afford it:** the item can still be placed as a planned ghost. It is built by itself as soon as the hub has the materials.

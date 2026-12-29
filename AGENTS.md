@@ -1,0 +1,203 @@
+# Mars Sweepers: briefing for coding agents
+
+Read this file first, every session. It tells you what the project is, where everything lives, the rules for changing it, and how to finish each stage.
+
+## 1. What you are building
+
+Mars Sweepers is a first-person 3D cleaning and factory game that runs in a web browser.
+The player cleans an entire round planet of Mars, region by region, across five biomes of dust. They start with a toothbrush and grow to a planet-wide factory with unlimited robots.
+There is no money: everything is built from resources.
+
+The full design is in `plan/`. It is the source of truth. If the code and the plan disagree, the plan wins, unless the owner has changed a decision (see section 9).
+
+| Read this | When |
+|---|---|
+| `plan/00-overview.md` | Always, first |
+| `plan/10-stages.md` | Always: it defines your current stage, its tasks and its acceptance tests |
+| `plan/11-open-questions.md` | Before starting a stage. Each question has a default answer the plan assumes |
+| `plan/09-technical.md` | Before writing any code: architecture, data model, performance budgets, file layout |
+| `plan/02` to `plan/08` | The design detail for whatever your stage touches |
+
+## 2. Current state of the code
+
+`current-build/` holds the last working version, made before this plan. It is a reference and a parts bin, not the final structure.
+
+| File | What it is |
+|---|---|
+| `current-build/index.html` | Page, HUD, panels and all CSS. Loads three.js r160 (UMD build, global `THREE`) from `cdn.jsdelivr.net`, then `data.js`, then `game.js` |
+| `current-build/data.js` | Every balance number of the old design: planets, soils, items, machines, tools, vehicles, upgrades, robots. Exposes `DATA` |
+| `current-build/game.js` | The whole game in one 109 KB file of dense, very long lines, in sections marked `/* ---------- Name ---------- */` |
+| `current-build/tools/balance-sim.js` | Node script that simulates a player buying upgrades and prints time to finish each planet. Run `node current-build/tools/balance-sim.js` |
+| `current-build/tools/harness.py` | Playwright (Python) harness that boots the game headless and exposes `window.marsSweepers` for scripted tests |
+
+**Sections of `game.js`:** Names and goals · State · Terrain · Dust grid · Renderer, sky, light · Model kit · Shop pictures · Base camp · Particles · Sound · Messages · Hoppers, belts, capsules · Robots · Player and vehicles · Weather · Progress · Shop · Panels · Input · Saving · Loop.
+
+**Worth reusing:**
+- The icosahedral hex lookup (`ICO`, `hexAt`, `layHexes`), which already builds a 10F²+2 Goldberg grid.
+- The procedural models: tools, vehicles, machines and robots made from simple three.js shapes, in Model kit, `cars4`, `machModel` and `botModel`.
+- The vehicle digging speed limit, which makes vehicles leave a clean path.
+- The orbit view.
+- The capsule rendering, which uses an InstancedMesh.
+
+**Must be replaced** (see `plan/09-technical.md`):
+- The cube-map dust texture. It cannot scale to the new planet sizes.
+- Money and every money price.
+- The single-file layout.
+
+**Claude-specific code to remove.** The old build ran as a hosted Claude artifact and has two hooks that do nothing elsewhere:
+- `window.claude.use('db')` and `use('user')` for cloud saves.
+- `window.claude.hot` for keeping state across reloads.
+
+Both are written to fail safely when missing. In the new build, use IndexedDB saves only, unless the owner asks for cloud saves.
+
+**Testing hook:** the old build exposes `window.marsSweepers` with getters for state and functions such as `step(dt)`, `sweep`, `setup`, `state` and `choose`. Keep an equivalent debug object in the new build. Every automated test depends on it.
+
+## 3. Glossary
+
+| Term | Meaning |
+|---|---|
+| Region | One hexagonal cell of the planet's grid, 12.3 m across. 12 of them are pentagons. Players never see the word "hex" |
+| Biome | A large patch of one kind of dust: red plains, rust fields, basalt flats, glass dunes, frost caps (at the poles) |
+| Dust layer | The single 22.5 cm layer covering a region, of its biome's dust |
+| Finished region | At least 95% of its dust removed; blue survey lines show. Only finished regions can be built on |
+| Landfall | The starting base, on the equator in red plains |
+| Colony level | Landing, Foundry, Quarry, Glassworks, Frostline. Each one unlocks one new kind of dust |
+| Mk.1 to Mk.5 | Technology generation, equal to dust tier. A Mk.N item can sweep dust tiers 1 to N |
+| Colony project | The three-phase delivery that raises the colony level |
+| Advancement | A smaller delivery that unlocks one thing within a level |
+| Research | Small speed and efficiency upgrades, capped per colony level |
+| Hub | Colony base storage: unlimited per resource, one inventory shared across all hubs |
+| Salvage | Resource earned by finishing regions |
+| Catcher hopper | Hopper Mk.3 or above. Catches capsules fired by Mother Mops, Orbital sweepers and launchers |
+| Crew | Far-away robots simulated as a group per sector |
+| Ledger | The depot's contract computer. The voice of memos, goals and the tutorial |
+| Robot dock | Home for Crumb robots: slots, buffer, power, an output. Fleet size is limited by docks, not price |
+| Ability | A level's signature tool or suit module, such as Dust tether or Ground pound |
+| Suit module | An ability slotted into the suit. 1 slot at Foundry, +1 per later level |
+| Transit pad | Player fast travel between pads: colony pads and, from Glassworks, buildable ones |
+
+## 4. Rules
+
+### Architecture
+- **Simulation in a Web Worker.** World state, robots, factory, power and progression run in a worker; the main thread renders and sends commands. JavaScript only; use WebAssembly (Rust) only for a hot spot that profiling proves needs it. See `plan/09-technical.md`.
+- **No build step.** Plain ES modules loaded by the browser, using the folder layout in `plan/09-technical.md`.
+- **three.js** is pinned to an exact version through an import map, and only upgraded on purpose.
+- **Every tunable number** lives in `src/data/`: prices, rates, recipes, research, projects, achievements and planet sizes. No balance numbers in logic files. This is what makes Stage 8 balancing possible.
+- **Deterministic simulation:** same save and same inputs give the same result. Use a seeded random generator for world generation and simulation, never `Math.random()` there. Visual effects can use `Math.random()`.
+- **No dead ends.** A player must never be able to lock themselves out of progress by using up a resource. Keep the budget rule test passing (see "Never running out" in `plan/06-factory.md`).
+- **No per-region objects.** Region state lives in typed arrays. Never create a JavaScript object or three.js object per region. There are up to 635,042 of them.
+- **Built for co-op later:** players live in a list, every change goes through a command, ids are stable, and upgrades follow the shared and personal groups. See `plan/09-technical.md` and `plan/03-progression.md`.
+- **Readable code.** Normal line lengths, named functions, short comments that say why. Do not imitate the dense style of `current-build/game.js`.
+
+### Performance budgets
+
+These are acceptance tests, not goals:
+- **Frame rate:** 60 fps desktop, 30 fps phone.
+- **Simulation:** at most 4 ms per frame.
+- **Memory:** at most 500 MB on the large planet.
+- **Robots:** 2,000 without slowdown.
+- **Loading:** a large save opens in at most 3 s.
+
+### Saves
+- **Format:** every save has a version number. Stage 1 starts version 3.
+- **No breaking changes** to the save format after Stage 1 without a migration in `src/save/migrate.js` and a test for it.
+- **Storage:** IndexedDB, compressed with the browser's `CompressionStream`. Each planet size has its own save.
+
+### Game content
+- **The player is a human contractor, never a robot.** A lone cleaning robot on an abandoned planet is the premise of a well-known film.
+- **Nothing from Moon Sweepers:** do not use its names or wording, including R.O.N.I., J.O.O.N.A.S., Capsule Catcher, Upgrade Matrix, Building Tool, Lunar Surface Department and LSD. Use this project's names from the plan.
+- **No real brands, companies or people** anywhere in the game.
+- **Tone:** dry comedy (Ledger, the contract, the toothbrush) over a quiet mystery (the buried colony). See `plan/01-lore.md`.
+
+### Interface and look
+
+Keep the current build's look:
+
+| Element | Value |
+|---|---|
+| Fonts | Barlow Condensed (headings, big numbers) and Barlow (text), from Google Fonts |
+| Ink | `#2b1216` |
+| Blue accent | `#0b6fc4` |
+| Sky accent | `#7cc8ff` |
+| Rust | `#b4481f` |
+| White | `#f4efe9` |
+
+- Panels are white cards with a rust header. The HUD is white text on translucent ink.
+- Labels are in sentence case, written in plain words a player understands, with no developer jargon.
+- Buttons are at least 44 px tall. Everything must work by mouse and keyboard and on a phone touch screen.
+- Respect `prefers-reduced-motion`.
+
+## 5. How to work through a stage
+
+1. Read `plan/10-stages.md` for your stage, then the plan documents it touches.
+2. Check `plan/11-open-questions.md` for questions marked as needed by your stage. If the owner has not answered, use the suggested default and say so in your summary.
+3. Write or extend tests first where the stage has testable rules (region math, factory flow, power, saves).
+4. Build the stage in small, working steps. The game must load and run after every step.
+5. Run the full test suite, the autopilot and the balance simulator.
+6. Check every "Done when" item in `plan/10-stages.md`. A stage is not done until all of them pass.
+7. Update `CHANGELOG.md` with what changed, what was tested and anything left over.
+8. Stop and report to the owner before starting the next stage.
+
+## 6. Testing
+
+| Tool | Purpose | Notes |
+|---|---|---|
+| `tests/` | Unit tests for region math, biomes, factory, power, saves | Runs in Node or a test page; created in Stage 0 |
+| `tools/autopilot` | Plays the real game headless, measures lap times, sweep rates and frame time | Port `current-build/tools/harness.py`, or rewrite with Playwright for Node |
+| `tools/balance-sim.js` | Simulates a whole game per planet and reports the unlock timeline, the longest gap between unlocks and the total time | Port and extend `current-build/tools/balance-sim.js` for the new design |
+| Local server | Run the game from files | Any static server, for example `npx serve .` or `python -m http.server 8000`, then open `http://localhost:8000` |
+
+- **The owner works on Windows.** Scripts and commands must work in PowerShell. Use Node for scripts, not Bash-only shell tricks.
+- **Pacing targets** (from `plan/03-progression.md`): small 10 h, medium 30–40 h, large 60–90 h for a decent factory. A very efficient factory should be up to 40% faster.
+- **No-grind rule:** the next unlock is never more than 10, 15 or 20 minutes away on small, medium or large.
+
+## 7. Stage notes
+
+These are pitfalls the plan does not spell out.
+
+- **Stage 0:** port the current build into the new folder layout with no change in behaviour, so later stages start from working code. Keep `current-build/` untouched as the reference.
+- **Stage 1 rendering:**
+  - **Precision:** draw relative to the camera; the large planet is 2.6 km in radius.
+  - **Near regions** are instanced dust slabs. Far regions are a shader reading a per-region data texture.
+  - **Gravity** is true Mars gravity, 3.71 m/s².
+  - **Prove performance early:** build the large planet first and test frame rates before adding detail.
+- **Stage 1 lap test:** the autopilot walks a great circle through both poles at 4.5 m/s. The result must be 15, 30 or 60 minutes, within 5%.
+- **Stage 2:** remove money completely, including from the HUD, the data, saves and messages.
+- **Stage 3:** belts carry amounts per segment, not one object per item. Draw individual capsules only near the camera.
+- **Stage 4:** build the far-away crew simulation together with nearby robots, not afterwards. Test that the two agree within 10%.
+- **Stage 5:** sunlight depends on each panel's position on the planet, so one side is always at night.
+- **Stage 8:** balance only by changing `src/data/`. If a number cannot be tuned there, move it there first.
+
+## 8. Definition of done for any change
+
+- The game loads with no console errors on all three planet sizes.
+- All tests pass, and the autopilot runs.
+- Performance budgets still pass on the large planet.
+- Existing saves still load (from Stage 1 onward).
+- New player-facing text follows the tone and wording rules.
+- `CHANGELOG.md` is updated.
+
+## 9. Decisions log
+
+When the owner changes a design decision, record it here and update the matching plan document in the same change.
+
+| Date | Decision | Plan files updated |
+|---|---|---|
+| 28 Dec 2026 | Plan version 1 written | All |
+| 28 Dec 2026 | Flat robot costs with fleets limited by robot docks, catchers and power; Dock capacity research; two abilities per colony level with suit modules; buildable transit pads; simulation in a Web Worker | 00, 03, 04, 05, 06, 09, 10, 11 |
+| 28 Dec 2026 | Colony reserve removed. Biome regrowth added as the guarantee against running out | 02, 06, 10, 11 |
+| 28 Dec 2026 | Open questions 14 to 18 accepted as suggested. Added safeguards against running out of a resource: budget rule, colony reserve, reclaimer, dust traps | 03, 06, 07, 10, 11 |
+| 28 Dec 2026 | Plan version 2: one dust layer with biomes, equal-size regions ("regions", not "hexes"), start on the equator in red plains, Mars gravity, build hammer, no sell option, long robot firing ranges, upgrade groups ready for co-op | All plan files |
+
+## 10. Starting prompts
+
+Detailed prompts for each of the nine stages are in `REVIEW-AND-PROMPTS.md`. The short versions below also work.
+
+**Stage 0**
+> Read AGENTS.md, then plan/00-overview.md, plan/09-technical.md and the Stage 0 section of plan/10-stages.md. Set up the project structure and port current-build into it with no behaviour change. Set up the tests folder, the autopilot and the balance simulator. Stop when every "Done when" item for Stage 0 passes and report back.
+
+**Any later stage (replace N)**
+> Read AGENTS.md, then plan/00-overview.md, the Stage N section of plan/10-stages.md, and every plan document it refers to. Check plan/11-open-questions.md for questions needed by Stage N and use the suggested defaults unless the decisions log in AGENTS.md says otherwise. Implement Stage N in small working steps, keep the performance budgets and save rules, and update CHANGELOG.md. Stop when every "Done when" item passes and report what you tested.
+
+**Balance check (any time)**
+> Read AGENTS.md and plan/03-progression.md. Run tools/balance-sim.js for all three planets and report total time, time per colony level and the longest gap between unlocks against the targets. Suggest changes to src/data only.

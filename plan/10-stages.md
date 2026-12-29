@@ -1,0 +1,161 @@
+# 10. Build stages
+
+Each stage ends with a playable build, a balance-simulator run and a short changelog. Stage 1 resets saves once; every later stage keeps them.
+
+Every stage follows the co-op rules in 09-technical.md (players as a list, changes as commands, stable ids), even though co-op itself comes later.
+
+## Stage 0: setup
+
+**Goal:** the project lives in this folder and can be tested.
+
+- Set up the folder structure in 09-technical.md, starting from `current-build/`.
+- Move every tunable number into `src/data`.
+- Write the balance simulator, based on the current `sim.js` approach: a model player who buys the best next item and reports an unlock timeline, the longest gap and the total time.
+- Write the autopilot, a headless browser that plays scripted routines and measures real rates. One already exists from the current build's testing.
+- A local test page that runs every test in `tests/`.
+
+**Done when:** the current game runs from this folder, and the simulator and autopilot run against it.
+
+## Stage 1: the new world
+
+**Goal:** big planets of biomes, covered in 3D dust regions you can sweep.
+
+- Goldberg region grid at F = 63, 126 and 252, with sectors and the 12 pentagons.
+- Planet radii of 645 m, 1,289 m and 2,578 m.
+- Biome generation with the shares and distance rules in 02-world.md, biome scenery, colony sites in their biomes, and Landfall's clean plaza on the equator.
+- New world data model and sweep masks.
+- The simulation worker: world state and generation run in a Web Worker from the start, driven by commands from the main thread (see "Threads and WebAssembly" in 09-technical.md).
+- Terrain with quadtree detail levels, dust slabs near the player, and the far-region data texture.
+- Sweeping with Mk.1 tools: masks, the 22.5 cm dust layer clearing to bare ground, finished regions showing survey lines.
+- True Mars gravity (3.71 m/s²) and the survey scanner.
+- Orbit view rebuilt for the new data.
+- New save format in IndexedDB, with the old-save notice.
+
+**Done when:**
+- Measured laps on foot are 15, 30 and 60 minutes, within 5%.
+- Frame time targets are met on all three planets.
+- A large planet saves and loads in under 3 s.
+- Biome tests pass.
+
+**Risks:** the biggest stage, and the one most likely to need rendering rework. Keep the large planet behind a setting until frame rates pass.
+
+## Stage 2: resources and progression
+
+**Goal:** no money; the colony levels and Mk tiers drive everything.
+
+- Hub inventory, unlimited per resource and shared by all hubs.
+- Every cost moved to resources. Money is removed from the HUD and the data.
+- Salvage from finished regions.
+- All 20 core tools and the special tools except the build hammer, with the over-tier bonus.
+- Abilities and suit modules from 04-tools-and-vehicles.md, with module slots and the Ability tuning research: Leaf blower, Dust tether, Jump jets, Ground pound, Tidy drone, Sonic pulse, Recall (to Landfall until other pads exist) and Heat aura. Orbital strike comes in Stage 6.
+- Colony levels, colony projects with three phases each, advancements and research, all driven by data files.
+- The project, advancement and research screens; the HUD's nearest-unlock panel.
+- Vehicles moved to Mk tiers. Only the vehicles from the current build are included at this stage; new ones come in Stage 6.
+
+**Done when:** a full small planet can be played from the toothbrush to Frostline with tools alone (no factory yet, using temporary costs), and the simulator shows no gap over 10 minutes.
+
+## Stage 3: factory and build menu
+
+**Goal:** a real factory game.
+
+- The build hammer, bought as the first advancement. Holding it opens the build menu.
+- Region-snapped building, the finished-region rule and stilts for belts.
+- The build menu: categories, search, ghost previews, route preview with cost, rotate, upgrade, copy and paste, box demolish with full refunds, planned ghosts that build themselves.
+- Belts Mk.1 to Mk.5 with capacity; splitter, merger, filter splitter, priority splitter, belt bridge, unloader.
+- Storage crate and silo.
+- Every machine and every recipe in 07-resources.md, with Mk upgrades.
+- Production stats screen with problem flags.
+- The reclaimer, dust traps and biome regrowth ("Never running out" in 06-factory.md), with a test that forces a shortage and checks that regrowth fires and unblocks the project.
+- Advancements and projects switched to the real factory costs.
+
+**Done when:**
+- Factory tests pass: no items lost, splitters fair, capacities respected.
+- A full Landing-to-Quarry run on the small planet works using the factory.
+
+## Stage 4: robots
+
+**Goal:** unlimited robots that clean the whole planet on their own.
+
+- Crumb robots at Mk.1 to Mk.5 with flat costs and no limit.
+- Robot docks Mk.1 to Mk.5 with slots, buffers, power and work radius; Dock capacity research; idle robots moved to docks with work.
+- Fleet upgrades and automatic per-robot retrofits at the hub.
+- Region-graph pathfinding in two levels; priority beacons.
+- Robot crews for far sectors, with smooth handover when the player arrives.
+- Catcher hoppers and capsule firing; the Mother Mop.
+- Fleet screen showing counts, Mk progress and where robots are working.
+
+**Done when:**
+- 2,000 Crumbs run at 60 fps on desktop.
+- Fleet size is limited only by docks, power and output: a test with blocked dock output shows its Crumbs stopping.
+- Robots alone can finish every red dust region on a small planet.
+- Far and near simulations give matching progress within 10%.
+
+## Stage 5: power and long-distance transport
+
+**Goal:** solar power with real day and night, and freight that crosses the planet.
+
+- Solar panels Mk.2, Mk.4 and Mk.5; battery banks; pylons; transmission towers; brownouts; the hub's baseline power.
+- Day and night per position; storms cutting solar.
+- Capsule launchers Mk.2 to Mk.5 and receivers, with link arcs shown in the world and on the orbit map.
+- Power use added to every machine; power shown on the stats screen.
+
+**Done when:**
+- Power tests pass.
+- A planet-wide grid stays powered through a whole sol.
+- A Mk.5 launcher link works across the planet.
+
+## Stage 6: colonies, lore and the ending
+
+**Goal:** the story and the end game.
+
+- Westgate, Eastreach and the Vault: ruins that rise as the dust around them is cleared, discovery, the bring-online projects and transit pads.
+- Buildable transit pads (Glassworks advancement) and Recall to any pad.
+- Orbital strike.
+- Ledger's memo system and all writing in 01-lore.md: memos, 24 audio logs, 24 buried objects.
+- The six new vehicles: Dash buggy, Twin-brush quad (rebuilt), Skim plow, Crater crab, Hover skimmer and Titan harvester.
+- Rocket works, Halo satellites and Orbital sweepers.
+- End-game help: glowing last regions and the robot bonus from 90%.
+- The Founding Day ending.
+
+**Done when:** a small planet can be played from start to Founding Day.
+
+## Stage 7: achievements and milestones
+
+**Goal:** 100 achievements and a milestone flow that never goes quiet.
+
+- Every achievement in 08-achievements.md, with tracking, rewards and the achievement screen.
+- HUD goal panel showing the next three closest achievements and the nearest unlock.
+- Pop-ups, sounds and Ledger lines for milestones.
+
+**Done when:** every achievement can be earned in a test save, and the simulator shows an achievement or unlock at least every 10 minutes on the small planet.
+
+## Stage 8: balance and polish
+
+**Goal:** hit the time targets on all three planets, on desktop and phone.
+
+- Simulator runs and autopilot playtests on every planet, then retuning in `src/data`.
+- **Targets:** small 10 h, medium 30–40 h, large 60–90 h for a decent factory.
+- **No-grind rules:** all checks in 03-progression.md must pass.
+- **Budget rule:** required consumption of each dust is at most 35% of the planet's supply, on every planet size.
+- Phone controls for the build menu, belt routing and fleet screens.
+- Performance pass against 09-technical.md.
+- Accessibility pass: readable text sizes and reduced motion.
+
+**Done when:**
+- The simulator totals land inside the targets.
+- No unlock gap breaks the no-grind rules.
+- Frame rate targets pass on all three planets.
+
+## Rough effort
+
+| Stage | Relative size |
+|---|---|
+| 0 | Small |
+| 1 | Very large |
+| 2 | Large |
+| 3 | Very large |
+| 4 | Large |
+| 5 | Medium |
+| 6 | Large |
+| 7 | Medium |
+| 8 | Medium |

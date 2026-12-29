@@ -1,0 +1,140 @@
+# 09. Technical plan
+
+The current build stores dust in a fine texture wrapped around the planet. At the new planet sizes that would need hundreds of millions of cells, so the world model has to change. This document is the architecture for that.
+
+## Targets
+
+| | Desktop | Phone |
+|---|---|---|
+| Frame rate | 60 fps | 30 fps |
+| Simulation time per frame | ≤ 4 ms | ≤ 6 ms |
+| Memory, large planet | ≤ 500 MB | ≤ 350 MB |
+| Robots without slowdown | 2,000 | 500 |
+| Open a large planet save | ≤ 3 s | ≤ 6 s |
+
+## Project layout
+
+Plain ES modules, no build step, so files stay readable and editable. three.js is loaded from a CDN through an import map, pinned to an exact version.
+
+```
+Mars Sweepers/
+  index.html
+  styles.css
+  src/
+    main.js            boot, title screen, game loop
+    data/              every tunable number: planets, biomes, tools, vehicles, robots, machines, recipes, research, projects, achievements
+    world/             regions.js, biomes.js, features.js, terrain.js, colonies.js, storms.js
+    render/            planet-lod.js, dust-slabs.js, sweep-masks.js, models/, sky.js, orbit-view.js
+    sim/               commands.js, player.js, tools.js, vehicles.js, robots.js, robot-crews.js, pathfinding.js, factory.js, power.js, launchers.js, progression.js
+    ui/                hud.js, build-menu.js, hub-panel.js, research.js, projects.js, stats.js, achievements.js, memos.js
+    save/              save.js, migrate.js, cloud.js
+  tools/
+    balance-sim.js     simulator: plays a planet with a model player and reports the unlock timeline and gaps
+    autopilot.js       drives the real game headless for measured rates
+  tests/               region math, biomes, factory flow, power, saves
+  plan/                these documents
+  current-build/       the version before this plan, for reference
+```
+
+## World data
+
+| Array | Type | Per region | Large planet |
+|---|---|---|---|
+| Biome (1–5) | Uint8 | 1 byte | 0.6 MB |
+| Remaining dust | Uint16 | 2 bytes | 1.3 MB |
+| Flags: building, colony, ruin, large feature, beacon | Uint8 | 1 byte | 0.6 MB |
+| Sector | Uint16 | 2 bytes | 1.3 MB |
+| Ground height | Float32 | 4 bytes | 2.5 MB |
+| Centre position | Float32 × 3 | 12 bytes | 7.6 MB |
+
+- **Neighbours** are worked out from the grid's indices whenever needed, so no table is stored. That saves 15 MB on the large planet.
+- **Biomes** are generated once from the planet seed, using latitude and two scales of noise, then adjusted until the distance rules and shares in 02-world.md hold.
+- **Biome features** are placed from the same seed, stored as a compact list per sector and drawn only near the player.
+- **Region lookup:** finding the region under a point uses the icosahedron face and triangle coordinates, as the current build already does.
+
+### Sweep masks
+
+- **Detail only where it's needed:** the fine brush-mark detail exists only for regions being worked near the player. Each one gets a 24 × 24 byte mask of its dust.
+- **Up to 4,096 masks** are kept, and the least recently touched is folded back into the region's single "remaining dust" number when space runs out.
+- **Far work skips masks:** robots far away change only the remaining-dust number.
+
+## Rendering
+
+- **Planet surface:** quadtree chunks on the 20 icosahedron faces, at three levels of detail. Everything is drawn relative to the camera, so precision holds on the 2.6 km planet.
+- **Dust near the player** (about 250 m):
+  - **Instanced six-sided slabs,** 22.5 cm tall, one per region, coloured and textured by biome.
+  - **Partly swept slabs** use their mask from a texture atlas, which cuts holes that show the ground below.
+  - **Finished regions** show bare ground with blue survey lines at the edges.
+- **Far regions:** the terrain shader reads a per-region data texture holding biome, remaining dust and finished state, so far ground shows the right colours and heights without separate objects.
+- **Orbit view:** a low-detail globe coloured from the same data texture. Buildings, belts, launcher arcs and robots are drawn as icons.
+- **Capsules and robots** are drawn individually near the player and as map dots elsewhere.
+
+## Threads and WebAssembly
+
+- **Plain JavaScript:** the game is written in JavaScript, not WebAssembly. Most of the work is drawing, which runs on the graphics card whatever language drives it, and typed arrays make the simulation fast in JavaScript.
+- **Two threads:**
+  - **Main thread:** rendering, input, the interface and the player's own movement.
+  - **Simulation worker (a Web Worker):** world state, robots and crews, factory, power, launchers, storms, progression and world generation.
+- **Talking between them:**
+  - The main thread sends commands, the same commands the co-op rules require.
+  - The worker sends back compact change lists each tick: changed regions, building states, robot positions near the player, inventory changes.
+  - Where the page is served with cross-origin isolation headers, both threads can share the region arrays through SharedArrayBuffer instead. The game must work without them.
+- **WebAssembly only where measured:** if profiling shows a hot spot the worker can't keep up with, rewrite that piece in Rust compiled to WebAssembly, behind the same interface. Likely candidates are pathfinding, far-away robot crews and world generation. Nothing else should be WebAssembly.
+
+## Simulation
+
+| System | Rate | Notes |
+|---|---|---|
+| Player, tools, vehicles | Every frame | |
+| Nearby robots | 20 Hz | One by one |
+| Far robot crews | 1 Hz | Per sector, applied in batches |
+| Factory flows | 10 Hz | Items as amounts on each belt segment; capsules only drawn near the camera |
+| Power | 2 Hz | Grids found with union-find over pylons and towers |
+| Progression and achievements | 2 Hz | |
+
+- **Pathfinding:** A* on the region graph, in two levels. First it finds a route between sectors, then a path inside each sector. Results are cached per sector pair and refreshed when buildings change.
+- **Factory model:** buildings are nodes and belt runs are links with a capacity. Each tick moves amounts along links, fills buffers and runs recipes. A run is deterministic for a given save, which keeps tests stable.
+- **Brownouts:** every grid works out a supply ratio each tick, and every building on it runs at that share of its speed.
+
+## Built for co-op later
+
+Co-op is not part of this plan, but the code must not rule it out.
+
+- **Players are a list.** All player state lives in a `players` array with stable ids, never in single global variables. Single player is a list of one.
+- **State is split** into world (regions, biomes, features), colony (hub, levels, research, buildings, robots, vehicles) and per player (position, tools owned, personal kit), following the groups in 03-progression.md.
+- **Every change is a command.** Sweeping, building, buying, upgrading and driving go through one function (for example `act({type: 'build', ...})`) that checks and applies the change. Later the host can receive commands from other players and send results back.
+- **Deterministic simulation,** with seeded random numbers and a fixed tick, so the host's world and a joining player's copy can be checked against each other.
+- **Stable ids** for buildings, robots, vehicles and capsules, never array positions.
+- **The interface reads state and sends commands.** It never changes state directly.
+- **Vehicles** have one driver at a time. Buildings and robots belong to the colony.
+
+## Saving
+
+- **Where saves live:** in the browser's IndexedDB, because the current localStorage limit of about 5 MB is too small for a large planet.
+- **What a save holds:** compressed region arrays (gzip through the browser's built-in compression), buildings, the factory graph, robot crews, inventory, progression and settings.
+  - An early large-planet save should be about 1 MB; late saves are smaller because finished regions compress well.
+- **Per-player parts** are saved separately from the world and colony, so a co-op guest can keep their personal kit.
+- **Cloud copy:** for signed-in players, saved through the artifact database in chunks of 200 KB under the player's private area, with a small index document. It is uploaded every few minutes and when the tab closes, and never replaces a save with more play time.
+- **Versions:** every save carries a version number, and loading runs migrations in order. Stage 1 starts version 3. Saves from version 2 (the current build) cannot be converted and show a "this planet was from an older contract" notice.
+
+## Testing
+
+| Test | What it checks |
+|---|---|
+| Region math tests | Cell count, neighbours, point-to-region, pentagons |
+| Biome tests | Shares within ±2 points; the distance rules from Landfall hold; Landfall is in red plains; colony sites sit in the right biome |
+| Factory tests | Throughput limits, splitter fairness, filter correctness, no lost items |
+| Power tests | Day and night output, brownout behaviour |
+| Save tests | Save, load and compare; old-save notice |
+| Autopilot | Headless browser playing scripted routines on each planet: lap time, sweep rates, frame time |
+| Balance simulator | Unlock timeline per planet, longest gap between unlocks, total time against the targets |
+
+## Risks
+
+| Risk | Plan |
+|---|---|
+| The large planet runs too slowly on phones | Lower the near radius and mask count on phones; offer the large planet with a warning |
+| Robot crews look wrong when the player arrives | Lay crew progress over the actual regions when they turn back into individuals |
+| Belt and capsule counts grow huge | Belts move amounts, not objects; only nearby capsules are drawn |
+| Save size near the database limits | Chunked cloud save with gzip; local save is the main copy |
+| Pacing misses the targets | Every tunable number lives in `src/data`; the simulator runs after every stage |
