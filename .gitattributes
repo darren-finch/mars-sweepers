@@ -1,0 +1,3 @@
+# These run on Linux, or are copied there word for word.
+/infra/** text eol=lf
+*.sh text eol=lf

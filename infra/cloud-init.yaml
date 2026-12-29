@@ -1,0 +1,11 @@
+#cloud-config
+# First boot only. Everything else is in infra/vm, which the machine pulls from Git.
+write_files:
+  - path: /etc/mars/storage.env
+    permissions: '0600'
+    content: |
+      BACKUP_URL=${storage_url}
+runcmd:
+  - [sh, -c, 'until apt-get update && apt-get install -y git curl; do sleep 10; done']
+  - [sh, -c, 'until git clone ${repo_url} /opt/mars/app; do sleep 10; done']
+  - [bash, /opt/mars/app/infra/vm/update.sh]
