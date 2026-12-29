@@ -94,7 +94,11 @@ export function tickColony(state) {
     }
     state.stockChanged = true;
   }
-  if (colony.ticks % (LANDING.hz / FACTORY.hz) === 0 && colony.buildings.length > 1) {
+  // A belt can carry cargo between open ends with no machines built yet.
+  if (
+    colony.ticks % (LANDING.hz / FACTORY.hz) === 0 &&
+    (colony.buildings.length > 1 || colony.belts.length)
+  ) {
     flow(state);
     state.stockChanged = true;
   }

@@ -1,7 +1,10 @@
+import { BELT_START, FACTORY_AUDIO, MUSIC, VOICES } from '../data/audio.js';
+import { createFactoryMix } from './factory-sound.js';
 import { onSettings } from './settings.js';
 
 // Short cues are layers of [kind, start Hz, end Hz, seconds, volume, delay].
 const CUES = {
+  beltStart: BELT_START,
   place: [
     ['noise', 2400, 500, 0.06, 0.5],
     ['triangle', 190, 58, 0.24, 0.6, 0.02],
@@ -76,11 +79,22 @@ const CUES = {
   ],
 };
 
-// Bristles, wind and chimes, all synthesised. Browsers only allow sound after the
-// first click or key press, so nothing is created until then.
+// Browsers only allow sound after the first click or key press.
 export function createSound() {
-  let audio, master, effects, wind, brush, gusts, pour, noise;
-  let volumes;
+  let audio, master, effects, wind, score, brush, gusts, pour, noise;
+  let volumes, lastMix;
+  let musicOn = true,
+    phrase = 0,
+    nextPhrase = 0;
+  const factoryMix = createFactoryMix();
+  const loops = new Map();
+
+  function channel(output, level) {
+    const node = audio.createGain();
+    node.gain.value = level;
+    node.connect(output);
+    return node;
+  }
 
   function noiseSource() {
     if (!noise) {
@@ -131,9 +145,93 @@ export function createSound() {
     gain.gain.value = 0;
     source.connect(filter).connect(gain).connect(output);
     source.start();
-    return { gain: gain.gain, frequency: filter.frequency };
+    return { source, gain: gain.gain, frequency: filter.frequency };
   }
   const ease = (param, value) => param.setTargetAtTime(value, audio.currentTime, 0.06);
+
+  // A common stroke modulates the motor's pitch and the volume of both
+  // layers. Distance has a separate gain so it never interrupts the cycle.
+  function machineLoop(kind) {
+    const v = VOICES[kind];
+    const output = channel(effects, 0);
+    const stroke = channel(output, 1 - v.depth / 2);
+    const motor = audio.createOscillator();
+    motor.type = v.wave;
+    motor.frequency.value = v.hz;
+    motor.connect(channel(stroke, v.motor));
+    const hiss = noiseLoop('bandpass', v.hissHz, FACTORY_AUDIO.hissQ, stroke);
+    hiss.gain.value = v.hiss;
+    const cycle = audio.createOscillator();
+    cycle.frequency.value = v.cycles;
+    cycle.connect(channel(stroke.gain, v.depth / 2));
+    cycle.connect(channel(motor.frequency, v.bend));
+    cycle.start();
+    motor.start();
+    const level = value => output.gain.setTargetAtTime(value, audio.currentTime, FACTORY_AUDIO.fade);
+    return {
+      kind,
+      level,
+      stop() {
+        level(0);
+        const end = audio.currentTime + 6 * FACTORY_AUDIO.fade;
+        for (const source of [motor, cycle, hiss.source]) source.stop(end);
+      },
+    };
+  }
+
+  function updateFactory(mix) {
+    if (mix === lastMix) return;
+    lastMix = mix;
+    for (const [id, loop] of loops) {
+      if (mix?.some(s => s.id === id && s.kind === loop.kind)) continue;
+      loop.stop();
+      loops.delete(id);
+    }
+    if (!mix) return;
+    for (const { id, kind, level } of mix) {
+      if (!loops.has(id)) loops.set(id, machineLoop(kind));
+      loops.get(id).level(level);
+    }
+  }
+
+  function note(hz, start, level, attack, sustain, release) {
+    const source = audio.createOscillator();
+    source.frequency.value = hz;
+    const gain = channel(score, 0);
+    source.connect(gain);
+    const fade = start + attack + sustain;
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(level, start + attack);
+    gain.gain.setValueAtTime(level, fade);
+    gain.gain.linearRampToValueAtTime(0, fade + release);
+    source.start(start);
+    source.stop(fade + release);
+  }
+
+  // Schedule on the audio clock, not the simulation clock. The title and
+  // orbit views have no footsteps but continue the same piece.
+  function updateMusic() {
+    const now = audio.currentTime;
+    if (!musicOn || !volumes.music || !volumes.volume || now < nextPhrase) return;
+    const [chord, tone, delay] = MUSIC.score[phrase];
+    const attack = nextPhrase && now < nextPhrase + MUSIC.overlap ? MUSIC.overlap : MUSIC.toneAttack;
+    const pad = (hz, level) => note(hz, now, level, attack, MUSIC.phrase - attack, MUSIC.overlap);
+    pad(MUSIC.drone, MUSIC.droneLevel);
+    for (const hz of chord) pad(hz, MUSIC.padLevel);
+    // Slow beating on the upper voice gives the sustained chord some movement.
+    pad(chord.at(-1) + MUSIC.detune, MUSIC.padLevel);
+    note(tone, now + delay, MUSIC.toneLevel, MUSIC.toneAttack, 0, MUSIC.toneLength);
+    note(
+      tone,
+      now + delay + MUSIC.echoDelay,
+      MUSIC.toneLevel * MUSIC.echoLevel,
+      MUSIC.toneAttack,
+      0,
+      MUSIC.toneLength,
+    );
+    phrase = (phrase + 1) % MUSIC.score.length;
+    nextPhrase = now + MUSIC.phrase;
+  }
 
   function applyVolumes() {
     if (!audio || !volumes) return;
@@ -141,25 +239,27 @@ export function createSound() {
     ease(master.gain, (volumes.volume / 100) ** 2);
     ease(effects.gain, (volumes.effects / 100) ** 2);
     ease(wind.gain, (volumes.wind / 100) ** 2);
+    score.gain.setTargetAtTime(musicOn ? (volumes.music / 100) ** 2 : 0, audio.currentTime, MUSIC.fade);
   }
   function enable() {
     if (!window.AudioContext) return;
     if (!audio) {
       audio = new AudioContext();
-      master = audio.createGain();
-      master.connect(audio.destination);
-      effects = audio.createGain();
-      effects.connect(master);
-      wind = audio.createGain();
-      wind.connect(master);
+      master = channel(audio.destination, 0);
+      effects = channel(master, 0);
+      wind = channel(master, 0);
+      score = channel(master, 0);
       brush = noiseLoop('bandpass', 2600, 0.8, effects);
       gusts = noiseLoop('lowpass', 260, 1, wind);
       pour = noiseLoop('bandpass', 900, 0.7, effects);
       applyVolumes();
+      updateMusic();
     }
-    audio.resume();
+    if (audio.state !== 'running') audio.resume();
   }
   addEventListener('pointerdown', enable);
+  // A touch may only grant audio playback once the tap completes.
+  addEventListener('click', enable);
   addEventListener('keydown', enable);
   onSettings(values => {
     volumes = values;
@@ -168,8 +268,14 @@ export function createSound() {
 
   return {
     // Called every frame. Silence is also a state: the loops fade out when paused.
-    update({ playing, sweeping = false, storm = false, time = 0, pouring = 0 }) {
+    update({ playing, music = playing, state, sweeping = false, storm = false, time = 0, pouring = 0 }) {
+      if (musicOn !== music) {
+        musicOn = music;
+        applyVolumes();
+      }
       if (!audio) return;
+      updateMusic();
+      updateFactory(playing && state && volumes.volume && volumes.effects ? factoryMix(state) : null);
       // Dust rushes into the intake, rising in pitch as the hold completes.
       ease(pour.gain, playing && pouring ? 0.2 + 0.25 * pouring : 0);
       ease(pour.frequency, 600 + 900 * pouring);

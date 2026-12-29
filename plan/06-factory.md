@@ -4,6 +4,7 @@
 
 - **Storage:** every colony hub (Landfall, and Westgate, Eastreach and the Vault once online) stores an unlimited amount of every resource.
 - **One shared inventory:** all hubs share it. Anything built anywhere draws from it, and the build menu always shows what you have.
+- **Landfall:** the hand chute stays inside. Belts meet six outdoor deposits, one per region face. Each has a rust intake and a neighbouring blue output. No belt passes through the hall.
 - **Delivery:** hold E at the physical deposit station, or at a hopper, to unload every tool tank, everything stacked in the hotbar and backpack, and the current vehicle. A hopper keeps whatever will not fit. Hold E at a storage crate to empty only the tool in hand and the current vehicle. Belts, capsules, robots and the fitted Dust tether deliver automatically.
 - **Colony projects** take their goods from the hub automatically while a project is active. The project screen can pause deliveries for any item, so the factory can keep it.
 - **Resources monitor:** an interactable screen in the shop shows hub stock and production, the same views as the old Colony Hub stock and Production tabs. A remote resource monitor can be bought on Landing for 50 kg of red dust. It is a hotbar tool like the build hammer. With it in hand, right click shows the same stock and production rates from anywhere.
@@ -63,7 +64,7 @@ This should only happen in exceptional cases. If it does, the player is never st
 
 - **Routing:** belts run cell to cell on the 1 m hex build grid, so a belt can leave a cell in up to six directions. Standard deck heights are 1 m, 2 m, 3 m and 4 m. Stacked belts share a gantry. A ramp tower changes deck by 1 m. See plan 13.
 - **Appearance:** treads move in the direction of travel. Nearby loads show recognizable goods or marked dust containers based on actual segment contents. Respect reduced motion.
-- **Placing:** drag from one building slot to another. The route preview finds a path around obstacles and shows its length, deck and full cost before you confirm.
+- **Placing:** start and end on open ground, a belt end, the side of a belt or an appropriate machine port. Goods move from the first point to the second and queue at open ends. The preview shows length, deck and cost. Drop a splitter, merger, filter or priority splitter onto a compatible run to insert it without losing cargo or paying for the belt twice.
 - **Upgrading:** select a belt line and choose Upgrade. The whole line is upgraded in one action if the hub has the parts.
 
 ### Logistics buildings
@@ -154,7 +155,7 @@ Opened from the resources monitor in the shop, or by right click with the handhe
 - **Categories:** Logistics · Production · Storage · Power · Transport · Robots · Colony.
 - **Each entry shows:** a picture, its Mk, its cost with your current amounts beside each ingredient, its power use, and what it unlocks next.
 - **Search** box, and number keys for the last nine items used.
-- **Placing:** a ghost preview snaps to the 1 m hex build grid and colours the regions under it green (buildable), yellow (needs finishing) or red (blocked). Belts and pylons show their route, deck and full cost. The wheel rotates, R moves a placed building, X demolishes, T changes Mk or upgrades, middle click copies and right click cancels. Belt height steps through the four decks.
+- **Placing:** a ghost preview snaps to the 1 m hex build grid and colours the regions under it green (buildable), yellow (needs finishing) or red (blocked). Belts and pylons show their route, deck and full cost. The wheel rotates a new placement. R is Move/Rotate: the building follows the cursor and the wheel turns it. X demolishes, T changes Mk or upgrades, middle click copies and right click cancels. Belt height steps through the four decks. The wheel still cycles hotbar slots when the hammer is idle.
 - **Tools inside the menu:**
   - Upgrade, which works on one building or a whole selected line.
   - Copy and paste for any group of buildings, which saves layouts for reuse.

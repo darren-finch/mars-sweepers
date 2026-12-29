@@ -119,36 +119,93 @@ function network(colony) {
   for (const b of colony.buildings) {
     if (!b.planned) nodes.set(b.id, { b, lines: [], inbound: machines[b.kind] ? emptySlots(b.kind) : null });
   }
-  const routes = [];
+  // Cut only the cached flow graph at a tap. Segment objects, the paid run
+  // and its stable id stay intact, including across saves and demolition.
+  const runs = new Map();
   for (const belt of colony.belts) {
     if (belt.planned || !belt.segments.length) continue;
+    runs.set(belt.id, { belt, cuts: new Set([belt.segments.length]), at: new Map(), ends: new Map() });
+  }
+  for (const { belt } of runs.values()) {
+    const source = runs.get(belt.from);
+    if (source) source.cuts.add((belt.port ?? source.belt.segments.length - 1) + 1);
+    if (belt.slot) runs.get(belt.to)?.cuts.add(belt.slot);
+  }
+  function link(source, dest) {
+    source.lines.push(dest);
+    dest.parents.push(source);
+  }
+  const routes = [];
+  for (const run of runs.values()) {
+    const { belt, cuts, at } = run;
+    let start = 0;
+    for (const end of [...cuts].sort((a, b) => a - b)) {
+      const parts = cuts.size === 1 ? belt.segments : belt.segments.slice(start, end);
+      const line = { belt, parts, lines: [], parents: [], first: parts[0], filter: belt.filter };
+      line.tap = { kind: 'splitter', output: parts.at(-1) };
+      if (run.last) link(run.last, line);
+      else run.first = line;
+      run.last = line;
+      at.set(start, line);
+      run.ends.set(end - 1, line);
+      routes.push(line);
+      start = end;
+    }
     const source = nodes.get(belt.from),
       dest = nodes.get(belt.to);
-    if (!source || !dest) continue;
-    const slot = belt.slot ?? 0;
-    const route = {
-      belt,
-      dest: dest.b,
-      slot,
-      inbound: dest.inbound?.[slot],
-      port: belt.port ?? source.lines.length,
-    };
-    source.lines.push(route);
-    routes.push(route);
+    if (source) {
+      run.first.port = belt.port ?? source.lines.length;
+      source.lines.push(run.first);
+    }
+    if (dest) {
+      run.last.dest = dest.b;
+      run.last.slot = belt.slot ?? 0;
+      run.last.inbound = dest.inbound?.[run.last.slot];
+    }
+  }
+  for (const { belt, first, last } of runs.values()) {
+    const source = runs.get(belt.from),
+      dest = runs.get(belt.to);
+    if (source) link(source.ends.get(belt.port ?? source.belt.segments.length - 1), first);
+    if (dest) link(last, dest.at.get(belt.slot ?? 0));
   }
   for (const { lines } of nodes.values()) lines.sort((a, b) => a.port - b.port);
-  const result = { version: colony.layoutVersion, nodes: [...nodes.values()], routes };
+  // Empty downstream sections first, so a saturated join can still move
+  // one full segment every tick. A ring has no sink; defer its new arrivals.
+  const groups = [];
+  for (const line of routes) line.waiting = line.lines.length;
+  let ready = routes.filter(line => !line.waiting);
+  while (ready.length) {
+    groups.push(ready);
+    const next = [];
+    for (const line of ready) {
+      // Reject an incompatible item at the sender, before it can back up
+      // an entire line in front of a distant filter or machine.
+      const nextLine = !line.dest && line.lines.length === 1 ? line.lines[0] : null;
+      line.gate = line.dest ? line : nextLine?.gate;
+      if (nextLine?.filter) {
+        line.conflict = nextLine.conflict || (line.filter && line.filter !== nextLine.filter);
+        line.filter ||= nextLine.filter;
+      }
+      for (const parent of line.parents) if (!--parent.waiting) next.push(parent);
+    }
+    ready = next;
+  }
+  const rings = routes.filter(line => line.waiting);
+  for (const line of rings) line.pending = {};
+  if (rings.length) groups.push(rings);
+  const result = { version: colony.layoutVersion, nodes: [...nodes.values()], groups, rings };
   networks.set(colony, result);
   return result;
 }
 
 function advance(state, route, speed) {
-  const { belt, dest, slot } = route;
-  const parts = belt.segments;
+  const { belt, dest, slot, parts, lines } = route;
   const capacity = (BELT_RATES[belt.mk] * speed) / F.hz;
   const end = parts.at(-1);
-  receive(state, dest, end, slot);
-  belt.reason = mass(end) > epsilon ? 'Blocked output' : '';
+  if (lines.length) dispatch(state.colony, route.tap, lines);
+  if (dest) receive(state, dest, end, slot);
+  if (end === belt.segments.at(-1)) belt.reason = mass(end) > epsilon ? 'Blocked output' : '';
   for (let i = parts.length - 1; i > 0; i--) {
     const source = parts[i - 1],
       target = parts[i];
@@ -160,6 +217,10 @@ function advance(state, route, speed) {
       space -= n;
     }
   }
+  if (route.waiting) {
+    route.first = parts[0];
+    for (const item in route.pending) move(route.pending, route.first, item, route.pending[item]);
+  }
   route.free = capacity - mass(parts[0]);
   // Reserve space for goods already travelling to each machine. Otherwise
   // one ingredient can completely block a mixed feed before the next arrives.
@@ -169,9 +230,9 @@ function advance(state, route, speed) {
 }
 
 function available(b, line, item) {
-  if (line.free <= epsilon || (line.belt.filter && line.belt.filter !== item)) return 0;
+  if (line.free <= epsilon || line.conflict || (line.filter && line.filter !== item)) return 0;
   if (b.kind === 'filter' && line.port !== (item === b.filter ? 0 : 1)) return 0;
-  if (!accepts(line.dest, item, line.slot)) return 0;
+  if (line.gate && !accepts(line.gate.dest, item, line.gate.slot)) return 0;
   if (!line.inbound) return line.free;
   return Math.min(line.free, room(line.dest, item, line.slot) - (line.inbound[item] || 0));
 }
@@ -195,7 +256,7 @@ function dispatch(colony, b, lines) {
         const space = available(b, line, item);
         if (space <= epsilon) continue;
         const n = Math.min(share, space, stock[item]);
-        move(stock, line.belt.segments[0], item, n);
+        move(stock, line.first, item, n);
         if (line.inbound) add(line.inbound, item, n);
         line.free -= n;
         if (line.free <= epsilon && !line.belt.reason) line.belt.reason = 'Belt at capacity';
@@ -298,6 +359,14 @@ function collect({ world, colony }, b, stats) {
   } else b.reason = 'Blocked output';
 }
 
+// What a panel needs to know about one belt right now. Segments stay in the
+// worker, so the report adds up the goods on the whole line.
+export function beltView(belt) {
+  const output = {};
+  for (const part of belt.segments) for (const item in part) add(output, item, part[item]);
+  return { id: belt.id, output, reason: belt.reason || '' };
+}
+
 // What a panel or a look-at line needs to know about one building right now.
 export function siteView(colony, b) {
   const view = { id: b.id, output: b.output, reason: b.reason || '' };
@@ -319,7 +388,7 @@ export function siteView(colony, b) {
 export function flow(state) {
   const { colony } = state;
   const stats = (colony.production ??= { ticks: 0, items: {} });
-  const { nodes, routes } = network(colony);
+  const { nodes, groups, rings } = network(colony);
   const speed = 1 + (colony.research.belt || 0) * F.beltSpeed;
   if (stats.ticks % F.hz === 0) {
     const index = (stats.ticks % minute) / F.hz;
@@ -328,8 +397,13 @@ export function flow(state) {
   for (const { inbound } of nodes) {
     if (inbound) for (const slot of inbound) for (const item in slot) slot[item] = 0;
   }
+  for (const line of rings) {
+    line.first = line.pending;
+    line.free = (BELT_RATES[line.belt.mk] * speed) / F.hz - mass(line.parts[0]);
+  }
   // Rotate the first delivery so colliding inputs to a full merger take turns.
-  for (let i = 0; i < routes.length; i++) advance(state, routes[(i + stats.ticks) % routes.length], speed);
+  for (const routes of groups)
+    for (let i = 0; i < routes.length; i++) advance(state, routes[(i + stats.ticks) % routes.length], speed);
   for (const { b, lines } of nodes) {
     b.reason = '';
     if (machines[b.kind]) craft(b, colony, stats);

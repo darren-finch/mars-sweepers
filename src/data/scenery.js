@@ -15,6 +15,14 @@ export const STATIONS = [
   { id: 'shop', name: 'shop', x: 7.5 * Math.sin(STN[0].a), z: 7.5 * Math.cos(STN[0].a), r: 1.9, h: 3.4 },
   { id: 'monitor', name: 'resources monitor', x: 7.3, z: -2.75, r: 0.95, h: 2.7 },
   { id: 'lab', name: 'research lab', x: 6.8, z: 14.2, r: 2.7, h: 4.2 },
+  ...STN.slice(1).map(({ id, a }, i) => ({
+    id,
+    name: ['planet map', 'coffee machine', 'bunk'][i],
+    x: 7.5 * Math.sin(a),
+    z: 7.5 * Math.cos(a),
+    r: 1.65,
+    h: 3,
+  })),
 ];
 // A row of parking pads outside the west door. Vehicles face away from the hall.
 // The row can grow at either end, so there is always a next pad.
@@ -27,6 +35,20 @@ export const DEPOT = {
   door: 1.25,
   wall: 1.1,
   indoors: 10.2,
+  // Per face: steps out, lateral steps at 60 degrees. Offset the pairs away
+  // from the dish, side doors, solar array, lab and parking lane respectively.
+  docks: [
+    [11, 3],
+    [13, 0],
+    [11, -4],
+    [13, 0],
+    [10, 5],
+    [10, 3],
+  ],
+  dockHeight: 2.4,
+  dockRadius: 0.52,
+  lastDockRow: 24,
+  alternateSides: [0, 1, -1, 2, -2, 3, -3, 4, -4],
   solids: [
     ...STN.map(({ a }) => ({ x: 7.5 * Math.sin(a), z: 7.5 * Math.cos(a), r: 1.9 })),
     { x: STATIONS[1].x, z: STATIONS[1].z, r: 1 },

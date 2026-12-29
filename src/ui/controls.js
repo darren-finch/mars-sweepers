@@ -43,6 +43,9 @@ export function createControls({
   let jets = false,
     pound = false,
     recall = false;
+  // Escape always drops pointer lock. Building asks to take it back afterwards.
+  let resumeLock = false;
+  let captureTimer;
   const locked = () => document.pointerLockElement === view;
   const canLock = () => mode === 'ground' || (mode === 'build' && !!onUnlock);
   const toggled = id => byId(id).getAttribute('aria-pressed') === 'true';
@@ -71,6 +74,7 @@ export function createControls({
 
   // The hammer can also be used with a free cursor while browsing blueprints.
   function setMode(next, options = {}) {
+    clearTimeout(captureTimer);
     reset();
     mode = next;
     onUnlock = options.onUnlock;
@@ -171,29 +175,55 @@ export function createControls({
     held.delete(e.code);
     if (e.code === settings.keys.interact) letGo();
   });
-  window.addEventListener('blur', reset);
+  window.addEventListener('blur', () => {
+    clearTimeout(captureTimer);
+    resumeLock = false;
+    reset();
+  });
   document.addEventListener('visibilitychange', reset);
   document.addEventListener('pointerlockchange', () => {
     const lost = wasLocked && !locked();
     wasLocked = locked();
+    if (wasLocked) clearTimeout(captureTimer);
     if (locked() && !canLock()) {
       wasLocked = false;
       return document.exitPointerLock();
     }
-    if (!lost) return;
+    if (!lost) {
+      resumeLock = false;
+      return;
+    }
     reset();
+    if (resumeLock) {
+      resumeLock = false;
+      resumeBuilding();
+      return;
+    }
     // Escape leaves the hammer before normal ground controls can pause.
     if (mode === 'ground') pause();
     else if (mode === 'build') onUnlock?.();
   });
 
-  // A denied lock (for example in an embedded frame) still permits click-drag.
-  async function lock() {
+  // Escape can release a new lock requested during the same keydown. Wait
+  // for that event to finish. Check the actual lock (older browsers return
+  // void), and stop on success, a mode change, blur or a persistent denial.
+  function resumeBuilding() {
+    clearTimeout(captureTimer);
+    captureTimer = setTimeout(() => lock(true), 0);
+  }
+  function lock(building = false, attempt = 0) {
+    clearTimeout(captureTimer);
+    if (!canLock() || locked() || document.hidden || !document.hasFocus()) return;
+    const delays = building ? [120, 400, 850, 1200] : [1300];
+    if (attempt === delays.length) {
+      if (!building) lockFailed();
+      return;
+    }
+    captureTimer = setTimeout(() => lock(building, attempt + 1), delays[attempt]);
     try {
-      await view.requestPointerLock?.();
+      view.requestPointerLock?.()?.catch(() => {});
     } catch {
-      // Dragging still works. Browsers also refuse for a second after Escape.
-      lockFailed();
+      // Click-drag remains available where browsers forbid pointer lock.
     }
   }
   view.addEventListener('contextmenu', e => e.preventDefault());
@@ -353,10 +383,14 @@ export function createControls({
     read,
     setMode,
     lock,
+    resumeBuilding,
     tilt(radians) {
       pitch += radians;
     },
     locked,
+    keep() {
+      resumeLock = locked();
+    },
     cycle,
     setSlots(count, selected) {
       slotCount = count;

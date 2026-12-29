@@ -112,20 +112,21 @@ Keep WASD, Shift, Space, mouse look, left-click sweep, hold E, M map, 1–9, Esc
 - **Tab** opens and closes the backpack, including while the hammer is out. Free **I** for remapping.
 - **Q** packs the held tool tank into capsules, or drops / throws the held capsule stack.
 - **F** picks up a nearby capsule or ground package. F no longer takes out the hammer.
-- **B** with the build hammer in hand enters build mode. Without the hammer, B does nothing useful and the hint says to equip the hammer.
+- **B** or **right click** with the build hammer in hand opens the blueprints. Without the hammer, B does nothing useful and the hint says to equip the hammer.
 - **Right click** with the resource monitor in hand opens and closes its GUI.
 - **G** scans for dust. Q is now pack / drop.
 - **1–9** select hotbar slots. A slot may hold a tool, the hammer, the resource monitor, or up to 10 capsules of one dust.
-- Wheel cycles the hotbar on foot.
+- Wheel cycles the hotbar on foot, including while the hammer is in hand and you are not placing or moving a building.
 - Left click sweeps with a cleaning tool. **X** remains the remappable sweep key on foot.
 - **Ctrl** uses Ground pound in midair when that module is fitted. Either Ctrl key works.
 
 **Hammer in hand / build mode**
-- Right click or **B** opens blueprints.
-- Left click places. Wheel rotates in 60° region steps.
-- **X** demolish mode. **R** move a placed building. **T** cycle Mk or upgrade the aimed belt.
+- Right click or **B** opens blueprints. Escape closes the window and restores mouse look without another click where the browser permits pointer lock.
+- **V** lets the hammer start and finish a belt on ground, another belt or a machine port. The first anchor and the confirmed build have distinct sounds.
+- Left click places. Wheel rotates a new placement in 60° steps.
+- **X** demolish mode. **R** Move/Rotate: the building follows the cursor, and the wheel rotates it. **T** cycle Mk or upgrade the aimed belt.
 - Middle click copies the aimed piece. Right click cancels.
-- Switch tools with 1–9 or the wheel to leave build mode.
+- Switch tools with 1–9 to leave build mode. The wheel still changes slots unless a placement or Move/Rotate is using it to turn.
 
 Touch keeps large Place / Pack / Pick up / Backpack / Build buttons. With the resource monitor in hand, touch shows a large Monitor button that opens the same GUI as right click. Update pause help, the corner reminder and remappable `ACTIONS`.
 

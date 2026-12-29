@@ -1,7 +1,8 @@
 import { LANDING } from '../data/landing.js';
 import { BUILDINGS } from '../data/factory.js';
 import { VEHICLES } from '../data/kit.js';
-import { PROPS } from '../data/scenery.js';
+import { DEPOT, PROPS } from '../data/scenery.js';
+import { depotDocks } from '../world/depot.js';
 import { neighbours, regionAt } from '../world/grid.js';
 import { cellPoint } from '../world/lattice.js';
 import { landmarks } from '../world/props.js';
@@ -13,6 +14,12 @@ const gap = (a, b, radius) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) 
 const standing = new WeakMap();
 export function setSolids(world, buildings) {
   const byRegion = new Map();
+  for (const cell of depotDocks(world).cabinets.keys()) {
+    const centre = cellPoint(world, cell);
+    const id = regionAt(world, ...centre);
+    if (!byRegion.has(id)) byRegion.set(id, []);
+    byRegion.get(id).push({ centre, radius: DEPOT.dockRadius });
+  }
   for (const b of buildings) {
     // Walk under anything raised off the ground, and between the legs of a bridge.
     if (b.kind === 'bridge' || (b.deck ?? 1) > 1) continue;

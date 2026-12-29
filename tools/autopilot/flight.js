@@ -284,12 +284,43 @@ async function checkFactory(page, size, sheetPath) {
   await page.keyboard.press('Escape');
   await page.evaluate(() => window.marsSweepers.step(0, { yaw: Math.PI / 2, pitch: -0.18 }));
   await page.evaluate(() => window.marsSweepers.equip(23));
+  await page.keyboard.press('v');
+  await page.locator('#builder[data-page="aim"]').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#hud').waitFor({ state: 'visible' });
+  await page.keyboard.press('x');
+  await page.locator('#builder[data-page="aim"]').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#hud').waitFor({ state: 'visible' });
+  await page.keyboard.press('r');
+  await page.locator('#builder[data-page="aim"]').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#hud').waitFor({ state: 'visible' });
+  await page.mouse.click(640, 360, { button: 'right' });
+  await page.locator('#builder .b-window').waitFor({ state: 'visible' });
+  await page.keyboard.press('Escape');
+  await page.locator('#builder').waitFor({ state: 'hidden' });
+  if (await page.evaluate(() => matchMedia('(pointer: fine)').matches)) {
+    const locked = () =>
+      page.waitForFunction(
+        () => document.pointerLockElement === document.getElementById('view') && !window.marsSweepers.paused,
+        null,
+        { timeout: 4000 },
+      );
+    await locked();
+    await page.keyboard.press('b');
+    await page.locator('#builder .b-window').waitFor({ state: 'visible' });
+    await page.waitForFunction(() => !document.pointerLockElement);
+    await page.keyboard.press('Escape');
+    await locked();
+  }
   await page.keyboard.press('b');
   await page.locator('#builder [data-tab="Production"]').click();
   await page.locator('#builder [data-card="kiln"]').click();
   if (sheetPath) await page.screenshot({ path: sheetPath.replace('.png', '-build.png'), scale: 'css' });
   await page.locator('#builder [data-action="start"]').click();
   await page.locator('#builder[data-color="green"] .reticle').waitFor();
+  await page.mouse.wheel(0, 80);
   await page.keyboard.press('.');
   if (sheetPath) await page.screenshot({ path: sheetPath.replace('.png', '-hammer.png'), scale: 'css' });
   await page.keyboard.press('Enter');
@@ -327,6 +358,130 @@ async function checkFactory(page, size, sheetPath) {
   await page.waitForFunction(() => window.marsSweepers.P.backpack.some(s => s?.item === 'red'));
 }
 
+async function checkOpenBelts(page) {
+  const count = await page.evaluate(async () => {
+    const g = window.marsSweepers;
+    const { loadGame, saveGame } = await import('/src/save/save.js');
+    const { cellOf, cellPoint, facing, walk } = await import('/src/world/lattice.js');
+    await g.save();
+    const saved = await loadGame(0);
+    const { world, colony, players } = saved;
+    const spot = walk(world, cellOf(world, world.sites[0].id), 1, 22);
+    players[0].p = cellPoint(world, spot.cell);
+    players[0].forward = facing(world, spot.cell, spot.heading);
+    players[0].pitch = -0.42;
+    colony.advancements.push('splitter');
+    colony.hub.red = 1000;
+    await saveGame(saved);
+    await g.choose(0);
+    await g.equip(23);
+    return colony.belts.length;
+  });
+  await page.keyboard.press('v');
+  await page.locator('#builder[data-page="aim"]').waitFor();
+  await page.keyboard.press('Enter');
+  await page.evaluate(() => window.marsSweepers.step(0, { pitch: 0.29 }));
+  await page.locator('#builder[data-color="green"] .reticle').waitFor({ timeout: 4000 });
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(n => window.marsSweepers.state.colony.belts.length === n + 1, count, {
+    timeout: 4000,
+  });
+  await page.keyboard.press('Escape');
+  await page.evaluate(async () => {
+    const game = window.marsSweepers;
+    const { world, colony } = game.state;
+    const { cellOf, walk } = await import('/src/world/lattice.js');
+    const open = colony.belts.at(-1);
+    if (open.from != null || open.to != null || open.path.length < 6) throw new Error('Expected a free belt');
+    const end = walk(world, cellOf(world, world.sites[0].id), 1, 40).cell;
+    await game.command({ type: 'route', from: open.id, toCell: end });
+    await game.command({
+      type: 'build',
+      kind: 'splitter',
+      cell: open.path[Math.floor(open.path.length / 2)],
+    });
+    const splitter = game.state.colony.buildings.at(-1);
+    const lines = game.state.colony.belts;
+    if (!lines.some(b => b.to === splitter.id) || !lines.some(b => b.from === splitter.id))
+      throw new Error('Both sides of a splitter must reconnect');
+    await game.save();
+    await game.choose(0);
+    await game.step(0.5);
+  });
+}
+
+// Position the contractor in an isolated save. Use real picking, keys and
+// worker updates for interactions rather than invoking the UI callbacks.
+async function checkDepot(page) {
+  for (const [id, prompt] of [
+    ['brew', 'coffee'],
+    ['bed', 'morning'],
+    ['map', 'planet map'],
+  ]) {
+    await page.evaluate(async id => {
+      const game = window.marsSweepers;
+      const { loadGame, saveGame } = await import('/src/save/save.js');
+      const { STATIONS } = await import('/src/data/scenery.js');
+      const { unit, mix, dot } = await import('/src/world/surface.js');
+      await game.save();
+      const saved = await loadGame(0);
+      const { x, z } = STATIONS.find(s => s.id === id);
+      const player = saved.players[0];
+      const forward = unit([-x, z, 0]);
+      player.p = unit(mix([0, 0, 1], forward, saved.world.radius, 4));
+      player.forward = unit(mix(forward, player.p, 1, -dot(forward, player.p)));
+      player.pitch = -0.12;
+      await saveGame(saved);
+      await game.choose(0);
+    }, id);
+    await page.locator('#look').filter({ hasText: prompt }).waitFor({ timeout: 4000 });
+    await page.keyboard.press('e');
+    if (id === 'brew') await page.waitForFunction(() => window.marsSweepers.P.coffeeUntil > 0);
+    if (id === 'bed') await page.waitForFunction(() => window.marsSweepers.state.colony.skyOffset > 0);
+  }
+  await page.locator('#map').waitFor({ state: 'visible' });
+  await page.keyboard.press('Escape');
+  await page.locator('#map').waitFor({ state: 'hidden' });
+}
+
+async function checkDiscoveries(page) {
+  await page.evaluate(async () => {
+    const game = window.marsSweepers;
+    const { loadGame, saveGame } = await import('/src/save/save.js');
+    const { unit, mix, dot } = await import('/src/world/surface.js');
+    const { region, p } = game.state.world.findSites[0];
+    await game.save();
+    const saved = await loadGame(0);
+    const player = saved.players[0];
+    saved.world.remaining[region] = 0;
+    saved.colony.finished++;
+    player.p = p;
+    const north = [0, 1, 0];
+    player.forward = unit(mix(north, p, 1, -dot(north, p)));
+    saved.colony.nextLocalWeather = saved.colony.time;
+    saved.colony.skyOffset = 0;
+    saved.colony.next = saved.colony.time;
+    await saveGame(saved);
+    await game.choose(0);
+    await game.step(0.1);
+  });
+  await page.waitForFunction(
+    () => {
+      const { colony } = window.marsSweepers.state;
+      return colony.finds.found.includes(0) && colony.weather && colony.localWeather;
+    },
+    null,
+    { timeout: 4000 },
+  );
+  await page.evaluate(async () => {
+    const g = window.marsSweepers;
+    await g.save();
+    await g.choose(0);
+    if (!g.state.colony.finds.found.includes(0)) throw new Error('Missing saved trophy');
+    await g.visit('landfall');
+  });
+}
+
 // Escape is the only menu key, and nothing moves while the menu is open.
 async function checkPause(page) {
   const paused = () => page.evaluate(() => window.marsSweepers.paused);
@@ -347,6 +502,8 @@ async function checkPause(page) {
 async function checkOrbitDrag(page) {
   const eye = () => page.evaluate(() => window.marsSweepers.orbitAngles);
   await page.evaluate(() => window.marsSweepers.orbit());
+  await page.locator('#mapRegions').click();
+  await page.locator('#regionLegend').waitFor({ state: 'visible' });
   const { width, height } = page.viewportSize();
   const before = await eye();
   await page.mouse.move(width / 2, height / 2);
@@ -357,6 +514,8 @@ async function checkOrbitDrag(page) {
   const after = await eye();
   assert(after.longitude < before.longitude, 'Dragging right turned the planet left');
   assert(after.latitude > before.latitude, 'Dragging down turned the planet up');
+  await page.locator('#mapRegions').click();
+  await page.locator('#regionLegend').waitFor({ state: 'hidden' });
   await page.evaluate(() => window.marsSweepers.orbit());
 }
 
@@ -434,5 +593,10 @@ export async function fly(page, planet, result, sheetPath) {
       Math.abs(seconds - result.lap.targetSeconds) <= result.lap.targetSeconds * 0.05,
     `Lap took ${seconds} s; expected ${result.lap.targetSeconds} s ±5%`,
   );
-  if (!planet.size) await checkFactory(page, planet.size, sheetPath);
+  if (!planet.size) {
+    await checkFactory(page, planet.size, sheetPath);
+    await checkOpenBelts(page);
+    await checkDepot(page);
+    await checkDiscoveries(page);
+  }
 }

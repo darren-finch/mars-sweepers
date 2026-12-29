@@ -71,6 +71,9 @@ Mars Sweepers/
 - **Orbit view:** a low-detail globe coloured from the same data texture, with the same blended biome colours. It has raised relief, craters, oversized rocks at their real places and models of the landmarks, so it never looks flat. Dragging moves the ground with the pointer. Buildings, belts, launcher arcs and robots are drawn as icons.
 - **Capsules and robots** are drawn individually near the player and as map dots elsewhere.
 
+- **Regions toggle:** use the orbit mesh and a compact status texture updated from remaining dust. The depot map opens this same globe.
+- **Sound:** synthesize the belt start, nearby working machines and a quiet score in the browser. Limit simultaneous machine voices, fade with distance and pause, and keep music volume independent of effects and wind.
+
 ## Threads and WebAssembly
 
 - **Plain JavaScript:** the game is written in JavaScript, not WebAssembly. Most of the work is drawing, which runs on the graphics card whatever language drives it, and typed arrays make the simulation fast in JavaScript.
@@ -118,6 +121,8 @@ Co-op is not part of this plan, but the code must not rule it out.
 - **Per-player parts** are saved separately from the world and colony, so a co-op guest can keep their personal kit.
 - **Cloud copy:** for signed-in players, saved through the artifact database in chunks of 200 KB under the player's private area, with a small index document. It is uploaded every few minutes and when the tab closes, and never replaces a save with more play time.
   - **Versions:** every save carries a version number, and loading runs migrations in order. Stage 1 starts version 3; version 4 enlarges the sweep masks. Version 5 moves red dust into hub stock and tank cargo, retains existing tools, and stores progression and factory state. Version 6 adds personal backpack stock, upgrade ranks, assigned hotbar slots and shared ground packages with stable IDs. Version 7 gives each tool its own tank, turns the backpack into slots of tools and stacks, and makes the build hammer a tool; anything that doesn't fit the new slots becomes a ground package. Version 8 turns each packager into a hopper and keeps its stock and belts. Older saves keep their current tool in slot one and all other owned tools on the rack. Version 9 belongs to the plan 13 revision: crate slots, belt decks, and vehicle parking positions outside the shop. Saves from version 2 (the build before Stage 1) cannot be converted and are deleted when the game opens. The 12 m grid in that revision also deletes earlier saves.
+
+- **Version 10:** migrate version 9 routes to the six exterior hub pairs, preserving goods and paid costs. Package stranded cargo and materials once. A belt endpoint can be an open cell, a building or a tap on another belt. Save found and exposed ids, active local weather, the sky offset and each player's coffee and catch state.
 
 ## Testing
 

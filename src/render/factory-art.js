@@ -21,7 +21,8 @@ function vessel(g, x, z, r, height, color) {
   mk(g, box(0.08, height * 0.39, 0.1), BLUE, x, height * 0.42, z + r, GLOW);
 }
 
-// Ports by heading, sixths of a turn from the front: inputs, then outputs.
+// Nominal headings for blueprint pictures. On the ground each mouth is placed
+// from the actual dock, even where the lattice stretches at a face boundary.
 const lanes = {
   splitter: [[3], [0, 1, 5]],
   merger: [[3, 2, 4], [0]],
@@ -37,14 +38,6 @@ function junction(g, kind) {
   mk(g, cyl(1.13, 1.13, 0.15, 8), color, 0, 1.4);
   mk(g, cyl(0.62, 0.8, 0.3, 8), windowBlue, 0, 1.6);
   mk(g, cyl(0.36, 0.36, 0.07, 8), color, 0, 1.78);
-  lanes[kind].forEach((list, out) => {
-    for (const lane of list) {
-      const arm = new T.Group();
-      g.add(arm);
-      arm.rotation.y = (lane * PI) / 3;
-      mouth(arm, 1, 1.5, color, out ? 1 : -1);
-    }
-  });
   if (kind === 'filter') {
     for (let i = 0; i < 5; i++) mk(g, box(0.84, 0.08, 0.07), STEEL, 0, 1.84, i * 0.15 - 0.3);
   } else if (kind === 'priority') {
@@ -56,29 +49,83 @@ function junction(g, kind) {
   }
 }
 
-// An opening for one belt, facing along +Z, with its lip at this distance. The
-// chevrons on top point the way the goods go: 1 for out, -1 for in.
-function mouth(g, deck, lip, color, way) {
-  const y = deck + 0.27;
-  for (const x of [-0.5, 0.5]) mk(g, box(0.12, 0.86, 0.44), color, x, y - 0.02, lip - 0.22);
-  mk(g, box(1.12, 0.13, 0.44), color, 0, y + 0.44, lip - 0.22);
-  mk(g, box(1.12, 0.12, 0.44), STEEL, 0, deck - 0.2, lip - 0.22);
-  mk(g, box(0.88, 0.72, 0.08), DARK, 0, y, lip - 0.38);
-  mk(g, box(0.62, 0.045, 0.05), way > 0 ? YEL : BLUE, 0, y + 0.44, lip + 0.01, way > 0 ? undefined : GLOW);
+// The belt meets the lip at the origin; +Z points away from the machine.
+// Incline the arrow into the throat so it also reads from above the belt.
+function mouth(output) {
+  const g = new T.Group();
+  const color = output ? BLUE : RUST;
+  const light = { emissive: output ? 0x7cc8ff : 0xffad78, emissiveIntensity: 1.2 };
+  const way = output ? 1 : -1;
+  for (const x of [-0.535, 0.535]) {
+    mk(g, box(0.15, 0.78, 0.52), color, x, 0.25, -0.18);
+    mk(g, box(0.055, 0.52, 0.025), WHITE, x, 0.25, 0.085, light);
+  }
+  mk(g, box(1.22, 0.13, 0.52), color, 0, 0.705, -0.18);
+  mk(g, box(1.22, 0.08, 0.52), WHITE, 0, -0.18, -0.18);
+  mk(g, box(0.92, 0.78, 0.4), DARK, 0, 0.25, -0.22);
+  const arrow = new T.Shape();
+  arrow.moveTo(0, 0.23);
+  arrow.lineTo(-0.32, -0.025);
+  arrow.lineTo(-0.105, -0.025);
+  arrow.lineTo(-0.105, -0.2);
+  arrow.lineTo(0.105, -0.2);
+  arrow.lineTo(0.105, -0.025);
+  arrow.lineTo(0.32, -0.025);
+  arrow.closePath();
+  const mark = mk(g, new T.ShapeGeometry(arrow), WHITE, 0, 0.35, 0.044, light);
+  mark.rotation.x = -0.25;
+  if (output) mark.rotation.z = PI;
   for (const s of [-1, 1])
-    mk(g, box(0.07, 0.03, 0.26), WHITE, s * 0.08, y + 0.515, lip - 0.2).rotation.y = -s * way * 0.8;
+    mk(g, box(0.1, 0.018, 0.41), WHITE, s * 0.16, 0.78, -0.18, light).rotation.y = -s * way * 0.98;
+  return g;
 }
 
-// Everything that takes belts: a feed column at the back, one slot for each
-// ingredient, and an output at the front.
-function ports(g, kind) {
+export function mouthGeometry(output) {
+  return bake(mouth(output));
+}
+
+// One half of a paired exterior deposit. Its centre is half a cell behind
+// the belt edge and its flared collar stays within one cell and below 2.4 m.
+export function depositGeometry() {
+  const g = new T.Group();
+  mk(g, box(0.98, 0.22, 0.97), DARK, 0, 0.08);
+  mk(g, box(0.86, 1.5, 0.78), WHITE, 0, 0.92, -0.065);
+  mk(g, box(0.94, 0.16, 0.9), RUST, 0, 0.32);
+  for (const x of [-0.425, 0.425]) {
+    mk(g, box(0.105, 1.47, 0.12), STEEL, x, 0.92, -0.37);
+    mk(g, box(0.105, 0.52, 0.12), RUST, x, 0.49, 0.37);
+  }
+  for (const y of [0.5, 0.59, 0.68]) mk(g, box(0.56, 0.045, 0.05), DARK, 0, y, 0.335);
+  mk(g, box(0.86, 0.22, 0.75), STEEL, 0, 1.75);
+  mk(g, cyl(0.67, 0.4, 0.44, 4), RUST, 0, 2.03).rotation.y = PI / 4;
+  mk(g, box(0.98, 0.09, 0.98), WHITE, 0, 2.28);
+  mk(g, box(0.8, 0.02, 0.8), DARK, 0, 2.33);
+  for (const x of [-0.27, 0, 0.27]) mk(g, box(0.04, 0.04, 0.82), STEEL, x, 2.34);
+  return bake(g);
+}
+
+function pictureMouths(g, kind) {
+  const lip = Math.ceil(BUILDINGS[kind].size / 2) - 0.5;
+  const [inputs, outputs] = lanes[kind] ?? [kind === 'trap' ? [] : [3], [0]];
+  function add(side, deck, output) {
+    const port = mouth(output);
+    port.rotation.y = (side * PI) / 3;
+    port.position.y = deck;
+    port.translateZ(lip);
+    g.add(port);
+  }
+  for (const side of inputs) for (let deck = 1; deck <= (SLOTS[kind] ?? 1); deck++) add(side, deck, false);
+  for (const side of outputs) add(side, 1, true);
+}
+
+// A feed column at the back and a support for the output at the front.
+function portSupports(g, kind) {
   const lip = Math.ceil(BUILDINGS[kind].size / 2) - 0.5;
   const inputs = kind === 'trap' ? 0 : (SLOTS[kind] ?? 1);
   if (inputs) {
     const back = new T.Group();
     back.rotation.y = PI;
     g.add(back);
-    for (let deck = 1; deck <= inputs; deck++) mouth(back, deck, lip, RUST, -1);
     for (const x of [-0.6, 0.6]) {
       mk(back, box(0.13, inputs + 0.86, 0.32), WHITE, x, (inputs + 0.86) / 2, lip - 0.5);
       mk(back, box(0.2, 0.12, 0.42), DARK, x, 0.06, lip - 0.5);
@@ -86,7 +133,6 @@ function ports(g, kind) {
     mk(back, box(1.36, 0.16, 0.42), BLUE, 0, inputs + 0.9, lip - 0.5);
     mk(back, box(0.95, inputs, lip * 0.45), STEEL, 0, inputs / 2 + 0.2, lip * 0.72 - 0.4);
   }
-  mouth(g, 1, lip, WHITE, 1);
   mk(g, box(0.95, 0.72, lip * 0.45), STEEL, 0, 0.6, lip * 0.72 - 0.4);
 }
 
@@ -317,11 +363,11 @@ export function gantryGeometry() {
   return bake(g);
 }
 
-// Lit when a belt would dock here.
+// A narrow outline just proud of the lip, clear of the lights and belt rails.
 export function slotGeometry() {
   const g = new T.Group();
-  for (const x of [-0.52, 0.52]) mk(g, box(0.09, 0.86, 0.09), WHITE, x, 0.27);
-  for (const y of [-0.16, 0.7]) mk(g, box(1.13, 0.09, 0.09), WHITE, 0, y);
+  for (const x of [-0.59, 0.59]) mk(g, box(0.055, 0.89, 0.05), WHITE, x, 0.27, 0.12);
+  for (const y of [-0.2, 0.74]) mk(g, box(1.235, 0.055, 0.05), WHITE, 0, y, 0.12);
   return bake(g);
 }
 
@@ -385,7 +431,7 @@ function model(kind, tier) {
   }
   if (kind === 'hopper') for (const x of [-0.52, 0.52]) mk(core, box(0.23, 0.14, 1.77), YEL, x, 1.96);
   if (kind !== 'hub') {
-    ports(g, kind);
+    portSupports(g, kind);
     controls(g, tier, size / 2 - 0.3);
   }
   return g;
@@ -393,8 +439,11 @@ function model(kind, tier) {
 
 // Bake the painted parts once. A whole row of identical machines is one draw,
 // including the hot windows and indicator lights.
-export function factoryGeometry(kind, tier = 1) {
-  return kind === 'belt' ? beltGeometry(tier) : bake(model(kind, tier));
+export function factoryGeometry(kind, tier = 1, picture = false) {
+  if (kind === 'belt') return beltGeometry(tier);
+  const g = model(kind, tier);
+  if (picture && !['hub', 'ramp', 'bridge'].includes(kind)) pictureMouths(g, kind);
+  return bake(g);
 }
 
 export function cargoGeometry(item) {

@@ -1,8 +1,18 @@
 // Pure queries shared by the hammer's preview and the authoritative worker.
 import { BELT_SECTION, BUILDINGS, buildCost, DECKS, SLOTS } from '../data/factory.js';
-import { DEPOT, HALL, PROPS } from '../data/scenery.js';
+import { DEPOT, PROPS } from '../data/scenery.js';
+import { depotDocks } from '../world/depot.js';
 import { FLAGS } from '../world/generate.js';
-import { cellPoint, cellRing, footprint, offsetSpot, regionOf, spacing, walk } from '../world/lattice.js';
+import {
+  CELLS,
+  cellPoint,
+  cellRing,
+  footprint,
+  offsetSpot,
+  regionOf,
+  spacing,
+  walk,
+} from '../world/lattice.js';
 import { direction, dot, mix, unit } from '../world/surface.js';
 
 export function unlocked(colony, kind) {
@@ -42,6 +52,7 @@ export const joins = (belt, id) => belt.from === id || belt.to === id;
 // Junctions sit on one deck, so they can be stacked. A ramp joins two decks.
 // Everything else fills its cells from the ground up.
 export const JUNCTIONS = ['splitter', 'merger', 'filter', 'priority', 'unloader'];
+export const INSERTABLE = JUNCTIONS.filter(kind => kind !== 'unloader');
 function decksOf({ kind, deck = 1 }) {
   if (JUNCTIONS.includes(kind)) return [deck];
   if (kind === 'ramp') return [deck, deck + 1];
@@ -71,19 +82,29 @@ export function occupancy(colony) {
     lines: new Map(),
     ramps: new Map(),
     bridges: new Map(),
+    byId: new Map(),
+    attached: new Map(),
   };
   for (const b of buildings) {
+    table.byId.set(b.id, b);
     if (b.kind === 'ramp') table.ramps.set(b.cell, b);
     if (b.kind === 'bridge') for (const cell of b.cells) table.bridges.set(cell, b);
     else for (const deck of decksOf(b)) for (const cell of b.cells) table.solid.set(keyOf(cell, deck), b);
   }
-  for (const belt of belts)
+  for (const belt of belts) {
+    table.byId.set(belt.id, belt);
+    for (const id of [belt.from, belt.to]) {
+      if (id == null) continue;
+      if (!table.attached.has(id)) table.attached.set(id, []);
+      table.attached.get(id).push(belt);
+    }
     belt.path.forEach((cell, i) => {
       table.lines.set(keyOf(cell, belt.decks[i]), belt);
       // The top of a ramp belongs to the belt too.
       if (i + 1 < belt.path.length && belt.decks[i + 1] !== belt.decks[i])
         table.lines.set(keyOf(cell, belt.decks[i + 1]), belt);
     });
+  }
   tables.set(colony, table);
   return table;
 }
@@ -109,7 +130,7 @@ export const without = (colony, id) => ({
 
 // Rock, ruins, region pentagons and the depot itself. Large rocks only take the
 // ground they stand on, but a region with one can never hold a building.
-function rough(world, cell, building, size = 1) {
+function rough(world, cell, building, placing = false) {
   const region = regionOf(world, cell);
   const flags = world.flags[region];
   if (region < 12 || flags & FLAGS.ruin) return true;
@@ -124,16 +145,22 @@ function rough(world, cell, building, size = 1) {
   const x = -p[0] * world.radius,
     z = p[1] * world.radius;
   const middle = Math.hypot(x, z);
-  if (building && size > 3 && middle < DEPOT.indoors) return true;
-  const doorway = (z > 0 && Math.abs(x) < DEPOT.door) || Math.abs(z) < DEPOT.door;
-  if (!doorway && Math.abs(middle - HALL) < DEPOT.wall) return true;
+  if (middle < DEPOT.indoors) return true;
+  const { cabinets, mouths } = depotDocks(world);
+  if (cabinets.has(cell) || (placing && mouths.has(cell))) return true;
   return DEPOT.solids.some(s => Math.hypot(x - s.x, z - s.z) < s.r);
 }
 
 export const regionsUnder = (world, cells) => [...new Set(cells.map(cell => regionOf(world, cell)))];
 
 // A building being moved doesn't block itself, and its own belts get new routes.
-export function placement({ world, colony }, kind, cell, rotation = 0, { deck = 1, moving = null } = {}) {
+export function placement(
+  { world, colony },
+  kind,
+  cell,
+  rotation = 0,
+  { deck = 1, moving = null, insert = true } = {},
+) {
   if (!Number.isInteger(cell) || cell < 0) throw new Error('Choose a spot.');
   const { size } = BUILDINGS[kind];
   const base = { kind, cell, region: regionOf(world, cell), rotation };
@@ -144,19 +171,26 @@ export function placement({ world, colony }, kind, cell, rotation = 0, { deck = 
   if (!cells) return { ...base, cells: [cell], regions: [base.region], colors: ['red'] };
   const site = moving === null ? colony : without(colony, moving);
   const { solid, lines, bridges } = occupancy(site);
+  const onRun = moving === null && insert && INSERTABLE.includes(kind) && lines.has(keyOf(cell, deck));
   const decks = decksOf(base);
   const regions = new Map();
   const colors = cells.map(id => {
     const region = regionOf(world, id);
     regions.set(region, true);
-    if (bridges.has(id) || rough(world, id, kind !== 'ramp', size)) return 'red';
+    if (bridges.has(id) || rough(world, id, kind !== 'ramp', true)) return 'red';
     for (const d of kind === 'bridge' ? decksOf({}) : decks) {
       const key = keyOf(id, d);
-      if (solid.has(key) || (kind !== 'bridge' && lines.has(key))) return 'red';
+      if (solid.has(key) || (kind !== 'bridge' && !onRun && lines.has(key))) return 'red';
     }
     return kind !== 'ramp' && world.remaining[region] ? 'yellow' : 'green';
   });
-  return { ...base, cells, regions: [...regions.keys()], colors };
+  const place = { ...base, cells, regions: [...regions.keys()], colors };
+  if (onRun && !colors.includes('red')) {
+    const splice = insertion(world, colony, place);
+    if (!splice) colors.fill('red');
+    else place.splice = splice;
+  }
+  return place;
 }
 
 // Reasons the ghost is red or yellow, in the same words on both sides.
@@ -187,7 +221,7 @@ const sides = {
 const docked = new WeakMap();
 
 // Where belts meet a building. Inputs are at the back, one deck for each
-// ingredient. The output is at the front. The hub takes belts from any side.
+// ingredient. The output is at the front. Landfall has six exterior pairs.
 export function docksOf(world, b) {
   const old = docked.get(b);
   if (old?.cell === b.cell && old.rotation === b.rotation && old.deck === b.deck) return old;
@@ -199,16 +233,9 @@ export function docksOf(world, b) {
       list.push({ cell: spot.cell, deck, slot, outward: spot.heading, inward: (spot.heading + 3) % 6 });
   }
   if (b.kind === 'hub') {
-    for (let k = 0; k < 6; k++) {
-      const beside = walk(world, b.cell, k, 1);
-      const corner = beside && walk(world, beside.cell, (beside.heading + 1) % 6, 1);
-      const spots = [
-        walk(world, b.cell, k, reach),
-        corner && { cell: corner.cell, heading: (corner.heading + 5) % 6 },
-      ];
-      for (let deck = 1; deck <= DECKS; deck++) for (const spot of spots) add(result.inputs, spot, deck, 0);
-    }
-    result.outputs = result.inputs;
+    const { inputs, outputs } = depotDocks(world);
+    result.inputs = inputs;
+    result.outputs = outputs;
   } else {
     const [ins, outs] = sides[b.kind] ?? [[3], [0]];
     const at = side => walk(world, b.cell, (b.rotation + side) % 6, reach);
@@ -345,37 +372,106 @@ function search({ world }, { ringOf, free, ramps }, starts, target, arrived, rea
 const isTaken = (colony, dock) => occupancy(colony).lines.has(keyOf(dock.cell, dock.deck));
 const metres = deck => `${deck} m`;
 
-// Plan a belt from one building to another, or to bare ground for a preview.
-// Returns the route, or a reason a player can act on.
-export function route(
+// The existing belt owns the joint itself. Start or finish on a neighbouring
+// cell so the new run neither pays for nor occupies the same metre twice.
+// For belt endpoints, port / slot are the sending / receiving segment index.
+function taps(world, belt, index) {
+  const cell = belt.path[index];
+  return cellRing(world, cell).map(next => {
+    const inward = cellRing(world, next).indexOf(cell);
+    return { cell: next, deck: belt.decks[index], inward, outward: (inward + 3) % 6, slot: index };
+  });
+}
+
+const validCell = (world, cell) =>
+  Number.isInteger(cell) && cell >= 0 && cell < 10 * (world.F * CELLS) ** 2 + 2;
+const validDeck = deck => Number.isInteger(deck) && deck >= 1 && deck <= DECKS;
+const name = b => (b.kind === 'hub' ? 'Landfall' : `The ${BUILDINGS[b.kind].name.toLowerCase()}`);
+const blocked = b =>
+  b && !b.path
+    ? `${name(b)} faces something solid. Turn it, or move it.`
+    : 'No clear route. Choose another spot.';
+
+// A hub body pick is not an explicit dock choice. Only lock the route to
+// a specific pad if the player actually aimed at one.
+function aimed(world, b, which, cell) {
+  const docks = docksOf(world, b);
+  if (b.kind !== 'hub' || ![...docks.inputs, ...docks.outputs].some(d => d.cell === cell))
+    return docks[which];
+  return docks[which].filter(d => d.cell === cell);
+}
+
+// Check the first click independently so an occupied pad or an obstacle
+// never starts an impossible run.
+export function beltStart(
   state,
-  { from, to = null, cell = null, deck = 1, start = deck, end = deck, port = null },
+  { from = null, fromCell, start = 1, port = null },
+  ground = openGround(state),
 ) {
   const { world, colony } = state;
-  const source = colony.buildings.find(b => b.id === from);
-  const dest = to === null ? null : colony.buildings.find(b => b.id === to);
-  if (!source || (to !== null && !dest) || from === to) return { reason: 'Choose two different buildings.' };
-  if (dest?.kind === 'bridge' || dest?.kind === 'ramp' || source.kind === 'bridge' || source.kind === 'ramp')
+  const { byId, ramps } = occupancy(colony);
+  const source = byId.get(from);
+  if (!validDeck(start)) return { reason: 'Choose a height from 1 to 4 m.' };
+  if (from != null ? !source : !validCell(world, fromCell)) return { reason: 'Choose a starting point.' };
+  if (source?.kind === 'bridge' || source?.kind === 'ramp')
     return { reason: 'Run the belt through it, not into it.' };
-  const name = b => (b.kind === 'hub' ? 'Landfall' : `The ${BUILDINGS[b.kind].name.toLowerCase()}`);
-
-  const { outputs } = docksOf(world, source);
-  let starts = source.kind === 'hub' ? outputs.filter(d => d.deck === start) : outputs;
-  starts = starts.map((dock, i) => ({ ...dock, port: i })).filter(dock => !isTaken(colony, dock));
-  if (port !== null && source.kind !== 'hub') starts = starts.filter(dock => dock.port === port);
-  if (!starts.length)
-    return { reason: outputs.length ? 'All outputs are connected.' : `${name(source)} has no output.` };
-  // The first belt gets the first output. That is what filters and priorities go by.
-  if (source.kind !== 'hub') starts = starts.slice(0, 1);
-
-  const ground = openGround(state);
-  const blocked = b => `${name(b)} faces something solid. Turn it, or move it.`;
+  let starts;
+  if (!source) {
+    starts = [0, 1, 2, 3, 4, 5].map(outward => ({ cell: fromCell, deck: start, outward, port: 0 }));
+  } else if (source.path) {
+    const sourceIndex = source.path.indexOf(fromCell ?? source.path.at(-1));
+    if (sourceIndex < 0) return { reason: 'Aim at a cell on the belt.' };
+    if (ramps.has(source.path[sourceIndex])) return { reason: 'Join the belt on a level stretch.' };
+    starts = taps(world, source, sourceIndex).map(d => ({ ...d, port: sourceIndex }));
+  } else {
+    const outputs = aimed(world, source, 'outputs', fromCell);
+    if (!outputs.length) return { reason: `${name(source)} has no output here.` };
+    starts = outputs
+      .map((dock, i) => ({
+        ...dock,
+        port: source.kind === 'hub' ? docksOf(world, source).outputs.indexOf(dock) : i,
+        deck: source.kind === 'hub' ? start : dock.deck,
+      }))
+      .filter(dock => !isTaken(colony, dock));
+    if (source.kind !== 'hub') {
+      if (port !== null) starts = starts.filter(dock => dock.port === port);
+      // The first belt gets the first output. That is what filters and priorities go by.
+      starts = starts.slice(0, 1);
+    }
+    if (!starts.length) return { reason: 'All outputs are connected.' };
+  }
   starts = starts.filter(dock => ground.free(dock.cell, dock.deck));
   if (!starts.length) return { reason: blocked(source) };
+  return { starts, source };
+}
+
+// A null id with a cell is open ground. A belt id without a cell extends
+// its downstream end (or feeds its upstream end).
+export function route(
+  state,
+  { from = null, to = null, cell, fromCell, toCell = cell, deck = 1, start = deck, end = deck, port = null },
+) {
+  const { world, colony } = state;
+  const { byId, ramps } = occupancy(colony);
+  const dest = byId.get(to);
+  if (!validDeck(end)) return { reason: 'Choose a height from 1 to 4 m.' };
+  if (
+    (to != null ? !dest : !validCell(world, toCell)) ||
+    (from === to && (from != null || fromCell === toCell))
+  )
+    return { reason: 'Choose two different spots.' };
+  if (dest?.kind === 'bridge' || dest?.kind === 'ramp')
+    return { reason: 'Run the belt through it, not into it.' };
+  const ground = openGround(state);
+  const { starts, source, reason } = beltStart(state, { from, fromCell, start, port }, ground);
+  if (reason) return { reason };
 
   let found;
   if (dest) {
-    const { inputs } = docksOf(world, dest);
+    const destIndex = dest.path?.indexOf(toCell ?? dest.path[0]);
+    if (destIndex < 0) return { reason: 'Aim at a cell on the belt.' };
+    if (dest.path && ramps.has(dest.path[destIndex])) return { reason: 'Join the belt on a level stretch.' };
+    const inputs = dest.path ? taps(world, dest, destIndex) : aimed(world, dest, 'inputs', toCell);
     if (!inputs.length) return { reason: `${name(dest)} has no input.` };
     const level = inputs.filter(dock => dock.deck === end);
     if (!level.length)
@@ -393,7 +489,7 @@ export function route(
       state,
       ground,
       starts,
-      dest.cell,
+      dest.path ? dest.path[destIndex] : dest.cell,
       node =>
         goals.find(
           dock =>
@@ -401,12 +497,19 @@ export function route(
             dock.deck === node.deck &&
             [0, 1, 5].includes((dock.inward - node.heading + 6) % 6),
         ),
-      Math.ceil(BUILDINGS[dest.kind].size / 2),
+      dest.path
+        ? 1
+        : dest.kind === 'hub'
+          ? Math.max(...depotDocks(world).offsets.map(([n, side]) => n + Math.abs(side)))
+          : Math.ceil(BUILDINGS[dest.kind].size / 2),
     );
-  } else found = search(state, ground, starts, cell, node => node.cell === cell && node.deck === end, 0);
+  } else {
+    if (!ground.free(toCell, end)) return { reason: blocked(null) };
+    found = search(state, ground, starts, toCell, node => node.cell === toCell && node.deck === end, 0);
+  }
   if (found.boxed) return { reason: blocked(source) };
   if (!found.path) {
-    const level = source.kind === 'hub' ? start : starts[0].deck;
+    const level = starts[0].deck;
     return {
       reason:
         level === end
@@ -419,14 +522,149 @@ export function route(
   return { path, decks, port: first.port, slot: found.end.slot ?? 0 };
 }
 
-// Where a belt's first and last pieces meet their buildings, for drawing.
+// Where a belt's first and last pieces meet a building or another run.
 export function endsOf(world, colony, belt) {
-  const find = (id, list, cell) => {
-    const b = colony.buildings.find(b => b.id === id);
-    return b && docksOf(world, b)[list].find(dock => dock.cell === cell);
+  const { byId, attached } = occupancy(colony);
+  const find = (id, list, cell, index) => {
+    const b = byId.get(id);
+    if (b && !b.path) return docksOf(world, b)[list].find(dock => dock.cell === cell)?.inward;
+    let adjacent = b?.path[index];
+    if (!b && belt.id != null) {
+      const joining = attached.get(belt.id);
+      adjacent =
+        list === 'outputs'
+          ? joining?.find(other => other.to === belt.id && other.slot === 0)?.path.at(-1)
+          : joining?.find(other => other.from === belt.id && other.port === belt.path.length - 1)?.path[0];
+    }
+    if (adjacent != null) return cellRing(world, cell).indexOf(adjacent);
   };
   return {
-    from: find(belt.from, 'outputs', belt.path[0])?.inward,
-    to: find(belt.to, 'inputs', belt.path.at(-1))?.inward,
+    from: find(belt.from, 'outputs', belt.path[0], belt.port),
+    to: find(belt.to, 'inputs', belt.path.at(-1), belt.slot),
   };
+}
+
+// Reuse the far endpoint when a building moves or a new junction cuts a
+// line. A belt endpoint names a cell on the OTHER belt, not the one on ours.
+export function anchors(colony, belt) {
+  const { byId } = occupancy(colony);
+  return {
+    from: belt.from,
+    to: belt.to,
+    port: belt.port,
+    fromCell: byId.get(belt.from)?.path?.[belt.port] ?? belt.path[0],
+    toCell: byId.get(belt.to)?.path?.[belt.slot] ?? belt.path.at(-1),
+    start: belt.decks[0],
+    end: belt.decks.at(-1),
+  };
+}
+
+// A tap must still meet the same cell after its host is shortened or moved.
+// Collect the edits first, so a failed preview never mutates live belts.
+export function retarget(colony, replacements) {
+  const edits = [];
+  const { attached, byId } = occupancy(colony);
+  for (const [id, pieces] of replacements) {
+    const host = byId.get(id);
+    for (const other of attached.get(id) ?? []) {
+      const [end, key] = other.from === id ? ['from', 'port'] : ['to', 'slot'];
+      const line = replacements.get(other.id)?.find(p => p[end] === id) ?? other;
+      if (replacements.has(other.id) && line === other) continue;
+      const cell = host.path[other[key]];
+      const piece = pieces.find(b => b.path.includes(cell));
+      if (!piece) return null;
+      const index = piece.path.indexOf(cell);
+      if (piece.decks[index] !== host.decks[other[key]]) return null;
+      edits.push({ line, end, key, id: piece.id, index });
+    }
+  }
+  return edits;
+}
+
+// Replace the part under the footprint, not the entire conveyor. The same
+// trial layout powers both the placement ghost and the worker transaction.
+function insertion(world, colony, place) {
+  const { cell, cells, deck, kind } = place;
+  const { lines } = occupancy(colony);
+  const touched = new Map();
+  for (const spot of cells) {
+    const belt = lines.get(keyOf(spot, deck));
+    if (!belt) continue;
+    const index = belt.path.indexOf(spot);
+    const cut = touched.get(belt) ?? { first: index, last: index };
+    cut.first = Math.min(cut.first, index);
+    cut.last = Math.max(cut.last, index);
+    touched.set(belt, cut);
+  }
+  const main = lines.get(keyOf(cell, deck));
+  const ids = new Set([...touched.keys()].map(b => b.id));
+  const at = main.path.indexOf(cell);
+  const ring = cellRing(world, cell);
+  const back = ring.indexOf(main.path[at - 1]),
+    front = ring.indexOf(main.path[at + 1]);
+  if (front >= 0 && (back < 0 || kind === 'merger')) place.rotation = front;
+  else if (back >= 0) place.rotation = (back + 3) % 6;
+
+  const junction = { ...place, id: colony.nextId ?? -1 };
+  const trial = {
+    ...colony,
+    buildings: [...colony.buildings, junction],
+    belts: colony.belts.filter(b => !touched.has(b)),
+  };
+  const docks = docksOf(world, junction);
+  const replacements = new Map();
+  const reroute = [];
+  let inputs = 0,
+    outputs = 0;
+  let nextId = junction.id + 1;
+  for (const [belt, { first, last }] of touched) {
+    const end = belt.path.length - 1;
+    if (!first && last === end) return null;
+    // Never swallow an unrelated crossing, a remote machine port or a loop.
+    if (first && last < end && belt !== main) return null;
+    if (!first && belt.from != null && !ids.has(belt.from)) return null;
+    if (last === end && belt.to != null && !ids.has(belt.to)) return null;
+    if (first && ++inputs > docks.inputs.length) return null;
+    if (last < end && ++outputs > docks.outputs.length) return null;
+    for (let i = first; i <= last; i++)
+      if (belt.decks[i] !== deck || !cells.includes(belt.path[i])) return null;
+    const pieces = [];
+    replacements.set(belt.id, pieces);
+    const remote = anchors(colony, belt);
+    for (const incoming of [true, false]) {
+      if (incoming ? !first : last === end) continue;
+      const start = incoming ? 0 : last + 1,
+        stop = incoming ? first : end + 1;
+      const path = belt.path.slice(start, stop),
+        decks = belt.decks.slice(start, stop);
+      const ports = incoming ? docks.inputs : docks.outputs;
+      const index = ports.findIndex(d => d.cell === (incoming ? path.at(-1) : path[0]));
+      const spec = incoming
+        ? { ...remote, to: junction.id, end: deck }
+        : { ...remote, from: junction.id, start: deck, port: null };
+      const line = { id: pieces.length ? nextId++ : belt.id, from: spec.from, to: spec.to };
+      pieces.push(line);
+      if (index < 0) {
+        reroute.push({ line, spec });
+        continue;
+      }
+      Object.assign(line, {
+        path,
+        decks,
+        port: incoming ? belt.port : index,
+        slot: incoming ? 0 : belt.slot,
+      });
+      trial.belts.push(line);
+    }
+  }
+  // Reserve the straight stretches before routing bends and side feeds:
+  // a new approach must not take another arm's cells or physical mouth.
+  for (const { line, spec } of reroute) {
+    const plan = route({ world, colony: trial }, spec);
+    if (!plan.path) return null;
+    Object.assign(line, plan);
+    trial.belts.push(line);
+  }
+  const edits = retarget(colony, replacements);
+  return edits && { touched, replacements, edits, nextId };
 }

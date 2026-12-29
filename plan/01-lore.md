@@ -69,5 +69,6 @@ Each base is a cluster of ruined buildings that rises out of the dust as you cle
 
 - About 120 Ledger memos (goals, project briefings, finished-region jokes, storm warnings).
 - 24 audio logs: six at each base.
-- Descriptions for the 12 existing buried objects plus 12 new personal belongings.
+- Lost property: 12 original objects plus 68 more, with a Ledger line for each. A small world has 20 different objects, medium 40 and large 80. Collected objects go on the shelf at Landfall.
+- The depot's coffee grants a brief speed boost. The bunk skips to morning, unless a storm is overhead. Neither advances production.
 - The Founding Day ending scene.

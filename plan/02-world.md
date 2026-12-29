@@ -85,7 +85,7 @@ Each biome has its own scenery, generated from a seeded random generator and dra
 
 - Most features are scenery on top of regions.
 - Large ones (big boulders, column clusters, ice spires) fill most of a region. Dust lies all around them and is swept like any other. Only the ground under the rock is left out of the count. The region cannot be built on, even when finished.
-- About one large feature in every 60 regions hides a buried object or an audio log.
+- Prefer the seeded hidden features for buried finds, using accessible dust beside the rock. Place each object once: 20, 40 or 80 for small, medium or large. Clear its patch or finish the region, then walk up to collect it. The separate audio log total is unchanged.
 
 ## Colony sites
 
@@ -110,4 +110,5 @@ Each biome has its own scenery, generated from a seeded random generator and dra
   - **Drift:** storms drop up to a third of a layer of the local biome's dust onto unfinished regions.
   - **Never affected:** finished regions. Regions with buildings and regions inside a Static fence radius are also safe.
   - **The one exception** is biome regrowth, an emergency safeguard described in 06-factory.md.
-- **Dust devils** wander the day side. Catching one drops a burst of salvage.
+- **Local weather** is separate from crossing storms. Daytime red plains have dust whirls, rust fields iron-sand squalls, basalt flats static grit storms, glass dunes glass-shard winds and frost caps frost-vent squalls. Chase and sweep them with suitable gear for salvage.
+- **Planet map:** M and the Landfall station open the same rotatable globe. Toggle Regions to distinguish untouched, partly swept and finished ground. Show named sites and your position, adding robots and other contractors when available.

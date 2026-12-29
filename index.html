@@ -81,6 +81,9 @@
         <button id="bPack"><span id="packLabel">Pack capsules</span><i data-cap="pack"></i></button>
         <button id="bPickUp">Pick up<i data-cap="pickup"></i></button>
         <button id="bBuild" hidden>Build<i data-cap="build"></i></button>
+        <button id="bBelt" hidden>Belt<i data-cap="belt"></i></button>
+        <button id="bMove" hidden>Move/Rotate<i data-cap="move"></i></button>
+        <button id="bDemolish" hidden>Demolish<i data-cap="demolish"></i></button>
         <button id="bMonitor" hidden>Open the monitor<i data-cap="rightClick"></i></button>
         <button id="bScan" aria-pressed="false" aria-controls="survey">Scan<i data-cap="scan"></i></button>
         <button id="bMap">Map<i data-cap="map"></i></button>
@@ -125,10 +128,16 @@
       <header>
         <h2>Mars from orbit</h2>
         <button id="back">Back to the ground</button>
+        <div id="regionLegend" hidden>
+          <span>Uncleared</span>
+          <span>Partly cleared</span>
+          <span>Finished</span>
+        </div>
       </header>
       <div id="mapn">
         <div id="mapProgress"></div>
-        <span>Drag to spin the planet. Scroll or pinch to zoom. Press Esc to go back.</span>
+        <span>Drag to spin the planet. Scroll or pinch to zoom. Press <i data-cap="esc"></i>to go back.</span>
+        <button id="mapRegions" aria-pressed="false" aria-controls="regionLegend">Regions</button>
         <button id="closer" aria-label="Zoom in">+</button>
         <button id="farther" aria-label="Zoom out">−</button>
       </div>

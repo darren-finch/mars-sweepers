@@ -69,7 +69,8 @@ function sweepHint() {
   const { keys } = settings;
   const [player] = state.players;
   const biome = state.world.biome[state.target];
-  if (player.tool === HAMMER) return `Press ${keyName(keys.build)} to build. Pick a brush to sweep.`;
+  if (player.tool === HAMMER)
+    return `Right click or ${keyName(keys.build)} opens the blueprints. Pick a brush to sweep.`;
   if (player.tool === MONITOR) return 'Right click opens the monitor. Pick a brush to sweep.';
   if (!state.kit.mk) return 'Pick a tool from your hotbar to sweep.';
   if (state.full)
@@ -182,7 +183,7 @@ function frame(now) {
   previous = now;
   if (!view || mode === 'loading' || document.hidden) return;
   if (mode === 'title') {
-    sound.update({ playing: false });
+    sound.update({ playing: false, music: true });
     view.draw(state, true, { yaw: calm ? 0 : delta * 0.045 }, true);
     return;
   }
@@ -207,6 +208,8 @@ function frame(now) {
   ui.afterDraw();
   sound.update({
     playing: !space,
+    music: true,
+    state,
     sweeping: input.sweep && !!state.kit.mk && !state.full,
     storm: state.storm,
     pouring: state.inventory.action ? state.inventory.hold : 0,

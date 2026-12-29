@@ -7,7 +7,7 @@ import { HANDLING } from '../data/inventory.js';
 import { siteOf } from '../world/lattice.js';
 import { goalView } from './goals.js';
 import { progressView } from './progression.js';
-import { siteView, statsView } from './flow.js';
+import { beltView, siteView, statsView } from './flow.js';
 import { PLANETS } from '../data/planet.js';
 import { saveGame, loadGame, deleteSave } from '../save/save.js';
 import { begin, act, aim, walkLap } from './commands.js';
@@ -41,6 +41,9 @@ function report(snapshot, player, force, watch) {
       return metres * state.world.radius <= HANDLING.reportRange;
     })
     .map(b => siteView(colony, b));
+  // Belts are not buildings, so the open belt panel asks for its own report.
+  const watched = colony.belts.find(belt => belt.id === watch && !belt.planned);
+  if (watched) snapshot.sites.push(beltView(watched));
   snapshot.colony.hub = colony.hub;
   snapshot.colony.advancements = colony.advancements;
   if (edited) {
@@ -138,8 +141,11 @@ async function handle(command) {
     inventory: inventoryView(state, player),
     colony: {
       time: colony.time,
+      skyOffset: colony.skyOffset,
       ticks: colony.ticks,
       weather: colony.weather,
+      localWeather: colony.localWeather,
+      finds: colony.finds,
       finished: colony.finished,
       level: colony.level,
       research: colony.research,

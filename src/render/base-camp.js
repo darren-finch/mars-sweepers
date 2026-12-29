@@ -1,4 +1,4 @@
-// Depot, hall, stations and the wall map.
+// Depot, hall, stations and the planet map.
 import * as T from 'three';
 import { BIOMES } from '../data/planet.js';
 import { HALL, padAt, PADS, STATIONS, STN, WALL } from '../data/scenery.js';
@@ -7,35 +7,29 @@ import * as shared from './models.js';
 const { BLUE, DARK, GLOW, RUST, STEEL, WHITE, YEL, box, cyl, mk, sph, toolModel, tor } = shared;
 const { PI, cos, round, sin } = Math;
 
-function mapTexture(world) {
-  const canvas = new OffscreenCanvas(256, 128);
-  const ctx = canvas.getContext('2d');
-  const pixels = ctx.createImageData(256, 128);
-  for (let y = 0; y < 128; y++) {
-    const lat = ((63.5 - y) * PI) / 128;
-    for (let x = 0; x < 256; x++) {
-      const lon = ((x - 127.5) * PI) / 128;
-      const id = regionAt(world, sin(lon) * cos(lat), sin(lat), cos(lon) * cos(lat));
-      const color = BIOMES[world.biome[id]].color;
-      const i = 4 * (256 * y + x);
-      pixels.data[i] = color >> 16;
-      pixels.data[i + 1] = (color >> 8) & 255;
-      pixels.data[i + 2] = color & 255;
-      pixels.data[i + 3] = 255;
-    }
+// A tabletop globe with Landfall facing the aisle. Sample the actual biomes
+// once, without a second camera, render target or full-sized orbit mesh.
+function planetMap(p, world) {
+  mk(p, cyl(0.5, 0.7, 0.95), WHITE, 0, 0.48);
+  mk(p, cyl(0.69, 0.71, 0.12), RUST, 0, 0.1);
+  mk(p, cyl(0.55, 0.52, 0.1), DARK, 0, 0.93);
+  mk(p, tor(0.44, 0.035), BLUE, 0, 0.99, 0, GLOW).rotation.x = PI / 2;
+  const geometry = new T.SphereGeometry(0.72, 72, 48);
+  const normals = geometry.attributes.normal;
+  const colors = new T.BufferAttribute(new Float32Array(3 * normals.count), 3);
+  const tint = new T.Color();
+  for (let i = 0; i < normals.count; i++) {
+    const id = regionAt(world, normals.getX(i), normals.getY(i), normals.getZ(i));
+    tint.setHex(BIOMES[world.biome[id]].color);
+    colors.setXYZ(i, tint.r, tint.g, tint.b);
   }
-  ctx.putImageData(pixels, 0, 0);
-  ctx.strokeStyle = '#ffffff50';
-  for (let x = 0; x < 256; x += 32) {
-    for (let y = 0; y < 128; y += 32) ctx.strokeRect(x, y, 32, 32);
-  }
-  ctx.fillStyle = '#0b6fc4';
-  ctx.fillRect(124, 60, 8, 8);
-  ctx.strokeStyle = '#fff';
-  ctx.strokeRect(124, 60, 8, 8);
-  const t = new T.CanvasTexture(canvas);
-  t.colorSpace = T.SRGBColorSpace;
-  return t;
+  geometry.setAttribute('color', colors);
+  const paint = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.68, emissive: 0x341608 });
+  mk(p, geometry, paint, 0, 1.8);
+  mk(p, tor(0.85, 0.032), STEEL, 0, 1.8).rotation.y = 0.58;
+  mk(p, tor(0.079, 0.016), WHITE, 0, 1.8, 0.72);
+  mk(p, sph(0.05), BLUE, 0, 1.8, 0.73, GLOW);
+  sign(p, 2, 0.5, 'Planet map', '', 0, 2.95, -0.45);
 }
 
 function sign(g, w, h, a, b, x, y, z) {
@@ -379,22 +373,7 @@ export function baseCamp(world) {
       p.add(b);
       sign(p, 2.4, 0.5, 'Shop', '', 0, 2.95, -0.7);
     }
-    if (o.id === 'map') {
-      shared.mk(p, shared.cyl(0.5, 0.7, 0.95, 20), shared.WHITE, 0, 0.48, 0.1);
-      const t = shared.mk(p, shared.box(3, 1.6, 0.1), DARK, 0, 1.75, 0);
-      t.rotation.x = -0.35;
-      const m = shared.mk(
-        p,
-        new T.PlaneGeometry(2.8, 1.4),
-        new T.MeshBasicMaterial({ map: mapTexture(world) }),
-        0,
-        1.77,
-        0.06,
-      );
-      m.rotation.x = -0.35;
-      m.castShadow = false;
-      sign(p, 2, 0.5, 'Planet map', '', 0, 2.95, -0.45);
-    }
+    if (o.id === 'map') planetMap(p, world);
     if (o.id === 'brew') {
       shared.mk(p, shared.box(2.4, 0.95, 0.7), shared.WHITE, 0, 0.48, 0);
       shared.mk(p, shared.box(2.5, 0.08, 0.8), shared.BLUE, 0, 0.98, 0);

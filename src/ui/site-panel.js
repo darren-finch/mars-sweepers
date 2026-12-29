@@ -1,6 +1,6 @@
 import { BUILDINGS, DUST, FACTORY, goods, ITEMS, RECIPES } from '../data/factory.js';
 import { STACK } from '../data/inventory.js';
-import { crateSlots } from '../sim/flow.js';
+import { crateSlots, isMachine } from '../sim/flow.js';
 import { affordable, upgradeCost } from '../sim/layout.js';
 import { describeSlot, icon } from './icons.js';
 import { moveFocus } from './inventory.js';
@@ -22,6 +22,12 @@ const REASONS = {
 export const problemOf = reason => REASONS[reason] ?? (reason ? `${reason}.` : '');
 const isStorage = kind => kind === 'crate' || kind === 'silo';
 export const siteName = b => (b.kind === 'hub' ? 'Landfall' : BUILDINGS[b.kind].name);
+
+export function beltBlockage(colony, belt) {
+  if (belt.to == null && !colony.belts.some(b => b.from === belt.id && b.port === belt.path.length - 1))
+    return 'Goods are waiting at the open end. Connect another belt to carry them on.';
+  return 'The belt is backed up. Check the next connection.';
+}
 
 // Everything this colony could have by now. Later goods only make the lists longer.
 function known(colony) {
@@ -218,10 +224,27 @@ export function createSitePanel({ send, close, feedback }) {
 
   function smallHtml(b) {
     let html = `<p>${controlText(BUILDINGS[b.kind].description)}</p>`;
-    if (b.reason) html += `<div class="s-status bad"><p>${problemOf(b.reason)}</p></div>`;
+    if (b.path) html += `<div class="s-status"><p data-live="status"></p></div>`;
+    else if (b.reason) html += `<div class="s-status bad"><p>${problemOf(b.reason)}</p></div>`;
     if (b.path) html += choices('filter', b.filter, 'Carries');
     if (b.kind === 'filter' || b.kind === 'unloader') html += choices('filter', b.filter, 'Picks out');
     return html;
+  }
+
+  function beltLive() {
+    const now = live();
+    const held = Object.entries(now.output ?? {}).filter(([, n]) => n > 0);
+    const blocked = now.reason === 'Blocked output';
+    body.querySelector('.s-status')?.classList.toggle('bad', blocked);
+    if (blocked) return fill('status', beltBlockage(state.colony, byId(id)));
+    if (!held.length) return fill('status', 'This belt is empty.');
+    const cargo = held
+      .map(([item, n]) =>
+        DUST.includes(item) ? `${num(n)} kg of ${goods(item)}` : `${num(n)} ${goods(item)}`,
+      )
+      .join(' and ');
+    const full = now.reason === 'Belt at capacity' ? ' It is carrying all it can.' : '';
+    fill('status', `This belt is carrying ${cargo}.${full}`);
   }
 
   function renderBag() {
@@ -264,13 +287,14 @@ export function createSitePanel({ send, close, feedback }) {
     if (find('h2#siteTitle').textContent !== title) find('h2#siteTitle').textContent = title;
     find('.s-tag').textContent = b.path ? `${b.path.length} m long` : '';
     renderBag();
-    const machine = !!live().input;
+    const machine = isMachine(b.kind);
     if (b.planned)
       return paint(body, `<p>This is waiting for supplies.</p><div class="s-cost">${costRow(b.cost)}</div>`);
     const main = machine ? machineHtml(b) : isStorage(b.kind) ? storageHtml(b) : smallHtml(b);
     paint(body, main + upgradeHtml(b));
     if (machine) machineLive();
     else if (isStorage(b.kind)) storageLive(b);
+    else if (b.path) beltLive();
   }
 
   async function run(command) {

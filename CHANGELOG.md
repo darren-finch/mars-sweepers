@@ -1,5 +1,35 @@
 # Changelog
 
+## 29 December 2026: Exterior deposits, open belts and discoveries
+
+- Landfall has six exterior intake/output pairs. Rust takes goods in; blue sends them out. The hammer shows dock frames and highlights the selected connection. Hand deposits stay inside. The 1 m grid is unchanged.
+- Belts can start or end on the ground and connect to other belts, including side joins. Open ends queue cargo. Splitters, mergers, filter and priority splitters can splice into existing runs.
+- Version 10 migrates version 9 saves, rerouting old hub belts and packaging stranded materials and cargo. Existing machines get priority when fitting the outdoor deposits.
+- Escape restores mouse look from blueprints. Tap E for coffee, sleep or the depot globe. M opens the same rotatable map with an optional three-state Regions overlay. Robot and co-op markers await those systems.
+- Recover 20/40/80 unique buried items, earn salvage and fill the shelf. Five biome-specific weather chases supplement the crossing storms.
+- Belt starts, working production machines and active logistics have distinct sounds. A separate Music slider controls the original ambient score.
+- **Checked:** 170 Node tests, including all six simultaneous deliveries, insertion and cargo conservation, migration, discoveries, local weather, map seams and audio. Desktop and touch-emulated Chrome autopilot passed all three planets. The large desktop run measured 0.60 ms maximum simulation time, about 275 MB and a 0.69 s reload. Chrome also confirmed pointer recapture and music mute/restore.
+- **Balance:** required supplies stay below the 35% limit. Stage 3 manual cleanup still misses pacing and unlock targets (32.37 / 96.65 / 314.35 hours); robots are a later stage.
+
+## 29 December 2026: Move/Rotate and hammer right click
+
+- With the build hammer in hand, right click opens the blueprints, same as B.
+- R is Move/Rotate. The building follows the cursor, and the scroll wheel turns it. New placements also rotate with the wheel.
+- The wheel still cycles hotbar slots while the hammer is idle, so rotating does not block changing tools.
+- **Checked:** 131 unit tests. Desktop and mobile autopilot on all three planets. In Chrome, right click opened the blueprints, the wheel changed slots with the hammer idle, a new hopper rotated with the wheel, and Move/Rotate carried a kiln and turned it with the wheel.
+
+## 29 December 2026: Belt panel status
+
+- Opening a belt now shows the belt panel. It says whether the belt is empty, carrying goods, or blocked, instead of the machine panel's "Not running" output rate.
+- Looking at a belt says the same thing in a sentence.
+- **Checked:** 131 unit tests, including the belt live-report test. The autopilot passed on all three planets, on desktop and in touch emulation. In the browser, an empty belt said it was empty, and a belt carrying red dust said so, with no "Not running" output rate.
+
+## 29 December 2026: Hammer keys and the build window
+
+- With the build hammer in hand, V lays a belt, X demolishes, R moves and comma or period rotates, without opening the Build window first. Right click opens the blueprints. The HUD names those keys.
+- Escape from the Build window or from placing takes the mouse back, so you can keep looking around without clicking the page.
+- **Checked:** 131 unit tests. Desktop and mobile autopilot on all three planets. In Chrome, V, X, R and period worked with the hammer in hand, and Escape from placing and from the Build window locked the mouse again.
+
 ## 29 December 2026: Gantries, stations, goals and milestones
 
 Built from `plan/13-finish-panels-belts.md`. **Saves from before this version are deleted when the game opens**, because every region was rebuilt.

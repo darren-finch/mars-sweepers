@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { crateSlots, emptySlots, flow, receive, siteView, statsView } from '../src/sim/flow.js';
+import { beltView, crateSlots, emptySlots, flow, receive, siteView, statsView } from '../src/sim/flow.js';
 import { RECIPES, SLOTS } from '../src/data/factory.js';
 
 function factory(...kinds) {
@@ -312,4 +312,17 @@ test('the live report has everything a panel and a look-at line show', () => {
   assert.deepEqual(view.input, press.input);
   receive(state, crate, { iron: 5 });
   assert.deepEqual(siteView(colony, crate).output, { iron: 5 });
+});
+
+test('a belt live report lists the goods on every segment', () => {
+  const { colony, connect } = factory('hopper', 'kiln');
+  const line = connect(0, 1, 1, 3);
+  line.segments[0].red = 4;
+  line.segments[2].brick = 2;
+  const view = beltView(line);
+  assert.equal(view.input, undefined);
+  assert.deepEqual(view.output, { red: 4, brick: 2 });
+  assert.equal(view.reason, '');
+  line.reason = 'Blocked output';
+  assert.equal(beltView(line).reason, 'Blocked output');
 });

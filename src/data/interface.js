@@ -134,7 +134,16 @@ export const SETTINGS = [
     page: 'Sound',
     fields: [
       { id: 'volume', label: 'Overall volume', value: 80, min: 0, max: 100, step: 5, text: percent },
-      { id: 'effects', label: 'Sweeping and chimes', value: 80, min: 0, max: 100, step: 5, text: percent },
+      {
+        id: 'effects',
+        label: 'Sweeping, machines and chimes',
+        value: 80,
+        min: 0,
+        max: 100,
+        step: 5,
+        text: percent,
+      },
+      { id: 'music', label: 'Music', value: 40, min: 0, max: 100, step: 5, text: percent },
       { id: 'wind', label: 'Wind', value: 60, min: 0, max: 100, step: 5, text: percent },
     ],
   },

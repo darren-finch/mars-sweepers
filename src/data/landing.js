@@ -46,4 +46,8 @@ export const LANDING = {
   doorway: 1.8,
   chuteClearance: 2,
   sol: 720,
+  morningAngle: -1.18,
+  initialSunAngle: 0.65,
+  coffeeSeconds: 90,
+  coffeeBoost: 0.35,
 };

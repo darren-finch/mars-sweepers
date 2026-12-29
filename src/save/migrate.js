@@ -1,7 +1,12 @@
+import { DEPOT } from '../data/scenery.js';
+import { costOf, route } from '../sim/layout.js';
+import { depotDocks, dockPair } from '../world/depot.js';
+import { cellPoint } from '../world/lattice.js';
+
 // Version 9 rebuilt every region and put buildings on a 1 m grid. Nothing from
 // before it can be converted, so older saves are deleted when the game opens.
 // Later versions must convert from here instead.
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 const OLDEST = 9;
 
 export const isRetired = ({ version }) => !(version >= OLDEST);
@@ -12,7 +17,99 @@ export function checkVersion(record) {
   return record;
 }
 
+// A version 9 player could build on the new dock sites. Move the affected
+// pair, not the player's machine, and keep that choice even after demolition.
+function fitDeposits({ world, colony }) {
+  if (!colony.buildings?.length) return;
+  const occupied = new Set(colony.buildings.flatMap(b => b.cells));
+  const offsets = DEPOT.docks.slice();
+  function free(cell) {
+    if (occupied.has(cell)) return false;
+    const p = cellPoint(world, cell);
+    const x = -p[0] * world.radius,
+      z = p[1] * world.radius;
+    return Math.hypot(x, z) > DEPOT.indoors && DEPOT.solids.every(s => Math.hypot(x - s.x, z - s.z) > s.r);
+  }
+  for (const [face, [ahead, aside]] of DEPOT.docks.entries()) {
+    // Stay in this face's sector of the already-clean Landfall plaza.
+    search: for (let row = ahead; row <= DEPOT.lastDockRow; row++) {
+      for (const side of new Set([aside, ...DEPOT.alternateSides])) {
+        const pair = dockPair(world, face, [row, side]);
+        if (!pair.every(({ cabinet, dock }) => free(cabinet) && free(dock.cell))) continue;
+        for (const { cabinet, dock } of pair) {
+          occupied.add(cabinet);
+          occupied.add(dock.cell);
+        }
+        if (row !== ahead || side !== aside) offsets[face] = [row, side];
+        break search;
+      }
+    }
+  }
+  if (offsets.some((pair, i) => pair !== DEPOT.docks[i])) colony.depotOffsets = offsets;
+}
+
+// Remove affected paths together before searching, so an obsolete route
+// through the hall cannot block another belt's new endpoint.
+function moveHubBelts(state) {
+  const { colony, world } = state;
+  if (!colony.belts?.length) return;
+  const { cabinets, mouths } = depotDocks(world);
+  const reserved = cell => {
+    const p = cellPoint(world, cell);
+    return (
+      cabinets.has(cell) ||
+      mouths.has(cell) ||
+      (p[2] > 0 && Math.hypot(p[0], p[1]) * world.radius < DEPOT.indoors)
+    );
+  };
+  const displaced = colony.belts.filter(b => b.from === 1 || b.to === 1 || b.path.some(reserved));
+  const ids = new Set(displaced.map(b => b.id));
+  colony.belts = colony.belts.filter(b => !ids.has(b.id));
+  const refund = {};
+  function collect(goods) {
+    for (const [item, amount] of Object.entries(goods)) refund[item] = (refund[item] ?? 0) + amount;
+  }
+  for (const b of displaced) {
+    const line = route(state, {
+      from: b.from,
+      to: b.to,
+      port: b.port ?? null,
+      start: b.decks[0],
+      end: b.to === 1 ? 1 : b.decks.at(-1),
+    });
+    if (!line.path) {
+      if (!b.planned) {
+        collect(b.cost);
+        b.segments.forEach(collect);
+      }
+      continue;
+    }
+    // Keep what was paid. A free reroute must not mint materials on demolition.
+    const n = line.path.length;
+    if (b.planned) b.cost = costOf('belt', b.mk, n);
+    else {
+      const parts = Array.from({ length: n }, () => ({}));
+      b.segments.forEach((goods, i) => {
+        const part = parts[Math.floor((i * n) / b.segments.length)];
+        for (const [key, amount] of Object.entries(goods)) part[key] = (part[key] ?? 0) + amount;
+      });
+      b.segments = parts;
+    }
+    Object.assign(b, line);
+    colony.belts.push(b);
+  }
+  if (Object.keys(refund).length) {
+    colony.packages ??= [];
+    colony.nextPackage ??= 1;
+    colony.packages.push({ id: colony.nextPackage++, p: [...state.players[0].p], contents: refund });
+  }
+  colony.layoutVersion++;
+}
+
 export function upgrade(state) {
+  if (state.version === 9) fitDeposits(state);
+  if (state.colony.depotOffsets) state.world.depotOffsets = state.colony.depotOffsets;
+  if (state.version === 9) moveHubBelts(state);
   state.version = SAVE_VERSION;
   return state;
 }

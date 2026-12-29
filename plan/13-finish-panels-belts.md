@@ -224,14 +224,15 @@ After this split the old six-tab Colony panel is gone. Projects, advancements an
 With the hammer in hand:
 
 - **V** starts belt laying, same as choosing Belt in the Build window.
-- **X** demolish, **R** move, **wheel** rotate. These already work in build mode. Show them on the build HUD so the player never has to open Layout for them.
-- Comma and period still rotate. T still changes Mk or upgrades.
+- **X** demolish. **R** Move/Rotate: pick up a building, move it to the cursor, and scroll to rotate. New placements also rotate with the scroll wheel. The wheel still cycles hotbar slots when the hammer is idle, so rotating never blocks changing tools.
+- Right click with the hammer in hand opens the blueprints, same as **B**.
+- Comma and period still rotate while placing or moving. T still changes Mk or upgrades.
 
-Add V to the build prompts, pause help and [`plan/12-capsule-controls-hud.md`](12-capsule-controls-hud.md). Touch keeps large Belt / Move / Demolish / Rotate buttons.
+Add V to the build prompts, pause help and [`plan/12-capsule-controls-hud.md`](12-capsule-controls-hud.md). Touch keeps large Belt / Move/Rotate / Demolish buttons.
 
 ## 7. Live belt preview and corners
 
-Today the ghost appears only after a sender is chosen **and** the aim hits another building ([`src/ui/build-menu.js`](../src/ui/build-menu.js) `refresh`). After the sender is chosen, route toward the aimed build cell every frame and draw that path, length and cost. Confirm still needs a destination slot. Extend [`route()`](../src/sim/layout.js) so a preview can end on a ground cell; the placed belt still runs from a building slot to a building slot.
+After the first point, play the belt-start cue and preview the route to the aimed cell with length, height and cost. Either end can be ground, another belt or a machine port. Open ends hold cargo. Drop a splitter, merger, filter or priority splitter on a compatible run to connect the existing sections automatically. Preserve paid materials, cargo and other decks.
 
 Corners today are two straight boxes meeting at a region centre ([`src/render/factory.js`](../src/render/factory.js) `span`). Add a 60° corner piece in [`src/render/factory-art.js`](../src/render/factory-art.js): mitre or short curve, matching tread height, no inner overlap and no outer gap. Keep stilts, gantries, ramp towers, bridges and the two-way lane offset. Goods turn through the corner without clipping.
 
@@ -284,7 +285,7 @@ The belt bridge stays as the long crossing piece for a high span. Stacked decks 
 
 ### Machine slots
 
-Every machine, crate, silo, hopper, splitter and merger has visible ports.
+Every machine, crate, silo, hopper, splitter and merger has visible ports. Rust intakes and blue outlets have contrasting arrows. Frame both on approach while looking at a machine or holding the hammer, and highlight the ports selected by the preview. Landfall has six exterior pairs, leaving the hall clear for hand deposits.
 
 - Inputs sit on a feed column on the back face, stacked at the deck heights the recipe needs.
 - A 1-ingredient machine has one input at 1 m.

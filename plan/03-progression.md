@@ -126,7 +126,7 @@ Co-op is not built yet, but every upgrade already belongs to a group, so co-op c
 
 - **Paying:** personal items are still paid for from the shared hub. In co-op each player buys their own tools.
 - **Single player:** nothing changes. One player owns everything.
-- **Achievements:** colony achievements (cleaning totals, colony levels, factory goals) are earned by the team. Personal ones (laps, Toothbrush Purist, dust devils) are earned by each player.
+- **Achievements:** colony achievements (cleaning totals, colony levels, factory goals) are earned by the team. Personal ones (laps, Toothbrush Purist, local weather catches) are earned by each player.
 
 ## Pacing targets
 

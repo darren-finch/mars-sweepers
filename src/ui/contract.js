@@ -9,11 +9,11 @@ import { createMonitor } from './monitor-panel.js';
 import { createShop } from './shop-panel.js';
 import { createInventory } from './inventory.js';
 import { createBuilder } from './build-menu.js';
-import { createSitePanel, problemOf, siteName } from './site-panel.js';
+import { beltBlockage, createSitePanel, problemOf, siteName } from './site-panel.js';
 import { cap, withKeys } from './keycap.js';
 import { goalLine, projectLine } from './goal.js';
 import { createMilestones } from './milestones.js';
-import { DISPLAY, LOOK_METRES } from '../data/interface.js';
+import { BUILD_KEYS, DISPLAY, LOOK_METRES } from '../data/interface.js';
 import { createControls } from './controls.js';
 import { describeSlot } from './icons.js';
 import { createPauseMenu } from './pause.js';
@@ -135,10 +135,11 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     },
   });
 
-  // Take the mouse back after a panel, unless Escape closed it: then the
-  // player probably wants the pointer.
+  // Take the mouse back after a panel. Escape from the backpack or a station
+  // still leaves the pointer free; the build window asks for the mouse again.
   function close(recapture = true) {
     if (!overlay) return;
+    const building = overlay === 'build' && matchMedia('(pointer: fine)').matches;
     if (overlay === 'build') builder.hide();
     else if (overlay === 'inventory') inventory.hide();
     else if (overlay === 'site') site.hide();
@@ -148,7 +149,10 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     } else stations[overlay].hide();
     overlay = '';
     setOrbit(inOrbit);
-    if (recapture === true && wasLocked && playing && !inOrbit && !controls.locked()) controls.lock();
+    if (recapture && playing && !inOrbit && !menu.isOpen && !controls.locked()) {
+      if (building) controls.resumeBuilding();
+      else if (wasLocked) controls.lock();
+    }
     wasLocked = false;
     refresh = 0;
   }
@@ -176,18 +180,44 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     if (p.backpack.includes(HAMMER)) return 'Move the build hammer from your backpack to your hotbar first.';
     return 'The build hammer is on the shop rack at Landfall.';
   }
-  function panel(tab) {
+  function panel(tab, job) {
     if (!playing || !latest || menu.isOpen || inOrbit || overlay) return;
     if (tab === 'build' && player().tool !== HAMMER) return message(hammerHint());
     wasLocked = controls.locked();
     overlay = tab;
-    if (tab === 'build') return builder.show(latest);
+    if (tab === 'build') {
+      if (builder.show(latest, job) === false) {
+        overlay = '';
+        wasLocked = false;
+      }
+      return;
+    }
     controls.setMode('off');
     get('hud').hidden = true;
     if (tab === 'inventory') inventory.show(latest);
     else if (tab === 'site') site.show(latest, look.id);
     else stations[tab].show(latest, tab === 'monitor' ? look?.station !== 'monitor' : undefined);
   }
+  const HAMMER_JOBS = {
+    [BUILD_KEYS.belt]: 'belt',
+    [BUILD_KEYS.demolish]: 'remove',
+    [BUILD_KEYS.move]: 'move',
+  };
+  // Belt, demolish and move work as soon as the hammer is in hand.
+  window.addEventListener(
+    'keydown',
+    event => {
+      if (overlay || !playing || !latest || menu.isOpen || inOrbit || event.repeat) return;
+      if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+      if (event.target.matches?.('input, select, textarea')) return;
+      if (player().tool !== HAMMER || player().vehicle != null) return;
+      const job = HAMMER_JOBS[event.code];
+      if (!job) return;
+      event.preventDefault();
+      panel('build', job);
+    },
+    true,
+  );
   const menu = createPauseMenu({
     onOpen: () => controls.setMode('off'),
     onClose(clicked) {
@@ -210,7 +240,12 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     // Tapping E uses whatever is in front of the player.
     tap: () => use()?.run(),
     rightClick() {
-      if (player().tool !== MONITOR || player().vehicle != null) return false;
+      if (player().vehicle != null) return false;
+      if (player().tool === HAMMER) {
+        panel('build');
+        return true;
+      }
+      if (player().tool !== MONITOR) return false;
       panel('monitor');
       return true;
     },
@@ -304,6 +339,7 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
 
   function setOrbit(value) {
     inOrbit = value;
+    if (inOrbit) view().setRegions(get('mapRegions').getAttribute('aria-pressed') === 'true');
     get('map').hidden = !playing || !inOrbit;
     get('hud').hidden = !playing || inOrbit;
     document.body.classList.toggle('orbit', playing && inOrbit);
@@ -326,12 +362,25 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
   get('bMenu').onclick = () => menu.open(true);
   get('bSettings').onclick = () => menu.open(false);
   get('bMap').onclick = get('back').onclick = () => orbit();
+  get('mapRegions').onclick = ({ currentTarget }) => {
+    const enabled = currentTarget.getAttribute('aria-pressed') !== 'true';
+    currentTarget.setAttribute('aria-pressed', String(enabled));
+    get('regionLegend').hidden = !enabled;
+    view().setRegions(enabled);
+  };
+  // Let Tab reach the map buttons instead of the backpack binding on window.
+  document.addEventListener('keydown', event => {
+    if (inOrbit && event.code === 'Tab') event.stopPropagation();
+  });
   get('bScan').onclick = toggleScan;
   // With a free pointer or a touch screen, one tap also takes the hammer in hand.
   get('bBuild').onclick = async () => {
     if (player().tool !== HAMMER) await attempt({ type: 'equip', tool: HAMMER });
     panel('build');
   };
+  get('bBelt').onclick = () => panel('build', 'belt');
+  get('bMove').onclick = () => panel('build', 'move');
+  get('bDemolish').onclick = () => panel('build', 'remove');
   get('bMonitor').onclick = () => panel('monitor');
   get('bInventory').onclick = () => panel('inventory');
   get('bPack').onclick = get('tPack').onclick = pack;
@@ -355,7 +404,12 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     if (b.kind === 'hopper')
       return [`The hopper holds ${whole(sum(now.output))} of ${count.format(FACTORY.hopperCapacity)} kg.`];
     lines.push(`{interact} Open the ${name}.`);
-    if (now.input) {
+    if (b.path) {
+      const held = sum(now.output);
+      if (now.reason === 'Blocked output') lines.push(`!${beltBlockage(latest.colony, b)}`);
+      else if (held) lines.push('This belt is carrying goods.');
+      else lines.push('This belt is empty.');
+    } else if (now.input) {
       const slots = now.input.map((slot, k) => {
         const [item, n] = Object.entries(slot)[0] ?? [];
         return item
@@ -365,6 +419,8 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
             : 'The input is empty.';
       });
       lines.push(slots.join(' '));
+      if (slots.length && player().tool === HAMMER)
+        lines.push('Rust inputs are on the back. The blue output is on the front.');
       if (problem) lines.push(`!${problem}`);
       else if (now.working) lines.push(`Making ${goods(now.item)}.`);
     } else if (b.kind === 'crate' || b.kind === 'silo') {
@@ -380,6 +436,10 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     if (p.vehicle != null) return { words: 'get out', run: () => attempt({ type: 'drive', vehicle: null }) };
     if (!look) return null;
     if (look.station) {
+      if (look.station === 'map') return { words: 'open the planet map', run: orbit };
+      if (look.station === 'brew') return { words: 'drink a coffee', run: () => attempt({ type: 'brew' }) };
+      if (look.station === 'bed')
+        return { words: 'sleep until morning', run: () => attempt({ type: 'bed' }) };
       const { name } = STATIONS.find(s => s.id === look.station);
       return { words: `open the ${name}`, run: () => panel(look.station) };
     }
@@ -403,7 +463,10 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     const found = overlay || inOrbit || vehicle ? null : view().pick(latest.colony, LOOK_METRES);
     look = found && (found.id != null || found.station || found.vehicle != null) ? found : null;
     const obj = look?.id == null ? null : siteById(look.id);
+    view().highlightPorts(obj?.id);
     const lines = obj && obj.kind !== 'hub' ? lookLines(obj) : [];
+    if (obj?.kind === 'hub' && look.cell !== obj.cell)
+      lines.push('The rust port takes goods in. The blue port sends them out.');
     if (look && !obj) lines.push(`{interact} ${capital(use().words)}.`);
     node.hidden = !lines.length;
     const html = lines
@@ -442,7 +505,14 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     const stack = holdsStack();
     if (!vehicle && !colony.advancements.length) rows.push([['forward', 'left', 'back', 'right'], 'Walk']);
     if (vehicle) rows.push([['run'], 'Lift the brushes'], [['interact'], 'Get out']);
-    else if (player().tool === HAMMER) rows.push([['build'], 'Build']);
+    else if (player().tool === HAMMER)
+      rows.push(
+        [['build'], 'Build'],
+        [['belt'], 'Belt'],
+        [['move'], 'Move/Rotate'],
+        [['demolish'], 'Demolish'],
+        [['rightClick'], 'Blueprints'],
+      );
     else if (player().tool === MONITOR) rows.push([['rightClick'], 'Open the monitor']);
     else if (kit.mk) rows.push([['leftClick'], 'Sweep']);
     if (!vehicle && stack) rows.push([['pack'], 'Drop']);
@@ -478,7 +548,7 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
         ? 'The tank is full. Unload at a hopper or at Landfall.'
         : 'Hold {run} to lift the brushes and drive faster.';
     if (p.tool === MONITOR) return '{rightClick} Check hub stock and production.';
-    if (p.tool === HAMMER) return '{build} Choose what to build.';
+    if (p.tool === HAMMER) return '{rightClick} Open the blueprints. {move} Move or rotate a building.';
     if (!kit.mk && !holdsStack())
       return 'Pick a tool from your hotbar, or open your backpack with {inventory}.';
     if (full) return 'Your tank is full. {pack} Pack the dust into capsules.';
@@ -535,7 +605,8 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     const progress = colony.finished / world.count;
     const regions = `${count.format(colony.finished)} of ${count.format(world.count)} regions are clean.`;
     if (inOrbit) {
-      write('mapProgress', `${PLANETS[world.size].name} planet. ${regions}`);
+      const finds = `${colony.finds.found.length} of ${world.findSites.length} objects found.`;
+      write('mapProgress', `${PLANETS[world.size].name} planet. ${regions} ${finds}`);
       return;
     }
     const vehicle = colony.vehicles.find(v => v.id === p.vehicle);
@@ -549,6 +620,8 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     fillBelt(p, colony);
     get('dock').classList.toggle('driving', !!vehicle);
     get('bBuild').hidden = !p.owned.includes(HAMMER);
+    const hammerOut = p.tool === HAMMER && p.vehicle == null;
+    get('bBelt').hidden = get('bMove').hidden = get('bDemolish').hidden = !hammerOut;
     get('bMonitor').hidden = p.tool !== MONITOR || !!vehicle;
     get('tPound').hidden = !p.modules.includes('pound');
     get('tRecall').hidden = !p.modules.includes('recall');

@@ -9,7 +9,7 @@
 | Basalt grit | Basalt flats, about 19% | 3 |
 | Glass sand | Glass dunes, about 15% | 4 |
 | Deep frost | Frost caps at both poles, about 14% | 5 |
-| Salvage | Finishing a region: 1 in the red plains, rising to 5 in the frost caps. Also colony ruins, dust devils, achievements | Any |
+| Salvage | Finishing a region: 1 in the red plains, rising to 5 in the frost caps. Also colony ruins, recovered objects, local weather catches and achievements | Any |
 
 Salvage is the reward for finishing regions instead of money. It is used in robots, early solar panels and colony projects, so finishing regions always matters.
 

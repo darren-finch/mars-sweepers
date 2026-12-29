@@ -116,7 +116,7 @@ Every stage follows the co-op rules in 09-technical.md (players as a list, chang
 - Westgate, Eastreach and the Vault: ruins that rise as the dust around them is cleared, discovery, the bring-online projects and transit pads.
 - Buildable transit pads (Glassworks advancement) and Recall to any pad.
 - Orbital strike.
-- Ledger's memo system and all writing in 01-lore.md: memos, 24 audio logs, 24 buried objects.
+- Ledger's memo system and all writing in 01-lore.md: memos and 24 audio logs. Keep the 20/40/80 buried objects introduced after Stage 3.
 - The six new vehicles: Dash buggy, Twin-brush quad (rebuilt), Skim plow, Crater crab, Hover skimmer and Titan harvester.
 - Rocket works, Halo satellites and Orbital sweepers.
 - End-game help: glowing last regions and the robot bonus from 90%.

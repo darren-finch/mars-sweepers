@@ -1,6 +1,7 @@
 import { LANDING as rules } from '../data/landing.js';
 import { KIT, RAW_DUST, TOOLS, VEHICLES } from '../data/kit.js';
-import { HALL } from '../data/scenery.js';
+import { HALL, STATIONS } from '../data/scenery.js';
+import { LOOK_METRES } from '../data/interface.js';
 import { regionAt, neighbours } from '../world/grid.js';
 import { direction, unit, cross, dot, mix } from '../world/surface.js';
 import { brush, clearRegions, drift, preparePulse, rings } from './brush.js';
@@ -9,6 +10,8 @@ import { colonyCommand, deposit, initColony, tickColony } from './colony.js';
 import { handleGoods } from './inventory.js';
 import { block, blocked } from './collide.js';
 import { drive, initFleet } from './fleet.js';
+import { initFinds, updateFinds } from './finds.js';
+import { colonyRandom as random, updateLocalWeather } from './local-weather.js';
 import { SAVE_VERSION } from '../save/migrate.js';
 
 const dt = 1 / rules.hz;
@@ -16,10 +19,6 @@ const rotate = (p, t, angle) => mix(p, t, Math.cos(angle), Math.sin(angle));
 const tangent = (p, d) => unit(mix(d, p, 1, -dot(d, p)));
 const clamp = (v, min, max) => Math.min(max, Math.max(v, min));
 
-function random(colony) {
-  colony.rng = (Math.imul(colony.rng, 1664525) + 1013904223) >>> 0;
-  return colony.rng / 4294967296;
-}
 function schedule(colony) {
   colony.next = colony.time + rules.stormMin + random(colony) * (rules.stormMax - rules.stormMin);
 }
@@ -62,6 +61,7 @@ export function begin(world, saved) {
   // Kept as a function so the saved state stays plain data.
   Object.defineProperty(state, 'blocked', { value: p => blocked(world, p) });
   initFleet(state);
+  initFinds(state);
   for (const player of players) {
     player.charge ??= 0;
     player.vehicleKind = carrierOf(colony, player).kind ?? null;
@@ -241,7 +241,8 @@ function move(state, player, input, kit, pressed) {
     walk(world, player, { move: 1 }, range / (flightTicks * dt));
   } else if (!player.pounding) {
     const speed = (input.run ? rules.run : rules.walk) * (1 + KIT.servos * (colony.research.servos || 0));
-    walk(world, player, input, speed);
+    const boost = player.coffeeUntil > colony.time ? 1 + rules.coffeeBoost : 1;
+    walk(world, player, input, speed * boost);
   }
   if (player.velocity || player.altitude) {
     player.altitude += dt * (player.velocity - (rules.gravity * dt) / 2);
@@ -336,11 +337,39 @@ function unload(state, player, input) {
   }
 }
 
+function breakRoom(state, player, type) {
+  const { world, colony } = state;
+  const { x, z, r } = STATIONS.find(station => station.id === type);
+  const { p } = player;
+  const distance = Math.hypot(-p[0] * world.radius - x, p[1] * world.radius - z);
+  if (player.vehicle != null || p[2] < 0 || distance > LOOK_METRES + r)
+    throw new Error('Step closer to the station.');
+  if (type === 'brew') {
+    player.coffeeUntil = colony.time + rules.coffeeSeconds;
+    state.notice = `The coffee is older than you. Walk ${Math.round(rules.coffeeBoost * 100)}% faster for ${rules.coffeeSeconds} seconds.`;
+    state.events.push({ type: 'load' });
+    return;
+  }
+  if (colony.weather && dot(p, colony.weather.axis) > rules.stormDot) {
+    state.notice = 'Too loud to sleep. Wait for the storm to pass.';
+    return;
+  }
+  // Advance only the sky, never the factory, weather or ability clocks.
+  const morning = ((rules.morningAngle - rules.initialSunAngle) * rules.sol) / (2 * Math.PI);
+  colony.skyOffset = (morning - (colony.time % rules.sol) + 2 * rules.sol) % rules.sol;
+  player.coffeeUntil = 0;
+  state.notice = 'Good morning. Your break has been deducted from your next break.';
+  state.events.push({ type: 'pickup' });
+}
+
 export function act(state, command) {
   const { world, players, colony } = state;
   const player = players.find(p => p.id === command.id);
   if (!player) throw new Error('Unknown contractor');
   switch (command.type) {
+    case 'brew':
+    case 'bed':
+      return breakRoom(state, player, command.type);
     case 'visit':
       return visit(world, player, command.label);
     case 'slot':
@@ -367,6 +396,8 @@ export function act(state, command) {
     kg += sweep(state, player, carrier, input, kit);
     kg += advanceBlast(state, player.shipment);
     kg += suit(state, player, carrier, kit);
+    updateFinds(state);
+    updateLocalWeather(state, dt, input, player);
     unload(state, player, input);
     tickColony(state);
   }

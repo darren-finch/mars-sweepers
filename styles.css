@@ -324,10 +324,10 @@ button.danger:hover {
   left: 16px;
   right: 16px;
   top: 14px;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
   pointer-events: none;
 }
 #map h2 {
@@ -337,6 +337,33 @@ button.danger:hover {
 #map button {
   pointer-events: auto;
   min-width: 44px;
+}
+#regionLegend {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--visor);
+  font-size: clamp(13px, 3vw, 16px);
+}
+#regionLegend span::before {
+  content: '';
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: #c96142;
+}
+#regionLegend span:nth-child(2)::before {
+  background: #ffda74;
+}
+#regionLegend span:last-child::before {
+  background: var(--sky);
 }
 #mapn {
   position: absolute;
@@ -352,6 +379,32 @@ button.danger:hover {
   background: var(--visor);
   font-size: 22px;
   margin: 4px;
+  vertical-align: middle;
+}
+#mapn button:hover {
+  background: var(--ink);
+}
+#mapn #mapRegions {
+  font-size: 16px;
+  min-height: 48px;
+}
+#mapRegions::before {
+  content: '';
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  width: 15px;
+  height: 15px;
+  margin-right: 8px;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+}
+#mapn #mapRegions[aria-pressed='true'] {
+  background: var(--blue);
+}
+#mapRegions[aria-pressed='true']::before {
+  content: '✓';
+  line-height: 1;
 }
 #mapProgress {
   width: fit-content;
@@ -362,7 +415,7 @@ button.danger:hover {
   font-size: 18px;
   font-weight: 600;
 }
-@media (max-width: 560px), (max-height: 500px) {
+@media (max-width: 820px), (max-height: 500px) {
   #mapn span {
     display: none;
   }

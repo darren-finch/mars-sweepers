@@ -1,9 +1,9 @@
 import * as T from 'three';
 import { calm } from '../core/util.js';
 import { LANDING } from '../data/landing.js';
-import { BIOMES } from '../data/planet.js';
 import { DEPOT, DUST, HALL, ORBIT, STATIONS, WALL } from '../data/scenery.js';
-import { VEHICLES } from '../data/kit.js';
+import { HAMMER, VEHICLES } from '../data/kit.js';
+import { depotDocks } from '../world/depot.js';
 import { aim } from '../sim/commands.js';
 import { BUILDINGS, DECKS } from '../data/factory.js';
 import { beltAt, buildingAt } from '../sim/layout.js';
@@ -12,37 +12,15 @@ import { cellAt, cellGround, cellOf } from '../world/lattice.js';
 import { direction, heightAt, corners, centre, unit } from '../world/surface.js';
 import { scene, ren, cam, halo } from './renderer.js';
 import { createPlanet } from './planet-lod.js';
+import { globePins } from './globe.js';
 import { createScenery, walkingHeight } from './scenery.js';
 import { createParcels } from './parcels.js';
 import { createOrbitScenery } from './orbit-scenery.js';
 import { createFactory } from './factory.js';
 import { createEquipment } from './equipment.js';
 import { createEffects } from './effects.js';
-
-// The dot marks the spot. The name sits above it, or below for the player.
-function marker(text, color, below) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 384;
-  canvas.height = 96;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = 'rgba(43,18,22,.8)';
-  ctx.beginPath();
-  ctx.roundRect(12, below ? 24 : 8, 360, 64, 28);
-  ctx.fill();
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(192, below ? 12 : 84, 10, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.font = 'bold 42px "Barlow Condensed", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(text, 192, below ? 70 : 54, 330);
-  const map = new T.CanvasTexture(canvas);
-  map.colorSpace = T.SRGBColorSpace;
-  const sprite = new T.Sprite(new T.SpriteMaterial({ map, depthTest: false, fog: false, toneMapped: false }));
-  sprite.center.set(0.5, below ? 0.88 : 0.12);
-  sprite.renderOrder = 4;
-  return sprite;
-}
+import { createLocalWeather } from './local-weather.js';
+import { createFinds } from './finds.js';
 
 // How far apart to look along the line of sight, and how tall things are.
 const PICK = {
@@ -74,13 +52,14 @@ export function createView(world) {
   const parcels = createParcels(world, root);
   const models = createOrbitScenery(world, root, planet.relief);
   const factory = createFactory(world, root, planet.relief);
+  const { cabinets } = depotDocks(world);
+  let lookId;
   const equipment = createEquipment(root, world);
   const effects = createEffects(world, root);
-  const markers = world.sites.map(site => marker(site.name, '#fff'));
-  const surveys = world.sites.map(({ id }, i) =>
-    i > 0 && i < 4 ? marker(BIOMES[world.biome[id]].name, '#7cc8ff', true) : null,
-  );
-  const you = marker('You', '#7cc8ff', true);
+  const localWeather = createLocalWeather(world, root);
+  const finds = createFinds(world, root);
+  const pins = globePins(world, root, planet.relief);
+  let showRegions = false;
   const ring = new T.Mesh(
     new T.RingGeometry(0.86, 1, 64),
     new T.MeshBasicMaterial({
@@ -94,7 +73,7 @@ export function createView(world) {
   );
   ring.renderOrder = 2;
   ring.frustumCulled = false;
-  root.add(...markers, ...surveys.filter(Boolean), you, ring);
+  root.add(ring);
   const east = new T.Vector3(),
     north = new T.Vector3(),
     basis = new T.Matrix4();
@@ -122,7 +101,7 @@ export function createView(world) {
     latitude = Math.asin(player.p[1]);
     zoom = 1;
   }
-  function updateOrbit(player, input, title, marked) {
+  function updateOrbit(input, title) {
     zoom = T.MathUtils.clamp(zoom * Math.exp(input.zoom || 0), ORBIT.zoomMin, ORBIT.zoomMax);
     const scale = Math.max(1, 1 / cam.aspect);
     const distance = radius * (1 + scale * zoom * (title ? 1.25 : 1.1));
@@ -136,23 +115,6 @@ export function createView(world) {
     cam.lookAt(forward.copy(eye).negate());
     if (title && cam.aspect > 1) cam.rotateY(0.3);
     if (title && cam.aspect <= 1) cam.rotateX(-0.2);
-    const normal = up.copy(eye).normalize();
-    for (let i = 0; i <= markers.length; i++) {
-      const pin = markers[i] ?? you;
-      const p = pin === you ? player.p : direction(world, world.sites[i].id);
-      pin.position.fromArray(p);
-      pin.visible = !title && pin.position.dot(normal) > radius / distance;
-      if (pin !== you && pin.position.dot(forward.fromArray(player.p)) > 0.994) pin.visible = false;
-      pin.position.multiplyScalar(radius * (1.055 + planet.relief(p)));
-      const w = pin.position.distanceTo(eye) * Math.min(0.3, 230 / innerHeight);
-      pin.scale.set(w, w / 4, 1);
-      const survey = surveys[i];
-      if (survey) {
-        survey.visible = pin.visible && marked.includes(world.biome[world.sites[i].id]);
-        survey.position.copy(pin.position);
-        survey.scale.set(w, w / 4, 1);
-      }
-    }
   }
   function groundCamera(player, kit) {
     const p = player.p;
@@ -177,9 +139,6 @@ export function createView(world) {
       forward.multiplyScalar(Math.cos(player.pitch));
       cam.lookAt(forward.addScaledVector(up, Math.sin(player.pitch)));
     }
-    for (const pin of markers) pin.visible = false;
-    for (const pin of surveys) if (pin) pin.visible = false;
-    you.visible = false;
     ring.visible = false;
   }
   function inspectSite() {
@@ -192,8 +151,7 @@ export function createView(world) {
     eye.addScaledVector(east, 7).addScaledVector(north, -9);
     cam.up.copy(up);
     cam.lookAt(forward.copy(up).multiplyScalar(-8.5).addScaledVector(east, -7).addScaledVector(north, 9));
-    for (const pin of markers) pin.visible = false;
-    you.visible = ring.visible = false;
+    ring.visible = false;
   }
   function showRing(player, kit, sweeping) {
     const point = aim(world, player, kit);
@@ -240,6 +198,8 @@ export function createView(world) {
       const x = -p[0] * radius,
         z = p[1] * radius,
         height = altitude - world.height[world.sites[0].id];
+      const dock = cabinets.get(cell);
+      if (dock && height <= DEPOT.dockHeight) return { cell: dock.cell, id: 1, deck: dock.deck };
       const station = STATIONS.find(s => height < s.h && Math.hypot(x - s.x, z - s.z) < s.r);
       if (station) return { cell, id: null, station: station.id };
       const door = (z > 0 && Math.abs(x) < DEPOT.door + 0.5) || Math.abs(z) < DEPOT.door + 0.5;
@@ -341,7 +301,7 @@ export function createView(world) {
       cam.updateProjectionMatrix();
     }
     if (orbit) {
-      updateOrbit(player, input, title, state.progress.markedBiomes);
+      updateOrbit(input, title);
       ring.visible = false;
     } else if (focus) inspectSite();
     else {
@@ -351,7 +311,9 @@ export function createView(world) {
     }
     root.position.copy(eye).negate();
     observer.p = focus?.p ?? player.p;
-    planet.update(observer.p, orbit);
+    const regions = orbit && !title && showRegions;
+    planet.update(observer.p, orbit, regions);
+    pins.update(orbit && !title ? state : null, eye, regions);
     scenery.update(
       building || focus || state.kit.kind ? observer : player,
       state.colony.time,
@@ -359,12 +321,17 @@ export function createView(world) {
       state.storm,
       !!input.sweep,
       !!(input.move || input.strafe),
+      state.colony.skyOffset,
     );
     equipment.update(state, input, orbit || !!focus, building, feet);
     if (!orbit && !title) effects.update(state, feet);
+    localWeather.update(state, orbit);
+    finds.update(state, orbit);
     parcels.update(orbit ? null : state.colony.packages, observer.p, cam);
-    factory.update(state.colony, observer.p, orbit, title);
-    models.update(orbit);
+    const hammer = player.tool === HAMMER && player.vehicle == null;
+    // The factory icons and enlarged landmarks would cover entire regions.
+    factory.update(state.colony, observer.p, orbit, title || regions, hammer, lookId);
+    models.update(orbit && !regions);
     halo.position.copy(root.position);
     for (let i = flashes.length - 1; i >= 0; i--) {
       const { mesh, start } = flashes[i];
@@ -381,6 +348,9 @@ export function createView(world) {
   return {
     draw,
     pick,
+    highlightPorts(id) {
+      lookId = id;
+    },
     preview: factory.preview,
     focus(id) {
       focus = id == null ? null : { id, p: unit(direction(world, id)) };
@@ -389,6 +359,10 @@ export function createView(world) {
       building = enabled;
     },
     orbitAt,
+    addMapPin: pins.add,
+    setRegions(enabled) {
+      showRegions = enabled;
+    },
     get orbitAngles() {
       return { longitude, latitude };
     },
@@ -405,10 +379,12 @@ export function createView(world) {
     },
     dispose() {
       for (const { mesh } of flashes) disposeMesh(mesh);
-      for (const pin of [...markers, ...surveys.filter(Boolean), you]) disposeMesh(pin);
+      pins.dispose();
       disposeMesh(ring);
       equipment.dispose();
       effects.dispose();
+      localWeather.dispose();
+      finds.dispose();
       parcels.dispose();
       factory.dispose();
       scenery.dispose();

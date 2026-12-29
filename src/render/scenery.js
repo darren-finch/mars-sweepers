@@ -427,7 +427,7 @@ function lighting(world, root) {
   halo.scale.setScalar(world.radius / 64);
   sun.shadow.autoUpdate = false;
   return (up, time, orbit, storm) => {
-    const angle = (time / LANDING.sol) * PI * 2 + 0.65;
+    const angle = (time / LANDING.sol) * PI * 2 + LANDING.initialSunAngle;
     const sd = skyU.sd.value;
     if (orbit) {
       // Light the side being looked at from the upper left, so relief and rocks
@@ -556,9 +556,9 @@ export function createScenery(world, root) {
   const features = biomeFeatures(world, surface);
   const tools = heldTools(held);
   return {
-    update(player, time, orbit, storm, sweeping, moving) {
+    update(player, time, orbit, storm, sweeping, moving, skyOffset = 0) {
       up.fromArray(player.p).normalize();
-      light(up, time, orbit, storm);
+      light(up, time + skyOffset, orbit, storm);
       surface.visible = held.visible = !orbit;
       if (orbit) return;
       sites(up);

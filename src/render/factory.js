@@ -2,14 +2,16 @@ import * as T from 'three';
 import { BUILDINGS } from '../data/factory.js';
 import { LANDING } from '../data/landing.js';
 import { SCENERY } from '../data/scenery.js';
-import { endsOf } from '../sim/layout.js';
+import { docksOf, endsOf } from '../sim/layout.js';
 import { cellGround, cellPoint, cellRing, facing, pathPoints, regionOf, spacing } from '../world/lattice.js';
 import {
   BEND,
   beltGeometry,
+  depositGeometry,
   factoryGeometry,
   factoryPaint,
   gantryGeometry,
+  mouthGeometry,
   slotGeometry,
 } from './factory-art.js';
 import { beltView } from './belt-view.js';
@@ -39,7 +41,7 @@ export function buildingPicture(kind) {
   const pixels = new Uint8Array(size * size * 4);
   try {
     kinds.forEach((name, i) => {
-      const geo = factoryGeometry(name, BUILDINGS[name].tier);
+      const geo = factoryGeometry(name, BUILDINGS[name].tier, true);
       if (name === 'belt') geo.scale(1, 1, 2);
       geo.rotateY(-0.62).rotateX(0.37).center();
       const bounds = geo.boundingBox.getSize(new T.Vector3());
@@ -76,6 +78,9 @@ export function buildingPicture(kind) {
 }
 
 const tint = { green: 0x5effac, yellow: 0xffcf44, red: 0xff483e, planned: 0x7cc8ff };
+const frameIn = new T.Color(0xff9258),
+  frameOut = new T.Color(0x67caff),
+  frameLit = new T.Color(tint.green);
 const LANE = Math.sin(BEND) / 2; // How far a corner's exit is to the side.
 const HOP = 0.78; // A belt on a bridge climbs this far over the one below.
 const POSTS = 3; // Metres between gantry legs.
@@ -127,7 +132,17 @@ export function createFactory(world, root, relief) {
       depthWrite: false,
       toneMapped: false,
     });
-  ghosts.lit = new T.MeshBasicMaterial({ color: tint.green, toneMapped: false });
+  // Keep the flow markings legible through the placement tint.
+  ghosts.port = new T.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.85,
+    toneMapped: false,
+  });
+  const framePaint = new T.MeshBasicMaterial({ toneMapped: false });
+  const builtPorts = [],
+    previewPorts = [];
+  let frames, focus;
   const overlay = new T.MeshBasicMaterial({
     vertexColors: true,
     transparent: true,
@@ -145,6 +160,9 @@ export function createFactory(world, root, relief) {
 
   const makers = {
     gantry: gantryGeometry,
+    deposit: depositGeometry,
+    input: () => mouthGeometry(false),
+    output: () => mouthGeometry(true),
     slot: slotGeometry,
     belt: mk => beltGeometry(mk),
     left: mk => beltGeometry(mk, 1),
@@ -216,6 +234,8 @@ export function createFactory(world, root, relief) {
   function populate(group, colony, buildings, belts, preview) {
     clear(group);
     const batches = new Map();
+    const ports = preview ? previewPorts : builtPorts;
+    ports.length = 0;
     function put(kind, mk, shade, matrix) {
       const key = `${kind}:${mk}:${shade}`;
       if (!batches.has(key)) {
@@ -228,12 +248,47 @@ export function createFactory(world, root, relief) {
     function legs(cell, heading, top, shade) {
       for (let level = 0; level < top; level++) put('gantry', 1, shade, stand(cell, heading, level));
     }
+    function port(b, dock, output, shade, near, top = 1) {
+      const { cell, deck, inward } = dock;
+      const behind = cellRing(world, cell)[inward];
+      // Fit both the mouth and its frame to the exact edge used by piece().
+      const matrix = stand(behind, cellRing(world, behind).indexOf(cell));
+      if (b.kind === 'hub') {
+        // A hub can feed an upper ingredient slot directly. Raise its outlet
+        // column to the highest connected deck, leaving one intake per face.
+        if (deck === 1) put('deposit', 1, null, matrix.clone().scale(new T.Vector3(1, 1 + (top - 1) / 2, 1)));
+        matrix.scale(new T.Vector3(0.8, 1, 1));
+      }
+      matrix.setPosition(edge(cell, behind, deck));
+      put(output ? 'output' : 'input', 1, shade ? 'port' : null, matrix);
+      if (near) ports.push({ id: b.id, dock, matrix, color: output ? frameOut : frameIn });
+    }
     const shadeOf = (obj, fallback) => (preview ? fallback : obj.planned ? 'planned' : null);
 
     for (const b of buildings) {
-      if (b.kind === 'hub' || awayFrom(cellPoint(world, b.cell)) > SCENERY.largeRange) continue;
+      const distance = awayFrom(cellPoint(world, b.cell));
+      if (distance > SCENERY.largeRange) continue;
       const worst = ['red', 'yellow', 'planned', 'green'].find(c => b.colors?.includes(c));
       const shade = shadeOf(b, worst);
+      // A selection tint repeats an existing building, not its ports.
+      if (!preview || !(b.id > 0)) {
+        const { inputs, outputs } = docksOf(world, b);
+        const near = distance <= SCENERY.beltDetail;
+        for (const dock of inputs) port(b, dock, false, shade, near);
+        for (const dock of outputs) {
+          let top = 1;
+          if (b.kind === 'hub') {
+            for (const belt of belts) {
+              const deck = belt.decks[0];
+              if (deck === 1 || belt.from !== b.id || belt.path[0] !== dock.cell) continue;
+              top = Math.max(top, deck);
+              port(b, { ...dock, deck }, true, shade, near);
+            }
+          }
+          port(b, dock, true, shade, near, top);
+        }
+      }
+      if (b.kind === 'hub') continue; // The hall itself belongs to base camp.
       const raised = (b.deck ?? 1) - 1;
       put(b.kind, b.mk, shade, stand(b.cell, b.rotation, raised));
       if (raised) legs(b.cell, b.rotation, raised, shade);
@@ -264,8 +319,10 @@ export function createFactory(world, root, relief) {
         const away = awayFrom([points[3 * i], points[3 * i + 1], points[3 * i + 2]]);
         if (away > SCENERY.largeRange) continue;
         const ring = cellRing(world, cell);
-        const enter = i ? ring.indexOf(path[i - 1]) : (ends.from ?? (ring.indexOf(path[1]) + 3) % 6);
-        const exit = i + 1 < path.length ? ring.indexOf(path[i + 1]) : (ends.to ?? (enter + 3) % 6);
+        // An open end continues straight, including a single cell at an input.
+        const nextEdge = i + 1 < path.length ? ring.indexOf(path[i + 1]) : ends.to;
+        const enter = i ? ring.indexOf(path[i - 1]) : (ends.from ?? ((nextEdge ?? 0) + 3) % 6);
+        const exit = nextEdge ?? (enter + 3) % 6;
         if (enter < 0 || exit < 0) continue;
         const rise = over[i] && (i ? over[i - 1] : false) ? HOP : over[i] && !over[i + 1] ? HOP / 2 : 0;
         const next = over[i] && over[i + 1] ? HOP : over[i] && !over[i - 1] ? HOP / 2 : 0;
@@ -282,8 +339,6 @@ export function createFactory(world, root, relief) {
         }
       }
     }
-    for (const { cell, deck, heading, lit } of (preview && ghost?.docks) || [])
-      put('slot', 1, lit ? 'lit' : 'planned', dockMatrix(cell, heading, deck));
     for (const { kind, geo, material, matrices } of batches.values()) {
       const mesh = new T.InstancedMesh(geo, material, matrices.length);
       mesh.name = kind;
@@ -292,14 +347,41 @@ export function createFactory(world, root, relief) {
       group.add(mesh);
     }
   }
-  // On the edge between a dock cell and its building.
-  function dockMatrix(cell, heading, deck) {
-    const matrix = stand(cell, heading, deck);
-    const forward = new T.Vector3().setFromMatrixColumn(matrix, 2);
-    return matrix.setPosition(new T.Vector3().setFromMatrixPosition(matrix).addScaledVector(forward, 0.5));
+
+  // Focus and aiming change much more often than the layout. Only rewrite the
+  // nearby outlines, never the machines, belts or moving cargo beneath them.
+  function showFrames(hammer, lookId) {
+    const capacity = builtPorts.length + previewPorts.length;
+    if (capacity && (!frames || capacity > frames.instanceMatrix.count)) {
+      frames?.removeFromParent();
+      frames?.dispose();
+      frames = new T.InstancedMesh(geometry('slot', 1), framePaint, capacity * 2);
+      frames.name = 'slot';
+      frames.frustumCulled = false;
+      site.add(frames);
+    }
+    if (!frames) return;
+    let count = 0;
+    for (const ports of [builtPorts, previewPorts]) {
+      for (const { id, dock, matrix, color } of ports) {
+        const selected = ghost?.docks?.some(
+          d =>
+            d.lit && d.cell === dock.cell && d.deck === dock.deck && (d.heading ?? d.inward) === dock.inward,
+        );
+        if (!hammer && ports === builtPorts && id !== lookId && !selected) continue;
+        frames.setMatrixAt(count, matrix);
+        frames.setColorAt(count++, selected ? frameLit : color);
+      }
+    }
+    frames.count = count;
+    frames.visible = count > 0;
+    if (count) {
+      frames.instanceMatrix.needsUpdate = true;
+      frames.instanceColor.needsUpdate = true;
+    }
   }
 
-  function update(colony, p, orbit, title) {
+  function update(colony, p, orbit, title, hammer = false, lookId = null) {
     site.visible = !orbit;
     map.update(colony, orbit && !title);
     if (orbit) return;
@@ -315,10 +397,17 @@ export function createFactory(world, root, relief) {
       dirty = true;
     }
     if (dirty) {
-      if (!ghost) clear(previewGroup);
-      else if (ghost.buildings)
+      if (!ghost) {
+        clear(previewGroup);
+        previewPorts.length = 0;
+      } else if (ghost.buildings)
         populate(previewGroup, ghost.colony ?? colony, ghost.buildings, ghost.belts, true);
       else populate(previewGroup, colony, ghost.path ? [] : [ghost], ghost.path ? [ghost] : [], true);
+    }
+    const nextFocus = hammer ? 'all' : lookId;
+    if (dirty || nextFocus !== focus) {
+      showFrames(hammer, lookId);
+      focus = nextFocus;
       dirty = false;
     }
     conveyor.update(colony);
@@ -332,6 +421,8 @@ export function createFactory(world, root, relief) {
     dispose() {
       clear(built);
       clear(previewGroup);
+      frames?.dispose();
+      framePaint.dispose();
       site.removeFromParent();
       map.dispose();
       conveyor.dispose();

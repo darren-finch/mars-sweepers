@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { BIOMES } from '../data/planet.js';
 import { ORBIT } from '../data/scenery.js';
 import { noise, hash } from '../world/biomes.js';
 import { triangle } from '../world/grid.js';
@@ -114,4 +115,90 @@ export function globeModel(world) {
       else sum.add(new T.Vector3().fromArray(normals, 3 * i));
     }
   return { geometry, relief };
+}
+
+// Site names go above the point and the player below it. Both stay readable
+// when the player opens the map inside Landfall.
+function marker(text, color, below) {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const font = 'bold 42px "Barlow Condensed", sans-serif';
+  ctx.font = font;
+  const width = Math.ceil(ctx.measureText(text).width) + 60;
+  canvas.width = width;
+  canvas.height = 112;
+  ctx.font = font;
+  ctx.fillStyle = 'rgba(43,18,22,.88)';
+  ctx.beginPath();
+  ctx.roundRect(2, below ? 44 : 4, width - 4, 64, 28);
+  ctx.fill();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  // A hollow pin leaves even a single partly swept region visible.
+  ctx.arc(width / 2, below ? 12 : 100, 8, 0, Math.PI * 2);
+  ctx.strokeStyle = '#2b1216';
+  ctx.lineWidth = 8;
+  ctx.stroke();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.fillText(text, width / 2, below ? 90 : 50);
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  const sprite = new T.Sprite(new T.SpriteMaterial({ map, depthTest: false, fog: false, toneMapped: false }));
+  sprite.center.set(0.5, below ? 1 - 12 / canvas.height : 12 / canvas.height);
+  sprite.renderOrder = below ? 5 : 4;
+  return sprite;
+}
+
+export function globePins(world, root, relief) {
+  const group = new T.Group();
+  root.add(group);
+  const pins = new Map();
+  // A find, crew or other player can supply its current unit direction from
+  // the snapshot (null hides the pin), and unregister when it leaves the map.
+  function add(text, locate, color = '#fff', below = false) {
+    const pin = marker(text, color, below);
+    group.add(pin);
+    pins.set(pin, locate);
+    return () => remove(pin);
+  }
+  function remove(pin) {
+    pins.delete(pin);
+    group.remove(pin);
+    pin.material.map.dispose();
+    pin.material.dispose();
+  }
+  world.sites.forEach(({ id, name }, i) => {
+    const p = direction(world, id);
+    add(name, () => p);
+    if (i < 1 || i > 3) return;
+    const biome = world.biome[id];
+    const surveyed = state =>
+      state.progress.markedBiomes.includes(biome) && dot(state.players[0].p, p) < 0.994;
+    add(BIOMES[biome].name, state => (surveyed(state) ? p : null), '#7cc8ff', true);
+  });
+  add('You', state => state.players[0].p, '#7cc8ff', true);
+  return {
+    add,
+    update(state, eye, regions) {
+      group.visible = !!state;
+      if (!state) return;
+      for (const [pin, locate] of pins) {
+        const p = locate(state);
+        pin.visible = !!p && pin.position.fromArray(p).dot(eye) > world.radius;
+        if (!pin.visible) continue;
+        // Lift pins above the oversized models only on the biome globe.
+        pin.position.multiplyScalar(world.radius * ((regions ? 1 : 1.055) + relief(p)));
+        const scale = pin.position.distanceTo(eye) * Math.min(0.001, 0.6 / innerHeight);
+        const { width, height } = pin.material.map.image;
+        pin.scale.set(width * scale, height * scale, 1);
+      }
+    },
+    dispose() {
+      for (const pin of pins.keys()) remove(pin);
+      group.removeFromParent();
+    },
+  };
 }

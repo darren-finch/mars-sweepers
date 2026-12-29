@@ -140,7 +140,8 @@ test('only a ramp tower changes a belt’s height, and removing it takes the bel
 
 test('decks pass over each other; a bridge lets two belts cross on the same deck', () => {
   const { s, send, build, colony, world: w } = setup(2);
-  const crate = build('crate', out(1, 20), { rotation: facing(1, 20, 3) });
+  // Leave several metres of belt between the bridge and the exterior dock.
+  const crate = build('crate', out(1, 27), { rotation: facing(1, 27, 3) });
   send('route', { from: crate.id, to: 1 });
   const [line] = colony.belts;
   const cell = line.path[4];
@@ -172,7 +173,7 @@ test('a belt preview reaches bare ground, crosses dust and goes around rocks', (
 
 test('a long belt is found, and a hopeless one gives up quickly', () => {
   const { s, world: w } = setup();
-  const far = out(1, 150);
+  const far = out(1, 165);
   const line = route(s, { from: 1, cell: far });
   assert.ok(line.path.length >= 145, line.reason);
   // Ring the target with ruins, so there is no way in at all.

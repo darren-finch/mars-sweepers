@@ -145,9 +145,9 @@
 | # | Name | How to earn it |
 |---|---|---|
 | 94 | Junk Drawer | Dig up your first buried object |
-| 95 | Lost and Found | Dig up every buried object |
+| 95 | Lost and Found | Collect every buried object on this planet (20, 40 or 80) |
 | 96 | Dear Diary | Find your first audio log |
 | 97 | The Full Story | Find all 24 audio logs |
 | 98 | Memo Received | Read 50 of Ledger's memos |
-| 99 | Storm Chaser | Catch 10 dust devils |
+| 99 | Storm Chaser | Catch 10 local weather events, in any combination of biomes |
 | 100 | Toothbrush Purist | Finish 100 regions using only the toothbrush |

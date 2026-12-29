@@ -7,6 +7,7 @@ import { createDustField } from './dust-field.js';
 import { surfaceBatch, underlay } from './dust-slabs.js';
 import { globeModel } from './globe.js';
 import { groundMaterials } from './ground.js';
+import { regionOverlay } from './region-overlay.js';
 
 // Subdivide face space, not a latitude/longitude rectangle. The three
 // levels are a coarse globe, regional fans, and continuous brushed dust.
@@ -106,6 +107,7 @@ export function createPlanet(world, root) {
   root.add(globe);
   const dirty = new Set();
   const atlasChanges = new Set();
+  let overlay;
   let previous, inner, outer, detailed, ground, base, distance;
   function replace(old, geometry, material = materials.near) {
     if (old) {
@@ -118,14 +120,19 @@ export function createPlanet(world, root) {
     layers.add(mesh);
     return mesh;
   }
-  function update(p, orbit) {
+  function update(p, orbit, regions) {
     layers.visible = far.visible = !orbit;
     globe.visible = orbit;
-    if (orbit && atlasChanges.size) {
-      materials.refresh(atlasChanges);
-      atlasChanges.clear();
+    if (orbit) {
+      if (atlasChanges.size) {
+        materials.refresh(atlasChanges);
+        overlay?.refresh(atlasChanges);
+        atlasChanges.clear();
+      }
+      if (regions) overlay ??= regionOverlay(world);
+      globe.material = regions ? overlay.material : materials.globe;
+      return;
     }
-    if (orbit) return;
     const moved = !previous || dot(previous, p) < Math.cos(DUST.rebuildDistance / world.radius);
     if (moved) {
       previous = p.slice();
@@ -152,6 +159,7 @@ export function createPlanet(world, root) {
       far.geometry.dispose();
       globe.geometry.dispose();
       field.dispose();
+      overlay?.dispose();
       materials.dispose();
     },
   };

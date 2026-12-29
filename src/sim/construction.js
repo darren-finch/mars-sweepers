@@ -7,12 +7,14 @@ import { setSolids } from './collide.js';
 import { emptySlots, isMachine } from './flow.js';
 import {
   affordable,
+  anchors,
   costOf,
   forget,
   joins,
   pasted,
   placement,
   refusal,
+  retarget,
   route,
   unlocked,
   upgradeCost,
@@ -100,19 +102,71 @@ function validate(colony, kind, mk) {
 }
 
 function spot(state, kind, cell, rotation, options) {
-  const { cells, regions, colors, region, deck } = placement(state, kind, cell, rotation, options);
+  const place = placement(state, kind, cell, rotation, options);
+  const { cells, regions, colors, region, deck, splice } = place;
   const reason = refusal({ colors });
   check(!reason, reason);
-  return { cell, region, rotation, cells, regions, ...(deck && { deck }) };
+  return {
+    cell,
+    region,
+    rotation: place.rotation,
+    cells,
+    regions,
+    ...(deck && { deck }),
+    ...(splice && { splice }),
+  };
+}
+
+function applyTaps(edits) {
+  for (const { line, end, key, id, index } of edits) {
+    line[end] = id;
+    line[key] = index;
+  }
+}
+
+function fitSegments(segments, length) {
+  if (segments.length === length) return segments;
+  const fitted = Array.from({ length }, () => ({}));
+  segments.forEach((part, i) => transfer(fitted[Math.min(i, length - 1)], part));
+  return fitted;
+}
+
+// Keep one id and divide its paid materials, never round up two refunds.
+// Goods under the new junction go into its buffer, including on an unpaid
+// plan. The remaining segments stay in order on their respective sides.
+function insertJunction(colony, obj, { touched, replacements, edits, nextId }) {
+  applyTaps(edits);
+  for (const [belt, { first, last }] of touched) {
+    const pieces = replacements.get(belt.id);
+    for (let i = first; i <= last; i++) if (!belt.planned) transfer(obj.output, belt.segments[i]);
+    const length = pieces.reduce((n, b) => n + b.path.length, 0);
+    const remaining = { ...belt.cost };
+    const original = { ...belt };
+    for (const piece of pieces) {
+      const cost = {};
+      for (const [item, n] of Object.entries(remaining)) {
+        cost[item] =
+          pieces.length === 2 && piece === pieces[0] ? Math.round((n * piece.path.length) / length) : n;
+        remaining[item] -= cost[item];
+      }
+      const incoming = piece.to === obj.id;
+      const segments = incoming ? original.segments.slice(0, first) : original.segments.slice(last + 1);
+      const line = { ...original, ...piece, cost, segments, reason: '' };
+      if (!line.planned) line.segments = fitSegments(segments, line.path.length);
+      if (line.id === belt.id) Object.assign(belt, line);
+      else colony.belts.push(line);
+    }
+  }
+  colony.nextId = nextId;
 }
 
 const picky = ['filter', 'unloader'];
-function build(state, { kind, cell, rotation, deck = 1, mk = BUILDINGS[kind]?.tier }) {
+function build(state, { kind, cell, rotation, deck = 1, mk = BUILDINGS[kind]?.tier }, insert = true) {
   const { colony, world } = state;
   validate(colony, kind, mk);
-  check(kind !== 'belt', 'Drag from the sending building to the receiving one.');
+  check(kind !== 'belt', 'Choose where the belt starts and ends.');
   check(Number.isInteger(deck) && deck >= 1 && deck <= DECKS, 'Choose a height from 1 to 4 m.');
-  const place = spot(state, kind, cell, rotationOf(rotation), { deck });
+  const { splice, ...place } = spot(state, kind, cell, rotationOf(rotation), { deck, insert });
   check(kind !== 'trap' || world.biome[place.region] <= mk, 'Choose a trap rated for this dust.');
   const obj = {
     id: colony.nextId++,
@@ -130,18 +184,17 @@ function build(state, { kind, cell, rotation, deck = 1, mk = BUILDINGS[kind]?.ti
     planned: true,
   };
   colony.buildings.push(obj);
+  if (splice) insertJunction(colony, obj, splice);
   activate(state, obj);
   return obj;
 }
 
-function connect(
-  state,
-  { from, to, mk = 1, filter = null, deck = 1, start = deck, end = deck, port = null },
-) {
+function connect(state, command) {
+  const { from = null, to = null, mk = 1, filter = null } = command;
   const { colony } = state;
   validate(colony, 'belt', mk);
   check(filter === null || Object.hasOwn(ITEMS, filter), 'Unknown cargo.');
-  const line = route(state, { from, to, start, end, port });
+  const line = route(state, command);
   check(line.path, line.reason);
   const obj = {
     id: colony.nextId++,
@@ -172,24 +225,35 @@ function remove(state, ids, stock) {
   const remove = new Set(ids);
   remove.delete(1);
   const footings = [];
+  const buildings = new Set();
   colony.buildings = colony.buildings.filter(b => {
     if (!remove.has(b.id)) return true;
+    buildings.add(b.id);
     if (b.kind === 'bridge' || b.kind === 'ramp') footings.push(b);
-    if (!b.planned) {
-      transfer(stock, b.cost);
-      empty(stock, b);
-    }
+    if (!b.planned) transfer(stock, b.cost);
+    empty(stock, b);
     return false;
   });
   colony.belts = colony.belts.filter(b => {
-    if (!remove.has(b.id) && !remove.has(b.from) && !remove.has(b.to) && !footings.some(f => rests(b, f)))
+    if (
+      !remove.has(b.id) &&
+      !buildings.has(b.from) &&
+      !buildings.has(b.to) &&
+      !footings.some(f => rests(b, f))
+    )
       return true;
+    remove.add(b.id);
     if (!b.planned) {
       transfer(stock, b.cost);
       for (const segment of b.segments) transfer(stock, segment);
     }
     return false;
   });
+  // The neighbours of a removed run become free ends, not a chain demolition.
+  for (const belt of colony.belts) {
+    if (remove.has(belt.from)) belt.from = null;
+    if (remove.has(belt.to)) belt.to = null;
+  }
   settle(state);
 }
 
@@ -198,11 +262,7 @@ const stretched = (belt, n, length) => Math.ceil((n * length) / belt.path.length
 function relay(belt, line) {
   const after = line.path.length;
   for (const item in belt.cost) belt.cost[item] = stretched(belt, belt.cost[item], after);
-  if (!belt.planned) {
-    const segments = Array.from({ length: after }, () => ({}));
-    belt.segments.forEach((goods, i) => transfer(segments[Math.min(i, after - 1)], goods));
-    belt.segments = segments;
-  }
+  if (!belt.planned) belt.segments = fitSegments(belt.segments, after);
   Object.assign(belt, line);
 }
 
@@ -226,18 +286,18 @@ function relocate(state, { target, cell, rotation }) {
   const routes = [];
   const extra = {};
   for (const line of lines) {
-    const next = route(
-      { world, colony: trial },
-      { from: line.from, to: line.to, start: line.decks[0], end: line.decks.at(-1), port: line.port },
-    );
+    const next = route({ world, colony: trial }, anchors(colony, line));
     check(next.path, 'Its belts can’t reach that spot.');
-    routes.push(next);
+    routes.push({ ...next, id: line.id, from: line.from, to: line.to });
     trial.belts.push({ ...line, ...next });
     if (line.planned) continue;
     for (const [item, n] of Object.entries(line.cost))
       transfer(extra, { [item]: stretched(line, n, next.path.length) - n });
   }
+  const edits = retarget(colony, new Map(routes.map(line => [line.id, [line]])));
+  check(edits, 'Disconnect the side belts first.');
   check(affordable(colony.hub, extra), 'More supplies needed for the longer belts.');
+  applyTaps(edits);
   Object.assign(obj, place);
   transfer(colony.hub, extra, -1);
   lines.forEach((line, i) => relay(line, routes[i]));
@@ -315,7 +375,7 @@ function paste(state, player, { cell, rotation = 0 }) {
     for (const b of player.blueprint.buildings) {
       const place = pasted(state.world, cell, rotation, b);
       check(place.cell !== null, 'That space is taken.');
-      const obj = build(state, { ...b, ...place });
+      const obj = build(state, { ...b, ...place }, false);
       ids.set(b.id, obj.id);
       configure(obj, b);
     }

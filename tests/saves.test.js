@@ -167,7 +167,7 @@ test('a medium planet resumes mid-jump; a damaged player part is not treated as 
   assert.equal(await hasSave(1), true);
 });
 
-test('version 9 keeps belt heights, machine slots, crate stock and filters through a round trip', async t => {
+test('current saves keep belt heights, machine slots, crate stock and filters through a round trip', async t => {
   storage(t);
   const s = begin(generate(0));
   const { colony, world } = s;
@@ -189,7 +189,7 @@ test('version 9 keeps belt heights, machine slots, crate stock and filters throu
   assert.ok(kiln.input[0].red > 0);
   await saveGame(s);
   const restored = await loadGame(0);
-  assert.equal(restored.version, 9);
+  assert.equal(restored.version, SAVE_VERSION);
   const resumed = begin(restored.world, restored);
   assert.deepEqual(resumed.colony, colony);
   for (const copy of [s, resumed]) act(copy, { id: 1, type: 'step', ticks: LANDING.hz * 20, input: {} });

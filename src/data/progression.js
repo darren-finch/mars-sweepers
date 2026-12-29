@@ -79,7 +79,7 @@ export const ADVANCEMENTS = [
       ...blueprint(
         'hammer',
         'Build hammer',
-        'Take it in hand and press B to build.',
+        'Take it in hand, then right click or press B to build.',
         { red: 20 },
         null,
         true,

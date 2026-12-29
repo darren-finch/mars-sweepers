@@ -100,7 +100,9 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase }) {
     get('capsules').textContent =
       `Each tool has its own tank. When it fills up, press ${keyName(keys.pack)} to pack the dust into 1 kg capsules. Ten of a kind fit in one slot of your hotbar or backpack. Hold a stack and press ${keyName(keys.pack)} to drop it, or ${keyName(keys.pickup)} to pick one up.`;
     get('building').textContent =
-      `Take the build hammer in hand, then press ${keyName(keys.build)}. Far from Landfall, build a hopper: hold ${keyName(keys.interact)} to empty every tool and your backpack, and a belt carries the goods home.`;
+      `Take the build hammer in hand. Right click or ${keyName(keys.build)} opens the blueprints. V lays a belt, R moves or rotates a building, and X demolishes. Scroll rotates while placing or moving, and otherwise changes hotbar slots. ` +
+      `Start or end a belt on the ground, another belt or a port. Goods leave blue ports and enter rust ports. Drop a splitter or merger onto a straight run. ` +
+      `Hold ${keyName(keys.interact)} at a hopper to empty every tool and your backpack. Run a belt to one of the six deposits outside Landfall.`;
     const walk = ['forward', 'left', 'back', 'right'].map(cap).join('');
     for (const [key, text] of [
       ['Mouse', 'look around'],
@@ -117,13 +119,15 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase }) {
         'open the shop, the research lab, a machine or a crate, or climb into a vehicle',
       ],
       [cap('rightClick'), 'with the resource monitor in hand: check hub stock and production'],
-      [cap('build'), 'build, with the hammer in hand'],
-      [cap('scroll'), 'while building: rotate'],
-      [cap('demolish') + cap('move') + cap('grade'), 'while building: demolish, move, change Mk or upgrade'],
-      [cap('belt'), 'while building: lay a belt'],
+      [cap('build'), 'open blueprints, with the hammer in hand'],
+      [cap('rightClick'), 'with the hammer in hand: open blueprints'],
+      [cap('belt'), 'with the hammer in hand: lay a belt'],
+      [cap('demolish') + cap('move'), 'with the hammer in hand: demolish, or move and rotate'],
+      [cap('scroll'), 'while placing or moving a building: rotate. Otherwise: change hotbar slots'],
+      [cap('grade'), 'while building: change Mk or upgrade'],
       [cap('lower') + cap('higher'), 'while laying belts: go lower or higher, from 1 to 4 m'],
       ['Middle click', 'while building: copy what you’re aiming at'],
-      [cap('rightClick'), 'while building: cancel, or go back to the blueprints'],
+      [cap('rightClick'), 'while placing: cancel, or go back to the blueprints'],
       [cap('pound'), 'ground pound in midair with the module fitted'],
       [cap('recall'), 'recall to Landfall with the module fitted'],
       [cap('scan'), 'scan for dust'],
