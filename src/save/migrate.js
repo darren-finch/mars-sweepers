@@ -1,7 +1,7 @@
 import { LANDING } from '../data/landing.js';
 import { convertInventory } from '../sim/inventory.js';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 const OLDEST = 3;
 
 export function checkVersion(record) {
@@ -34,6 +34,14 @@ function from3({ world, colony }) {
   }
 }
 
+// The packager is gone. Each one becomes a hopper and keeps its stock and belts.
+function retirePackagers({ colony, players }) {
+  for (const b of colony.buildings ?? []) if (b.kind === 'packager') b.kind = 'hopper';
+  for (const p of players) {
+    for (const b of p.blueprint?.buildings ?? []) if (b.kind === 'packager') b.kind = 'hopper';
+  }
+}
+
 export function upgrade(state) {
   if (state.version === 3) from3(state);
   if (state.version < 5) {
@@ -43,6 +51,7 @@ export function upgrade(state) {
     for (const player of players) player.cargo ??= player.tank ? { red: player.tank } : {};
   }
   if (state.version < 7) convertInventory(state);
+  if (state.version < 8) retirePackagers(state);
   state.version = SAVE_VERSION;
   return state;
 }

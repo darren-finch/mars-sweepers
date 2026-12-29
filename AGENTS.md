@@ -17,7 +17,7 @@ The full design is in `plan/`. It is the source of truth. If the code and the pl
 | `plan/11-open-questions.md` | Before starting a stage. Each question has a default answer the plan assumes |
 | `plan/09-technical.md` | Before writing any code: architecture, data model, performance budgets, file layout |
 | `plan/02` to `plan/08` | The design detail for whatever your stage touches |
-| `plan/12-capsule-controls-hud.md` | Before changing inventory, the hammer, the HUD, the backpack or the packager. Open every HUD URL in that file |
+| `plan/12-capsule-controls-hud.md` | Before changing inventory, the hammer, the HUD or the backpack. Open every HUD URL in that file |
 
 ## 2. Current state of the code
 
@@ -100,7 +100,7 @@ These are acceptance tests, not goals:
 - **Loading:** a large save opens in at most 3 s.
 
 ### Saves
-- **Format:** every save has a version number. Stage 1 started at version 3; the current version is 7.
+- **Format:** every save has a version number. Stage 1 started at version 3; the current version is 8.
 - **No breaking changes** to the save format after Stage 1 without a migration in `src/save/migrate.js` and a test for it.
 - **Storage:** IndexedDB, compressed with the browser's `CompressionStream`. Each planet size has its own save.
 
@@ -198,7 +198,8 @@ When the owner changes a design decision, record it here and update the matching
 | 29 Dec 2026 | Mk.1 brushes clear the full dust height in one pass. A ring shows the brush footprint. Large boulders and large props block walking | 02, 03, 04 |
 | 29 Dec 2026 | Keep the Stage 1 art direction throughout all future stages; add compatible detail to models and textures as equipment and scenery expand | 09, REVIEW-AND-PROMPTS, AGENTS |
 | 29 Dec 2026 | First-person hammer and 3D ghosts replace the overhead planner. Separate personal inventory, upgradable backpack and assignable tool slots. Hold E at a station to unload; demolition refunds go to the backpack, then persistent packages. Moving conveyor treads carry recognizable goods. | 03, 04, 06, 09, 10 |
-| 29 Dec 2026 | The build hammer is an ordinary hotbar tool and B enters build mode with it in hand. Tab opens a slot-grid backpack. Every cleaning tool has its own tank, shown on the HUD and hotbar only. Q packs dust into 1 kg capsules, 10 to a slot, and F picks things up. Capsules reach the hub by hand or through a packager and belt. The HUD and Build window follow the Moon Sweepers layout in Mars colours. Scan moves to G and Ground pound to V. Replaces the inventory and key choices in the row above | 03, 04, 06, 09, 10, 12 |
+| 29 Dec 2026 | The build hammer is an ordinary hotbar tool and B enters build mode with it in hand. Tab opens a slot-grid backpack. Every cleaning tool has its own tank, shown on the HUD and hotbar only. Q packs dust into 1 kg capsules, 10 to a slot, and F picks things up. Capsules reach the hub by hand. A hopper empties every tool and the backpack, and a belt carries the goods home. The HUD and Build window follow the Moon Sweepers layout in Mars colours. Scan moves to G and Ground pound to V. Replaces the inventory and key choices in the row above | 03, 04, 06, 09, 10, 12 |
+| 29 Dec 2026 | The packager is removed. A hub or a hopper empties every tool tank and everything stacked in the hotbar and backpack. A storage crate still takes only the tool in hand. Saved packagers become hoppers | 00, 03, 04, 06, 09, 10 |
 
 ## 10. Starting prompts
 

@@ -1,5 +1,4 @@
 import { BELT_RATES, BUILDINGS, DUST, FACTORY as F, ITEMS, RECIPES } from '../data/factory.js';
-import { CAPSULE } from '../data/inventory.js';
 import { LANDING } from '../data/landing.js';
 import { direction, dot } from '../world/surface.js';
 
@@ -50,7 +49,7 @@ for (const [item, rule] of Object.entries(RECIPES)) {
 for (const options of Object.values(machines)) options.sort((a, b) => b.value - a.value);
 
 function accepts(b, item) {
-  if (b.kind === 'trap' || b.kind === 'packager') return false;
+  if (b.kind === 'trap') return false;
   if (b.kind === 'unloader') return !b.filter || b.filter === item;
   const rules = machines[b.kind];
   if (!rules) return true;
@@ -72,8 +71,6 @@ function room(b, item) {
       return F.siloCapacity - mass(stock);
     case 'hopper':
       return F.hopperCapacity - mass(stock);
-    case 'packager':
-      return F.packagerCapacity - mass(stock);
     default:
       return F.junctionCapacity - mass(stock);
   }
@@ -176,21 +173,6 @@ function dispatch(colony, b, lines) {
       }
     } while (b.kind === 'splitter' && stock[item] > epsilon);
   }
-}
-
-// A packager only sends whole capsules. A part-filled one waits for more dust.
-function sendCapsules(b, lines) {
-  for (const item in b.output) {
-    for (const line of lines) {
-      const space = Math.min(available(b, line, item), b.output[item] || 0);
-      const kg = Math.floor(space / CAPSULE.kg + epsilon) * CAPSULE.kg;
-      if (!kg) continue;
-      move(b.output, line.belt.segments[0], item, kg);
-      if (line.inbound) add(line.inbound, item, kg);
-      line.free -= kg;
-    }
-  }
-  if (!lines.length && mass(b.output) >= CAPSULE.kg) b.reason = 'Needs a belt';
 }
 
 // Minute totals plus one-second buckets for the rolling live rate. Only
@@ -306,8 +288,7 @@ export function flow(state) {
     else if (b.kind === 'hopper' && mass(b.output) >= F.hopperCapacity) {
       b.reason = b.mk >= 3 ? 'Catcher full' : 'Blocked output';
     }
-    if (b.kind === 'packager') sendCapsules(b, lines);
-    else dispatch(colony, b, lines);
+    dispatch(colony, b, lines);
   }
   clock(stats);
 }

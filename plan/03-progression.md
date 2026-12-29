@@ -81,7 +81,7 @@ Costs below are small-planet first-pass numbers. Medium multiplies by 4 and larg
 
 | Level | Advancements, in suggested order |
 |---|---|
-| Landing | Build hammer · Hand scrubber · Hopper, packager and belts · Kiln · Push broom · Leaf blower · Storage crate · Crumb robot and robot dock · Wide broom · Splitter and merger · Scuttle ride-on |
+| Landing | Build hammer · Hand scrubber · Hopper and belts · Kiln · Push broom · Leaf blower · Storage crate · Crumb robot and robot dock · Wide broom · Splitter and merger · Scuttle ride-on |
 | Foundry | Smelter and press · **Dust tether** · Reclaimer and dust trap · Magnet rake · **Jump jets** · Solar power (panels, battery, pylon) · Vacuum bomb · Filter splitter · Dash buggy · Capsule launcher · Magnetic backpack vac · Twin-brush quad |
 | Quarry | Spinner and assembler · **Ground pound** · Belt bridge · Dune roller · Skim plow · Silo · **Westgate online** (after finding it) · Mother Mop · **Tidy drone** · Crusher vac |
 | Glassworks | Refinery · **Sonic pulse** · Sonic broom · Long-shot sonic vac · Olympus hauler · Crater crab · **Eastreach online** · **Recall** · Transmission tower · Buildable transit pad · Long-range launcher |

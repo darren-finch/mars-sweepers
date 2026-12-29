@@ -231,45 +231,105 @@ test('building needs the hammer in hand, not just on the rack', () => {
   assert.equal(colony.buildings.length, 2);
 });
 
-test('a packager takes hand-tool dust and sends whole capsules down its belt to the hub', () => {
+test('a hopper empties every tool tank and the backpack, and keeps what will not fit', () => {
   const { state, p, colony, send, step, load } = builder();
-  send('build', { kind: 'packager', region: a });
-  const packager = colony.buildings.at(-1);
-  assert.throws(() => send('route', { from: 1, to: packager.id }), /by hand/);
+  send('build', { kind: 'hopper', region: a });
+  const hopper = colony.buildings.at(-1);
+  send('route', { from: hopper.id, to: 1 });
   send('equip', { tool: 0 });
   p.p = [0, 1, 2].map(i => state.world.centres[3 * a + i]);
-  p.backpack[0] = { item: 'red', n: 4 };
-  load({ red: 3.4, iron: 1.2 });
-  assert.equal(inventoryView(state, p).action.label, 'Load packager');
+  p.owned.push(1);
+  p.tanks[1] = { cargo: { iron: 4 }, tank: 4 };
+  p.backpack[0] = { item: 'red', n: 6 };
+  p.backpack[1] = { item: 'gear', n: 2 };
+  p.hotbar[1] = { item: 'brick', n: 3 };
+  load({ red: 5.5 });
+  const stock = { ...colony.hub };
+  assert.equal(inventoryView(state, p).action.label, 'Deposit at hopper');
   step({ interact: true });
   assert.equal(p.tank, 0);
-  assert.equal(p.backpack[0].n, 4);
-  near(total(packager.output), 4.6);
-  step({}, LANDING.hz * 2);
-  near(total(packager.output), 4.6);
+  assert.deepEqual(p.tanks, {});
+  assert.deepEqual(carried(p), {});
+  assert.deepEqual(p.backpack.slice(0, 2), [null, null]);
+  for (let i = 0; i < 40; i++) step({}, 3);
+  near(colony.hub.red, stock.red + 11.5);
+  near(colony.hub.iron, 4);
+  assert.equal(colony.hub.gear, 2);
+  assert.equal(colony.hub.brick, 3);
 
-  send('equip', { tool: HAMMER });
-  const before = colony.hub.red;
-  send('route', { from: packager.id, to: 1 });
-  const cost = colony.belts[0].cost.red;
-  for (let i = 0; i < 60; i++) {
-    step({}, 3);
-    for (const part of colony.belts[0].segments) for (const n of Object.values(part)) near(n, Math.round(n));
-  }
-  near(colony.hub.red, before - cost + 3);
-  near(colony.hub.iron, 1);
-  near(packager.output.red, 0.4);
-  near(packager.output.iron, 0.2);
-
-  send('equip', { tool: 0 });
-  packager.output = { red: FACTORY.packagerCapacity - 1 };
+  // A full hopper takes what it can. Capsules stay whole, and the rest stays with you.
+  hopper.output = { red: FACTORY.hopperCapacity - 2.4 };
   colony.belts.length = 0;
   colony.layoutVersion++;
-  load({ red: 6 });
+  p.backpack[0] = { item: 'red', n: 5 };
+  load({ red: 1 });
   step();
   step({ interact: true });
-  near(total(packager.output), FACTORY.packagerCapacity);
-  near(p.tank, 5);
+  near(total(hopper.output), FACTORY.hopperCapacity - 0.4);
+  assert.equal(p.tank, 0);
+  assert.deepEqual(p.backpack[0], { item: 'red', n: 4 });
+  assert.equal(state.notice, 'Not everything fit. The rest stayed with you.');
+});
+
+test('a storage crate still takes only the tank of the tool in hand', () => {
+  const { state, p, colony, send, step, load } = builder();
+  send('build', { kind: 'crate', region: a });
+  const crate = colony.buildings.at(-1);
+  send('equip', { tool: 0 });
+  p.p = [0, 1, 2].map(i => state.world.centres[3 * a + i]);
+  p.owned.push(1);
+  p.tanks[1] = { cargo: { iron: 4 }, tank: 4 };
+  p.backpack[0] = { item: 'red', n: 6 };
+  load({ red: 5 });
+  step({ interact: true });
+  near(crate.output.red, 5);
+  assert.equal(p.tank, 0);
+  assert.equal(p.tanks[1].tank, 4);
+  assert.deepEqual(p.backpack[0], { item: 'red', n: 6 });
+});
+
+test('the hub station empties every tool tank as well as the backpack', () => {
+  const { colony, p, step, station, load } = setup();
+  p.owned.push(1);
+  p.tanks[1] = { cargo: { iron: 3 }, tank: 3 };
+  p.backpack[0] = { item: 'red', n: 2 };
+  load({ red: 4 });
+  station();
+  step({ interact: true });
+  assert.equal(colony.hub.red, 6);
+  assert.equal(colony.hub.iron, 3);
+  assert.deepEqual(p.tanks, {});
+  assert.equal(p.tank, 0);
+});
+
+test('version 7 packagers become hoppers, with their stock and belts kept', () => {
+  const { version, colony } = upgrade({
+    version: 7,
+    colony: {
+      buildings: [
+        { id: 1, kind: 'hub', region: home },
+        { id: 2, kind: 'packager', region: a, output: { red: 4.2 }, mk: 1 },
+      ],
+      belts: [{ id: 3, kind: 'belt', from: 2, to: 1, path: [a, home] }],
+    },
+    players: [
+      {
+        id: 1,
+        p: [0, 0, 1],
+        owned: [0],
+        tool: 0,
+        hotbar: [0, null],
+        tanks: {},
+        backpack: [],
+        packRank: 0,
+        beltRank: 0,
+      },
+    ],
+  });
+  assert.equal(version, SAVE_VERSION);
+  assert.equal(colony.buildings[1].kind, 'hopper');
+  assert.deepEqual(colony.buildings[1].output, { red: 4.2 });
+  assert.equal(colony.belts[0].from, 2);
 });
 
 test('moving a building keeps its id, stock, settings and belts, or changes nothing', () => {

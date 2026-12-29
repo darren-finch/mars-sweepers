@@ -355,7 +355,7 @@ export function createBuilder(hooks) {
       hit = at(id) ?? null;
       if (tool === 'belt') {
         if (hit?.kind === 'bridge') hit = null;
-        if (anchor !== null && hit && hit.kind !== 'packager') {
+        if (anchor !== null && hit) {
           const path = route(state, anchor, hit.id);
           if (path) ghost = { kind: tool, mk, rotation, region: id, path, cells: [], colors: [] };
         }
@@ -436,7 +436,6 @@ export function createBuilder(hooks) {
   function describeBelt() {
     if (anchor === null) return status(hit ? `Send from ${nameOf(hit)}` : 'Aim at the sending building.');
     const source = byId(anchor);
-    if (hit?.kind === 'packager') return status('Packagers are loaded by hand.', 'red');
     if (!ghost) {
       const blocked = hit && hit.id !== anchor;
       return status(

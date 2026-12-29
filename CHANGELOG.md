@@ -1,5 +1,12 @@
 # Changelog
 
+## 29 December 2026: Hoppers empty every tool and the backpack
+
+- Removed the packager. A hub or a hopper now empties every tool tank and everything stacked in the hotbar and backpack. A storage crate still takes only the tool in hand.
+- A hopper keeps whatever will not fit. Capsules and parts move only as whole items.
+- Save version 8 turns each saved packager into a hopper and keeps its stock and belts.
+- **Checked:** 92 unit tests, including the hopper deposit, the crate staying tank-only, and the version 7 upgrade. The autopilot passed on all three planets, on desktop and in touch emulation. In the browser, holding E at a hopper emptied two tools and the backpack, and the Build window no longer lists a packager.
+
 ## 29 December 2026: Capsules, hammer as a tool and the new HUD
 
 Built from `plan/12-capsule-controls-hud.md`.

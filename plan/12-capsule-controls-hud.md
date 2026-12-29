@@ -2,7 +2,7 @@
 
 Owner request after the first-person hammer pass. Copy Moon Sweepers controls and HUD layout. Keep Mars Sweepers names and the Stage 1 look (rust, white, ink, blue). Do not copy Moon Sweepers names such as Building Tool, Capsule Catcher or Lunar Surface Department. Do not add money.
 
-**Status:** built on 29 December 2026. See `CHANGELOG.md`. Keep using the pictures below when changing these screens.
+**Status:** built on 29 December 2026. See `CHANGELOG.md`. Keep using the pictures below when changing these screens. The packager described here was removed the same day: a hopper now empties every tool and the backpack.
 
 This document is the implementation brief for that revision. Open every HUD URL below before drawing a screen. Match layout, spacing and control placement. Restyle with Mars colours. Ignore money, sell panels, flags and Moon Sweepers names.
 

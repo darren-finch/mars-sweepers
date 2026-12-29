@@ -1,4 +1,4 @@
-import { BUILDINGS, DUST } from '../data/factory.js';
+import { BUILDINGS, DUST, FACTORY } from '../data/factory.js';
 import { CAPSULE, HANDLING, PACKS, TOOL_BELTS } from '../data/inventory.js';
 import { LANDING } from '../data/landing.js';
 import { HAMMER, TOOLS } from '../data/kit.js';
@@ -10,7 +10,9 @@ import { carried, equip, isStack, moveItem, put, roomFor, select, stash, takeAll
 const mass = bag => Object.values(bag).reduce((n, v) => n + v, 0);
 const distance = (world, p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) * world.radius;
 const wholeHold = Math.ceil(HANDLING.holdSeconds * LANDING.hz);
-const stations = ['hub', 'hopper', 'crate', 'packager'];
+const stations = ['hub', 'hopper', 'crate'];
+// Dust waiting in tools that are not in hand.
+const stored = p => Object.values(p.tanks).reduce((n, load) => n + load.tank, 0);
 
 export function initInventory({ colony, players }) {
   colony.packages ??= [];
@@ -88,13 +90,45 @@ function nearby({ colony, world }, p) {
 function target(state, p, station) {
   if (!station) return null;
   const { kind, id } = station;
-  const driving = carrierOf(state.colony, p) !== p;
-  const loaded = p.tank > 0 || (kind !== 'packager' && carrierOf(state.colony, p).tank > 0);
-  if (!loaded && !(kind === 'hub' && mass(carried(p)) > 0)) return null;
-  if (kind === 'packager' && driving) return null;
-  const name = BUILDINGS[kind].name.toLowerCase();
-  const label = kind === 'packager' ? 'Load packager' : `Deposit at ${name}`;
-  return { kind, id, region: station.region, label };
+  const vehicle = carrierOf(state.colony, p);
+  // A crate takes the tool in hand. A hub or hopper also takes every other
+  // tool and everything stacked in the hotbar and backpack.
+  const loaded =
+    p.tank > 0 || vehicle.tank > 0 || (kind !== 'crate' && (stored(p) > 0 || mass(carried(p)) > 0));
+  if (!loaded) return null;
+  return { kind, id, region: station.region, label: `Deposit at ${BUILDINGS[kind].name.toLowerCase()}` };
+}
+
+// Move whole capsules and parts. A part-filled kilogram of room stays unused,
+// so a stack never ends up holding a fraction of a capsule.
+function pourStacks(state, station, p) {
+  let moved = 0;
+  for (const list of [p.hotbar, p.backpack]) {
+    for (let i = 0; i < list.length; i++) {
+      const entry = list[i];
+      if (!isStack(entry)) continue;
+      const room =
+        station.kind === 'hub' ? entry.n : Math.floor(FACTORY.hopperCapacity - mass(station.output) + 1e-9);
+      const n = Math.min(entry.n, Math.max(0, room));
+      if (n < 1) continue;
+      const bag = { [entry.item]: n };
+      receive(state, station, bag);
+      const left = bag[entry.item] || 0;
+      const taken = n - left;
+      if (taken <= 0) continue;
+      entry.n -= taken;
+      moved += taken;
+      if (entry.n <= 0) list[i] = null;
+    }
+  }
+  return moved;
+}
+
+function emptyTank(state, station, carrier) {
+  const before = carrier.tank;
+  receive(state, station, carrier.cargo);
+  carrier.tank = mass(carrier.cargo);
+  return before - carrier.tank;
 }
 
 // Whole capsules waiting in the tank of the tool in hand.
@@ -232,29 +266,27 @@ export function handleGoods(state, p, held) {
   const key = `${action.kind}:${action.id}`;
   if (p.handling?.key !== key) p.handling = { key, ticks: 0 };
   if (++p.handling.ticks < wholeHold) return;
-  const carriers = action.kind === 'packager' ? [p] : new Set([p, carrierOf(state.colony, p)]);
-  let moved = 0;
-  for (const carrier of carriers) {
-    const before = carrier.tank;
-    receive(state, station, carrier.cargo);
-    carrier.tank = mass(carrier.cargo);
-    moved += before - carrier.tank;
-  }
-  // Capsules only go to a hub, which always has room for all of them.
-  if (action.kind === 'hub') {
-    const stock = takeAll(p);
-    moved += mass(stock);
-    receive(state, station, stock);
+  const vehicle = carrierOf(state.colony, p);
+  let moved = emptyTank(state, station, p);
+  if (vehicle !== p) moved += emptyTank(state, station, vehicle);
+  if (action.kind !== 'crate') {
+    for (const [id, load] of Object.entries(p.tanks)) {
+      moved += emptyTank(state, station, load);
+      if (!(load.tank > 0)) delete p.tanks[id];
+    }
+    if (action.kind === 'hub') {
+      const stock = takeAll(p);
+      moved += mass(stock);
+      receive(state, station, stock);
+    } else moved += pourStacks(state, station, p);
   }
   if (!moved) {
     state.notice = `This ${BUILDINGS[action.kind].name.toLowerCase()} is full.`;
     return;
   }
   state.stockChanged = true;
-  state.events.push({ type: action.kind === 'packager' ? 'load' : 'deposit', regions: [station.region] });
+  state.events.push({ type: 'deposit', regions: [station.region] });
   state.notice = target(state, p, station)
     ? 'Not everything fit. The rest stayed with you.'
-    : action.kind === 'packager'
-      ? 'Packager loaded.'
-      : 'Deposit complete.';
+    : 'Deposit complete.';
 }

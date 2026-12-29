@@ -95,11 +95,11 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase }) {
     body.append(get('guide').content.cloneNode(true));
     const { keys } = settings;
     get('unload').textContent =
-      `Hold ${keyName(keys.interact)} by the deposit station inside Landfall to unload your tank and every capsule you’re carrying.`;
+      `Hold ${keyName(keys.interact)} by the deposit station inside Landfall to unload every tool and everything in your backpack.`;
     get('capsules').textContent =
       `Each tool has its own tank. When it fills up, press ${keyName(keys.pack)} to pack the dust into 1 kg capsules. Ten of a kind fit in one slot of your hotbar or backpack. Hold a stack and press ${keyName(keys.pack)} to drop it, or ${keyName(keys.pickup)} to pick one up.`;
     get('building').textContent =
-      `Take the build hammer in hand, then press ${keyName(keys.build)}. Far from Landfall, build a packager: hold ${keyName(keys.interact)} to load it with dust, and a belt carries the capsules home.`;
+      `Take the build hammer in hand, then press ${keyName(keys.build)}. Far from Landfall, build a hopper: hold ${keyName(keys.interact)} to empty every tool and your backpack, and a belt carries the goods home.`;
     const walk = [keys.forward, keys.left, keys.back, keys.right].map(keyName).join(' ');
     for (const [key, text] of [
       ['Mouse', 'look around'],

@@ -101,7 +101,6 @@ function connect(state, { from, to, mk = 1, filter = null }) {
   const source = colony.buildings.find(b => b.id === from);
   const dest = colony.buildings.find(b => b.id === to);
   check(source && dest && source !== dest, 'Choose two different buildings.');
-  check(dest.kind !== 'packager', 'Load a packager by hand. Its belt only carries capsules away.');
   check(source.kind !== 'bridge' && dest.kind !== 'bridge', 'Route across the bridge, not into it.');
   const lines = colony.belts;
   check(!lines.some(b => b.from === from && b.to === to), 'Already connected in that direction.');

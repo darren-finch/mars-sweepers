@@ -4,7 +4,7 @@
 
 - **Storage:** every colony hub (Landfall, and Westgate, Eastreach and the Vault once online) stores an unlimited amount of every resource.
 - **One shared inventory:** all hubs share it. Anything built anywhere draws from it, and the build menu always shows what you have.
-- **Delivery:** hold E at the physical deposit station to unload every carried capsule and part, the held tool's tank and the current vehicle. Hold E at hoppers and crates to empty the tool and vehicle tanks into their available space. Hold E at a packager to turn the held tool's dust into capsules that leave on a belt. Belts, capsules, robots and the fitted Dust tether deliver automatically.
+- **Delivery:** hold E at the physical deposit station, or at a hopper, to unload every tool tank, everything stacked in the hotbar and backpack, and the current vehicle. A hopper keeps whatever will not fit. Hold E at a storage crate to empty only the tool in hand and the current vehicle. Belts, capsules, robots and the fitted Dust tether deliver automatically.
 - **Colony projects** take their goods from the hub automatically while a project is active. The project screen can pause deliveries for any item, so the factory can keep it.
 
 ## Never running out
@@ -69,8 +69,7 @@ This should only happen in exceptional cases. If it does, the player is never st
 
 | Building | Unlocked | What it does |
 |---|---|---|
-| Hopper | Landing | Drop-off point. Your tank and vehicles empty here. Mk.3 and up catch capsules |
-| Packager | Landing (with the hopper and belts) | Loaded by hand with a tool's dust, up to 100 kg. Sends whole 1 kg capsules out on a belt. No power, and belts can't feed it |
+| Hopper | Landing | Drop-off point. Hold E to empty every tool and your backpack. A belt carries the goods away. Mk.3 and up catch capsules |
 | Splitter | Landing | One input, up to three outputs, split evenly |
 | Merger | Landing | Up to three inputs, one output |
 | Filter splitter | Foundry | Sends chosen items one way and everything else another |

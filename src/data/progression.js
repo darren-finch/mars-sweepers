@@ -92,8 +92,8 @@ export const ADVANCEMENTS = [
     },
     blueprint(
       'logistics',
-      'Hopper, packager and belts',
-      'Hold E at a hopper to empty your tank, or at a packager to turn its dust into capsules. Run a belt back to the hub.',
+      'Hopper and belts',
+      'Hold E at a hopper to empty every tool and your backpack. Run a belt back to the hub.',
       { red: 125 },
       'scrubber',
       true,

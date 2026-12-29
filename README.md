@@ -22,7 +22,7 @@ Choose a planet. For large, first check **Enable large planet**. You start looki
 - Each tool has its own tank. Q packs its dust into 1 kg capsules, ten to a slot, or drops the stack in your hand. F picks up capsules and packages.
 - C opens Colony for advancements, research, vehicles and projects. Pause an ingredient if you need it for construction.
 - Take the build hammer in hand and press B to build. Pick a card, aim at a clean spot, scroll to rotate and click or press Enter to place. R moves a building, X demolishes, T changes Mk or upgrades, middle click copies and right click goes back. Under **Layout**, use Inspect to change recipes and belt filters. For bricks, connect Landfall to a kiln with a red dust belt, then run a return belt to the hub.
-- Far from Landfall, hold E at a packager to load it with dust. A belt from it carries the capsules home. You can also hold E at a hopper or storage crate.
+- Far from Landfall, hold E at a hopper to empty every tool and your backpack. A belt carries the goods home. A storage crate takes only the tool in hand.
 - Demolition packs the refunded materials and cargo. Anything that won’t fit stays in a package. Press F to take what fits, and come back after depositing.
 - Y opens production stats. Select a problem to inspect the line; return to your suit when finished.
 - Hold jump with Jump jets equipped. V uses Ground pound in midair and R uses Recall when those modules are fitted. Hold Shift when driving to lift the brushes.
@@ -30,7 +30,7 @@ Choose a planet. For large, first check **Enable large planet**. You start looki
 - Escape pauses and opens the menu, with display, graphics, sound and control settings. Every key can be changed there.
 - Touch controls include a movement stick, drag to look, a sweep toggle and pinch to zoom in orbit.
 
-Each planet has its own compressed IndexedDB save (version 7; versions 3–6 are upgraded). The game saves automatically, or use the menu to save and quit. Keep using the same browser profile and server address. To wipe a planet, use **Start this planet over** under Help in the menu. Saves from the game before Stage 1 are deleted when the page opens.
+Each planet has its own compressed IndexedDB save (version 8; versions 3–7 are upgraded). The game saves automatically, or use the menu to save and quit. Keep using the same browser profile and server address. To wipe a planet, use **Start this planet over** under Help in the menu. Saves from the game before Stage 1 are deleted when the page opens.
 
 ## Tools
 

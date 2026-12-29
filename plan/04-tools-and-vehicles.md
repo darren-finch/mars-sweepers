@@ -4,7 +4,7 @@
 
 - A tool can sweep any dust at or below its tier. Dust below its tier gets the over-tier bonus: +60% speed per tier of difference.
 - Every tool family has four sizes, bought in order: a small hand tool, a wide tool, a backpack vacuum and one specialist size.
-- **Tank:** sizes are set so that early tools hold about a quarter of a region's dust and late tools hold many regions' worth. Hold E at the deposit station inside a hub, a hopper or a storage crate to unload. Walking past does not unload. Dust tether remains automatic.
+- **Tank:** sizes are set so that early tools hold about a quarter of a region's dust and late tools hold many regions' worth. Hold E at a hub or a hopper to empty every tool and your backpack. A storage crate takes only the tool in hand. Walking past does not unload. Dust tether remains automatic.
 - **Backpack and hotbar:** Tab opens the backpack, separately from Colony and also while building. It is a slot grid with the hotbar on the same screen, for moving tools and stacks between the two. A slot holds one tool, or up to 10 capsules or parts of one kind. Start with 10 backpack slots (upgrades to 20, 30 and 40) and two hotbar slots (up to nine), paid with hub resources. A tool cleared from the hotbar goes to the backpack, or to the rack at Landfall if the backpack is full.
 - **Tanks:** every cleaning tool keeps its own tank and dust. The tank of the tool in hand shows bottom left, and each tool on the hotbar has a fill ring. The backpack screen never shows tanks.
 - **Capsules:** Q packs the held tool's dust into 1 kg capsules of one dust type. With a stack in hand, Q drops it. F picks up capsules and packages nearby.

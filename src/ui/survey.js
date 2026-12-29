@@ -169,11 +169,7 @@ export function createSurvey() {
       }
       for (const b of colony?.buildings ?? []) {
         if (b.kind === 'hub' || !nearby.has(b.region)) continue;
-        ctx.fillStyle = b.planned
-          ? '#fff8'
-          : ['hopper', 'packager', 'crate'].includes(b.kind)
-            ? '#7cc8ff'
-            : '#f4efe9';
+        ctx.fillStyle = b.planned ? '#fff8' : ['hopper', 'crate'].includes(b.kind) ? '#7cc8ff' : '#f4efe9';
         ctx.fillRect(x(b.region) - 8, y(b.region) - 8, 16, 16);
       }
       const home = world.sites[0].id;
