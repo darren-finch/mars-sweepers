@@ -1,6 +1,6 @@
 # 10. Build stages
 
-Each stage ends with a playable build, a balance-simulator run and a short changelog. Stage 1 resets saves once; every later stage keeps them.
+Each stage ends with a playable build, a balance-simulator run and a short changelog. Stage 1 resets saves once; every later stage keeps them. Stages 0 to 8 finish the single-player game. Stages 9 to 12 then move the renderer, publish the site, and add co-op.
 
 Every stage follows the co-op rules in 09-technical.md (players as a list, changes as commands, stable ids), even though co-op itself comes later.
 
@@ -151,6 +151,104 @@ Every stage follows the co-op rules in 09-technical.md (players as a list, chang
 - No unlock gap breaks the no-grind rules.
 - Frame rate targets pass on all three planets.
 
+Stages 9 to 12 start only after Stage 8 is done. They are separate on purpose, so a renderer swap, a public website, local co-op and hosted co-op servers can each be finished and checked on their own. Detail is in 14 to 17. Stages 9A and 9B add art and sound after the renderer swap and must finish before Stage 11. Detail is in 18 and 19.
+
+## Stage 9: Babylon.js
+
+**Goal:** the same Stage 8 game, drawn with Babylon.js.
+
+- Replace three.js in `src/render/` only. Keep simulation, interface, saves and the art direction. See 14-babylon.md.
+- Pin `@babylonjs/core` to one exact version. Keep no bundler. Self-host the engine files.
+- Port sky, ground, dust, models, factory, orbit and effects. Keep camera-relative drawing.
+- Move shared belt cargo math out of `src/render/` if it still lives there.
+- Check Landfall, tools, nearby dust, a pentagon, a biome edge, a factory and the orbit view on all three planets.
+
+**Done when:**
+- No three.js import remains.
+- The look check in 14-babylon.md passes.
+- Performance budgets still pass, and Stage 8 saves still load.
+
+**Risks:** custom ground and dust shaders. Port those before models. Keep Stage 8 screenshots beside the new views.
+
+## Stage 9A: kit models
+
+**Goal:** richer machines, colonies and scenery, using parts from the two Kenney kits in the game's own colours.
+
+- Add an import script that bakes chosen parts into one committed file. The kit folders stay out of Git. See 18-kit-models.md.
+- Add kit detail and moving parts to machines, robot docks, power and transport. Keep each machine's current silhouette.
+- Build the full contractor model with a Blender script, ready for Stage 11, and the cryo pods and colonists for the Vault and the ending.
+- Rebuild the three buried colonies with hexagonal domes and corridors.
+- Keep the current belts, hand tools, vehicles, planet surface and most biome scenery.
+
+**Done when:**
+- The owner has approved the sample machine before the rest are built.
+- The look check in 18-kit-models.md passes, and input and output colours are still clear.
+- Performance budgets still pass, and a clone without the kit folders runs with the new models.
+
+**Risks:** the kits looking like a different game. Repaint every part, and keep any current model that looks better.
+
+## Stage 9B: recorded sound
+
+**Goal:** the most-heard actions sound real, without losing the current mix.
+
+- Add an import script that trims and compresses chosen sounds into committed files. The original recordings stay out of Git. See 19-recorded-sound.md.
+- Mix recordings with the current code-made sounds, which stay as the fallback.
+- Cover sweeping, footsteps, placing, milestones, machines, tools, abilities, weather and vehicles.
+- Keep the current music, and keep Ledger and the audio logs as text.
+
+**Done when:**
+- The owner has approved the sweeping, footstep, placing and milestone sounds by ear.
+- Size and memory limits in 19-recorded-sound.md pass.
+- The game still plays every sound with the recordings missing.
+
+**Risks:** file names were chosen without listening, and the real brush recordings are very quiet.
+
+## Stage 10: live website
+
+**Goal:** the single-player game is playable at a public HTTPS address.
+
+- Pack the playable files, including self-hosted Babylon and fonts. See 15-live-site.md.
+- Deploy to Cloudflare static hosting. Leave plan, tests and tools off the public site.
+- Saves stay in the browser. The title screen says they belong to this address.
+
+**Done when:**
+- The live URL loads all three planets with no console errors.
+- A world can be created, saved, reloaded and continued on that URL.
+
+**Risks:** the owner may not have a host account or domain yet. Finish the pack step and a local `dist/` check, then deploy when the account exists.
+
+## Stage 11: co-op
+
+**Goal:** two to four contractors share one colony.
+
+- A dedicated Node server runs the same simulation. Browsers send commands and draw snapshots. See 16-coop.md.
+- Email accounts through Supabase, invite codes, display names, shared colony, personal kit.
+- Single player stays offline, on the local worker, with no account.
+- Other contractors are visible in the world, on the radar and on the orbit map.
+
+**Done when:**
+- Two signed-in browsers can share a world, and four signed-in browsers can share a small planet.
+- Single player still works with the server stopped, and without signing in.
+- Stage 10 saves still load as single-player worlds.
+
+**Risks:** leftover `players[0]` reads, and browser-only save code. Split save storage so Node and the browser share the same pack format.
+
+## Stage 12: co-op servers on OCI
+
+**Goal:** co-op worlds run on Terraform-managed OCI servers, starting on Always Free, with a clear path to more servers.
+
+- Create the home-region Always Free machine with Terraform. See 17-global-servers.md.
+- Run two Node processes on that machine by default, each listed in the directory.
+- Adding a process, a machine or a later OCI region is a Terraform change, not a game rewrite.
+- A world stays on the server that created it, unless question 33 is answered otherwise.
+
+**Done when:**
+- Terraform can create or dry-run the Always Free machine.
+- The live site lists the live processes and can send a player to the chosen one.
+- Create, join, save and restart pass on the free machine.
+
+**Risks:** Always Free is 2 OCPUs and 12 GB in the home region only, as of December 2026. Check the live Oracle page before apply. Worldwide regions wait until extra machines exist.
+
 ## Rough effort
 
 | Stage | Relative size |
@@ -164,3 +262,9 @@ Every stage follows the co-op rules in 09-technical.md (players as a list, chang
 | 6 | Large |
 | 7 | Medium |
 | 8 | Medium |
+| 9 | Very large |
+| 9A | Large |
+| 9B | Medium |
+| 10 | Small |
+| 11 | Large |
+| 12 | Medium |

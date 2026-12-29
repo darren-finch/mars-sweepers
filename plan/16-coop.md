@@ -1,0 +1,121 @@
+# 16. Co-op
+
+Stage 11. Two to four contractors share one colony on one dedicated server. Single player stays as it is: a local worker, local saves, and no account required.
+
+Do not start this stage until Stage 10 has a live single-player site, or a local static server if the owner has delayed the public deploy.
+
+Finish Stages 9A and 9B first. Stage 9A builds the full contractor model this stage uses for other players, and Stage 9B adds their footsteps.
+
+The co-op rules in `plan/09-technical.md` and the shared and personal groups in `plan/03-progression.md` already describe the split. This stage builds the missing network, server and screens.
+
+## Defaults this plan assumes
+
+- Up to 4 players in one world. The server list and protocol leave room for more; the first acceptance tests use 2 and 4.
+- A dedicated Node server runs the same simulation the worker runs today. The server is the authority. Browsers send commands and draw snapshots.
+- One world lives on one server. Friends join that world; they are not split across machines.
+- Co-op needs an account. Players sign in with email and password through Supabase. Screens say Sign in, Create account, and Sign out. They never name the account host.
+- Each account has a display name, chosen on first sign-in.
+- An invite code still names the world. The account names the contractor.
+- Personal kit is bought per player from the shared hub. Colony costs stay the same as single player.
+- The pause menu does not stop a co-op world. Escape still opens settings.
+- Vehicles still have one driver. Buildings, robots, hub stock and research belong to the colony.
+- Single-player worlds never need the server or an account.
+
+## What already exists
+
+- `players` is a list with stable ids.
+- `act(state, command)` is the only way to change the world.
+- Saves already split world, colony and per-player parts.
+- The worker already sends compact snapshots and nearby factory reports.
+
+What still assumes one contractor, and must be fixed in this stage:
+
+- `src/main.js`, the HUD, shop, inventory, build menu and several render files read `players[0]`.
+- The worker loads and saves through IndexedDB.
+- `src/sim/worker.js` imports cargo helpers from `src/render/belt-stream.js`. Stage 9 should already have moved that file into `src/sim/`.
+
+## Architecture
+
+```
+Browser                    Supabase                 Dedicated server
+  sign in  ------------→   email session
+  hello + access token ------------------------→   check the token
+  input → commands  ---------------------------→   act(state, command)
+  draw snapshots    ←--------------------------   tick, snapshot, save
+```
+
+- Single player: the browser worker stays the authority, as today.
+- Co-op: the browser does not run the colony sim. It sends each local command to the server and draws the snapshots it receives.
+- The same `src/sim/` modules run in Node. They must not touch IndexedDB, `document` or `window`.
+- Saves for a co-op world live on the server, in the same versioned format, written to disk or object storage. Supabase holds accounts, not planet saves.
+- A joining player downloads the current save, then follows snapshots.
+- The game server checks the Supabase access token on `hello`. A missing, expired or forged token is refused.
+
+## Accounts
+
+- Email and password. New accounts confirm the email before the first co-op join.
+- Password reset uses the same email.
+- The owner creates one Supabase project and puts the project URL and public anon key in the site config. The server also gets the service role key, kept off the public site.
+- Local Stage 11 tests may use a Supabase project or the local Supabase tools. Two browsers still need two accounts.
+- If Supabase is unreachable, Play together says so in a sentence. Play alone still works.
+
+## Protocol
+
+Keep the protocol small.
+
+| Message | Direction | Contents |
+|---|---|---|
+| `hello` | Client → server | Supabase access token, invite code, reconnect token if any |
+| `welcome` | Server → client | Player id, world name, save version, current snapshot |
+| `command` | Client → server | The same command objects the worker already accepts, with this player's id |
+| `snapshot` | Server → client | The same snapshot shape the worker already posts, filtered to this player |
+| `notice` | Server → client | A sentence Ledger or the server needs to show |
+| `ping` | Both | Clock and timeout |
+
+The server rejects a command whose player id does not match the socket. It also rejects unknown command types, impossible tick counts, and actions the colony has not unlocked.
+
+Interest stays the same as today: nearby buildings, nearby belt cargo and nearby robots travel in full; far robots stay as crew counts.
+
+## Screens and play
+
+- Title screen: **Play alone** and **Play together**.
+- Play together asks the player to sign in, or to create an account, before create or join.
+- Play together: create a co-op world, or join with an invite code. Show the region name once Stage 12 exists; in Stage 11 there is one server.
+- In the world, other contractors appear as suited figures with their display names, using the contractor model from Stage 9A. The orbit map and nearby radar mark them.
+- The HUD, backpack and shop always show the local player's kit. Hub stock, goals and the colony project stay shared.
+- If the invite is wrong, the world is full, the account is missing, or the save version is newer than the client, say so in a sentence and return to the title screen.
+- A dropped player can reconnect to the same contractor for 10 minutes. After that the contractor leaves the world, and their personal kit stays in the save, tied to that account.
+
+## Local server
+
+`npm run server` starts the co-op server on the owner's machine. Two signed-in browser windows on `localhost` must be able to join the same world. This is the main way to build and test Stage 11.
+
+## Tests
+
+- Two simulated clients sweep, deposit and buy; both see the same hub stock.
+- Two clients cannot drive the same vehicle at once.
+- A personal tool bought by one player does not appear in the other player's backpack.
+- A colony research rank bought by one player applies to both.
+- A save written by the server loads back with the same hub, buildings and both kits.
+- A bad invite code, a fifth player, a missing account, and a mismatched save version are refused.
+- The same account keeps the same contractor and personal kit after reconnecting.
+- Single-player tests and the autopilot still pass with the server stopped, and without signing in.
+
+## Done when
+
+- Two signed-in browsers on one machine can create or join a co-op world, sweep, deposit, build and buy, and both see the same colony.
+- Four signed-in browsers can share one small-planet world without the simulation budget breaking on the server.
+- Single player still works offline from the local worker, with no account.
+- Stage 10 saves still load as single-player worlds.
+- `CHANGELOG.md` records what was tested, including the two-browser and four-browser runs. If the owner has not given a Supabase project yet, the stage stops after local account stubs and says so.
+
+## Risks
+
+| Risk | Plan |
+|---|---|
+| Hidden `players[0]` reads | Search the whole `src/` tree and add a test that fails if a co-op snapshot is drawn as player 1 only |
+| The sim uses a browser API | Keep IndexedDB in `src/save/browser.js`; give the server `src/save/disk.js` with the same pack and unpack |
+| Snapshots grow too large | Keep the current nearby filters; measure bytes per second with 4 players |
+| A client tries to cheat | The server runs `act` and ignores client-reported positions that the sim did not produce |
+| The owner has no Supabase project yet | Build the sign-in screens and token check; finish the live account check when the project exists |
+| Supabase's built-in mail is too slow for real players | Use the project's own mail sender before inviting anyone outside testing |

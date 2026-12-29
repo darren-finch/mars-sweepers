@@ -116,7 +116,7 @@ Costs below are small-planet first-pass numbers. Medium multiplies by 4 and larg
 
 ## Shared and personal upgrades
 
-Co-op is not built yet, but every upgrade already belongs to a group, so co-op can be added later without redesigning progression.
+Co-op is built in Stage 11. Every upgrade already belongs to a group, so that stage does not redesign progression. See 16-coop.md.
 
 | Group | In co-op | What's in it |
 |---|---|---|

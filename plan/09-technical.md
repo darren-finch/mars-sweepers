@@ -14,7 +14,7 @@ The current build stores dust in a fine texture wrapped around the planet. At th
 
 ## Project layout
 
-Plain ES modules, no build step, so files stay readable and editable. three.js is loaded from a CDN through an import map, pinned to an exact version.
+Plain ES modules, no build step, so files stay readable and editable. Through Stage 8, three.js is loaded from a CDN through an import map, pinned to an exact version. Stage 9 replaces that with pinned, self-hosted `@babylonjs/core` modules. See 14-babylon.md.
 
 ```
 Mars Sweepers/
@@ -31,6 +31,7 @@ Mars Sweepers/
   tools/
     balance-sim.js     simulator: plays a planet with a model player and reports the unlock timeline and gaps
     autopilot.js       drives the real game headless for measured rates
+  assets/              imported kit models and sounds, from Stages 9A and 9B. Committed; the source packs are not
   tests/               region math, biomes, factory flow, power, saves
   plan/                these documents
   current-build/       the version before this plan, for reference
@@ -72,7 +73,7 @@ Mars Sweepers/
 - **Capsules and robots** are drawn individually near the player and as map dots elsewhere.
 
 - **Regions toggle:** use the orbit mesh and a compact status texture updated from remaining dust. The depot map opens this same globe.
-- **Sound:** synthesize the belt start, nearby working machines and a quiet score in the browser. Limit simultaneous machine voices, fade with distance and pause, and keep music volume independent of effects and wind.
+- **Sound:** synthesize the belt start, nearby working machines and a quiet score in the browser. Stage 9B adds recorded layers and keeps these as the fallback. Limit simultaneous machine voices, fade with distance and pause, and keep music volume independent of effects and wind.
 
 ## Threads and WebAssembly
 
@@ -101,9 +102,13 @@ Mars Sweepers/
 - **Factory model:** buildings are nodes and belt runs are links with a capacity. Each tick moves amounts along links, fills buffers and runs recipes. A run is deterministic for a given save, which keeps tests stable.
 - **Brownouts:** every grid works out a supply ratio each tick, and every building on it runs at that share of its speed.
 
+## After Stage 8
+
+Stages 9 to 12 are planned in 14-babylon.md, 15-live-site.md, 16-coop.md and 17-global-servers.md. Stages 9A and 9B, between Babylon.js and co-op, are in 18-kit-models.md and 19-recorded-sound.md. Their import scripts are authoring tools: the output is committed, so there is still no build step. The renderer may change. The command list, player list, stable ids and save split stay. A co-op server runs the same simulation in Node; single player keeps the browser worker.
+
 ## Built for co-op later
 
-Co-op is not part of this plan, but the code must not rule it out.
+Until Stage 11, co-op is not built, but the code must not rule it out.
 
 - **Players are a list.** All player state lives in a `players` array with stable ids, never in single global variables. Single player is a list of one.
 - **State is split** into world (regions, biomes, features), colony (hub, levels, research, buildings, robots, vehicles) and per player (position, tools owned, personal kit), following the groups in 03-progression.md.
@@ -115,11 +120,11 @@ Co-op is not part of this plan, but the code must not rule it out.
 
 ## Saving
 
-- **Where saves live:** in the browser's IndexedDB, because the current localStorage limit of about 5 MB is too small for a large planet.
+- **Where saves live:** in the browser's IndexedDB, because the current localStorage limit of about 5 MB is too small for a large planet. From Stage 11, co-op worlds save on the dedicated server instead.
 - **What a save holds:** compressed region arrays (gzip through the browser's built-in compression), buildings, the factory graph, robot crews, inventory, progression and settings.
   - An early large-planet save should be about 1 MB; late saves are smaller because finished regions compress well.
 - **Per-player parts** are saved separately from the world and colony, so a co-op guest can keep their personal kit.
-- **Cloud copy:** for signed-in players, saved through the artifact database in chunks of 200 KB under the player's private area, with a small index document. It is uploaded every few minutes and when the tab closes, and never replaces a save with more play time.
+- **Cloud copy:** single-player saves stay in IndexedDB. Stage 11 co-op worlds save on the dedicated server. Stage 12 copies those server saves to object storage.
   - **Versions:** every save carries a version number, and loading runs migrations in order. Stage 1 starts version 3; version 4 enlarges the sweep masks. Version 5 moves red dust into hub stock and tank cargo, retains existing tools, and stores progression and factory state. Version 6 adds personal backpack stock, upgrade ranks, assigned hotbar slots and shared ground packages with stable IDs. Version 7 gives each tool its own tank, turns the backpack into slots of tools and stacks, and makes the build hammer a tool; anything that doesn't fit the new slots becomes a ground package. Version 8 turns each packager into a hopper and keeps its stock and belts. Older saves keep their current tool in slot one and all other owned tools on the rack. Version 9 belongs to the plan 13 revision: crate slots, belt decks, and vehicle parking positions outside the shop. Saves from version 2 (the build before Stage 1) cannot be converted and are deleted when the game opens. The 12 m grid in that revision also deletes earlier saves.
 
 - **Version 10:** migrate version 9 routes to the six exterior hub pairs, preserving goods and paid costs. Package stranded cargo and materials once. A belt endpoint can be an open cell, a building or a tap on another belt. Save found and exposed ids, active local weather, the sky offset and each player's coffee and catch state.

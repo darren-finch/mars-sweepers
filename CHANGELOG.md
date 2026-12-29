@@ -1,5 +1,41 @@
 # Changelog
 
+## 29 December 2026: Full sound bundle and a method for missing models
+
+- The owner added the full Sonniss bundle. 344 of its 347 listed files are present, and the game needs none of the other three. `plan/19-recorded-sound.md` now uses its broom, brush, hair dryer and storm recordings.
+- `plan/18-kit-models.md` now says how to make models the kits lack: Blender scripts, Kenney parts and one style sheet. Open question 38 holds this as the suggested default.
+- **Checked:** compared every file name with the bundle's list, checked every WAV header, and opened a Kenney model in Blender 5.3 from a script. No game code changed.
+
+## 29 December 2026: Plans for kit models and recorded sound
+
+- Added Stage 9A, kit models, and Stage 9B, recorded sound, between Babylon.js and co-op. Details are in `plan/18-kit-models.md` and `plan/19-recorded-sound.md`, with matching stage notes and prompts.
+- Both plans list what the asset packs do not have and the best substitute for each.
+- The three source folders, `kenney_factory-kit_3.0/`, `kenney_spaceKit/` and `sonnis-game-audio/`, are now ignored by Git.
+- Open questions 34 to 37 hold the suggested defaults until the owner answers.
+- **Checked:** read all 296 GLB files for size, triangles, materials and animation, and measured all 130 sounds for length and level. Nobody has listened to the sounds yet. No game code changed.
+
+## 29 December 2026: OCI Always Free and Terraform for co-op servers
+
+- Stage 12 now starts on OCI Always Free, created with Terraform, instead of eight paid regional VMs.
+- The first live setup is one home-region A1 machine with two Node processes. More processes, machines or OCI regions can be added later with the same module.
+- Recorded the current Always Free compute limit: 2 OCPUs and 12 GB in the home region, as of 29 December 2026.
+- Question 32 is answered. Question 33, whether a world may move between servers, stays open.
+- **Checked:** plan documents only. No game code changed.
+
+## 29 December 2026: Owner answers for Stages 9 to 12
+
+- Recorded answers to open questions 24 to 31. Co-op now uses Supabase email accounts. Single player still needs no account. Pause does not stop a co-op world.
+- Named Vultr as the suggested host for the eight regional VMs, with cities, machine size and rough cost in `plan/17-global-servers.md`.
+- Questions 32 and 33 stay open until the owner confirms the VM host and whether a world may move between regions.
+- **Checked:** plan documents only. No game code changed.
+
+## 29 December 2026: Plans for Stages 9 to 12
+
+- Added the post-Stage 8 plan: Babylon.js renderer, live website, co-op for up to 4 players, and up to 8 regional servers.
+- Wrote `plan/14-babylon.md`, `plan/15-live-site.md`, `plan/16-coop.md` and `plan/17-global-servers.md`, with matching stage notes and paste-ready prompts.
+- Open questions 24 to 33 hold the suggested defaults until the owner answers.
+- **Checked:** plan documents only. No game code changed.
+
 ## 29 December 2026: Tool status, belt ramps and bridges
 
 - A cooling tool keeps its recharge countdown on the HUD, even after you switch to another tool. If a tool cannot work, the reason is shown in the centre and beside the tank.
