@@ -1,10 +1,10 @@
 # 16. Co-op
 
-Stage 11. Two to four contractors share one colony on one dedicated server. Single player stays as it is: a local worker, local saves, and no account required.
+Stage 12. Two to four contractors share one colony on one dedicated server. Single player stays as it is: a local worker, local saves, and no account required.
 
-Do not start this stage until Stage 10 has a live single-player site, or a local static server if the owner has delayed the public deploy.
+Do not start this stage until Stage 11 has a live single-player site, or a local static server if the owner has delayed the public deploy.
 
-Finish Stages 9A and 9B first. Stage 9A builds the full contractor model this stage uses for other players, and Stage 9B adds their footsteps.
+Stage 4 already built the contractor model and footsteps this stage uses for other players.
 
 The co-op rules in `plan/09-technical.md` and the shared and personal groups in `plan/03-progression.md` already describe the split. This stage builds the missing network, server and screens.
 
@@ -32,7 +32,7 @@ What still assumes one contractor, and must be fixed in this stage:
 
 - `src/main.js`, the HUD, shop, inventory, build menu and several render files read `players[0]`.
 - The worker loads and saves through IndexedDB.
-- `src/sim/worker.js` imports cargo helpers from `src/render/belt-stream.js`. Stage 9 should already have moved that file into `src/sim/`.
+- `src/sim/worker.js` imports cargo helpers from `src/render/belt-stream.js`. Stage 10 should already have moved that file into `src/sim/`.
 
 ## Architecture
 
@@ -56,7 +56,7 @@ Browser                    Supabase                 Dedicated server
 - Email and password. New accounts confirm the email before the first co-op join.
 - Password reset uses the same email.
 - The owner creates one Supabase project and puts the project URL and public anon key in the site config. The server also gets the service role key, kept off the public site.
-- Local Stage 11 tests may use a Supabase project or the local Supabase tools. Two browsers still need two accounts.
+- Local Stage 12 tests may use a Supabase project or the local Supabase tools. Two browsers still need two accounts.
 - If Supabase is unreachable, Play together says so in a sentence. Play alone still works.
 
 ## Protocol
@@ -80,15 +80,15 @@ Interest stays the same as today: nearby buildings, nearby belt cargo and nearby
 
 - Title screen: **Play alone** and **Play together**.
 - Play together asks the player to sign in, or to create an account, before create or join.
-- Play together: create a co-op world, or join with an invite code. Show the region name once Stage 12 exists; in Stage 11 there is one server.
-- In the world, other contractors appear as suited figures with their display names, using the contractor model from Stage 9A. The orbit map and nearby radar mark them.
+- Play together: create a co-op world, or join with an invite code. Show the region name once Stage 13 exists; in Stage 12 there is one server.
+- In the world, other contractors appear as suited figures with their display names, using the contractor model from Stage 4A. The orbit map and nearby radar mark them.
 - The HUD, backpack and shop always show the local player's kit. Hub stock, goals and the colony project stay shared.
 - If the invite is wrong, the world is full, the account is missing, or the save version is newer than the client, say so in a sentence and return to the title screen.
 - A dropped player can reconnect to the same contractor for 10 minutes. After that the contractor leaves the world, and their personal kit stays in the save, tied to that account.
 
 ## Local server
 
-`npm run server` starts the co-op server on the owner's machine. Two signed-in browser windows on `localhost` must be able to join the same world. This is the main way to build and test Stage 11.
+`npm run server` starts the co-op server on the owner's machine. Two signed-in browser windows on `localhost` must be able to join the same world. This is the main way to build and test Stage 12.
 
 ## Tests
 
@@ -106,7 +106,7 @@ Interest stays the same as today: nearby buildings, nearby belt cargo and nearby
 - Two signed-in browsers on one machine can create or join a co-op world, sweep, deposit, build and buy, and both see the same colony.
 - Four signed-in browsers can share one small-planet world without the simulation budget breaking on the server.
 - Single player still works offline from the local worker, with no account.
-- Stage 10 saves still load as single-player worlds.
+- Stage 11 saves still load as single-player worlds.
 - `CHANGELOG.md` records what was tested, including the two-browser and four-browser runs. If the owner has not given a Supabase project yet, the stage stops after local account stubs and says so.
 
 ## Risks

@@ -1,6 +1,6 @@
 # Mars Sweepers: design summary and stage prompts
 
-28 December 2026, with Stages 9 to 12 added on 29 December 2026. A one-page review of the major design changes, then a ready-to-paste prompt for each build stage. Full detail is in `plan/`.
+28 December 2026, with Stages 10 to 13 added on 29 December 2026. A one-page review of the major design changes, then a ready-to-paste prompt for each build stage. Full detail is in `plan/`.
 
 ## Design summary
 
@@ -90,12 +90,13 @@
 - **Optional extras:** the reclaimer and dust traps.
 
 ### Ready for co-op later
-- Co-op is built in Stages 11 and 12, after the single-player game is finished.
+- Co-op is built in Stages 12 and 13, after the single-player game is finished.
 - **Upgrade groups:**
   - Colony items and all research: shared.
   - Tools, the hammer and suit upgrades: personal, paid from the shared hub.
 - **Code rules:** players are a list, every change is a command, and every object has a permanent ID.
-- **After Stage 8:** Stage 9 moves the renderer to Babylon.js, Stage 9A adds kit models, Stage 9B adds recorded sound, Stage 10 publishes the game, Stage 11 adds co-op, Stage 12 puts co-op on OCI Always Free with Terraform and leaves room to add more servers.
+- **Stage 4** improves the models and sound already in the game, before robots are added. Every later stage uses the same asset packs.
+- **After Stage 9:** Stage 10 moves the renderer to Babylon.js, Stage 11 publishes the game, Stage 12 adds co-op, Stage 13 puts co-op on OCI Always Free with Terraform and leaves room to add more servers.
 
 ### Technology
 - **No full WebAssembly rewrite.** The game is JavaScript, with the simulation running in a background thread (a Web Worker) so drawing stays smooth.
@@ -144,6 +145,8 @@ Keep the current art style. The Stage 0 game in this folder is the look to keep:
 Done when: autopilot laps on foot measure 15, 30 and 60 minutes within 5%, frame time and memory budgets pass on all three planets, a large save loads in under 3 s, biome tests pass, and the browser check in step 10 passes. Update CHANGELOG.md. Stop and report, including measured frame times and what you saw in the browser.
 ```
 
+**For Stage 5 and every later prompt:** Look in assets/ first for new models and sounds, following the rows for that stage in plan/18-kit-models.md and plan/19-recorded-sound.md. Import them with the Stage 4 scripts. If nothing fits, make the model with a Blender script in tools/models/.
+
 **For Stage 2 and every later prompt:** Keep the Stage 1 art direction. Preserve the lighting, terrain, sky, Landfall and detailed procedural models. Add compatible detail to models and textures as the game grows, and check new equipment alongside existing pieces.
 
 ### Stage 2: resources and progression
@@ -155,7 +158,7 @@ Replace money with resources and build the progression system.
 1. Remove money everywhere: HUD, data, saves, messages, shop. There is no sell option.
 2. Hub inventory: unlimited per resource, one inventory shared by all hubs. Salvage from finished regions (1 to 5 by biome tier).
 3. All 20 core tools and the vacuum bomb and survey scanner, with Mk tiers, tool families per dust and the over-tier bonus. A Mk.N tool sweeps dust tiers 1 to N only. The build hammer comes in Stage 3.
-3b. Abilities and suit modules from plan/04-tools-and-vehicles.md: Leaf blower, Dust tether, Jump jets, Ground pound, Tidy drone, Sonic pulse, Recall (to Landfall until other pads exist) and Heat aura. Module slots: 1 at Foundry, +1 per later level, swapped at any hub. Ability tuning research. Orbital strike comes in Stage 6. Abilities are personal kit (co-op groups).
+3b. Abilities and suit modules from plan/04-tools-and-vehicles.md: Leaf blower, Dust tether, Jump jets, Ground pound, Tidy drone, Sonic pulse, Recall (to Landfall until other pads exist) and Heat aura. Module slots: 1 at Foundry, +1 per later level, swapped at any hub. Ability tuning research. Orbital strike comes in Stage 7. Abilities are personal kit (co-op groups).
 4. Colony levels with three-phase colony projects, the advancements list and every research line from plan/03-progression.md, all driven by files in src/data/. Partial deliveries count. Use the shared and personal upgrade groups.
 5. Existing vehicles moved onto Mk tiers.
 6. Screens: colony project, advancements and research at the hub; the HUD goal card showing the next unlock with current progress, written as sentences; a large colony project bar at the top middle of the screen.
@@ -183,10 +186,45 @@ Build the factory.
 Done when: factory tests pass (no items lost, fair splitters, capacities respected), the regrowth test passes, and a full Landing-to-Quarry run on the small planet works through the factory. Update CHANGELOG.md. Stop and report.
 ```
 
-### Stage 4: robots
+### Stage 4A: kit models
 
 ```
-Read AGENTS.md, then plan/05-robots.md, plan/09-technical.md and the Stage 4 section of plan/10-stages.md.
+Read AGENTS.md, then plan/00-overview.md, plan/09-technical.md, plan/18-kit-models.md and the Stage 4A section of plan/10-stages.md. Check questions 34, 35 and 38 in plan/11-open-questions.md and use the suggested defaults unless the owner has answered.
+
+Make everything already in the game look good, using parts from the two Kenney kits in assets/ in the game's own colours. Add no gameplay.
+1. Record current screenshots and the busy-factory frame time, draw calls and triangles on the large planet.
+2. Add tools/import-kit.js, tools/kit-manifest.js and npm run import-kit. Bake chosen parts into media/models/ with position, normal, colour and glow. Apply node transforms, re-centre, scale and repaint. Ignore Space Kit metalness. Commit the output, never assets/.
+3. Add src/render/kit.js. If the file is missing, draw the current models.
+4. Finish the press as a sample with a moving piston and a warning light. Show before and after screenshots, then stop and wait for the owner's approval.
+5. After approval, do the other current machines, the hopper, crate and silo. Skip rows marked with a later stage. Never cover or recolour a port. Keep the current belts. Compare tools and vehicles side by side and remake only those that look out of place.
+6. Put the approved contractor from tools/models/contractor.py in the Scuttle's seat and match the first-person gloves to it.
+7. Add details to Landfall, the shop, the research lab, the supply drop and red plains. Rebuild the outside of Westgate, Eastreach and the Vault with hexagonal domes and corridors that still rise from the dust in steps.
+8. Credit Kenney on the credits screen.
+
+Done when: every item in the plan's "Done when" list passes, including the look check on all three planets and before and after performance numbers. Update CHANGELOG.md. Stop and report. Do not start Stage 4B.
+```
+
+### Stage 4B: recorded sound
+
+```
+Read AGENTS.md, then plan/19-recorded-sound.md and the Stage 4B section of plan/10-stages.md. Check questions 35 to 37 in plan/11-open-questions.md and use the suggested defaults unless the owner has answered.
+
+Mix recorded sounds with the game's current code-made sounds.
+1. Use the Sonniss bundle and Kenney Impact Sounds in assets/.
+2. Add tools/audition.html, which plays each candidate beside the current sound and saves the owner's choice. Stop and let the owner choose by ear.
+3. Add tools/import-sound.js, tools/sound-manifest.js and npm run import-sound, using ffmpeg. Write short Opus files to media/sound/ under the game's own names. Commit the output, never the original recordings.
+4. Add a sample layer to src/ui/sound.js. Keep the current sound as the fallback for every cue. Load in groups and stay inside the size and memory limits.
+5. Work in this order: sweeping, footsteps and placing; interface and milestones; factory; tools and abilities; weather and vehicles.
+6. Keep the current music. Keep Ledger and the audio logs as text with radio noises.
+7. Add a sound credits line. Do not send any Sonniss sound to an AI audio tool.
+
+Done when: every item in the plan's "Done when" list passes, including owner approval of the main sounds. Update CHANGELOG.md with what was replaced, layered or kept. Stop and report. Do not start Stage 5.
+```
+
+### Stage 5: robots
+
+```
+Read AGENTS.md, then plan/05-robots.md, plan/09-technical.md and the Stage 5 section of plan/10-stages.md.
 
 Build robots that clean the planet on their own.
 1. Crumb robots Mk.1 to Mk.5 with flat costs, no limit and no upkeep. Fleet size is limited only by logistics.
@@ -200,10 +238,10 @@ Build robots that clean the planet on their own.
 Done when: 2,000 Crumbs run at 60 fps on desktop, a test with a blocked dock output shows its Crumbs stopping, robots alone can finish every red plains region on the small planet, and near and far simulations agree within 10%. Update CHANGELOG.md. Stop and report with measured performance.
 ```
 
-### Stage 5: power and long-distance transport
+### Stage 6: power and long-distance transport
 
 ```
-Read AGENTS.md, then the power and launcher sections of plan/06-factory.md and the Stage 5 section of plan/10-stages.md.
+Read AGENTS.md, then the power and launcher sections of plan/06-factory.md and the Stage 6 section of plan/10-stages.md.
 
 Add solar power and planet-wide freight.
 1. Solar panels Mk.2, Mk.4 and Mk.5, with output from each panel's own sunlight (always a night side) and a 70% cut in storms.
@@ -215,10 +253,10 @@ Add solar power and planet-wide freight.
 Done when: power tests pass, a planet-wide grid stays powered through a whole sol, and a Mk.5 launcher link works across the planet. Update CHANGELOG.md. Stop and report.
 ```
 
-### Stage 6: colonies, lore and the ending
+### Stage 7: colonies, lore and the ending
 
 ```
-Read AGENTS.md, then plan/01-lore.md, the colony sites in plan/02-world.md, plan/05-robots.md and the Stage 6 section of plan/10-stages.md.
+Read AGENTS.md, then plan/01-lore.md, the colony sites in plan/02-world.md, plan/05-robots.md and the Stage 7 section of plan/10-stages.md.
 
 Add the story and the end game.
 1. Westgate, Eastreach and the Vault: ruins that rise as their dust is cleared, discovery when the centre region finishes, bring-online projects, transit pads between online hubs.
@@ -232,10 +270,10 @@ Add the story and the end game.
 Done when: a small planet can be played from start to Founding Day. Update CHANGELOG.md. Stop and report.
 ```
 
-### Stage 7: achievements and milestones
+### Stage 8: achievements and milestones
 
 ```
-Read AGENTS.md, then plan/08-achievements.md, the no-grind rules in plan/03-progression.md and the Stage 7 section of plan/10-stages.md.
+Read AGENTS.md, then plan/08-achievements.md, the no-grind rules in plan/03-progression.md and the Stage 8 section of plan/10-stages.md.
 
 Add all 100 achievements and the milestone flow.
 1. Every achievement in plan/08-achievements.md, data-driven, with tracking, rewards (salvage, suit colours, depot paint) and colony or personal ownership for co-op later. Counts tied to planet size scale with it.
@@ -246,10 +284,10 @@ Add all 100 achievements and the milestone flow.
 Done when: every achievement can be earned in a test save, and the simulator shows an unlock or achievement at least every 10 minutes on the small planet. Update CHANGELOG.md. Stop and report.
 ```
 
-### Stage 8: balance and polish
+### Stage 9: balance and polish
 
 ```
-Read AGENTS.md, then plan/03-progression.md, the budget rule in plan/06-factory.md, plan/09-technical.md and the Stage 8 section of plan/10-stages.md.
+Read AGENTS.md, then plan/03-progression.md, the budget rule in plan/06-factory.md, plan/09-technical.md and the Stage 9 section of plan/10-stages.md.
 
 Balance and finish the game.
 1. Run tools/balance-sim.js and autopilot playtests on all three planets. Tune only files in src/data/ (move any hard-coded number there first).
@@ -262,78 +300,43 @@ Balance and finish the game.
 Done when: simulator totals land inside the targets, no gap breaks the no-grind rules, the budget rule passes, and frame-rate targets pass on all three planets. Report the final timeline per planet and every value you changed. Update CHANGELOG.md.
 ```
 
-Stages 9 to 12 start only after Stage 8 is done. Paste one prompt per stage. Questions 24 to 32 are answered. For Stage 12, use the suggested default for question 33 unless the owner has answered. Stages 9A and 9B go between Stage 9 and Stage 11, and use questions 34 to 38.
+Stages 10 to 13 start only after Stage 9 is done. Paste one prompt per stage. Questions 24 to 32 are answered. For Stage 13, use the suggested default for question 33 unless the owner has answered.
 
-### Stage 9: Babylon.js
+### Stage 10: Babylon.js
 
 ```
-Read AGENTS.md, then plan/00-overview.md, plan/09-technical.md, plan/14-babylon.md and the Stage 9 section of plan/10-stages.md. Check questions 24 and 25 in plan/11-open-questions.md and use the suggested defaults unless the owner has answered.
+Read AGENTS.md, then plan/00-overview.md, plan/09-technical.md, plan/14-babylon.md and the Stage 10 section of plan/10-stages.md. Check questions 24 and 25 in plan/11-open-questions.md and use the suggested defaults unless the owner has answered.
 
-Replace three.js with Babylon.js. Keep the Stage 8 game, look, saves and performance budgets.
+Replace three.js with Babylon.js. Keep the Stage 9 game, look, saves and performance budgets.
 1. Pin @babylonjs/core to one exact version. Load it as native ES modules with granular .pure.js imports. Self-host the files under vendor/babylon/. Keep no bundler.
 2. Change only the renderer, the import map, and any file the renderer split requires. Move src/render/belt-stream.js to src/sim/ if the worker still imports it from render.
 3. Port sky, lights, fog, shadows, far ground, near dust, Landfall, tools, vehicles, factory, belts, cargo, orbit, weather and effects. Keep camera-relative drawing. Keep dust joins, blended biome colours and the current procedural models.
 4. Stay on WebGL. Do not start a WebGPU rewrite in this stage.
 5. Remove every three.js import from src/, index.html and package.json.
-6. Open the game in a browser on all three planets and inspect Landfall, the starting tools, nearby dust, a pentagon, a biome edge, a factory with belts, and the orbit view. Compare with Stage 8 screenshots. Fix any look regression, dust gap or hard biome colour step.
+6. Open the game in a browser on all three planets and inspect Landfall, the starting tools, nearby dust, a pentagon, a biome edge, a factory with belts, and the orbit view. Compare with Stage 9 screenshots. Fix any look regression, dust gap or hard biome colour step.
 
-Done when: no three.js remains, the look check passes, performance budgets still pass, Stage 8 saves still load, and npm test, npm run sim and npm run autopilot pass. Update CHANGELOG.md with measured frame times. Stop and report. Do not start Stage 10.
+Done when: no three.js remains, the look check passes, performance budgets still pass, Stage 9 saves still load, and npm test, npm run sim and npm run autopilot pass. Update CHANGELOG.md with measured frame times. Stop and report. Do not start Stage 11.
 ```
 
-### Stage 9A: kit models
+### Stage 11: live website
 
 ```
-Read AGENTS.md, then plan/00-overview.md, plan/09-technical.md, plan/18-kit-models.md and the Stage 9A section of plan/10-stages.md. Check questions 34, 35 and 38 in plan/11-open-questions.md and use the suggested defaults unless the owner has answered.
-
-Add parts from the two Kenney kits to the Babylon.js game, in the game's own colours.
-1. Record Stage 9 screenshots and the busy-factory frame time, draw calls and triangles on the large planet.
-2. Add tools/import-kit.js, tools/kit-manifest.js and npm run import-kit. Bake chosen parts into assets/models/ with position, normal, colour and glow. Apply node transforms, re-centre, scale and repaint. Ignore Space Kit metalness. Commit the output, never the kit folders.
-3. Add src/render/kit.js. If the file is missing, draw the current models.
-4. Finish the press as a sample with a moving piston and a warning light. Show before and after screenshots, then stop and wait for the owner's approval.
-5. After approval, do the other machines, docks, catchers, launchers, power, transit pads and big robots from the tables in the plan. Never cover or recolour a port. Keep the current belts, hand tools and vehicles.
-6. Build the missing models with Blender scripts, following "How to make the missing models" in the plan. Start with the full contractor, based on the current rider and posed in code: idle, walk, run, jump, sweep and drive. Show the owner, then build the cryo pods, colonists, solar panels and satellite.
-7. Rebuild Westgate, Eastreach and the Vault with hexagonal domes and corridors that still rise from the dust in stages. Add details to Landfall, the research lab, the supply drop and red plains.
-8. Credit Kenney on the credits screen.
-
-Done when: every item in the plan's "Done when" list passes, including the look check on all three planets and before and after performance numbers. Update CHANGELOG.md. Stop and report. Do not start Stage 9B.
-```
-
-### Stage 9B: recorded sound
-
-```
-Read AGENTS.md, then plan/19-recorded-sound.md and the Stage 9B section of plan/10-stages.md. Check questions 35 to 37 in plan/11-open-questions.md and use the suggested defaults unless the owner has answered.
-
-Mix recorded sounds with the game's current code-made sounds.
-1. Check whether a footstep pack has been added. The full Sonniss bundle is already in sonnis-game-audio/.
-2. Add tools/audition.html, which plays each candidate beside the current sound and saves the owner's choice. Stop and let the owner choose by ear.
-3. Add tools/import-sound.js, tools/sound-manifest.js and npm run import-sound, using ffmpeg. Write short Opus files to assets/sound/ under the game's own names. Commit the output, never the original recordings.
-4. Add a sample layer to src/ui/sound.js. Keep the current sound as the fallback for every cue. Load in groups and stay inside the size and memory limits.
-5. Work in this order: sweeping, footsteps and placing; interface and milestones; factory; tools and abilities; weather and vehicles.
-6. Keep the current music. Keep Ledger and the audio logs as text with radio noises.
-7. Add a sound credits line. Do not send any Sonniss sound to an AI audio tool.
-
-Done when: every item in the plan's "Done when" list passes, including owner approval of the main sounds. Update CHANGELOG.md with what was replaced, layered or kept. Stop and report. Do not start Stage 10.
-```
-
-### Stage 10: live website
-
-```
-Read AGENTS.md, then plan/15-live-site.md and the Stage 10 section of plan/10-stages.md. Check questions 26 and 27 in plan/11-open-questions.md and use the suggested defaults unless the owner has answered.
+Read AGENTS.md, then plan/15-live-site.md and the Stage 11 section of plan/10-stages.md. Check questions 26 and 27 in plan/11-open-questions.md and use the suggested defaults unless the owner has answered.
 
 Publish the single-player game on a public HTTPS address.
-1. Add tools/pack-site.js and npm run pack. Copy only the playable files into dist/: index.html, styles, src/, assets/, vendor/babylon/ and self-hosted Barlow fonts.
+1. Add tools/pack-site.js and npm run pack. Copy only the playable files into dist/: index.html, styles, src/, media/, vendor/babylon/ and self-hosted Barlow fonts.
 2. Add npm run deploy for Cloudflare static hosting. Commands must work in PowerShell.
 3. Serve JavaScript as text/javascript. Cache HTML briefly and pinned vendor files for a long time. Serve Babylon and fonts from the same origin as the game.
 4. Add one title-screen sentence: this browser keeps the saves for this address.
 5. If the owner has given a Cloudflare account, deploy and open the live URL. Create a world, sweep, save, reload and continue. Run one small-planet autopilot smoke check against that URL. If there is no account yet, finish the local dist/ check and stop with a dry-run report.
 
-Done when: the live URL, or the local dist/ if no account exists, loads all three planets with no console errors, a world can be saved and continued, and README.md explains pack and deploy from PowerShell. Update CHANGELOG.md. Stop and report. Do not start Stage 11.
+Done when: the live URL, or the local dist/ if no account exists, loads all three planets with no console errors, a world can be saved and continued, and README.md explains pack and deploy from PowerShell. Update CHANGELOG.md. Stop and report. Do not start Stage 12.
 ```
 
-### Stage 11: co-op
+### Stage 12: co-op
 
 ```
-Read AGENTS.md, then plan/03-progression.md, plan/09-technical.md, plan/16-coop.md and the Stage 11 section of plan/10-stages.md. Check questions 28 to 31 in plan/11-open-questions.md and use the suggested defaults unless the owner has answered.
+Read AGENTS.md, then plan/03-progression.md, plan/09-technical.md, plan/16-coop.md and the Stage 12 section of plan/10-stages.md. Check questions 28 to 31 in plan/11-open-questions.md and use the suggested defaults unless the owner has answered.
 
 Add co-op for up to 4 players on one dedicated server.
 1. Split save storage so the browser still uses IndexedDB and Node can pack and unpack the same save format on disk. Keep src/sim/ free of IndexedDB, document and window.
@@ -344,13 +347,13 @@ Add co-op for up to 4 players on one dedicated server.
 6. Shared colony, personal kit, one driver per vehicle. Pause does not stop a co-op world.
 7. Tests: two signed-in clients share hub stock; personal tools stay personal; research is shared; a vehicle has one driver; a server save reloads; a bad code, a missing account, a fifth player and a wrong save version are refused.
 
-Done when: two signed-in browsers can share a world, four signed-in browsers can share a small planet, single player still works with the server stopped and without signing in, and Stage 10 saves still load as single-player worlds. Update CHANGELOG.md. Stop and report. Do not start Stage 12.
+Done when: two signed-in browsers can share a world, four signed-in browsers can share a small planet, single player still works with the server stopped and without signing in, and Stage 11 saves still load as single-player worlds. Update CHANGELOG.md. Stop and report. Do not start Stage 13.
 ```
 
-### Stage 12: co-op servers on OCI
+### Stage 13: co-op servers on OCI
 
 ```
-Read AGENTS.md, then plan/16-coop.md, plan/17-global-servers.md and the Stage 12 section of plan/10-stages.md. Question 32 is answered: OCI Always Free with Terraform. Check question 33 and use the suggested default unless the owner has answered.
+Read AGENTS.md, then plan/16-coop.md, plan/17-global-servers.md and the Stage 13 section of plan/10-stages.md. Question 32 is answered: OCI Always Free with Terraform. Check question 33 and use the suggested default unless the owner has answered.
 
 Put co-op on OCI Always Free, and keep the layout ready to add more servers.
 1. Read Oracle's current Always Free page and size the machine to that day's allowance. As of 29 December 2026 that is 2 OCPUs and 12 GB in the home region.
@@ -359,11 +362,11 @@ Put co-op on OCI Always Free, and keep the layout ready to add more servers.
 4. Add a tiny directory on the website host. It lists every live process from Terraform output and health, not a hard-coded set of eight hosts.
 5. Title screen: show the live servers, let the signed-in player choose, and offer Find a server. If only one server is healthy, Play together can use it directly.
 6. A world stays on the process that created it. The invite code names that process. A code for one process never connects to another.
-7. Keep the Stage 11 Node server. Each process autosaves locally and copies co-op saves to OCI Object Storage. A restart reloads those saves.
+7. Keep the Stage 12 Node server. Each process autosaves locally and copies co-op saves to OCI Object Storage. A restart reloads those saves.
 8. README.md: apply Terraform, add a process or a machine, deploy from PowerShell, and read the health list. Adding capacity must be a tfvars change.
 9. If the owner has not given OCI credentials yet, finish terraform plan with example vars and a local two-process check, then stop and say so.
 
-Done when: the free machine or the dry run is in place, a signed-in player can create and join a world on a chosen process, a restart keeps the world, adding a process needs no client rewrite, and single player plus local Stage 11 co-op still work. Update CHANGELOG.md with the machine size, process count and home region. Stop and report.
+Done when: the free machine or the dry run is in place, a signed-in player can create and join a world on a chosen process, a restart keeps the world, adding a process needs no client rewrite, and single player plus local Stage 12 co-op still work. Update CHANGELOG.md with the machine size, process count and home region. Stop and report.
 ```
 
 

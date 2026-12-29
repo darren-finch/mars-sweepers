@@ -1,6 +1,6 @@
 # 10. Build stages
 
-Each stage ends with a playable build, a balance-simulator run and a short changelog. Stage 1 resets saves once; every later stage keeps them. Stages 0 to 8 finish the single-player game. Stages 9 to 12 then move the renderer, publish the site, and add co-op.
+Each stage ends with a playable build, a balance-simulator run and a short changelog. Stage 1 resets saves once; every later stage keeps them. Stages 0 to 9 finish the single-player game. Stages 10 to 13 then move the renderer, publish the site, and add co-op.
 
 Every stage follows the co-op rules in 09-technical.md (players as a list, changes as commands, stable ids), even though co-op itself comes later.
 
@@ -52,10 +52,10 @@ Every stage follows the co-op rules in 09-technical.md (players as a list, chang
 - Every cost moved to resources. Money is removed from the HUD and the data.
 - Salvage from finished regions.
 - All 20 core tools and the special tools except the build hammer, with the over-tier bonus.
-- Abilities and suit modules from 04-tools-and-vehicles.md, with module slots and the Ability tuning research: Leaf blower, Dust tether, Jump jets, Ground pound, Tidy drone, Sonic pulse, Recall (to Landfall until other pads exist) and Heat aura. Orbital strike comes in Stage 6.
+- Abilities and suit modules from 04-tools-and-vehicles.md, with module slots and the Ability tuning research: Leaf blower, Dust tether, Jump jets, Ground pound, Tidy drone, Sonic pulse, Recall (to Landfall until other pads exist) and Heat aura. Orbital strike comes in Stage 7.
 - Colony levels, colony projects with three phases each, advancements and research, all driven by data files.
 - The project, advancement and research screens at the research lab; the shop for tools, vehicles and suit modules; upgrades only at those stations; the HUD goal card written as sentences, with current progress on every HUD and tree goal, a large colony project bar at the top middle, and keycap icons on control hints.
-- Vehicles moved to Mk tiers. Only the vehicles from the current build are included at this stage; new ones come in Stage 6.
+- Vehicles moved to Mk tiers. Only the vehicles from the current build are included at this stage; new ones come in Stage 7.
 
 **Done when:** a full small planet can be played from the toothbrush to Frostline with tools alone (no factory yet, using temporary costs), and the simulator shows no gap over 10 minutes.
 
@@ -77,7 +77,43 @@ Every stage follows the co-op rules in 09-technical.md (players as a list, chang
 - Factory tests pass: no items lost, splitters fair, capacities respected.
 - A full Landing-to-Quarry run on the small planet works using the factory.
 
-## Stage 4: robots
+## Stage 4: models and sound
+
+**Goal:** everything already in the game looks and sounds good before more is added.
+
+The source packs are in `assets/`, which Git ignores. Chosen parts are imported into `media/`, which is committed. The stage has two parts, each finished and approved on its own.
+
+### Stage 4A: models
+
+- An import script that repaints and bakes chosen Kenney parts. See 18-kit-models.md.
+- The contractor, built with a Blender script, first seen driving the Scuttle.
+- Kit detail, moving parts and state lights on every current machine, hopper, crate and silo.
+- Landfall, the shop, the research lab, the buried ruins, the supply drop and the rocks.
+- A side-by-side check of current tools and vehicles, remaking only those that look out of place.
+- Keep the current belts, planet surface, lighting and sky.
+
+**Done when:**
+- The owner has approved the contractor, one sample machine, and the finished set.
+- The look check in 18-kit-models.md passes on all three planets, and orange inputs and blue outputs are still clear.
+- Performance budgets pass, existing saves load, and a clone without `assets/` runs with the new models.
+
+### Stage 4B: sound
+
+- An import script that trims and compresses chosen recordings. See 19-recorded-sound.md.
+- Recordings mixed with the current code-made sounds, which stay as the fallback.
+- Sweeping, footsteps, placing, milestones, current machines, tools, abilities, weather and vehicles.
+- Keep the current music.
+
+**Done when:**
+- The owner has approved the sweeping, footstep, placing and milestone sounds by ear.
+- The size and memory limits in 19-recorded-sound.md pass.
+- The game still plays every sound with the recordings missing.
+
+**Risks:** the kits looking like a different game, and very quiet brush recordings. Repaint every part, and keep any current model or sound that is better.
+
+**From here on,** every stage builds its new models and sounds from these packs first, through the same import scripts. If a pack has nothing suitable, make the model with a Blender script in the same style.
+
+## Stage 5: robots
 
 **Goal:** unlimited robots that clean the whole planet on their own.
 
@@ -88,6 +124,7 @@ Every stage follows the co-op rules in 09-technical.md (players as a list, chang
 - Robot crews for far sectors, with smooth handover when the player arrives.
 - Catcher hoppers and capsule firing; the Mother Mop.
 - Fleet screen showing counts, Mk progress and where robots are working.
+- Dock, catcher and beacon models, and robot sounds, from the packs. See the Stage 5 rows in 18 and 19.
 
 **Done when:**
 - 2,000 Crumbs run at 60 fps on desktop.
@@ -95,7 +132,7 @@ Every stage follows the co-op rules in 09-technical.md (players as a list, chang
 - Robots alone can finish every red dust region on a small planet.
 - Far and near simulations give matching progress within 10%.
 
-## Stage 5: power and long-distance transport
+## Stage 6: power and long-distance transport
 
 **Goal:** solar power with real day and night, and freight that crosses the planet.
 
@@ -103,13 +140,14 @@ Every stage follows the co-op rules in 09-technical.md (players as a list, chang
 - Day and night per position; storms cutting solar.
 - Capsule launchers Mk.2 to Mk.5 and receivers, with link arcs shown in the world and on the orbit map.
 - Power use added to every machine; power shown on the stats screen.
+- Solar panel, battery, pylon, tower, launcher and receiver models, and their sounds. See the Stage 6 rows in 18 and 19.
 
 **Done when:**
 - Power tests pass.
 - A planet-wide grid stays powered through a whole sol.
 - A Mk.5 launcher link works across the planet.
 
-## Stage 6: colonies, lore and the ending
+## Stage 7: colonies, lore and the ending
 
 **Goal:** the story and the end game.
 
@@ -121,10 +159,11 @@ Every stage follows the co-op rules in 09-technical.md (players as a list, chang
 - Rocket works, Halo satellites and Orbital sweepers.
 - End-game help: glowing last regions and the robot bonus from 90%.
 - The Founding Day ending.
+- Colony interiors, transit pads, cryo pods, colonists, rocket, satellite and the new vehicles, using the packs and Blender scripts. See the Stage 7 rows in 18 and 19.
 
 **Done when:** a small planet can be played from start to Founding Day.
 
-## Stage 7: achievements and milestones
+## Stage 8: achievements and milestones
 
 **Goal:** 100 achievements and a milestone flow that never goes quiet.
 
@@ -134,7 +173,7 @@ Every stage follows the co-op rules in 09-technical.md (players as a list, chang
 
 **Done when:** every achievement can be earned in a test save, and the simulator shows an achievement or unlock at least every 10 minutes on the small planet.
 
-## Stage 8: balance and polish
+## Stage 9: balance and polish
 
 **Goal:** hit the time targets on all three planets, on desktop and phone.
 
@@ -151,11 +190,11 @@ Every stage follows the co-op rules in 09-technical.md (players as a list, chang
 - No unlock gap breaks the no-grind rules.
 - Frame rate targets pass on all three planets.
 
-Stages 9 to 12 start only after Stage 8 is done. They are separate on purpose, so a renderer swap, a public website, local co-op and hosted co-op servers can each be finished and checked on their own. Detail is in 14 to 17. Stages 9A and 9B add art and sound after the renderer swap and must finish before Stage 11. Detail is in 18 and 19.
+Stages 10 to 13 start only after Stage 9 is done. They are separate on purpose, so a renderer swap, a public website, local co-op and hosted co-op servers can each be finished and checked on their own. Detail is in 14 to 17.
 
-## Stage 9: Babylon.js
+## Stage 10: Babylon.js
 
-**Goal:** the same Stage 8 game, drawn with Babylon.js.
+**Goal:** the same Stage 9 game, drawn with Babylon.js.
 
 - Replace three.js in `src/render/` only. Keep simulation, interface, saves and the art direction. See 14-babylon.md.
 - Pin `@babylonjs/core` to one exact version. Keep no bundler. Self-host the engine files.
@@ -166,44 +205,11 @@ Stages 9 to 12 start only after Stage 8 is done. They are separate on purpose, s
 **Done when:**
 - No three.js import remains.
 - The look check in 14-babylon.md passes.
-- Performance budgets still pass, and Stage 8 saves still load.
+- Performance budgets still pass, and Stage 9 saves still load.
 
-**Risks:** custom ground and dust shaders. Port those before models. Keep Stage 8 screenshots beside the new views.
+**Risks:** custom ground and dust shaders. Port those before models. Keep Stage 9 screenshots beside the new views.
 
-## Stage 9A: kit models
-
-**Goal:** richer machines, colonies and scenery, using parts from the two Kenney kits in the game's own colours.
-
-- Add an import script that bakes chosen parts into one committed file. The kit folders stay out of Git. See 18-kit-models.md.
-- Add kit detail and moving parts to machines, robot docks, power and transport. Keep each machine's current silhouette.
-- Build the full contractor model with a Blender script, ready for Stage 11, and the cryo pods and colonists for the Vault and the ending.
-- Rebuild the three buried colonies with hexagonal domes and corridors.
-- Keep the current belts, hand tools, vehicles, planet surface and most biome scenery.
-
-**Done when:**
-- The owner has approved the sample machine before the rest are built.
-- The look check in 18-kit-models.md passes, and input and output colours are still clear.
-- Performance budgets still pass, and a clone without the kit folders runs with the new models.
-
-**Risks:** the kits looking like a different game. Repaint every part, and keep any current model that looks better.
-
-## Stage 9B: recorded sound
-
-**Goal:** the most-heard actions sound real, without losing the current mix.
-
-- Add an import script that trims and compresses chosen sounds into committed files. The original recordings stay out of Git. See 19-recorded-sound.md.
-- Mix recordings with the current code-made sounds, which stay as the fallback.
-- Cover sweeping, footsteps, placing, milestones, machines, tools, abilities, weather and vehicles.
-- Keep the current music, and keep Ledger and the audio logs as text.
-
-**Done when:**
-- The owner has approved the sweeping, footstep, placing and milestone sounds by ear.
-- Size and memory limits in 19-recorded-sound.md pass.
-- The game still plays every sound with the recordings missing.
-
-**Risks:** file names were chosen without listening, and the real brush recordings are very quiet.
-
-## Stage 10: live website
+## Stage 11: live website
 
 **Goal:** the single-player game is playable at a public HTTPS address.
 
@@ -217,7 +223,7 @@ Stages 9 to 12 start only after Stage 8 is done. They are separate on purpose, s
 
 **Risks:** the owner may not have a host account or domain yet. Finish the pack step and a local `dist/` check, then deploy when the account exists.
 
-## Stage 11: co-op
+## Stage 12: co-op
 
 **Goal:** two to four contractors share one colony.
 
@@ -229,11 +235,11 @@ Stages 9 to 12 start only after Stage 8 is done. They are separate on purpose, s
 **Done when:**
 - Two signed-in browsers can share a world, and four signed-in browsers can share a small planet.
 - Single player still works with the server stopped, and without signing in.
-- Stage 10 saves still load as single-player worlds.
+- Stage 11 saves still load as single-player worlds.
 
 **Risks:** leftover `players[0]` reads, and browser-only save code. Split save storage so Node and the browser share the same pack format.
 
-## Stage 12: co-op servers on OCI
+## Stage 13: co-op servers on OCI
 
 **Goal:** co-op worlds run on Terraform-managed OCI servers, starting on Always Free, with a clear path to more servers.
 
@@ -258,13 +264,12 @@ Stages 9 to 12 start only after Stage 8 is done. They are separate on purpose, s
 | 2 | Large |
 | 3 | Very large |
 | 4 | Large |
-| 5 | Medium |
-| 6 | Large |
-| 7 | Medium |
+| 5 | Large |
+| 6 | Medium |
+| 7 | Large |
 | 8 | Medium |
-| 9 | Very large |
-| 9A | Large |
-| 9B | Medium |
-| 10 | Small |
-| 11 | Large |
-| 12 | Medium |
+| 9 | Medium |
+| 10 | Very large |
+| 11 | Small |
+| 12 | Large |
+| 13 | Medium |

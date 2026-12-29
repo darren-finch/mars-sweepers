@@ -32,7 +32,7 @@ Reaching a level never sweeps anything by itself. It makes the next Mk available
 
 Each level-up is one colony project in three phases, delivered from the hub. Every phase is a large delivery of goods. Finishing a phase gives an immediate reward, so a level-up is three milestones, not one. The current phase stays on a large progress bar at the top middle of the HUD. Phases 1 and 2 play the normal advancement sounds. Completing phase 3 raises the colony level, plays a celebration sound and rains confetti around the player. See [`plan/13-finish-panels-belts.md`](13-finish-panels-belts.md).
 
-Costs below are small-planet first-pass numbers. Medium multiplies by 4 and large by 14. The simulator tunes all of these in Stage 8.
+Costs below are small-planet first-pass numbers. Medium multiplies by 4 and large by 14. The simulator tunes all of these in Stage 9.
 
 ### Foundry (level 0 → 1)
 
@@ -116,7 +116,7 @@ Costs below are small-planet first-pass numbers. Medium multiplies by 4 and larg
 
 ## Shared and personal upgrades
 
-Co-op is built in Stage 11. Every upgrade already belongs to a group, so that stage does not redesign progression. See 16-coop.md.
+Co-op is built in Stage 12. Every upgrade already belongs to a group, so that stage does not redesign progression. See 16-coop.md.
 
 | Group | In co-op | What's in it |
 |---|---|---|
@@ -143,7 +143,7 @@ The targets are for a player with a decent factory. A very efficient factory sho
 
 ## No-grind rules
 
-These are hard requirements, checked by the simulator and the autopilot playtests in Stages 0 and 8:
+These are hard requirements, checked by the simulator and the autopilot playtests in Stages 0 and 9:
 
 1. **Always a next step:** some research, advancement, project phase or achievement is always reachable within 10 minutes (small), 15 (medium) or 20 (large).
 2. **Gaps between big steps:** no more than 1.5 h between colony project phases on small (4 h medium, 8 h large).

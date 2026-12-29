@@ -1,17 +1,19 @@
 # 18. Kit models
 
-Stage 9A. This stage adds parts from two Kenney model kits to the Babylon.js game: more detail on machines, fuller colony ruins, moving parts in the factory, and models for things that only have simple shapes. Gameplay, simulation, saves and performance budgets stay as they are.
+Stage 4A. The owner moved this work forward on 29 December 2026: everything already in the game should look good before robots are added. It adds repainted parts from two Kenney model kits, moving parts in the factory, and a proper contractor. Gameplay, simulation, saves and performance budgets stay as they are.
 
-Do not start this stage until every Stage 9 "Done when" item has passed. Finish it before Stage 11. It fits best before Stage 10, so the first public build already has the new models.
+The game still uses three.js in this stage. Stage 10 ports the result to Babylon.js, so keep kit loading in one file and the baked format free of engine features.
+
+**Later stages use these packs too.** Rows marked with a later stage are built when that stage adds the building, not now.
 
 ## The source kits
 
-Both kits sit in the project folder and are ignored by Git. The game never loads them directly.
+Both kits are in `assets/`, which Git ignores. The game never loads them directly.
 
 | Kit | Folder | Models | Licence | Colour |
 |---|---|---|---|---|
-| Factory Kit 3.0 | `kenney_factory-kit_3.0/Models/GLB format/` | 143 | CC0 | One shared 512 px swatch image, `Textures/colormap.png` |
-| Space Kit 2.0 | `kenney_spaceKit/Models/GLTF format/` | 153 | CC0 | Plain material colours, no textures |
+| Factory Kit 3.0 | `assets/kenney_factory-kit_3.0/Models/GLB format/` | 143 | CC0 | One shared 512 px swatch image, `Textures/colormap.png` |
+| Space Kit 2.0 | `assets/kenney_spaceKit/Models/GLTF format/` | 153 | CC0 | Plain material colours, no textures |
 
 CC0 allows commercial use, changes and redistribution with no credit. Credit Kenney on the credits screen anyway.
 
@@ -42,7 +44,7 @@ Add `tools/import-kit.js`, run with `npm run import-kit` in PowerShell. It is an
 3. Repaint. Map each Space Kit material and each Factory Kit swatch to a game colour, keeping the swatch's light-to-dark gradient. Swatch pixels are sRGB. Space Kit material colours are linear.
 4. Write position, normal, colour and glow, the same attributes `factory-art.js` already bakes. Kit parts then join a machine's existing mesh and material, and add no draw calls.
 5. Keep moving nodes as separate parts with their pivots. Store the start and end poses of the piston, lever and door clips.
-6. Write `assets/models/kit.bin` and `assets/models/kit.json`.
+6. Write `media/models/kit.bin` and `media/models/kit.json`.
 
 `src/render/kit.js` loads both files once and hands out parts by name. If they fail to load, the game draws the current models and reports one console warning.
 
@@ -75,7 +77,7 @@ Scales are starting points. Judge each against a 1.8 m contractor.
 | Refinery (8 m) | `pipe-large-*`, `pipe-large-valve`, catwalks | |
 | Melter, Electrolyzer | `pipe-glass-large-*`, `machine_barrelLarge` | |
 | Mixer | `hopper-round`, `pipe-large-curve` | Existing paddle |
-| Rocket works (12 m) | `crane`, `rocket_baseA`, `rocket_fuelA`, `rocket_sidesA`, `rocket_topA`, `supports_high`, catwalks | Crane arm turns; the rocket builds up in sections with recipe progress |
+| Rocket works (12 m). The rocket itself comes in Stage 7 | `crane`, `rocket_baseA`, `rocket_fuelA`, `rocket_sidesA`, `rocket_topA`, `supports_high`, catwalks | Crane arm turns; the rocket builds up in sections with recipe progress |
 | Silo | `catwalk-stairs`, `rail_corner` | |
 | Spinner, crate, hub, belts, splitters | Keep the current models | |
 
@@ -84,19 +86,19 @@ Scales are starting points. Judge each against a 1.8 m contractor.
 
 ### Robots, power and transport
 
-| Building | Kit parts |
-|---|---|
-| Robot dock | `hangar_smallA` at 2×, which is exactly 4 × 2 × 4 m. Its gates open as a Crumb drives in |
-| Catcher hopper | `hopper-high-square`, `satelliteDish` |
-| Capsule launcher | `pipe_open`, `pipe_ringHigh` and `pipe_ringSupport` as a coil barrel |
-| Receiver | `satelliteDish_large`, `hopper-high-round` |
-| Battery bank | `machine_barrelLarge`, `machine_generator` |
-| Pylon | Procedural mast with a `machine_wireless` head |
-| Transmission tower | Stacked `structure_detailed` and `supports_high` |
-| Priority beacon | `warning-orange` |
-| Transit pad | `gate_complex` and `platform_large`, with a `monorail_trainPassenger` pod |
-| Orbital sweeper | `craft_cargoB` hull with procedural sweeping gear |
-| Hover skimmer | Current model with `craft_racer` engine and canopy parts |
+| Building | Stage | Kit parts |
+|---|---|---|
+| Robot dock | 5 | `hangar_smallA` at 2×, which is exactly 4 × 2 × 4 m. Its gates open as a Crumb drives in |
+| Catcher hopper | 5 | `hopper-high-square`, `satelliteDish` |
+| Capsule launcher | 6 | `pipe_open`, `pipe_ringHigh` and `pipe_ringSupport` as a coil barrel |
+| Receiver | 6 | `satelliteDish_large`, `hopper-high-round` |
+| Battery bank | 6 | `machine_barrelLarge`, `machine_generator` |
+| Pylon | 6 | Procedural mast with a `machine_wireless` head |
+| Transmission tower | 6 | Stacked `structure_detailed` and `supports_high` |
+| Priority beacon | 5 | `warning-orange` |
+| Transit pad | 7 | `gate_complex` and `platform_large`, with a `monorail_trainPassenger` pod |
+| Orbital sweeper | 7 | `craft_cargoB` hull with procedural sweeping gear |
+| Hover skimmer | 7 | Current model with `craft_racer` engine and canopy parts |
 
 ### Colonies and scenery
 
@@ -109,7 +111,7 @@ Scales are starting points. Judge each against a 1.8 m contractor.
 | Red plains | `rock_largeA`, `rock_largeB`, `meteor_detailed`, `rocks_smallA` as extra variety |
 | Glass dunes | `rock_crystalsLargeA`, `rock_crystalsLargeB`, repainted |
 
-Give each colony its own identity: rust trim and heavy generators at Westgate, yellow trim and glass domes at Eastreach, blue trim and frost at the Vault. Kit ruins rise from the dust in the same stages as now, roofs first.
+Give each colony its own identity: rust trim and heavy generators at Westgate, yellow trim and glass domes at Eastreach, blue trim and frost at the Vault. Kit ruins rise from the dust in the same steps as now, roofs first. Stage 4 rebuilds the outside of the ruins; Stage 7 adds interiors and working equipment.
 
 Corridor pieces join at 90°, so link domes with straight runs and hide angled joints inside the domes.
 
@@ -127,7 +129,7 @@ Ordered by how hard each one is to replace.
 
 | Missing | Why it matters | Best substitute |
 |---|---|---|
-| A contractor in a sealed suit, with a walk | Stage 11 shows other players at close range. Kit astronauts have bare heads, blocky bodies and no animation | Build a full body in Blender from the shapes of `rider()` in `equipment.js`, which already has the suit, helmet and cuffs. Give it separate legs, arms and held tool. Pose it in code: idle, walk, run, jump, sweep, drive. **Build it in this stage so Stage 11 only has to place it** |
+| A contractor in a sealed suit, with a walk | Stage 12 shows other players at close range. Kit astronauts have bare heads, blocky bodies and no animation | Build a full body in Blender from the shapes of `rider()` in `equipment.js`, which already has the suit, helmet and cuffs. Give it separate legs, arms and held tool. Pose it in code: idle, walk, run, jump, sweep, drive. **A first draft exists in `tools/models/contractor.py`.** Stage 4 uses it for vehicle drivers, and Stage 12 for other players |
 | Hand tools | The player looks at these all game. There are 20 core tools plus the special ones, and neither kit has any | Keep the current tools. This is the largest gap, but it is already solved |
 | Ground vehicles | The kits have hovering craft and a monorail, nothing with wheels, tracks or brushes | Keep the current vehicles. Use kit seats, screens, lights and pipes as detail |
 | Sleeping colonists and cryo pods | The Vault and the ending depend on them | Pod: `pipe-glass-large` laid on a `machine_barrelLarge` base, with frosted glass and a blue glow. Sleeper: `astronautA` or `astronautB` at about 2.2×, repainted in several skin, hair and clothing colours. Frost hides the low detail |
@@ -148,7 +150,7 @@ Build them with Blender scripts, matching Kenney's shapes and using the game's c
 2. **Follow one style sheet:**
    - Chunky, slightly oversized shapes with small bevels on the main edges.
    - Flat colours from the game's palette, with no texture detail. Darker shades only where a swatch gradient would give them.
-   - 50 to 1,000 triangles for props and machine parts, and at most 2,500 for the contractor.
+   - 50 to 1,000 triangles for props and machine parts, and at most 3,500 for the contractor.
    - Real sizes in metres, base at the origin. Anything that sits on the build grid fits a hexagon.
    - Moving parts as separate named objects, with the pivot at the joint.
 3. **Render four views** beside a matching Kenney part and the current game model. Fix it until all three look like one set.
@@ -176,13 +178,13 @@ Build them with Blender scripts, matching Kenney's shapes and using the game's c
 
 ## Order of work
 
-1. Record screenshots and the performance baseline from Stage 9.
+1. Record screenshots and the performance baseline from the current game.
 2. Write the import script, the loader and their tests. Import five parts and prove the paint in game light.
 3. Finish the press as the sample: kit parts, a moving piston, a warning light, near and far versions. **Show the owner before and after pictures and wait for approval.**
-4. Do the other machines, then robots, power and transport.
-5. Build the contractor, then the pods and colonists, as in "How to make the missing models". Show the owner the contractor before the rest.
-6. Rebuild the three colonies, then Landfall and scenery details.
-7. Add the credits line, and add `assets/` to the pack list for Stage 10.
+4. Do the other machines, the hopper, crate and silo, then compare tools and vehicles side by side.
+5. Put the approved contractor in the driving seat, and match the first-person gloves to it.
+6. Do Landfall, the shop and the research lab, then the ruins, supply drop and rocks.
+7. Add the credits line. Show the owner the finished set.
 
 ## Tests
 
@@ -194,12 +196,12 @@ Build them with Blender scripts, matching Kenney's shapes and using the game's c
 
 ## Done when
 
-- The owner has approved the sample machine, and every building in the tables above has its parts or a noted reason for keeping its current model.
-- The Stage 9 look check passes again on all three planets, plus a busy factory, all three colonies and the contractor seen from outside.
+- The owner has approved the sample machine, and every current building has its parts or a noted reason for keeping its current model.
+- A browser check passes on all three planets: Landfall, the starting tools, nearby dust, a pentagon, a biome edge, a busy factory, a half-buried ruin, the contractor on the Scuttle and the orbit view.
 - Orange inputs and blue outputs are still clear on every building.
 - Performance budgets pass on the large planet, with the before and after numbers in `CHANGELOG.md`.
-- A clone without the kit folders runs with the new models.
-- Stage 9 saves load, and `npm test`, `npm run sim` and `npm run autopilot` pass.
+- A clone without `assets/` runs with the new models.
+- Existing saves load, and `npm test`, `npm run sim` and `npm run autopilot` pass.
 
 ## Risks
 
@@ -208,4 +210,4 @@ Build them with Blender scripts, matching Kenney's shapes and using the game's c
 | The kits look like a different game | Repaint everything, approve one machine first, and keep any current model that looks better |
 | Machines become hard to tell apart | Keep each machine's current silhouette; kit parts are detail |
 | Flat kit shading beside smooth current models | Compare them in game light. Leave the part out if it clashes |
-| Earlier stages wait for kit models | Stages 4 to 8 build their own procedural models as planned. Nothing before this stage depends on the kits |
+| Stage 10 has to port all of this | One loader file, one baked format and one material. Nothing in `media/` depends on three.js |

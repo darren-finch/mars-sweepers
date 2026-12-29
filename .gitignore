@@ -1,5 +1,6 @@
 node_modules/
 tools/autopilot/out/
+tools/models/out/
 
 # Source asset packs (7.5 GB). The game never loads these directly.
 /assets/

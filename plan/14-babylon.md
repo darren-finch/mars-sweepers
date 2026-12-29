@@ -1,8 +1,8 @@
 # 14. Babylon.js renderer
 
-Stage 9. This stage replaces three.js with Babylon.js and keeps the Stage 8 game, look, saves and performance budgets. Gameplay, simulation, the interface and the save format stay as they are.
+Stage 10. This stage replaces three.js with Babylon.js and keeps the Stage 9 game, look, saves and performance budgets. Gameplay, simulation, the interface and the save format stay as they are.
 
-Do not start this stage until every Stage 8 "Done when" item has passed.
+Do not start this stage until every Stage 9 "Done when" item has passed.
 
 ## Why this is a renderer swap
 
@@ -24,11 +24,11 @@ These match `plan/11-open-questions.md`. If the owner changes one, update this f
 - Keep the current art direction: lighting, sky, ground colours, Landfall, and the procedural models. Add compatible detail only where a Babylon rebuild would otherwise look worse.
 - Pin `@babylonjs/core` to one exact version through an import map. Upgrade it only on purpose.
 - Keep no bundler. Load Babylon as native ES modules, using granular `.pure.js` imports so the browser does not fetch unused barrels.
-- Self-host the pinned Babylon files under `vendor/babylon/` for local play and for the live site. A public CDN is fine while developing, and the live site in Stage 10 serves its own copy.
-- Stay on WebGL for Stage 9. Custom GLSL ports across with less risk than a WebGPU rewrite. WebGPU can be a later option once the look matches.
+- Self-host the pinned Babylon files under `vendor/babylon/` for local play and for the live site. A public CDN is fine while developing, and the live site in Stage 11 serves its own copy.
+- Stay on WebGL for Stage 10. Custom GLSL ports across with less risk than a WebGPU rewrite. WebGPU can be a later option once the look matches.
 - Draw relative to the camera, as Stage 1 already requires. The large planet stays 2.6 km in radius.
-- Do not add kit models or recorded sound here. They come next, in Stages 9A and 9B, so any change in the look during this stage is a porting mistake.
-- Keep the shared vertex-colour factory material, with its position, normal, colour and glow attributes. Stage 9A bakes kit parts into the same format.
+- Port the Stage 4 kit parts and contractor as they are. Do not add new models here, so any change in the look is a porting mistake.
+- Keep the shared vertex-colour factory material, with its position, normal, colour and glow attributes. The parts in `media/models/` use the same format.
 
 ## What has to be rebuilt
 
@@ -58,7 +58,7 @@ Port shaders in this order, checking the look after each one:
 - No per-region meshes. Region state stays in typed arrays.
 - Dust meets cleanly at every region edge, including pentagons. Hard hex colour steps are a fail.
 - Performance budgets in `plan/09-technical.md` still apply on all three planets.
-- Existing Stage 8 saves still load.
+- Existing Stage 9 saves still load.
 - `legacy/` and any remaining reference build stay untouched.
 - The game still loads with no console errors.
 
@@ -72,7 +72,7 @@ Open the game in a browser on all three planets and inspect:
 - The orbit view, including relief and the Regions overlay
 - Phone layout at 390 × 844
 
-Compare each view with Stage 8 screenshots. A model that looks simpler, a dust gap, or a hard biome step is a fail.
+Compare each view with Stage 9 screenshots. A model that looks simpler, a dust gap, or a hard biome step is a fail.
 
 ## Done when
 
@@ -80,14 +80,14 @@ Compare each view with Stage 8 screenshots. A model that looks simpler, a dust g
 - The look check above passes on all three planets.
 - Frame rate, simulation time, memory and large-save load still meet `plan/09-technical.md`.
 - `npm test`, `npm run sim` and `npm run autopilot` pass.
-- Stage 8 saves still load.
+- Stage 9 saves still load.
 - `CHANGELOG.md` records the renderer swap, the look check and the measured frame times.
 
 ## Risks
 
 | Risk | Plan |
 |---|---|
-| Ground shader look drifts | Port `ground.js` first after the sky, and keep Stage 8 screenshots beside the new views |
+| Ground shader look drifts | Port `ground.js` first after the sky, and keep Stage 9 screenshots beside the new views |
 | Thin instances change factory or scenery batching | Keep the same batching distances and instance counts; measure draw calls |
 | Unbundled Babylon downloads too much | Granular `.pure.js` imports, then measure load time on the large planet |
 | Shadow or tone-mapping mismatch | Match the current sun, exposure and shadow map sizes before adding detail |

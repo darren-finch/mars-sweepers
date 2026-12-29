@@ -35,10 +35,10 @@ The game ends when every region on Mars is clean.
 | Building | With a build hammer the player buys early; snaps to a 1 m hex grid; only on finished regions; belts and pylons may cross unfinished ones on gantries; full refunds | 06, 13 |
 | Factory | Belts with capacity, splitters, mergers, filters, storage, machines, production stats, build menu | 06 |
 | Power and transport | Solar with real day and night, batteries, grid links, capsule launchers; transit pads for the player, buildable from Glassworks | 06 |
-| Technology | JavaScript with the simulation in a Web Worker; WebAssembly only for measured hot spots. After Stage 8 the renderer moves to Babylon.js | 09, 14 |
+| Technology | JavaScript with the simulation in a Web Worker; WebAssembly only for measured hot spots. After Stage 9 the renderer moves to Babylon.js | 09, 14 |
 | Milestones | 100 achievements, colony projects, advancements, research; no long grind | 03, 08 |
-| Multiplayer | Designed in from the start. Built after Stage 8: email accounts, co-op for up to 4 players, then OCI servers created with Terraform, starting on Always Free and able to grow | 03, 09, 16, 17 |
-| Live site | After Stage 8 the single-player game is published on a public HTTPS address | 15 |
+| Multiplayer | Designed in from the start. Built after Stage 9: email accounts, co-op for up to 4 players, then OCI servers created with Terraform, starting on Always Free and able to grow | 03, 09, 16, 17 |
+| Live site | After Stage 9 the single-player game is published on a public HTTPS address | 15 |
 
 ## Documents
 
@@ -53,16 +53,16 @@ The game ends when every region on Mars is clean.
 | 07-resources.md | All raw and processed resources, recipes, what each is used for |
 | 08-achievements.md | The 100 achievements |
 | 09-technical.md | Architecture for 676,000 regions, unlimited robots and later co-op |
-| 10-stages.md | The build order in thirteen stages, with tasks, acceptance tests and risks |
+| 10-stages.md | The build order in fourteen stages, with tasks, acceptance tests and risks |
 | 11-open-questions.md | Answered questions and the few still open |
 | 12-capsule-controls-hud.md | Capsule inventory, hammer as a tool, Moon Sweepers HUD references |
 | 13-finish-panels-belts.md | 99% finish, sweep dust, machine and storage panels, shop, research lab, resources monitor, goal HUD, 12 m regions, 1 m hex building, gantries and stacked machine slots |
-| 14-babylon.md | Stage 9: replace three.js with Babylon.js and keep the look |
-| 15-live-site.md | Stage 10: publish the single-player game on a public HTTPS address |
-| 16-coop.md | Stage 11: dedicated-server co-op for up to 4 players |
-| 17-global-servers.md | Stage 12: OCI Always Free co-op servers with Terraform, ready to add more servers later |
-| 18-kit-models.md | Stage 9A: add repainted Kenney kit parts, moving machines, fuller colonies and the full contractor model |
-| 19-recorded-sound.md | Stage 9B: mix recorded sounds with the current code-made ones |
+| 14-babylon.md | Stage 10: replace three.js with Babylon.js and keep the look |
+| 15-live-site.md | Stage 11: publish the single-player game on a public HTTPS address |
+| 16-coop.md | Stage 12: dedicated-server co-op for up to 4 players |
+| 17-global-servers.md | Stage 13: OCI Always Free co-op servers with Terraform, ready to add more servers later |
+| 18-kit-models.md | Stage 4A: repainted Kenney kit parts, moving machines and the contractor, and which parts later stages use |
+| 19-recorded-sound.md | Stage 4B: mix recorded sounds with the current code-made ones |
 
 ## Stages at a glance
 
@@ -72,18 +72,17 @@ The game ends when every region on Mars is clean.
 | 1 | New world: big planets, biomes, 3D dust regions, Mars gravity | Yes, the last one |
 | 2 | Resources instead of money, hub, tools Mk.1 to Mk.5, colony levels and research | No |
 | 3 | Factory: build hammer, build menu, belts, logistics, machines, production stats | No |
-| 4 | Robots: unlimited Crumbs, retrofits, pathfinding, Mother Mop | No |
-| 5 | Solar power and long-distance capsule launchers | No |
-| 6 | Buried colonies, lore, Orbital sweepers, the ending | No |
-| 7 | 100 achievements and the milestone screens | No |
-| 8 | Full balance pass on all three planets, phone support, polish | No |
-| 9 | Babylon.js renderer, same look and saves | No |
-| 9A | Kit models: richer machines, colonies and scenery, and a full contractor | No |
-| 9B | Recorded sound | No |
-| 10 | Single-player game on a public HTTPS site | No |
-| 11 | Co-op for up to 4 players on one dedicated server | No |
-| 12 | Co-op servers on OCI Always Free, with Terraform ready to add more | No |
+| 4 | Models and sound: better machines, Landfall, ruins, contractor and recorded sounds | No |
+| 5 | Robots: unlimited Crumbs, retrofits, pathfinding, Mother Mop | No |
+| 6 | Solar power and long-distance capsule launchers | No |
+| 7 | Buried colonies, lore, Orbital sweepers, the ending | No |
+| 8 | 100 achievements and the milestone screens | No |
+| 9 | Full balance pass on all three planets, phone support, polish | No |
+| 10 | Babylon.js renderer, same look and saves | No |
+| 11 | Single-player game on a public HTTPS site | No |
+| 12 | Co-op for up to 4 players on one dedicated server | No |
+| 13 | Co-op servers on OCI Always Free, with Terraform ready to add more | No |
 
-Stage 1 changes the save format completely, so current saves cannot carry over. Every later stage keeps saves working. Stages 9 to 12 start only after Stage 8 is done.
+Stage 1 changes the save format completely, so current saves cannot carry over. Every later stage keeps saves working. Stages 10 to 13 start only after Stage 9 is done.
 
 All numbers in these documents are first-pass values. Stage 0 builds a balance simulator, and every stage ends by checking pacing with it.

@@ -188,7 +188,7 @@ Rules, all numbers in data files:
 - **Packager:** new Landing logistics building, unlocked with hopper and belts. Hold E with a cleaning tool to load that tool’s dust into the packager hopper. Once a belt is on the output, it emits 1 kg capsules of that dust. No power. Footprint and rates go in [`src/data/factory.js`](../src/data/factory.js). Suggested defaults: 100 kg hopper, one capsule as fast as the belt has room.
 - Carry capsules to the hub, or run a packager belt to the hub. Walking a full tank to a hopper still works for bulk factory feed.
 
-Launcher and Mother Mop payloads stay Stage 4–5. This pass is handheld packing, carrying, dropping, pickup, hub deposit and the packager.
+Launcher and Mother Mop payloads stay Stage 5–6. This pass is handheld packing, carrying, dropping, pickup, hub deposit and the packager.
 
 Save **version 7** in [`src/save/migrate.js`](../src/save/migrate.js): convert version 6 bulk backpack dust into capsule stacks, move the shared tank onto the current tool, put an unlocked hammer onto the rack or a free slot, keep leftover kg in that tool, and add a migration test.
 

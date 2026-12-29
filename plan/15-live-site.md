@@ -1,10 +1,8 @@
 # 15. Live website
 
-Stage 10. This stage puts the single-player game on a public HTTPS address. Co-op servers come later. The live site at this stage is still a static game: the browser downloads the files, runs the simulation in a worker, and saves in IndexedDB.
+Stage 11. This stage puts the single-player game on a public HTTPS address. Co-op servers come later. The live site at this stage is still a static game: the browser downloads the files, runs the simulation in a worker, and saves in IndexedDB.
 
-Stages 9A and 9B, kit models and recorded sound, fit best before this one. If the owner wants the site live sooner, publish first and deploy again after them.
-
-Do not start this stage until Stage 9 has passed, unless the owner asks to publish the Stage 8 three.js build first. The same hosting steps work for either renderer.
+Do not start this stage until Stage 10 has passed, unless the owner asks to publish the Stage 9 three.js build first. The same hosting steps work for either renderer.
 
 ## Defaults this plan assumes
 
@@ -23,16 +21,16 @@ Publish only what the browser needs to play:
 index.html
 styles.css
 src/
-assets/            from Stages 9A and 9B
+media/             imported models and sounds, from Stage 4 on
 vendor/babylon/
 vendor/fonts/
 ```
 
-Leave `plan/`, `tests/`, `tools/`, `legacy/`, `CHANGELOG.md` and agent notes off the public site. The three source packs, `kenney_factory-kit_3.0/`, `kenney_spaceKit/` and `sonnis-game-audio/`, must never be published. Keep all of these out, or behind a path the game never links to.
+Leave `plan/`, `tests/`, `tools/`, `legacy/`, `CHANGELOG.md` and agent notes off the public site. The source packs in `assets/` must never be published. Keep all of these out, or behind a path the game never links to.
 
 ## Headers and caching
 
-- JavaScript modules must be served as `text/javascript`, and sounds in `assets/sound/` as `audio/ogg`.
+- JavaScript modules must be served as `text/javascript`, and sounds in `media/sound/` as `audio/ogg`.
 - `index.html` uses a short cache so a new deploy shows up.
 - Versioned files under `vendor/` can cache for a long time.
 - SharedArrayBuffer stays optional. Add cross-origin isolation headers only if a later measurement needs them, and then self-host every font and script so the isolation headers do not block them.
@@ -47,7 +45,7 @@ Leave `plan/`, `tests/`, `tools/`, `legacy/`, `CHANGELOG.md` and agent notes off
 
 ## Title screen and address
 
-The live title screen keeps the current world list. Add one short sentence: this browser keeps the saves for this address. A second sentence can wait until Stage 11, when co-op worlds live on a server.
+The live title screen keeps the current world list. Add one short sentence: this browser keeps the saves for this address. A second sentence can wait until Stage 12, when co-op worlds live on a server.
 
 ## Done when
 

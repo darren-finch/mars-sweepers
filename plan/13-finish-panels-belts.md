@@ -86,7 +86,7 @@ https://tposegaming.com/wp-content/uploads/2026/10/moon-sweepers-brooms-menu-102
 - **Tap E** opens a machine, crate, silo, the shop, the research lab or the resources monitor. **Hold E** still deposits at the hub, a hopper and a crate.
 - Hopper has **no panel**. Looking at it shows fill against 1,000 kg.
 - Crate keeps 5,000 kg as **20 slots × 250 kg**. Silo keeps **100,000 kg** in one slot for one item.
-- Power on a machine panel shows the rated draw from [`src/data/factory.js`](../src/data/factory.js) (`No`, `Small`, `Medium`…). Live grid draw waits for Stage 5.
+- Power on a machine panel shows the rated draw from [`src/data/factory.js`](../src/data/factory.js) (`No`, `Small`, `Medium`…). Live grid draw waits for Stage 6.
 - **C** no longer opens a panel. Colony projects, advancements, research, kit and module fitting are done only at the shop or the research lab. **C** is free for remapping.
 - The remote resource monitor is a hotbar tool with no tank. With it in hand, right click opens and closes its GUI. **Y** no longer opens production and is free for remapping.
 - HUD goals, look-at lines and other player-facing HUD text are written as short sentences. Control hints show a drawn keycap icon for the bound key.

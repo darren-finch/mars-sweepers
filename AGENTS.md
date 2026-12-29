@@ -19,12 +19,12 @@ The full design is in `plan/`. It is the source of truth. If the code and the pl
 | `plan/02` to `plan/08` | The design detail for whatever your stage touches |
 | `plan/12-capsule-controls-hud.md` | Before changing inventory, the hammer, the HUD or the backpack. Open every HUD URL in that file |
 | `plan/13-finish-panels-belts.md` | Before changing finish, sweeping look, building panels, storage, the shop, the research lab, the resources monitor, the goal HUD, the build grid or belts. Open every HUD URL in that file |
-| `plan/14-babylon.md` | Stage 9: Babylon.js renderer |
-| `plan/15-live-site.md` | Stage 10: public website |
-| `plan/16-coop.md` | Stage 11: co-op |
-| `plan/17-global-servers.md` | Stage 12: OCI Always Free co-op servers with Terraform |
-| `plan/18-kit-models.md` | Stage 9A: Kenney kit models, the contractor model and colony ruins |
-| `plan/19-recorded-sound.md` | Stage 9B: recorded sound |
+| `plan/14-babylon.md` | Stage 10: Babylon.js renderer |
+| `plan/15-live-site.md` | Stage 11: public website |
+| `plan/16-coop.md` | Stage 12: co-op |
+| `plan/17-global-servers.md` | Stage 13: OCI Always Free co-op servers with Terraform |
+| `plan/18-kit-models.md` | Stage 4A: Kenney kit models, the contractor model and colony ruins |
+| `plan/19-recorded-sound.md` | Stage 4B: recorded sound |
 
 ## 2. Current state of the code
 
@@ -87,14 +87,14 @@ Both are written to fail safely when missing. In the new build, use IndexedDB sa
 ## 4. Rules
 
 ### Architecture
-- **Simulation in a Web Worker.** World state, robots, factory, power and progression run in a worker; the main thread renders and sends commands. JavaScript only; use WebAssembly (Rust) only for a hot spot that profiling proves needs it. See `plan/09-technical.md`. From Stage 11, co-op worlds run that same simulation on a dedicated Node server.
+- **Simulation in a Web Worker.** World state, robots, factory, power and progression run in a worker; the main thread renders and sends commands. JavaScript only; use WebAssembly (Rust) only for a hot spot that profiling proves needs it. See `plan/09-technical.md`. From Stage 12, co-op worlds run that same simulation on a dedicated Node server.
 - **No build step.** Plain ES modules loaded by the browser, using the folder layout in `plan/09-technical.md`.
-- **three.js** is pinned to an exact version through an import map, and only upgraded on purpose. Stage 9 replaces it with pinned, self-hosted `@babylonjs/core`.
-- **Every tunable number** lives in `src/data/`: prices, rates, recipes, research, projects, achievements and planet sizes. No balance numbers in logic files. This is what makes Stage 8 balancing possible.
+- **three.js** is pinned to an exact version through an import map, and only upgraded on purpose. Stage 10 replaces it with pinned, self-hosted `@babylonjs/core`.
+- **Every tunable number** lives in `src/data/`: prices, rates, recipes, research, projects, achievements and planet sizes. No balance numbers in logic files. This is what makes Stage 9 balancing possible.
 - **Deterministic simulation:** same save and same inputs give the same result. Use a seeded random generator for world generation and simulation, never `Math.random()` there. Visual effects can use `Math.random()`.
 - **No dead ends.** A player must never be able to lock themselves out of progress by using up a resource. Keep the budget rule test passing (see "Never running out" in `plan/06-factory.md`).
 - **No per-region objects.** Region state lives in typed arrays. Never create a JavaScript object or engine object per region. There are up to 676,002 of them.
-- **Built for co-op:** players live in a list, every change goes through a command, ids are stable, and upgrades follow the shared and personal groups. See `plan/09-technical.md`, `plan/03-progression.md` and, from Stage 11, `plan/16-coop.md`.
+- **Built for co-op:** players live in a list, every change goes through a command, ids are stable, and upgrades follow the shared and personal groups. See `plan/09-technical.md`, `plan/03-progression.md` and, from Stage 12, `plan/16-coop.md`.
 - **Readable code.** Normal line lengths, named functions, short comments that say why. Do not imitate the dense style of `current-build/game.js`.
 
 ### Performance budgets
@@ -109,13 +109,13 @@ These are acceptance tests, not goals:
 ### Saves
 - **Format:** every save has a version number. Version 10 migrates version 9 belts to exterior hub ports and adds open belts and discoveries. Version 9 rebuilt every region id, so only saves older than 9 are deleted when the game opens.
 - **No breaking changes** to the save format after Stage 1 without a migration in `src/save/migrate.js` and a test for it.
-- **Storage:** IndexedDB, compressed with the browser's `CompressionStream`. Each world has its own save. Autosave every 5 minutes overwrites that world's current save. From Stage 11, co-op worlds save on the dedicated server, using the same versioned format.
+- **Storage:** IndexedDB, compressed with the browser's `CompressionStream`. Each world has its own save. Autosave every 5 minutes overwrites that world's current save. From Stage 12, co-op worlds save on the dedicated server, using the same versioned format.
 
 ### Game content
 - **The player is a human contractor, never a robot.** A lone cleaning robot on an abandoned planet is the premise of a well-known film.
 - **Nothing from Moon Sweepers:** do not use its names or wording, including R.O.N.I., J.O.O.N.A.S., Capsule Catcher, Upgrade Matrix, Building Tool, Lunar Surface Department and LSD. Use this project's names from the plan.
 - **No real brands, companies or people** anywhere in the game.
-- **Source asset packs:** `kenney_factory-kit_3.0/`, `kenney_spaceKit/` and `sonnis-game-audio/` are ignored by Git. Never commit or publish them, and never load them from the game. From Stage 9A, import chosen parts into `assets/`. Do not use the Sonniss sounds with any AI audio tool; their licence forbids it.
+- **Source asset packs** live in `assets/`, which Git ignores. Never commit or publish them, and never load them from the game. Import chosen parts into `media/` with the scripts in `tools/`. From Stage 4 on, look in the packs first for any new model or sound; if nothing fits, make the model with a Blender script in `tools/models/` in the same style. Do not use the Sonniss sounds with any AI audio tool; their licence forbids it.
 - **Tone:** dry comedy (Ledger, the contract, the toothbrush) over a quiet mystery (the buried colony). See `plan/01-lore.md`.
 
 ### Interface and look
@@ -135,7 +135,7 @@ Keep the current build's look:
 - Labels are in sentence case, written in plain words a player understands, with no developer jargon. HUD goals and look-at lines are short sentences. Control hints show a keycap icon for the bound key.
 - Buttons are at least 44 px tall. Everything must work by mouse and keyboard and on a phone touch screen.
 - Respect `prefers-reduced-motion`.
-- Keep the current 3D look in every stage: lighting, sky, ground colours, Landfall depot, and the procedural models in `src/render/`. Enrich models and textures as you go, matching the established materials, markings and level of detail. Do not replace those models with simpler stand-ins.
+- Keep the current 3D look in every stage: lighting, sky, ground colours, Landfall depot, and the procedural models in `src/render/`. Enrich models and textures as you go, matching the established materials, markings and level of detail. Do not replace those models with simpler stand-ins. Stage 4 may rebuild a model with kit or Blender parts when a side-by-side picture shows it is better.
 - Dust meets cleanly at region edges, including pentagons. Biome colours blend across neighbouring regions. Hard hex colour steps are a fail.
 
 ## 5. How to work through a stage
@@ -177,11 +177,11 @@ These are pitfalls the plan does not spell out.
 - **Stage 1 lap test:** the autopilot walks a great circle through both poles at 4.5 m/s. The result must be 15, 30 or 60 minutes, within 5%.
 - **Stage 2:** remove money completely, including from the HUD, the data, saves and messages.
 - **Stage 3:** belts carry amounts per segment, not one object per item. Draw individual capsules only near the camera.
-- **Stage 4:** build the far-away crew simulation together with nearby robots, not afterwards. Test that the two agree within 10%.
-- **Stage 5:** sunlight depends on each panel's position on the planet, so one side is always at night.
-- **Stage 8:** balance only by changing `src/data/`. If a number cannot be tuned there, move it there first.
-- **Stages 9 to 12:** start only after Stage 8. Keep each stage separate. Stage 9 swaps the renderer and keeps the look. Stage 10 publishes the static game. Stage 11 adds co-op on one server. Stage 12 puts co-op on OCI Always Free with Terraform, and keeps the layout ready to add more servers. Use the defaults in `plan/11-open-questions.md` unless the owner has answered.
-- **Stages 9A and 9B:** after Stage 9 and before Stage 11, ideally before Stage 10. Stages 4 to 8 still build their own procedural models and sounds; do not wait for the kits. Repaint kit parts, keep orange for inputs and blue for outputs, and keep the current 60° belts. Stop for the owner's approval of the sample machine and the main sounds.
+- **Stage 4:** improve what exists; add no gameplay. Repaint every kit part, keep orange for inputs and blue for outputs, and keep the current 60° belts. Stop for the owner's approval of the contractor, the sample machine and the main sounds.
+- **Stage 5:** build the far-away crew simulation together with nearby robots, not afterwards. Test that the two agree within 10%.
+- **Stage 6:** sunlight depends on each panel's position on the planet, so one side is always at night.
+- **Stage 9:** balance only by changing `src/data/`. If a number cannot be tuned there, move it there first.
+- **Stages 10 to 13:** start only after Stage 9. Keep each stage separate. Stage 10 swaps the renderer and keeps the look. Stage 11 publishes the static game. Stage 12 adds co-op on one server. Stage 13 puts co-op on OCI Always Free with Terraform, and keeps the layout ready to add more servers. Use the defaults in `plan/11-open-questions.md` unless the owner has answered.
 
 ## 8. Definition of done for any change
 
@@ -228,6 +228,7 @@ When the owner changes a design decision, record it here and update the matching
 | 29 Dec 2026 | Stages 9 to 11 defaults accepted, except co-op uses Supabase email accounts. Pause does not stop a co-op world. Single player needs no account. Questions 32 and 33 stay open: suggested VM host is Vultr; suggested rule is that a world stays in the region that created it | 00, 10, 11, 16, 17, REVIEW-AND-PROMPTS, AGENTS |
 | 29 Dec 2026 | Co-op servers start on OCI Always Free, created with Terraform. First live setup is one home-region A1 machine with two Node processes. More processes, machines or OCI regions can be added later with the same module. Question 33 stays open | 00, 10, 11, 17, REVIEW-AND-PROMPTS, AGENTS |
 | 29 Dec 2026 | Kit models (Stage 9A) and recorded sound (Stage 9B) are planned between Babylon.js and co-op, from two Kenney kits and the Sonniss bundle the owner added. The source folders are ignored by Git. Suggested defaults are in open questions 34 to 37 until the owner answers | 00, 09, 10, 11, 14, 15, 16, 18, 19, REVIEW-AND-PROMPTS, AGENTS |
+| 29 Dec 2026 | Models and sound become Stage 4, before robots, so everything already in the game looks and sounds good first. Later stages move up by one: robots 5, power 6, colonies 7, achievements 8, balance 9, Babylon.js 10, live site 11, co-op 12, OCI servers 13. Rows above this one use the old numbers. Source packs live in `assets/` (ignored); imported parts live in `media/` (committed). Later stages use the packs first for new models and sounds | 00, 03, 09, 10, 11, 14 to 19, REVIEW-AND-PROMPTS, AGENTS |
 
 ## 10. Starting prompts
 
@@ -242,8 +243,8 @@ Detailed prompts for every stage are in `REVIEW-AND-PROMPTS.md`. The short versi
 **Balance check (any time)**
 > Read AGENTS.md and plan/03-progression.md. Run tools/balance-sim.js for all three planets and report total time, time per colony level and the longest gap between unlocks against the targets. Suggest changes to src/data only.
 
-**Stages 9 to 12**
-> Read AGENTS.md, then plan/00-overview.md, the Stage N section of plan/10-stages.md, and plan/14, 15, 16 or 17 for that stage. Questions 24 to 32 are answered. For Stage 12, check question 33 and use the suggested default unless the owner has answered. Stop when every "Done when" item passes and report what you tested. Do not start the next of these stages in the same run.
+**Stages 10 to 13**
+> Read AGENTS.md, then plan/00-overview.md, the Stage N section of plan/10-stages.md, and plan/14, 15, 16 or 17 for that stage. Questions 24 to 32 are answered. For Stage 13, check question 33 and use the suggested default unless the owner has answered. Stop when every "Done when" item passes and report what you tested. Do not start the next of these stages in the same run.
 
-**Stages 9A and 9B**
-> Read AGENTS.md, then plan/00-overview.md, the Stage 9A or 9B section of plan/10-stages.md, and plan/18-kit-models.md or plan/19-recorded-sound.md. Check questions 34 to 38 and use the suggested defaults unless the owner has answered. Stop for owner approval where the plan says so. Stop when every "Done when" item passes and report what you tested. Do not start the next stage in the same run.
+**Stage 4 (models, then sound)**
+> Read AGENTS.md, then plan/00-overview.md, the Stage 4A or 4B section of plan/10-stages.md, and plan/18-kit-models.md or plan/19-recorded-sound.md. Check questions 34 to 38 and use the suggested defaults unless the owner has answered. Stop for owner approval where the plan says so. Stop when every "Done when" item passes and report what you tested. Do not start the next stage in the same run.

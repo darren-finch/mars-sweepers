@@ -1,8 +1,8 @@
 # 17. Co-op servers, starting on OCI Always Free
 
-Stage 12. Co-op worlds run on dedicated servers created with Terraform on Oracle Cloud Infrastructure. The first live setup uses the Always Free tier in the owner's home region. The same Terraform layout can add more Node processes, then more machines, then machines in other OCI regions, without rewriting the game.
+Stage 13. Co-op worlds run on dedicated servers created with Terraform on Oracle Cloud Infrastructure. The first live setup uses the Always Free tier in the owner's home region. The same Terraform layout can add more Node processes, then more machines, then machines in other OCI regions, without rewriting the game.
 
-Do not start this stage until Stage 11 co-op works on one local server.
+Do not start this stage until Stage 12 co-op works on one local server.
 
 ## What the owner agreed
 
@@ -24,9 +24,9 @@ Oracle's Always Free page, checked 29 December 2026, gives:
 
 The older 4 OCPU / 24 GB Always Free figure is out of date for a free-only account. Before `terraform apply`, read the current Always Free page and size the machine to whatever that page lists that day.
 
-Pay-As-You-Go is optional later. It can unlock more capacity and other regions, and it can also create a bill. Do not upgrade as part of Stage 12 unless the owner asks.
+Pay-As-You-Go is optional later. It can unlock more capacity and other regions, and it can also create a bill. Do not upgrade as part of Stage 13 unless the owner asks.
 
-Always Free cannot place free machines in eight worldwide regions. One home-region machine is the Stage 12 start. Worldwide slots stay in the directory as closed until paid or extra machines exist.
+Always Free cannot place free machines in eight worldwide regions. One home-region machine is the Stage 13 start. Worldwide slots stay in the directory as closed until paid or extra machines exist.
 
 ## Shape of the first setup
 
@@ -119,7 +119,7 @@ Until then, the live title screen shows the home server names, such as Home 1 an
 
 - Ubuntu for ARM, Always Free eligible
 - Node.js 20 or newer, ARM build
-- The Stage 11 co-op server, one process per directory entry
+- The Stage 12 co-op server, one process per directory entry
 - Caddy for HTTPS
 - A firewall that opens only 22, 80 and 443
 - A disk folder for co-op saves
@@ -130,7 +130,7 @@ A co-op world is a save file plus a running simulation. Both live on one Node pr
 
 The invite code names that process. A code for Home 1 never connects to Home 2. Friends join the process that holds the world, even if they are far from the home region.
 
-Moving a world would mean copying its save to another process or region and changing the invite. Stage 12 does not do that unless question 33 is answered yes.
+Moving a world would mean copying its save to another process or region and changing the invite. Stage 13 does not do that unless question 33 is answered yes.
 
 ## Directory
 
@@ -154,7 +154,7 @@ The directory does not run the game and does not store saves. It can live as a t
 
 - `npm run infra-apply` creates or updates machines from PowerShell.
 - `npm run deploy-servers` copies the current co-op server build to every live machine and restarts the Node processes.
-- A server restart reloads saves. Players reconnect with the token from Stage 11.
+- A server restart reloads saves. Players reconnect with the token from Stage 12.
 - Logs keep server id, world id, player count and tick time. They do not keep display names or emails longer than needed to run the world.
 - A process whose simulation time stays over budget refuses new worlds and says so.
 - Keep a little CPU and network activity, or a paid account, in mind: Always Free idle machines can be reclaimed.
@@ -163,9 +163,9 @@ The directory does not run the game and does not store saves. It can live as a t
 
 | Job | Service |
 |---|---|
-| Public game files | Cloudflare static hosting, from Stage 10 |
+| Public game files | Cloudflare static hosting, from Stage 11 |
 | Server list and health | A tiny Cloudflare Worker or Pages Function |
-| Accounts | Supabase, from Stage 11 |
+| Accounts | Supabase, from Stage 12 |
 | Game simulation | OCI Always Free A1 machine, created by Terraform |
 | Save copies | OCI Object Storage in the home region |
 
@@ -176,7 +176,7 @@ The directory does not run the game and does not store saves. It can live as a t
 - A signed-in client can create a world on a chosen process and join it from a second browser with the invite code.
 - A code for process A never connects to process B.
 - A save copied to object storage reloads after the Node process is killed.
-- Stage 11 two-player tests still pass against one live process.
+- Stage 12 two-player tests still pass against one live process.
 - Adding a second process is a Terraform or config change, with no game-client rewrite.
 
 ## Done when
@@ -185,7 +185,7 @@ The directory does not run the game and does not store saves. It can live as a t
 - The live site lists every live co-op process and can send a signed-in player to the one they choose.
 - Two Node processes on the free machine pass a create, join, save and restart check. If only one process fits in memory, the report says so and still proves one live process plus a local second process.
 - The README explains how to add a process or a machine from PowerShell.
-- Single player and Stage 11 local co-op still work.
+- Single player and Stage 12 local co-op still work.
 - `CHANGELOG.md` records the machine size, process count and OCI home region used for the check.
 
 ## Risks

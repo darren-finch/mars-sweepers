@@ -1,12 +1,12 @@
 # 19. Recorded sound
 
-Stage 9B. This stage mixes recorded sounds from the Sonniss GDC 2026 bundle with the sounds the game already makes in code. Gameplay, simulation and saves stay as they are.
+Stage 4B. This stage mixes recorded sounds from the Sonniss GDC 2026 bundle with the sounds the game already makes in code. Gameplay, simulation and saves stay as they are.
 
-Start it after Stage 9A, or after Stage 9 if the owner wants sound first. Finish it before Stage 11.
+Do it after Stage 4A. Rows for things that do not exist yet, such as robots, launchers and the satellite, are added by the stage that builds them.
 
 ## What is in the folder
 
-`sonnis-game-audio/` is ignored by Git. Checked on 29 December 2026:
+`assets/sonnis-game-audio/` is ignored by Git. Checked on 29 December 2026:
 
 - **344 WAV files, 7.8 GB,** after the owner added the full bundle. Most are 96 kHz stereo. Every file has a valid, complete header.
 - **Three of the 347 listed files are absent,** and the game needs none of them: one detective voice line and two Spanish crowd recordings. They have the longest file names, so Windows probably could not extract them.
@@ -38,7 +38,7 @@ Add `tools/import-sound.js`, run with `npm run import-sound`. It needs [ffmpeg](
 - **Format:** Opus in `.ogg`, 48 kHz. Use mono for anything with a position in the world, and stereo only for wide background sounds. The autopilot's Chromium can decode it. Old Safari versions that cannot will use the fallback.
 - **Loops:** at most 12 seconds, with the end crossfaded into the start.
 - **Names:** use the game's own names, such as `kiln-fire.ogg`. Never carry over source file names.
-- **Output:** `assets/sound/`, with levels and variations in `src/data/audio.js`.
+- **Output:** `media/sound/`, with levels and variations in `src/data/audio.js`.
 
 | Limit | Value | Why |
 |---|---|---|
@@ -109,7 +109,7 @@ Ordered by how much the player will notice.
 | Sound | Why it matters | Best source or substitute |
 |---|---|---|
 | Brushing and sweeping | It is the main action, heard for hours | Now covered by `Broom Sweeping Up Snacks On Hard Floor` and `Hair Brush, Plastic Bristles`, layered over the current brush sound. Both are very quiet; see below |
-| Footsteps on dust, metal and ice | Always present on foot, and other players need them in Stage 11 | [Kenney Impact Sounds](https://kenney.nl/assets/impact-sounds), CC0, has several takes each on snow, concrete, grass and wood. Pitched-down snow suits dust and frost; concrete suits bare ground |
+| Footsteps on dust, metal and ice | Always present on foot, and other players need them in Stage 12 | Now covered by `assets/kenney_impact-sounds/`, CC0, with five takes each of snow, concrete, grass, wood and carpet. Pitched-down snow suits dust and frost; concrete suits bare ground. Its `impactMetal`, `impactPlate`, `impactMining` and `impactGlass` sets also suit placing, breakers and sonics |
 | Vacuum suction | Five of the 20 core tools are vacs | Now covered by `Hair Dryer, On, Idle, Off`, layered over the current blower sound |
 | Belt rollers | They run in every factory | Keep the current rollers and add quiet ticks from `MACHMech_Mechanism Counting Machine` |
 | Ledger's voice and 24 audio logs | They carry the story. The voices in the bundle are fixed lines for other games and cannot be reused | Text with radio static, and a short synthesized chirp pattern for Ledger. Later, the owner could record friends and add a radio filter |
@@ -142,19 +142,19 @@ The folder has five parts, `Sonniss.com-GDC2026-GameAudioBundle1of5` to `5of5`, 
 
 ## Order of work
 
-1. Check whether Kenney's footstep pack has been added (question 37). Continue with the substitute if not.
+1. Start from the two packs in `assets/`: the Sonniss bundle and Kenney Impact Sounds.
 2. Add a local page, `tools/audition.html`, that plays each candidate beside the current sound and saves the owner's choice. **The owner picks by ear.**
 3. Write the import script and the `sample` layer, with the fallback working first.
 4. Do sweeping, footsteps and placing. These are heard most.
 5. Do the interface and milestones, then the factory, then tools and abilities, then weather and vehicles.
 6. Balance everything with the current volume sliders, on headphones and on a phone speaker.
-7. Add the credits line, and check that `assets/` is in the Stage 10 pack list with the `audio/ogg` type.
+7. Add the credits line, and add the `audio/ogg` type to `tools/serve.js`.
 
 ## Tests
 
 - Every sound the code asks for exists in the manifest or has a code-made fallback.
 - File size, start-up size and decoded size stay inside the limits.
-- The game runs with `assets/sound/` missing, and with decoding forced to fail.
+- The game runs with `media/sound/` missing, and with decoding forced to fail.
 - Loops have no jump in level where the end meets the start.
 - No imported file keeps a source file name.
 
@@ -165,7 +165,7 @@ The folder has five parts, `Sonniss.com-GDC2026-GameAudioBundle1of5` to `5of5`, 
 - Twenty minutes of sweeping beside a working factory has no harsh, clicking or tiring loop.
 - The volume sliders, pause, distance fade and machine limit work for every new sound.
 - Size and memory limits pass, and frame time on the large planet is unchanged within measurement noise.
-- A clone without the bundle plays every new sound.
+- A clone without `assets/` plays every new sound.
 - `npm test`, `npm run sim` and `npm run autopilot` pass, and `CHANGELOG.md` lists what was replaced, layered or kept.
 
 ## Risks

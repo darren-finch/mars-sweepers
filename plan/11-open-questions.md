@@ -18,7 +18,7 @@
 | 12 | Personal crafting? | A build hammer the player buys, which builds anything |
 | 13 | Multiplayer? | Not yet, but design for co-op now. Upgrades are grouped into shared and personal |
 
-| 14 | Biome shares | Red 30%, iron 22%, basalt 19%, glass 15%, frost 14%; the simulator may adjust them in Stage 8 |
+| 14 | Biome shares | Red 30%, iron 22%, basalt 19%, glass 15%, frost 14%; the simulator may adjust them in Stage 9 |
 | 15 | North frost cap | A frozen weather station with two audio logs |
 | 16 | Breakable biome features | No. Large features fill their region permanently, and a few hide buried objects |
 | 17 | Co-op cost scaling | Personal items bought per player; colony costs stay the same. Revisit when co-op is built |
@@ -42,14 +42,15 @@
 | 30 | Does pause stop a co-op world? | No. Escape still opens settings |
 | 31 | Co-op cost scaling? | Same as question 17: personal items per player, colony costs unchanged |
 | 32 | Which service should host the co-op servers? | OCI Always Free for now, created with Terraform, in the owner's home region. Start with one A1 machine and two Node processes. Add processes, machines or OCI regions later with the same Terraform module. Detail is in 17-global-servers.md |
+| 37 | Are the rest of the sound bundle and a footstep pack available? | Yes. Both are in `assets/` |
+| 39 | When does the art and sound work happen? | Now, as Stage 4, before robots. Later stages use the same packs |
 
 ## Still open
 
 | # | Question | Suggested default | Needed by |
 |---|---|---|---|
-| 33 | Can a world move between regions? | No. A co-op world is saved on the server that created it. Friends join that same server. Moving a world later would mean copying its save to another region and changing the invite | Stage 12 |
-| 34 | How far may the Kenney kits change the look? | Repaint the parts in the game's colours and add them to the current models. Replace a current model only when a side-by-side screenshot is better. The owner approves one sample machine first | Stage 9A |
-| 35 | What goes in the public GitHub repository? | Only imported kit models and short, compressed sounds. The three source folders stay out of Git. CC0 allows the models to be shared. The sound licence allows use in a game but not selling the sounds as they come, so make the repository private if the owner does not want even the edited sounds to be downloadable from it. The live site serves them either way | Stage 9A |
-| 36 | Do Ledger and the 24 audio logs get voices? | No. Text, radio static and a chirp for Ledger. The owner may record people later | Stage 9B |
-| 37 | Can the owner add a footstep pack? The rest of the sound bundle arrived on 29 December 2026 | Yes if possible: Kenney Impact Sounds, which is CC0. Otherwise make footsteps in code | Stage 9B |
-| 38 | How should models missing from the kits be made? | Build them in Blender from scripts, reusing Kenney parts and the shared palette. Use AI model generators only for reference pictures. See "How to make the missing models" in 18-kit-models.md | Stage 9A |
+| 33 | Can a world move between regions? | No. A co-op world is saved on the server that created it. Friends join that same server. Moving a world later would mean copying its save to another region and changing the invite | Stage 13 |
+| 34 | How far may the Kenney kits change the look? | Repaint the parts in the game's colours and add them to the current models. Replace a current model only when a side-by-side screenshot is better. The owner approves one sample machine first | Stage 4A |
+| 35 | What goes in the public GitHub repository? | Only imported kit models and short, compressed sounds. The source packs in `assets/` stay out of Git; imported parts go in `media/`. CC0 allows the models to be shared. The sound licence allows use in a game but not selling the sounds as they come, so make the repository private if the owner does not want even the edited sounds to be downloadable from it. The live site serves them either way | Stage 4A |
+| 36 | Do Ledger and the 24 audio logs get voices? | No. Text, radio static and a chirp for Ledger. The owner may record people later | Stage 4B |
+| 38 | How should models missing from the kits be made? | Build them in Blender from scripts, reusing Kenney parts and the shared palette. Use AI model generators only for reference pictures. See "How to make the missing models" in 18-kit-models.md | Stage 4A |

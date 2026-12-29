@@ -1,5 +1,13 @@
 # Changelog
 
+## 29 December 2026: Models and sound move to Stage 4
+
+- Models and sound are now Stage 4, before robots. Later stages move up by one, up to Stage 13 for the OCI servers. Entries below this one use the old numbers.
+- Source packs moved to `assets/`, which Git ignores. Imported parts will go in `media/`, which is committed.
+- Every later stage now looks in the packs first for its new models and sounds.
+- Added `tools/models/contractor.py`, a Blender script for a first draft of the contractor: 11 jointed parts, 3,432 triangles, 1.82 m tall. It waits for the owner's approval and is not in the game yet.
+- **Checked:** 182 Node tests before these changes, and rendered the contractor standing, walking and sweeping. No game code changed.
+
 ## 29 December 2026: Full sound bundle and a method for missing models
 
 - The owner added the full Sonniss bundle. 344 of its 347 listed files are present, and the game needs none of the other three. `plan/19-recorded-sound.md` now uses its broom, brush, hair dryer and storm recordings.
