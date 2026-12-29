@@ -1,16 +1,38 @@
 import { LANDING } from '../data/landing.js';
+import { BUILDINGS } from '../data/factory.js';
 import { PROPS } from '../data/scenery.js';
 import { neighbours, regionAt } from '../world/grid.js';
+import { cellPoint } from '../world/lattice.js';
 import { landmarks } from '../world/props.js';
 import { direction, dot, unit } from '../world/surface.js';
 
 const gap = (a, b, radius) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * radius;
 
+// Buildings by region. The construction code hands over a new list on every change.
+const standing = new WeakMap();
+export function setSolids(world, buildings) {
+  const byRegion = new Map();
+  for (const b of buildings) {
+    // Walk under anything raised off the ground, and between the legs of a bridge.
+    if (b.kind === 'bridge' || (b.deck ?? 1) > 1) continue;
+    const solid = {
+      centre: cellPoint(world, b.cell),
+      radius: (BUILDINGS[b.kind].size / 2) * PROPS.building,
+    };
+    for (const region of b.regions) {
+      if (!byRegion.has(region)) byRegion.set(region, []);
+      byRegion.get(region).push(solid);
+    }
+  }
+  standing.set(world, byRegion);
+}
+
 function solids(world, p) {
   const found = [];
   const id = regionAt(world, ...p);
   for (const other of [id, ...neighbours(world, id)]) {
-    if (world.flags[other] & 1) found.push({ centre: direction(world, other), radius: PROPS.machine });
+    const built = standing.get(world)?.get(other);
+    if (built) found.push(...built);
     if (world.features[other] === 2)
       found.push({ centre: direction(world, other), radius: PROPS.large[world.biome[other]] });
   }

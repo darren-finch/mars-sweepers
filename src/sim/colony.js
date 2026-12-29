@@ -1,6 +1,7 @@
 import { LANDING } from '../data/landing.js';
 import { FACTORY } from '../data/factory.js';
-import { direction, dot, mix } from '../world/surface.js';
+import { siteOf } from '../world/lattice.js';
+import { dot, mix } from '../world/surface.js';
 import { initProgress, progress, progressCommand, required } from './progression.js';
 import { buildPlans, construct, initLayout } from './construction.js';
 import { flow, receive } from './flow.js';
@@ -28,7 +29,7 @@ export function deposit(state, player, carrier, maxDistance, options = {}) {
   for (const b of state.colony.buildings) {
     if (b.planned || !(b.kind === 'hub' || b.kind === 'hopper' || (b.kind === 'crate' && !options.noCrate)))
       continue;
-    const offset = mix(direction(state.world, b.region), player.p, 1, -1);
+    const offset = mix(siteOf(state.world, b), player.p, 1, -1);
     if (options.forwardOnly && dot(offset, player.forward) < 0) continue;
     const metres = Math.hypot(...offset) * state.world.radius;
     if (metres <= best) {

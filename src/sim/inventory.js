@@ -1,11 +1,12 @@
 import { BUILDINGS, DUST, FACTORY } from '../data/factory.js';
 import { CAPSULE, HANDLING, PACKS, TOOL_BELTS } from '../data/inventory.js';
 import { LANDING } from '../data/landing.js';
-import { HAMMER, TOOLS } from '../data/kit.js';
-import { direction, mix, unit } from '../world/surface.js';
+import { TOOLS } from '../data/kit.js';
+import { siteOf } from '../world/lattice.js';
+import { mix, unit } from '../world/surface.js';
 import { carrierOf } from './kit.js';
 import { receive } from './flow.js';
-import { carried, equip, isStack, moveItem, put, roomFor, select, stash, takeAll } from './slots.js';
+import { carried, equip, isStack, moveItem, put, roomFor, select, takeAll } from './slots.js';
 
 const mass = bag => Object.values(bag).reduce((n, v) => n + v, 0);
 const distance = (world, p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) * world.radius;
@@ -31,38 +32,6 @@ export function initInventory({ colony, players }) {
   }
 }
 
-// Version 6 had one shared tank, a backpack measured in kg and a hammer that
-// wasn't a tool. Nothing the player was carrying may disappear.
-export function convertInventory(state) {
-  const { colony, players } = state;
-  const bags = players.map(p => {
-    const bag = p.backpack;
-    if (!bag) return {};
-    p.packRank = Math.min(p.packRank ?? 0, PACKS.length - 1);
-    delete p.backpack;
-    return bag;
-  });
-  initInventory(state);
-  players.forEach((p, i) => {
-    p.handling = null;
-    // Dust carried with empty hands moves to the roomiest tool. Do this before
-    // the hammer can land in the selected slot and change what is in hand.
-    if (p.tank > 0 && !TOOLS[p.tool]?.tank) {
-      const roomiest = p.owned.reduce((a, b) => (TOOLS[b].tank > TOOLS[a].tank ? b : a));
-      p.tanks[roomiest] = { cargo: p.cargo, tank: p.tank };
-      p.cargo = {};
-      p.tank = 0;
-    }
-    if (p.hammer) {
-      if (!p.owned.includes(HAMMER)) p.owned.push(HAMMER);
-      stash(p, HAMMER);
-    }
-    delete p.hammer;
-    select(p, p.slot);
-    if (!put(p, bags[i])) colony.packages.push({ id: colony.nextPackage++, p: [...p.p], contents: bags[i] });
-  });
-}
-
 function nearby({ colony, world }, p) {
   let parcel = null,
     station = null;
@@ -70,7 +39,7 @@ function nearby({ colony, world }, p) {
   if (p.altitude > 0) return { parcel, station };
   for (const b of colony.buildings) {
     if (b.planned || !stations.includes(b.kind)) continue;
-    const d = distance(world, p.p, direction(world, b.region));
+    const d = distance(world, p.p, siteOf(world, b));
     if (d <= (b.kind === 'hub' ? HANDLING.hubRange : HANDLING.fieldRange) && d < best) {
       station = b;
       best = d;
@@ -96,7 +65,7 @@ function target(state, p, station) {
   const loaded =
     p.tank > 0 || vehicle.tank > 0 || (kind !== 'crate' && (stored(p) > 0 || mass(carried(p)) > 0));
   if (!loaded) return null;
-  return { kind, id, region: station.region, label: `Deposit at ${BUILDINGS[kind].name.toLowerCase()}` };
+  return { kind, id, cell: station.cell, label: `Deposit at ${BUILDINGS[kind].name.toLowerCase()}` };
 }
 
 // Move whole capsules and parts. A part-filled kilogram of room stays unused,
@@ -285,7 +254,7 @@ export function handleGoods(state, p, held) {
     return;
   }
   state.stockChanged = true;
-  state.events.push({ type: 'deposit', regions: [station.region] });
+  state.events.push({ type: 'deposit', cells: [station.cell] });
   state.notice = target(state, p, station)
     ? 'Not everything fit. The rest stayed with you.'
     : 'Deposit complete.';

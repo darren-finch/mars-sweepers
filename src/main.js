@@ -2,7 +2,7 @@ import { calm } from './core/util.js';
 import { PLANETS, BIOMES } from './data/planet.js';
 import { LANDING } from './data/landing.js';
 import { HAMMER } from './data/kit.js';
-import { deleteOldSaves, hasSave } from './save/save.js';
+import { deleteOldSaves, deleteRetiredSaves, hasSave } from './save/save.js';
 import { createView } from './render/view.js';
 import { configure } from './render/renderer.js';
 import { createUI } from './ui/contract.js';
@@ -222,6 +222,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 deleteOldSaves();
+await deleteRetiredSaves(PLANETS.keys()).catch(console.error);
 // The preview must work even if the small save is damaged.
 await send('open', { size: 0, preview: true });
 await title();

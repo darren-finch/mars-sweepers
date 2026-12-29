@@ -3,6 +3,10 @@ import { RAW_DUST } from './kit.js';
 export const DUST = RAW_DUST;
 
 export const BELT_RATES = [0, 15, 40, 100, 250, 600]; // kg/s by Mk
+// Belts run at whole-metre heights. One gantry carries up to this many.
+export const DECKS = 4;
+// Belt prices are for this many metres of belt.
+export const BELT_SECTION = 12;
 export const FACTORY = {
   hz: 10,
   beltSpeed: 0.15,
@@ -17,8 +21,8 @@ export const FACTORY = {
   trapBonus: 0.25,
   reclaimSeconds: 10,
   reclaimShare: 0.5,
-  crateCapacity: 5000,
-  crateTypes: 4,
+  crateSlots: 20,
+  crateSlot: 250,
   siloCapacity: 100000,
   hopperCapacity: 1000,
   junctionCapacity: 120,
@@ -85,7 +89,8 @@ export const RECIPES = {
   satellite: recipe('rocket', 5, { circuit: 6, panel4: 6, core: 2, hydrogen: 20 }, 60),
 };
 
-function building(name, tier, advancement, description, size = 1, power = 'No', category = 'Logistics') {
+// Sizes are metres across on the 1 m build grid.
+function building(name, tier, advancement, description, size = 4, power = 'No', category = 'Logistics') {
   return { name, tier, advancement, description, size, power, category };
 }
 
@@ -99,43 +104,52 @@ export const BUILDINGS = {
     1,
     null,
     'Hold E at the hub station to unload every tool and your backpack into shared storage.',
-    1,
+    3,
     'No',
     'Colony',
   ),
-  belt: building('Belt', 1, 'logistics', 'Move goods between buildings. Longer routes cost more.'),
+  belt: building('Belt', 1, 'logistics', 'Move goods between buildings. Longer routes cost more.', 1),
   hopper: building(
     'Hopper',
     1,
     'logistics',
     'Hold E to empty every tool and your backpack. A belt carries the goods away.',
   ),
-  splitter: building('Splitter', 1, 'splitter', 'Share goods evenly across up to three belts.'),
-  merger: building('Merger', 1, 'splitter', 'Feed up to three belts into one.'),
+  ramp: building(
+    'Ramp tower',
+    1,
+    'logistics',
+    'Lift or lower one belt by 1 m. Run the belt straight through it.',
+    1,
+  ),
+  splitter: building('Splitter', 1, 'splitter', 'Share goods evenly across up to three belts.', 3),
+  merger: building('Merger', 1, 'splitter', 'Feed up to three belts into one.', 3),
   filter: building(
     'Filter splitter',
     2,
     'filter',
     'Pick one item for the first belt. The rest go on the second.',
+    3,
   ),
   priority: building(
     'Priority splitter',
     2,
     'filter',
     'Fill the first belt, then send any extra down the others.',
+    3,
   ),
-  bridge: building('Belt bridge', 3, 'bridge', 'Run one belt over another without mixing goods.'),
-  unloader: building('Unloader', 3, 'bridge', 'Choose what to take from a hub, crate or silo.'),
+  bridge: building('Belt bridge', 3, 'bridge', 'Run one belt over another without mixing goods.', 2),
+  unloader: building('Unloader', 3, 'bridge', 'Choose what to take from a hub, crate or silo.', 3),
   crate: building(
     'Storage crate',
     1,
     'crate',
-    'Hold E to unload. Four kinds of goods, 5,000 kg total.',
-    1,
+    'Hold E to unload. It has 20 slots of 250 kg, one kind of goods in each.',
+    4,
     'No',
     'Storage',
   ),
-  silo: building('Silo', 3, 'silo', 'Store up to 100,000 kg of a single item.', 1, 'No', 'Storage'),
+  silo: building('Silo', 3, 'silo', 'Store up to 100,000 kg of a single item.', 4, 'No', 'Storage'),
   kiln: machine('Kiln', 1, 'kiln', 'Bake red dust into bricks. Mk.3 also fires basalt tiles.', 'No'),
   smelter: machine('Smelter', 2, 'smelter', 'Smelt iron sand into ingots. Mk.4 also makes glass.', 'Medium'),
   press: machine(
@@ -161,15 +175,21 @@ export const BUILDINGS = {
     'assembler',
     'Build motors and frames. Mk.4 adds circuits and solar panels.',
     'Medium',
-    3,
+    8,
   ),
-  refinery: machine('Refinery', 4, 'refinery', 'Extract silicon from glass sand.', 'Large', 3),
+  refinery: machine('Refinery', 4, 'refinery', 'Extract silicon from glass sand.', 'Large', 8),
   melter: machine('Melter', 5, 'melter', 'Melt deep frost into water.', 'Medium'),
-  electrolyzer: machine('Electrolyzer', 5, 'melter', 'Split water to get hydrogen.', 'Large', 3),
+  electrolyzer: machine('Electrolyzer', 5, 'melter', 'Split water to get hydrogen.', 'Large', 8),
   mixer: machine('Mixer', 5, 'melter', 'Mix bricks, water and basalt fiber into concrete.', 'Small'),
-  fabricator: machine('Fabricator', 5, 'fabricator', 'Build cryo cores and habitat modules.', 'Large', 3),
-  rocket: machine('Rocket works', 5, 'rocket', 'Launch Halo satellites from the Vault.', 'Very large', 7),
+  fabricator: machine('Fabricator', 5, 'fabricator', 'Build cryo cores and habitat modules.', 'Large', 8),
+  rocket: machine('Rocket works', 5, 'rocket', 'Launch Halo satellites from the Vault.', 'Very large', 12),
 };
+
+// One visible input slot for each ingredient of a machine's longest recipe,
+// stacked at 1 m, 2 m and so on.
+export const SLOTS = { reclaimer: 1 };
+for (const { machine, inputs } of Object.values(RECIPES))
+  SLOTS[machine] = Math.max(SLOTS[machine] ?? 0, Object.keys(inputs).length);
 
 // Each blueprint must be buildable without any of its own products.
 const baseCost = {
@@ -178,6 +198,7 @@ const baseCost = {
   hopper: { red: 20 },
   kiln: { red: 30 },
   crate: { red: 25 },
+  ramp: { red: 6 },
   splitter: { red: 12 },
   merger: { red: 12 },
   smelter: { iron: 40, brick: 12 },
@@ -200,6 +221,7 @@ const baseCost = {
   rocket: { habitat: 10, core: 2, frame: 20 },
 };
 const upgrades = [null, null, { iron: 25 }, { basalt: 35 }, { glassSand: 45 }, { frost: 55 }];
+// For each section of belt.
 const beltCost = [null, baseCost.belt, { plate: 1 }, { tile: 1 }, { glass: 1 }, { concrete: 1 }];
 
 export function buildCost(kind, mk = BUILDINGS[kind].tier) {

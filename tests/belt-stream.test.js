@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ITEMS } from '../src/data/factory.js';
 import { flow } from '../src/sim/flow.js';
+import { generate } from '../src/world/generate.js';
+import { cellAt } from '../src/world/lattice.js';
 import {
   beltReporter,
   blocked,
@@ -14,11 +16,15 @@ import {
   ticksPerSlot,
 } from '../src/render/belt-stream.js';
 
-const world = { radius: 645, centres: [0, 0, 1, 0.02, 0, 1, 0, 0, -1] };
+const world = generate(0);
+const at = (...p) => cellAt(world, p);
+const here = at(0, 0, 1),
+  close = at(0.02, 0, Math.sqrt(1 - 0.02 ** 2)),
+  away = at(0, 0, -1);
 const player = { p: [0, 0, 1] };
 
 test('nearby cargo reports distinguish segments, mixed loads, plans and empty buffers', () => {
-  const belt = { id: 71, path: [0, 1, 2], segments: [{ brick: 1, wire: 0, red: 0.2 }, { gear: 1 }] };
+  const belt = { id: 71, path: [close, away], segments: [{ brick: 1, wire: 0, red: 0.2 }, { gear: 1 }] };
   const colony = { ticks: 0, belts: [belt, { ...belt, id: 72, planned: true }] };
   const report = beltReporter();
   const state = { world, colony };
@@ -43,7 +49,7 @@ test('each resource has its own bit and mixed loads cycle through actual goods',
 test('blocked output parks the last segment only and removing a line clears its report', () => {
   const belt = {
     id: 9,
-    path: [0, 1, 0],
+    path: [here, close],
     segments: [{ wire: 1 }, { iron: 1 }],
     reason: 'Blocked output',
   };
@@ -61,14 +67,14 @@ test('blocked output parks the last segment only and removing a line clears its 
 });
 
 test('a single real dispatch travels through both sections once, then drains', () => {
-  const belt = { id: 4, path: [0, 1, 0], from: 1, to: 2, mk: 1, segments: [{}, {}] };
+  const belt = { id: 4, path: [here, close], from: 1, to: 2, mk: 1, segments: [{}, {}] };
   const colony = {
     hub: { brick: 1 },
     research: {},
     belts: [belt],
     buildings: [
       { id: 1, kind: 'hub' },
-      { id: 2, kind: 'crate', output: {} },
+      { id: 2, kind: 'crate', input: [], output: {} },
     ],
   };
   const tracks = [createTrack(), createTrack()];

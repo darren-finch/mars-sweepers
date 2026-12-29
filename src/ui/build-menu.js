@@ -1,9 +1,21 @@
-import { BUILDINGS, ITEMS, RECIPES } from '../data/factory.js';
+import { BELT_SECTION, BUILDINGS, DECKS, ITEMS, RECIPES } from '../data/factory.js';
 import { BUILD_KEYS } from '../data/interface.js';
 import { LANDING } from '../data/landing.js';
 import { ADVANCEMENTS } from '../data/progression.js';
 import { buildingPicture } from '../render/factory.js';
-import { affordable, costOf, frameAt, placement, route, unlocked, upgradeCost } from '../sim/layout.js';
+import {
+  affordable,
+  costOf,
+  docksOf,
+  JUNCTIONS,
+  pasted,
+  placement,
+  route,
+  unlocked,
+  upgradeCost,
+} from '../sim/layout.js';
+import { cellPoint } from '../world/lattice.js';
+import { cross, dot, mix, unit } from '../world/surface.js';
 import { icon } from './icons.js';
 import { moveFocus } from './inventory.js';
 import { controlText, keyName, settings } from './settings.js';
@@ -61,16 +73,23 @@ const cargo = (value, all = true) =>
 const button = (text, action, style = '') =>
   `<button class="${style}" data-action="${action}">${text}</button>`;
 
-// Two points on the ground define a box in the first region's local plane.
-// This stays put when the contractor walks, even across a longitude seam.
-function inBox(state, start, end, withBelts) {
-  const frame = frameAt(state.world, start);
-  const corner = frame.offset(end);
-  function inside(id) {
-    const [x, y, z] = frame.offset(id);
+// Two points on the ground define a box, lined up with the player's view when the
+// sweep began. It stays put when the contractor walks.
+function inBox(state, start, end, forward, withBelts) {
+  const up = cellPoint(state.world, start);
+  const y = unit(mix(forward, up, 1, -dot(forward, up)));
+  const x = cross(y, up);
+  const offset = cell => {
+    const p = cellPoint(state.world, cell);
+    return [dot(p, x), dot(p, y), dot(p, up)];
+  };
+  const corner = offset(end);
+  const slack = 0.4 / state.world.radius;
+  function inside(cell) {
+    const [u, v, w] = offset(cell);
     return (
-      z > 0 &&
-      [x, y].every((v, i) => v >= Math.min(0, corner[i]) - 1e-6 && v <= Math.max(0, corner[i]) + 1e-6)
+      w > 0 &&
+      [u, v].every((n, i) => n >= Math.min(0, corner[i]) - slack && n <= Math.max(0, corner[i]) + slack)
     );
   }
   const found = state.colony.buildings.filter(b => b.kind !== 'hub' && b.cells.some(inside));
@@ -85,43 +104,42 @@ function highlight(objects, shade) {
       .filter(obj => obj.cells && obj.kind !== 'hub')
       .map(obj => ({ ...obj, colors: obj.cells.map(() => shade) })),
     belts: objects.filter(obj => obj.path).map(obj => ({ ...obj, shade })),
-    cells: [],
     colors: [],
-    path: [],
   };
 }
 
-// Project the entire saved group onto the local surface. Earlier ghosts
-// reserve cells just as earlier placements do in the worker.
-function previewLayout(state, blueprint, region, rotation) {
-  const frame = frameAt(state.world, region, rotation);
+// Lay the entire saved group out on the grid. Earlier ghosts take up space just
+// as earlier placements do in the worker.
+function previewLayout(state, blueprint, cell, rotation) {
   const buildings = [],
     belts = [];
   const colony = { ...state.colony, buildings: [...state.colony.buildings], belts: [...state.colony.belts] };
   const projected = { world: state.world, colony };
   for (const b of blueprint.buildings) {
-    const spot = placement(projected, b.kind, frame.at(b.offset), (b.rotation + rotation) % 6);
+    const place = pasted(state.world, cell, rotation, b);
+    if (place.cell === null) continue;
+    const spot = placement(projected, b.kind, place.cell, place.rotation, { deck: b.deck });
     const model = { ...spot, mk: b.mk, id: -b.id };
     if (model.kind === 'trap' && state.world.biome[model.region] > b.mk) model.colors.fill('red');
     buildings.push(model);
     colony.buildings.push(model);
   }
   for (const b of blueprint.belts) {
-    const path = route(projected, -b.from, -b.to);
+    const { path, decks } = route(projected, { ...b, from: -b.from, to: -b.to });
     if (!path) {
-      buildings.find(obj => obj.id === -b.to).colors.fill('red');
+      buildings.find(obj => obj.id === -b.to)?.colors.fill('red');
       continue;
     }
-    const line = { path, mk: b.mk };
+    const line = { path, decks, mk: b.mk, from: -b.from, to: -b.to };
     belts.push(line);
     colony.belts.push(line);
   }
   return {
+    colony,
     buildings,
     belts,
-    cells: buildings.flatMap(b => b.cells),
+    regions: buildings.flatMap(b => b.regions),
     colors: buildings.flatMap(b => b.colors),
-    path: [],
   };
 }
 
@@ -172,8 +190,9 @@ export function createBuilder(hooks) {
   let tool = null,
     previous = null;
   let mk = 1,
-    rotation = 0;
-  let cursor, hit, ghost, press, sheet;
+    rotation = 0,
+    deck = 1; // The height belts are laid at, in metres.
+  let cursor, look, hit, ghost, press, sheet, problem;
   let anchor = null, // The building a new belt starts from.
     moving = null; // The building being carried to a new spot.
   let selected = [];
@@ -181,21 +200,21 @@ export function createBuilder(hooks) {
 
   const player = () => state.players[0];
   const maxMk = () => state.colony.level + 1;
-  const at = id => state.colony.buildings.find(b => b.cells.includes(id));
-  const beltAt = id => state.colony.belts.find(b => b.path.includes(id));
   const byId = id =>
     state.colony.buildings.find(b => b.id === id) ?? state.colony.belts.find(b => b.id === id);
   const canUse = kind =>
     LAYOUT[kind] ? kind !== 'paste' || !!player().blueprint : unlocked(state.colony, kind);
+  // Belts, ramps and junctions can sit at any of the four heights.
+  const canRaise = () => moving === null && (tool === 'belt' || tool === 'ramp' || JUNCTIONS.includes(tool));
   const canRotate = () => tool === 'paste' || moving !== null || (!!BUILDINGS[tool] && tool !== 'belt');
   const canUpgrade = obj => !!obj && obj.kind !== 'hub' && !obj.planned && obj.mk < maxMk();
   const isTouch = () => document.body.classList.contains('touch');
   const mouse = () => matchMedia('(pointer: fine)').matches && !isTouch();
-  const pick = () => view().pick(innerWidth / 2, innerHeight / 2);
+  const pick = () => view().pick(state.colony);
   const amounts = cost =>
     Object.entries(cost)
-      .map(([item, n]) => `${ITEMS[item]} ${Math.floor(state.colony.hub[item] || 0)} / ${n}`)
-      .join(' · ');
+      .map(([item, n]) => `${ITEMS[item]}: ${Math.floor(state.colony.hub[item] || 0)} of ${n}`)
+      .join(', ');
   const costRows = cost =>
     Object.entries(cost)
       .map(([item, n]) => {
@@ -242,7 +261,7 @@ export function createBuilder(hooks) {
       if (maxMk() > rule.tier)
         html += `<div class="b-mk">${button('−', 'lower', 'quiet')}<b>Mk.${mk}</b>${button('+', 'higher', 'quiet')}</div>`;
       html += `<p>${controlText(rule.description)}</p><dl>
-        <dt>Space</dt><dd>${rule.size} ${rule.size === 1 ? 'region' : 'regions'}</dd>
+        <dt>Size</dt><dd>${rule.size} m across</dd>
         <dt>Power</dt><dd>${rule.power}</dd></dl>`;
       if (!ready)
         html += `<p class="b-locked">${
@@ -255,10 +274,12 @@ export function createBuilder(hooks) {
       if (!ready) html += '<p class="b-locked">Copy something first.</p>';
     }
     paint(about, html);
-    const cost = rule ? costOf(chosen, mk) : {};
+    const cost = rule ? costOf(chosen, mk, chosen === 'belt' ? BELT_SECTION : 1) : {};
     paint(
       costs,
-      rule ? `<h4>In hub / cost${chosen === 'belt' ? ' per section' : ''}</h4>${costRows(cost)}` : '',
+      rule
+        ? `<h4>In hub / cost${chosen === 'belt' ? ` for ${BELT_SECTION} m` : ''}</h4>${costRows(cost)}`
+        : '',
     );
     const start = find('[data-action=start]');
     start.disabled = !ready;
@@ -321,12 +342,18 @@ export function createBuilder(hooks) {
   function aim() {
     show('aim');
     if (mouse() && !controls().locked()) controls().lock();
-    // Landfall's first view is above the horizon. Look one region ahead only
+    // Landfall's first view is above the horizon. Look a few steps ahead only
     // if there's nothing to aim at; afterwards the player owns the view.
-    if (pick() == null) {
-      const spacing = state.world.radius * Math.sqrt((4 * Math.PI) / state.world.count);
-      controls().tilt(-Math.atan2(LANDING.eye, spacing) - player().pitch);
-    }
+    if (pick() == null) controls().tilt(-Math.atan2(LANDING.eye, 8) - player().pitch);
+    refresh();
+  }
+
+  function raise(by) {
+    if (!canRaise()) return;
+    const next = Math.max(1, Math.min(tool === 'ramp' ? DECKS - 1 : DECKS, deck + by));
+    if (next === deck) return;
+    deck = next;
+    feedback({ type: 'rotate' });
     refresh();
   }
 
@@ -343,37 +370,59 @@ export function createBuilder(hooks) {
     refresh();
   }
 
-  function aimed() {
-    return cursor == null ? null : (at(cursor) ?? beltAt(cursor) ?? null);
+  const aimed = () => (look?.id == null ? null : (byId(look.id) ?? null));
+  const building = () => {
+    const obj = aimed();
+    return obj && !obj.path ? obj : null;
+  };
+
+  // Aiming anywhere on a building that takes belts sends the belt to it.
+  function aimBelt() {
+    if (hit && ['bridge', 'ramp'].includes(hit.kind)) hit = null;
+    if (anchor === null) return;
+    const target = hit && hit.id !== anchor ? { to: hit.id } : { cell: cursor };
+    if (hit?.id === anchor) return;
+    const plan = route(state, { from: anchor, deck, ...target });
+    problem = plan.reason ?? null;
+    const lit = target.to ? dockAt(hit, plan) : [];
+    if (plan.path) ghost = { kind: 'belt', from: anchor, to: hit?.id, mk, ...plan, colors: [], docks: lit };
+    else if (lit.length) ghost = { buildings: [], belts: [], docks: lit, colors: [] };
+  }
+  // Show every slot at the back of a machine, and light the one this belt fills.
+  function dockAt(b, { path, slot }) {
+    if (b.kind === 'hub') return [];
+    const cell = path?.at(-1);
+    return docksOf(state.world, b).inputs.map(d => ({
+      cell: d.cell,
+      heading: d.inward,
+      deck: d.deck,
+      lit: !!path && d.cell === cell && d.slot === slot,
+    }));
   }
 
-  function refresh(id = pick()) {
+  function refresh(next = pick()) {
     if (page !== 'aim') return;
-    cursor = id;
-    ghost = hit = null;
+    look = next;
+    const id = (cursor = next?.cell ?? null);
+    ghost = hit = problem = null;
     if (id != null) {
-      hit = at(id) ?? null;
-      if (tool === 'belt') {
-        if (hit?.kind === 'bridge') hit = null;
-        if (anchor !== null && hit) {
-          const path = route(state, anchor, hit.id);
-          if (path) ghost = { kind: tool, mk, rotation, region: id, path, cells: [], colors: [] };
-        }
-      } else if (moving !== null) {
+      hit = building();
+      if (tool === 'belt') aimBelt();
+      else if (moving !== null) {
         const obj = byId(moving);
-        ghost = { ...placement(state, obj.kind, id, rotation, moving), mk: obj.mk, path: [] };
-        if (obj.kind === 'trap' && state.world.biome[id] > obj.mk) ghost.colors.fill('red');
+        ghost = { ...placement(state, obj.kind, id, rotation, { deck: obj.deck, moving }), mk: obj.mk };
+        if (obj.kind === 'trap' && state.world.biome[ghost.region] > obj.mk) ghost.colors.fill('red');
       } else if (BUILDINGS[tool]) {
-        ghost = { ...placement(state, tool, id, rotation), mk, path: [] };
-        if (tool === 'trap' && state.world.biome[id] > mk) ghost.colors.fill('red');
+        ghost = { ...placement(state, tool, id, rotation, { deck }), mk };
+        if (tool === 'trap' && state.world.biome[ghost.region] > mk) ghost.colors.fill('red');
       } else if (tool === 'paste') {
         ghost = previewLayout(state, player().blueprint, id, rotation);
       } else {
-        if (tool !== 'move' && tool !== 'copy') hit ??= beltAt(id) ?? null;
+        if (tool !== 'move' && tool !== 'copy') hit ??= aimed();
         if (tool !== 'inspect' && hit?.kind === 'hub') hit = null;
         selected =
           press?.start != null && press.start !== id
-            ? inBox(state, press.start, id, tool === 'remove')
+            ? inBox(state, press.start, id, press.forward, tool === 'remove')
             : hit
               ? [hit]
               : [];
@@ -388,8 +437,8 @@ export function createBuilder(hooks) {
   // preview() schedules a mesh rebuild, so never resend an unchanged footprint.
   function frame() {
     if (panel.hidden || page !== 'aim') return;
-    const id = pick();
-    if (id !== cursor) refresh(id);
+    const next = pick();
+    if (next?.cell !== look?.cell || next?.id !== look?.id) refresh(next);
   }
 
   function status(text, color = '', cost = '') {
@@ -403,51 +452,56 @@ export function createBuilder(hooks) {
     const kind = carried?.kind ?? tool;
     const rule = BUILDINGS[kind];
     const title =
-      (rule ? `${rule.name} · Mk.${carried?.mk ?? mk}` : LAYOUT[tool].name) +
-      (canRotate() ? ` · ${rotation * 60}°` : '');
+      (rule ? `${rule.name} Mk.${carried?.mk ?? mk}` : LAYOUT[tool].name) +
+      (canRaise() ? `, ${tool === 'ramp' ? `${deck} to ${deck + 1}` : deck} m high` : '') +
+      (canRotate() ? `, turned ${rotation * 60}°` : '');
     const heading = find('.b-note h3');
     if (heading.textContent !== title) heading.textContent = title;
     paint(find('.b-note i'), picture(kind));
     if (cursor == null) return status('Look down to aim at the ground.');
     if (tool === 'belt') return describeBelt();
     if (ghost && (rule || tool === 'paste')) {
-      if (kind === 'trap' && state.world.biome[cursor] > (carried?.mk ?? mk))
-        return status(`This dust needs a Mk.${state.world.biome[cursor]} trap.`, 'red');
+      if (kind === 'trap' && state.world.biome[ghost.region] > (carried?.mk ?? mk))
+        return status(`This dust needs a Mk.${state.world.biome[ghost.region]} trap.`, 'red');
       if (hit?.planned && hit !== carried)
-        return status(`Planned ${nameOf(hit)} · Waiting for supplies.`, 'red');
-      if (ghost.colors.includes('red')) return status('Blocked · Choose another spot.', 'red');
-      if (ghost.colors.includes('yellow')) return status('Finish sweeping this spot first.', 'yellow');
-      if (carried) return status('Ready to put down', 'green');
-      if (tool === 'paste') return status(`${player().blueprint.buildings.length} buildings`, 'green');
+        return status(`This ${nameOf(hit).toLowerCase()} is waiting for supplies.`, 'red');
+      if (ghost.colors.includes('red')) return status('Something is in the way. Choose another spot.', 'red');
+      if (ghost.colors.includes('yellow')) return status('Finish every region under it first.', 'yellow');
+      if (carried) return status('Ready to put down.', 'green');
+      if (tool === 'paste')
+        return status(`Ready to place ${player().blueprint.buildings.length} buildings.`, 'green');
       const cost = costOf(tool, mk);
       return status(
-        affordable(state.colony.hub, cost) ? 'Ready to build' : 'Plan now · Builds when supplied',
+        affordable(state.colony.hub, cost)
+          ? 'Ready to build.'
+          : 'Plan it now. It gets built when supplies arrive.',
         'green',
         amounts(cost),
       );
     }
     if (press?.start != null && selected.length > 1)
-      return status(`${selected.length} selected · Let go to finish`, tool === 'remove' ? 'red' : 'green');
+      return status(`${selected.length} selected. Let go to finish.`, tool === 'remove' ? 'red' : 'green');
     if (!hit)
       return status(tool === 'move' || tool === 'copy' ? 'Aim at a building.' : 'Aim at a building or belt.');
-    status(`${LAYOUT[tool].verb} ${nameOf(hit)}`, tool === 'remove' ? 'red' : 'green');
+    status(`${LAYOUT[tool].verb} the ${nameOf(hit).toLowerCase()}.`, tool === 'remove' ? 'red' : 'green');
   }
 
   function describeBelt() {
-    if (anchor === null) return status(hit ? `Send from ${nameOf(hit)}` : 'Aim at the sending building.');
-    const source = byId(anchor);
-    if (!ghost) {
-      const blocked = hit && hit.id !== anchor;
+    if (anchor === null)
       return status(
-        blocked ? 'No clear route. Try adding a bridge.' : `${nameOf(source)} → Aim at another building.`,
-        blocked ? 'red' : '',
+        hit
+          ? `Send goods from the ${nameOf(hit).toLowerCase()}.`
+          : 'Aim at the building that sends the goods.',
       );
-    }
-    const length = ghost.path.length - 1;
-    const cost = costOf(tool, mk, length);
+    const source = byId(anchor);
+    if (!ghost?.path) return status(problem ?? 'Aim where the belt should go.', problem ? 'red' : '');
+    const length = ghost.path.length;
+    const cost = costOf('belt', mk, length);
+    if (!ghost.to)
+      return status(`${length} m so far. Aim at the building that receives the goods.`, '', amounts(cost));
     const planned = source.planned || hit.planned || !affordable(state.colony.hub, cost);
     status(
-      `${nameOf(source)} → ${nameOf(hit)} · ${length} ${length === 1 ? 'section' : 'sections'}${planned ? ' · Plan' : ''}`,
+      `${length} m to the ${nameOf(hit).toLowerCase()}, slot at ${ghost.decks.at(-1)} m.${planned ? ' It gets built when supplies arrive.' : ''}`,
       'green',
       amounts(cost),
     );
@@ -464,6 +518,10 @@ export function createBuilder(hooks) {
           : (LAYOUT[tool]?.verb ?? 'Place');
     const rows = [['Left click', verb, 'main']];
     if (canRotate()) rows.push(['Scroll', 'Rotate', 'rotate']);
+    if (canRaise())
+      rows.push([`${keyName(BUILD_KEYS.lower)} ${keyName(BUILD_KEYS.higher)}`, `Height ${deck} m`, 'raise']);
+    if (tool !== 'belt' && moving === null && canUse('belt'))
+      rows.push([keyName(BUILD_KEYS.belt), 'Belt', 'belt']);
     if (upgradeTarget()) rows.push([keyName(BUILD_KEYS.grade), 'Upgrade', 'grade']);
     else if (BUILDINGS[tool] && maxMk() > BUILDINGS[tool].tier)
       rows.push([keyName(BUILD_KEYS.grade), `Mk.${mk}`, 'grade']);
@@ -478,7 +536,7 @@ export function createBuilder(hooks) {
   // T upgrades what is under the reticle, unless a blueprint is about to be placed there.
   function upgradeTarget() {
     if (moving !== null || tool === 'paste' || (BUILDINGS[tool] && tool !== 'belt')) return null;
-    const obj = tool === 'belt' ? (cursor == null || hit ? null : beltAt(cursor)) : aimed();
+    const obj = tool === 'belt' && (anchor !== null || hit) ? null : aimed();
     return canUpgrade(obj) ? obj : null;
   }
 
@@ -498,9 +556,17 @@ export function createBuilder(hooks) {
   }
 
   function moveTool() {
-    const obj = cursor == null ? null : at(cursor);
+    const obj = building();
     start('move');
     if (obj && obj.kind !== 'hub') pickUp(obj);
+  }
+
+  function beltTool() {
+    if (!canUse('belt')) return message('Unlock hopper and belts first.');
+    if (tool === 'belt') return;
+    if (chosen !== 'belt') mk = BUILDINGS.belt.tier;
+    chosen = 'belt';
+    start('belt');
   }
 
   function demolishTool() {
@@ -524,11 +590,14 @@ export function createBuilder(hooks) {
     if (busy || page !== 'aim') return;
     frame();
     press = { ...press };
-    if (tool === 'belt' && anchor === null && hit && hit.kind !== 'bridge') {
+    if (tool === 'belt' && anchor === null && hit) {
       anchor = hit.id;
       press.sender = true;
       refresh();
-    } else if (sweep && (tool === 'remove' || tool === 'copy')) press.start = cursor;
+    } else if (sweep && (tool === 'remove' || tool === 'copy')) {
+      press.start = cursor;
+      press.forward = [...player().forward];
+    }
   }
 
   function finish() {
@@ -538,7 +607,7 @@ export function createBuilder(hooks) {
     const group = start != null && start !== cursor && selected.length > 1;
     press = undefined;
     if (busy || page !== 'aim' || cursor == null) return;
-    if (sender && !ghost) return;
+    if (sender && !ghost?.to) return;
     if (tool === 'belt') return connect();
     if (moving !== null || BUILDINGS[tool] || tool === 'paste') return place();
     if (!selected.length) return refresh();
@@ -551,12 +620,12 @@ export function createBuilder(hooks) {
   }
 
   function connect() {
-    if (!hit || hit.id === anchor) return;
-    if (!ghost) {
+    if (hit?.id === anchor) return;
+    if (!ghost?.to) {
       feedback({ type: 'deny' });
-      return message(note.textContent);
+      return message(problem ?? 'Finish the belt at a building.');
     }
-    const cmd = { type: 'route', from: anchor, to: hit.id, mk, filter: null };
+    const cmd = { type: 'route', from: anchor, to: hit.id, mk, deck, filter: null };
     if (byId(anchor).kind === 'hub') return openSheet({ kind: 'cargo', cmd });
     run(cmd);
   }
@@ -566,9 +635,9 @@ export function createBuilder(hooks) {
       feedback({ type: 'deny' });
       return message(note.textContent);
     }
-    if (moving !== null) return run({ type: 'move', target: moving, region: cursor, rotation });
-    if (tool === 'paste') return run({ type: 'paste', region: cursor, rotation });
-    run({ type: 'build', kind: tool, mk, region: cursor, rotation });
+    if (moving !== null) return run({ type: 'move', target: moving, cell: cursor, rotation });
+    if (tool === 'paste') return run({ type: 'paste', cell: cursor, rotation });
+    run({ type: 'build', kind: tool, mk, cell: cursor, rotation, ...(canRaise() && { deck }) });
   }
 
   async function run(cmd) {
@@ -624,7 +693,7 @@ export function createBuilder(hooks) {
     }
     const obj = byId(sheet.id);
     if (!obj) return closeSheet();
-    title.textContent = `${nameOf(obj)}${obj.kind === 'hub' ? '' : ` · Mk.${obj.mk}`}`;
+    title.textContent = `${nameOf(obj)}${obj.kind === 'hub' ? '' : ` Mk.${obj.mk}`}`;
     paint(sheetBody, siteHtml(obj));
   }
 
@@ -632,7 +701,7 @@ export function createBuilder(hooks) {
     const { kind, recipe, id } = obj;
     const belt = !!obj.path;
     let html = `<p>${controlText(BUILDINGS[kind].description)}</p>`;
-    if (obj.planned) html += `<p>Planned · ${amounts(obj.cost)}</p>`;
+    if (obj.planned) html += `<p>This is waiting for supplies. ${amounts(obj.cost)}.</p>`;
     const recipes = Object.entries(RECIPES)
       .filter(([, r]) => kind === 'reclaimer' || (r.machine === kind && r.tier <= obj.mk))
       .map(([key]) => [key, ITEMS[key]]);
@@ -667,7 +736,7 @@ export function createBuilder(hooks) {
       const out = line.from === id;
       const other = byId(out ? line.to : line.from);
       html += button(
-        `${out ? 'To' : 'From'} ${nameOf(other)} · ${ITEMS[line.filter] || 'Any item'}`,
+        `${out ? 'To' : 'From'} ${nameOf(other)}: ${ITEMS[line.filter] || 'any item'}`,
         `line:${line.id}`,
         'quiet',
       );
@@ -698,6 +767,8 @@ export function createBuilder(hooks) {
     grade,
     move: moveTool,
     remove: demolishTool,
+    belt: beltTool,
+    raise: () => (deck >= (tool === 'ramp' ? DECKS - 1 : DECKS) ? raise(1 - deck) : raise(1)),
     confirm() {
       const { cmd } = sheet;
       if (cmd.type === 'route') cmd.filter = find('[data-cargo]').value || null;
@@ -790,6 +861,9 @@ export function createBuilder(hooks) {
     if (code === BUILD_KEYS.demolish) demolishTool();
     else if (code === BUILD_KEYS.move) moveTool();
     else if (code === BUILD_KEYS.grade) grade();
+    else if (code === BUILD_KEYS.belt) beltTool();
+    else if (code === BUILD_KEYS.lower) raise(-1);
+    else if (code === BUILD_KEYS.higher) raise(1);
     else if (code === BUILD_KEYS.rotateLeft && canRotate()) turn(-1);
     else if (code === BUILD_KEYS.rotateRight && canRotate()) turn(1);
     else return false;
@@ -871,11 +945,9 @@ export function createBuilder(hooks) {
         return refresh();
       }
       // A brush or a storm may have changed the dust under the ghost.
-      const stale = ghost?.cells.some((id, i) => {
-        const color = ghost.colors[i];
-        return color !== 'red' && (color === 'yellow') !== !!state.world.remaining[id];
-      });
-      if (stale) refresh();
+      const dusty = (ghost?.regions ?? []).some(id => state.world.remaining[id]);
+      if (ghost?.regions && !ghost.colors.includes('red') && ghost.colors.includes('yellow') !== dusty)
+        refresh();
       else describe();
     },
   };

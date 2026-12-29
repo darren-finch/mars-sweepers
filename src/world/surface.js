@@ -92,8 +92,9 @@ export function maskPoints(world, id) {
   return result;
 }
 
-// Intersect the player's radial line with a triangle of the dual fan.
-export function heightAt(world, id, p) {
+// Intersect a radial line with a triangle of the dual fan. Returns the height of
+// the bare ground and the brush cell on top of it.
+function groundUnder(world, id, p) {
   const o = centre(world, id),
     poly = corners(world, id);
   const offset = mix(p, o, dot(p, o), -1);
@@ -119,6 +120,13 @@ export function heightAt(world, id, p) {
       cell = maskIndex(t, Math.min(cols - 1, column), Math.min(rows - 1, row));
     }
   });
+  return { value, cell };
+}
+
+export const bareHeight = (world, id, p) => groundUnder(world, id, p).value;
+
+export function heightAt(world, id, p) {
+  const { value, cell } = groundUnder(world, id, p);
   const mask = world.masks.get(id);
   return value + LANDING.depth * (mask ? mask[cell] / 255 : world.remaining[id] / 65535);
 }

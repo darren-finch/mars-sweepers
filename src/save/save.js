@@ -1,5 +1,5 @@
 import { LANDING } from '../data/landing.js';
-import { checkVersion, upgrade, SAVE_VERSION } from './migrate.js';
+import { checkVersion, isRetired, upgrade, SAVE_VERSION } from './migrate.js';
 
 const STORE = 'planets';
 const pending = new Map();
@@ -137,6 +137,14 @@ export async function loadGame(size) {
     ...parts.players.map(player => unpack(player.data).json()),
   ]);
   return upgrade({ version: parts.version, world, colony, players });
+}
+
+// Planets saved before the 12 m grid. A newer save is never touched.
+export async function deleteRetiredSaves(sizes) {
+  for (const size of sizes) {
+    const record = await transact('readonly', store => store.get(size));
+    if (record && isRetired(record)) await deleteSave(size);
+  }
 }
 
 export async function deleteSave(size) {

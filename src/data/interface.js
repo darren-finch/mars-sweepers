@@ -48,6 +48,9 @@ export const BUILD_KEYS = {
   demolish: 'KeyX',
   move: 'KeyR',
   grade: 'KeyT',
+  belt: 'KeyV',
+  lower: 'BracketLeft',
+  higher: 'BracketRight',
   rotateLeft: 'Comma',
   rotateRight: 'Period',
 };

@@ -5,7 +5,8 @@ import { LANDING } from '../data/landing.js';
 import { BIOMES } from '../data/planet.js';
 import { aim } from '../sim/commands.js';
 import { regionAt } from '../world/grid.js';
-import { direction, heightAt } from '../world/surface.js';
+import { cellGround, cellPoint, regionOf } from '../world/lattice.js';
+import { heightAt } from '../world/surface.js';
 import { BLUE, RUST, STEEL, WHITE, YEL } from './models.js';
 
 const POOL = 224;
@@ -46,8 +47,8 @@ export function createEffects(world, root) {
     owed = 0,
     flicked = 0;
 
-  function frame(region) {
-    up.fromArray(direction(world, region)).normalize();
+  function frame(cell) {
+    up.fromArray(cellPoint(world, cell));
     side.set(0, Math.abs(up.y) > 0.9 ? 0 : 1, Math.abs(up.y) > 0.9 ? 1 : 0);
     side.cross(up).normalize();
     front.crossVectors(up, side);
@@ -58,13 +59,16 @@ export function createEffects(world, root) {
     live.push({ age: 0, spin: Math.random() * 6, ...particle });
   }
 
-  function burst(type, regions = []) {
+  function burst(type, cells = []) {
     const look = looks[type];
     if (calm || !look) return;
-    for (const region of regions.slice(0, SITES)) {
-      frame(region);
-      const ground = world.radius + world.height[region] + 0.15;
-      const dust = BIOMES[world.biome[region]].color;
+    // Spread the few bursts along a long belt instead of bunching them at one end.
+    const step = Math.max(1, Math.ceil(cells.length / SITES));
+    for (let n = 0; n < cells.length; n += step) {
+      const cell = cells[n];
+      frame(cell);
+      const ground = world.radius + cellGround(world, cell) + 0.15;
+      const dust = BIOMES[world.biome[regionOf(world, cell)]].color;
       for (let i = 0; i < look.count; i++) {
         const angle = (i / look.count) * Math.PI * 2 + spread() * 0.4;
         const out = side.clone().multiplyScalar(Math.cos(angle)).addScaledVector(front, Math.sin(angle));
@@ -84,10 +88,10 @@ export function createEffects(world, root) {
   }
 
   // Throw dust from the hands into the chute while the deposit key is held.
-  function pour(player, feet, region, item, seconds) {
+  function pour(player, feet, cell, item, seconds) {
     owed += seconds * 110;
-    frame(region);
-    const chute = up.clone().multiplyScalar(world.radius + world.height[region] + 2);
+    frame(cell);
+    const chute = up.clone().multiplyScalar(world.radius + cellGround(world, cell) + 2);
     const dust = BIOMES[RAW_DUST.indexOf(item)]?.color ?? STEEL;
     up.fromArray(player.p);
     for (; owed >= 1; owed--) {
@@ -159,7 +163,7 @@ export function createEffects(world, root) {
       const vehicle = state.colony.vehicles.find(v => v.id === player.vehicle);
       const stack = [...player.hotbar, ...player.backpack].find(entry => entry?.item);
       const item = Object.keys((vehicle ?? player).cargo)[0] ?? stack?.item;
-      pour(player, feet, action.region, item, seconds);
+      pour(player, feet, action.cell, item, seconds);
     } else owed = 0;
     flick(state, seconds);
     if (!live.length) {

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { CELLS, pathPoints, siteOf } from '../world/lattice.js';
 import { direction } from '../world/surface.js';
 
 // Fixed pixel sizes keep the symbols legible at either end of the zoom range.
@@ -44,8 +45,7 @@ export function createFactoryMap(world, root, relief) {
   root.add(group);
   let version;
 
-  function position(id, lift) {
-    const p = direction(world, id);
+  function position(p, lift) {
     const r = world.radius * (1 + relief(p) + lift);
     return [r * p[0], r * p[1], r * p[2]];
   }
@@ -69,11 +69,17 @@ export function createFactoryMap(world, root, relief) {
       const pins = [],
         routes = [],
         regrown = [];
-      for (const b of colony.buildings) pins.push(...position(b.region, 0.038));
+      for (const b of colony.buildings) pins.push(...position(siteOf(world, b), 0.038));
       for (const { path } of colony.belts) {
         let last;
-        for (const id of path) {
-          const next = position(id, 0.016);
+        const points = pathPoints(world, path);
+        // One point for each region's width is plenty from orbit.
+        for (
+          let i = 0;
+          i < path.length;
+          i = i + CELLS < path.length ? i + CELLS : Math.max(i + 1, path.length - 1)
+        ) {
+          const next = position(points.subarray(3 * i, 3 * i + 3), 0.016);
           if (last) routes.push(...last, ...next);
           last = next;
         }
@@ -83,7 +89,7 @@ export function createFactoryMap(world, root, relief) {
       for (const id of colony.regrown) {
         if (sectors.has(world.sector[id])) continue;
         sectors.add(world.sector[id]);
-        regrown.push(...position(id, 0.024));
+        regrown.push(...position(direction(world, id), 0.024));
       }
       add(routes, line);
       add(regrown, patches);

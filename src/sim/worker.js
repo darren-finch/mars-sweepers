@@ -32,31 +32,58 @@ function report(snapshot, player, force) {
   if (edited) {
     snapshot.colony.regrown = colony.regrown;
     snapshot.colony.buildings = colony.buildings.map(
-      ({ id, kind, mk, region, rotation, cells, recipe, filter, mode, planned, cost }) => ({
+      ({
         id,
         kind,
         mk,
+        cell,
         region,
+        regions,
         rotation,
+        deck,
         cells,
         recipe,
         filter,
+        filterIn,
+        filterOut,
+        mode,
+        planned,
+        cost,
+      }) => ({
+        id,
+        kind,
+        mk,
+        cell,
+        region,
+        regions,
+        rotation,
+        deck,
+        cells,
+        recipe,
+        filter,
+        filterIn,
+        filterOut,
         mode,
         planned,
         cost,
       }),
     );
-    snapshot.colony.belts = colony.belts.map(({ id, kind, from, to, mk, filter, path, planned, cost }) => ({
-      id,
-      kind,
-      from,
-      to,
-      mk,
-      filter,
-      path,
-      planned,
-      cost,
-    }));
+    snapshot.colony.belts = colony.belts.map(
+      ({ id, kind, from, to, mk, filter, path, decks, port, slot, planned, cost }) => ({
+        id,
+        kind,
+        from,
+        to,
+        mk,
+        filter,
+        path,
+        decks,
+        port,
+        slot,
+        planned,
+        cost,
+      }),
+    );
   }
 }
 function bytes(value, seen = new Set()) {

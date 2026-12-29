@@ -1,6 +1,7 @@
 import { KIT, TOOLS, VEHICLES } from '../data/kit.js';
 import { LANDING } from '../data/landing.js';
-import { direction, mix } from '../world/surface.js';
+import { siteOf } from '../world/lattice.js';
+import { mix } from '../world/surface.js';
 
 export const carrierOf = (colony, player) => colony.vehicles?.find(v => v.id === player.vehicle) ?? player;
 
@@ -49,7 +50,7 @@ export function equipment(colony, player) {
 function atHub({ world, colony }, player) {
   return colony.buildings.some(b => {
     if (b.kind !== 'hub' || b.planned) return false;
-    const delta = mix(direction(world, b.region), player.p, 1, -1);
+    const delta = mix(siteOf(world, b), player.p, 1, -1);
     return Math.hypot(...delta) * world.radius <= KIT.hubRange;
   });
 }

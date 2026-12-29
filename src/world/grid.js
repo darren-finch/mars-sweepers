@@ -136,8 +136,8 @@ export function createGrid(F) {
   const centres = new Float32Array(3 * count);
   const faceNormals = new Float64Array(20 * 3);
   const faceBasis = new Float64Array(20 * 6);
-  const grid = { F, count, centres, faceNormals, faceBasis };
   const points = alignAxes(F);
+  const grid = { F, count, centres, faceNormals, faceBasis, axes: points };
   for (let f = 0; f < faces.length; f++) {
     const [a, b, c] = faces[f].map(id => points[id]);
     const u = cross(b, c),
@@ -164,6 +164,62 @@ export function createGrid(F) {
     }
   }
   return grid;
+}
+
+// The direction of any lattice point, worked out from its id alone. A finer
+// lattice on the same axes needs no table of centres.
+export function pointOf({ F, axes }, id) {
+  let a, b, c, i, j;
+  const interior = id - 12 - 30 * (F - 1);
+  if (id < 12) {
+    a = b = c = axes[id];
+    i = j = 0;
+  } else if (interior < 0) {
+    const edge = edges[Math.floor((id - 12) / (F - 1))];
+    a = axes[edge.a];
+    b = c = axes[edge.b];
+    i = ((id - 12) % (F - 1)) + 1;
+    j = 0;
+  } else {
+    const perFace = ((F - 1) * (F - 2)) / 2;
+    const offset = interior % perFace;
+    const width = 2 * F - 3;
+    [a, b, c] = faces[Math.floor(interior / perFace)].map(v => axes[v]);
+    i = 1 + Math.floor((width - Math.sqrt(width * width - 8 * offset)) / 2);
+    j = offset - rowStart(F, i) + 1;
+  }
+  const k = F - i - j;
+  const p = [0, 1, 2].map(d => a[d] * k + b[d] * i + c[d] * j);
+  const length = Math.hypot(...p);
+  return p.map(v => v / length);
+}
+
+// The nearest lattice point, by rounding on the flat face. Regions use the exact
+// test in regionAt; at one metre the difference is far below a millimetre.
+export function pointAt(grid, x, y, z) {
+  const { F, faceNormals, faceBasis } = grid;
+  let face = 0,
+    best = -Infinity;
+  for (let n = 0; n < faceNormals.length; n += 3) {
+    const d = x * faceNormals[n] + y * faceNormals[n + 1] + z * faceNormals[n + 2];
+    if (d > best) {
+      best = d;
+      face = n / 3;
+    }
+  }
+  const n = 6 * face;
+  const u = Math.max(0, ((x * faceBasis[n] + y * faceBasis[n + 1] + z * faceBasis[n + 2]) * F) / best);
+  const v = Math.max(0, ((x * faceBasis[n + 3] + y * faceBasis[n + 4] + z * faceBasis[n + 5]) * F) / best);
+  const w = Math.max(0, F - u - v);
+  let i = Math.round(u),
+    j = Math.round(v);
+  const k = Math.round(w);
+  const du = Math.abs(i - u),
+    dv = Math.abs(j - v),
+    dw = Math.abs(k - w);
+  if (du > dv && du > dw) i = F - j - k;
+  else if (dv > dw) j = F - i - k;
+  return triangle(grid, face, i, j);
 }
 
 function determinant(p, i, j, x, y, z) {

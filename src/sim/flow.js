@@ -1,6 +1,7 @@
-import { BELT_RATES, BUILDINGS, DUST, FACTORY as F, ITEMS, RECIPES } from '../data/factory.js';
+import { BELT_RATES, BUILDINGS, DUST, FACTORY as F, ITEMS, RECIPES, SLOTS } from '../data/factory.js';
 import { LANDING } from '../data/landing.js';
-import { direction, dot } from '../world/surface.js';
+import { siteOf } from '../world/lattice.js';
+import { dot } from '../world/surface.js';
 
 const epsilon = 1e-9;
 const minute = 60 * F.hz;
@@ -48,24 +49,43 @@ for (const [item, rule] of Object.entries(RECIPES)) {
 }
 for (const options of Object.values(machines)) options.sort((a, b) => b.value - a.value);
 
-function accepts(b, item) {
+// A machine keeps one buffer for each input slot, in recipe order.
+export const isMachine = kind => Object.hasOwn(machines, kind);
+export const emptySlots = kind => Array.from({ length: SLOTS[kind] ?? 0 }, () => ({}));
+
+function accepts(b, item, slot) {
   if (b.kind === 'trap') return false;
+  if (b.kind === 'crate' || b.kind === 'silo') return !b.filterIn || b.filterIn === item;
   if (b.kind === 'unloader') return !b.filter || b.filter === item;
   const rules = machines[b.kind];
   if (!rules) return true;
   return rules.some(
-    r => r.tier <= b.mk && (!b.recipe || b.recipe === 'auto' || r.item === b.recipe) && r.inputs[item],
+    r =>
+      r.tier <= b.mk &&
+      (!b.recipe || b.recipe === 'auto' || r.item === b.recipe) &&
+      Object.keys(r.inputs)[slot] === item,
   );
 }
 
-function room(b, item) {
+// A crate's slots each hold one kind of goods. Part-filled slots count as used.
+export function crateSlots(stock) {
+  const slots = [];
+  for (const item in stock)
+    for (let n = stock[item]; n > epsilon; n -= F.crateSlot)
+      slots.push({ item, n: Math.min(n, F.crateSlot) });
+  return slots;
+}
+
+function room(b, item, slot = 0) {
   if (b.kind === 'hub') return Infinity;
-  if (machines[b.kind]) return F.inputPerItem - (b.input[item] || 0);
+  if (machines[b.kind]) return F.inputPerItem - (b.input[slot]?.[item] || 0);
   const stock = b.output;
   switch (b.kind) {
-    case 'crate':
-      if (!stock[item] && Object.keys(stock).length >= F.crateTypes) return 0;
-      return F.crateCapacity - mass(stock);
+    case 'crate': {
+      const slots = crateSlots(stock);
+      const open = (F.crateSlots - slots.length) * F.crateSlot;
+      return open + slots.reduce((n, s) => n + (s.item === item ? F.crateSlot - s.n : 0), 0);
+    }
     case 'silo':
       if (!stock[item] && mass(stock) > 0) return 0;
       return F.siloCapacity - mass(stock);
@@ -78,11 +98,13 @@ function room(b, item) {
 
 // The last segment is itself a buffer. If the destination fills, unsent
 // cargo stays there. Changes of recipe only affect newly dispatched goods.
-export function receive({ colony }, b, cargo) {
+export function receive({ colony }, b, cargo, slot = 0) {
   if (b.planned) return;
-  const dest = b.kind === 'hub' ? colony.hub : machines[b.kind] ? b.input : b.output;
+  const dest = b.kind === 'hub' ? colony.hub : machines[b.kind] ? b.input[slot] : b.output;
+  const picky = b.kind === 'crate' || b.kind === 'silo';
   for (const item in cargo) {
-    const n = Math.min(cargo[item], room(b, item));
+    if (picky && !accepts(b, item)) continue;
+    const n = Math.min(cargo[item], room(b, item, slot));
     if (n > 0) move(cargo, dest, item, n);
   }
 }
@@ -95,7 +117,7 @@ function network(colony) {
   if (old && old.version === colony.layoutVersion) return old;
   const nodes = new Map();
   for (const b of colony.buildings) {
-    if (!b.planned) nodes.set(b.id, { b, lines: [], inbound: machines[b.kind] ? {} : null });
+    if (!b.planned) nodes.set(b.id, { b, lines: [], inbound: machines[b.kind] ? emptySlots(b.kind) : null });
   }
   const routes = [];
   for (const belt of colony.belts) {
@@ -103,21 +125,29 @@ function network(colony) {
     const source = nodes.get(belt.from),
       dest = nodes.get(belt.to);
     if (!source || !dest) continue;
-    const route = { belt, dest: dest.b, inbound: dest.inbound, port: source.lines.length };
+    const slot = belt.slot ?? 0;
+    const route = {
+      belt,
+      dest: dest.b,
+      slot,
+      inbound: dest.inbound?.[slot],
+      port: belt.port ?? source.lines.length,
+    };
     source.lines.push(route);
     routes.push(route);
   }
+  for (const { lines } of nodes.values()) lines.sort((a, b) => a.port - b.port);
   const result = { version: colony.layoutVersion, nodes: [...nodes.values()], routes };
   networks.set(colony, result);
   return result;
 }
 
 function advance(state, route, speed) {
-  const { belt, dest } = route;
+  const { belt, dest, slot } = route;
   const parts = belt.segments;
   const capacity = (BELT_RATES[belt.mk] * speed) / F.hz;
   const end = parts.at(-1);
-  receive(state, dest, end);
+  receive(state, dest, end, slot);
   belt.reason = mass(end) > epsilon ? 'Blocked output' : '';
   for (let i = parts.length - 1; i > 0; i--) {
     const source = parts[i - 1],
@@ -141,9 +171,9 @@ function advance(state, route, speed) {
 function available(b, line, item) {
   if (line.free <= epsilon || (line.belt.filter && line.belt.filter !== item)) return 0;
   if (b.kind === 'filter' && line.port !== (item === b.filter ? 0 : 1)) return 0;
-  if (!accepts(line.dest, item)) return 0;
+  if (!accepts(line.dest, item, line.slot)) return 0;
   if (!line.inbound) return line.free;
-  return Math.min(line.free, room(line.dest, item) - (line.inbound[item] || 0));
+  return Math.min(line.free, room(line.dest, item, line.slot) - (line.inbound[item] || 0));
 }
 
 function dispatch(colony, b, lines) {
@@ -151,7 +181,7 @@ function dispatch(colony, b, lines) {
   const stock = b.kind === 'hub' ? colony.hub : b.output;
   if (b.kind === 'silo' && b.mode === 'fill' && mass(stock) < F.siloCapacity) return;
   for (const item in stock) {
-    if (!(stock[item] > 0)) continue;
+    if (!(stock[item] > 0) || (b.filterOut && b.filterOut !== item)) continue;
     // Re-divide any remainder from slower belts among the open outputs.
     do {
       let share = stock[item];
@@ -197,6 +227,15 @@ function clock(stats) {
   }
 }
 
+// How many times faster than the recipe card this machine works.
+export function speedOf(colony, b) {
+  const baseMk = b.kind === 'reclaimer' ? BUILDINGS.reclaimer.tier : 1;
+  let speed = (1 + (b.mk - baseMk) * F.mkSpeed) * (1 + (colony.research.machine || 0) * F.machineSpeed);
+  if (colony.machineBonus) speed *= 1 + F.machineBonus;
+  if (colony.kilnBonus && b.kind === 'kiln' && b.mk === 1) speed *= 1 + F.kilnBonus;
+  return speed;
+}
+
 function craft(b, colony, stats) {
   const research = colony.research;
   const factor =
@@ -205,13 +244,9 @@ function craft(b, colony, stats) {
   let chosen;
   for (const rule of machines[b.kind]) {
     if (rule.tier > b.mk || (!automatic && rule.item !== b.recipe)) continue;
-    let ready = true;
-    for (const input in rule.inputs) {
-      if ((b.input[input] || 0) + epsilon < rule.inputs[input] * factor) {
-        ready = false;
-        break;
-      }
-    }
+    const ready = Object.keys(rule.inputs).every(
+      (input, k) => (b.input[k][input] || 0) + epsilon >= rule.inputs[input] * factor,
+    );
     if (!ready) continue;
     chosen ??= rule;
     if (rule.item === b.working) {
@@ -229,21 +264,17 @@ function craft(b, colony, stats) {
   }
   if ((b.working || b.lastRecipe) !== chosen.item) b.progress = 0;
   b.working = chosen.item;
-  const baseMk = b.kind === 'reclaimer' ? BUILDINGS.reclaimer.tier : 1;
-  let speed = (1 + (b.mk - baseMk) * F.mkSpeed) * (1 + (research.machine || 0) * F.machineSpeed);
-  if (colony.machineBonus) speed *= 1 + F.machineBonus;
-  if (colony.kilnBonus && b.kind === 'kiln' && b.mk === 1) speed *= 1 + F.kilnBonus;
-  b.progress += speed / F.hz;
+  b.progress += speedOf(colony, b) / F.hz;
   if (b.progress + epsilon < chosen.seconds) return;
   // Commit the entire batch together. Demolition during a craft simply
   // refunds the ordinary input buffer, as does a save before completion.
   b.progress = Math.max(0, b.progress - chosen.seconds);
-  for (const input in chosen.inputs) {
+  Object.keys(chosen.inputs).forEach((input, k) => {
     const amount = chosen.inputs[input] * factor;
-    b.input[input] -= amount;
-    if (b.input[input] <= 0) delete b.input[input];
+    b.input[k][input] -= amount;
+    if (b.input[k][input] <= epsilon) delete b.input[k][input];
     record(stats, input, 0, amount);
-  }
+  });
   for (const item in chosen.outputs) {
     const amount = chosen.outputs[item];
     add(b.output, item, amount);
@@ -257,7 +288,7 @@ function collect({ world, colony }, b, stats) {
   const tier = world.biome[b.region];
   if (tier > b.mk) return;
   const item = DUST[tier];
-  const storm = colony.weather && dot(colony.weather.axis, direction(world, b.region)) > LANDING.stormDot;
+  const storm = colony.weather && dot(colony.weather.axis, siteOf(world, b)) > LANDING.stormDot;
   const rate =
     F.trapRate * (storm ? F.stormMultiplier : 1) * (1 + (colony.research.traps || 0) * F.trapBonus);
   const n = Math.min(F.outputCapacity - mass(b.output), rate / F.hz);
@@ -277,7 +308,7 @@ export function flow(state) {
     for (const row of Object.values(stats.items)) row.seconds[index] = null;
   }
   for (const { inbound } of nodes) {
-    if (inbound) for (const item in inbound) inbound[item] = 0;
+    if (inbound) for (const slot of inbound) for (const item in slot) slot[item] = 0;
   }
   // Rotate the first delivery so colliding inputs to a full merger take turns.
   for (let i = 0; i < routes.length; i++) advance(state, routes[(i + stats.ticks) % routes.length], speed);

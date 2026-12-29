@@ -2,7 +2,7 @@ import * as T from 'three';
 import { triangle } from '../world/grid.js';
 import { direction, dot, mix, cross, unit, midpoint } from '../world/surface.js';
 import { LANDING } from '../data/landing.js';
-import { DUST } from '../data/scenery.js';
+import { DUST, SCENERY } from '../data/scenery.js';
 import { createDustField } from './dust-field.js';
 import { surfaceBatch, underlay } from './dust-slabs.js';
 import { globeModel } from './globe.js';
@@ -56,7 +56,7 @@ function visibleRegions(world, p) {
 }
 
 function globeGeometry(world) {
-  const n = 63,
+  const n = SCENERY.horizon,
     step = world.F / n;
   const positions = [],
     normals = [],

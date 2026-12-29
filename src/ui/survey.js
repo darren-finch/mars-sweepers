@@ -1,6 +1,8 @@
+import { BUILDINGS } from '../data/factory.js';
 import { DISPLAY } from '../data/interface.js';
 import { BIOMES } from '../data/planet.js';
 import { neighbours, regionAt } from '../world/grid.js';
+import { cellPoint, pathPoints } from '../world/lattice.js';
 
 const colours = BIOMES.map(b => b && `#${b.color.toString(16).padStart(6, '0')}`);
 const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
@@ -156,13 +158,16 @@ export function createSurvey() {
       for (const { path } of colony?.belts ?? []) {
         ctx.beginPath();
         let drawing = false;
-        for (const id of path) {
-          if (!nearby.has(id)) {
+        const points = pathPoints(world, path);
+        for (let i = 0; i < points.length; i += 3) {
+          if (dot(p, points, i) < cutoff) {
             drawing = false;
             continue;
           }
-          if (drawing) ctx.lineTo(x(id), y(id));
-          else ctx.moveTo(x(id), y(id));
+          const px = dot(right, points, i) * scale,
+            py = -dot(forward, points, i) * scale;
+          if (drawing) ctx.lineTo(px, py);
+          else ctx.moveTo(px, py);
           drawing = true;
         }
         ctx.stroke();
@@ -170,7 +175,14 @@ export function createSurvey() {
       for (const b of colony?.buildings ?? []) {
         if (b.kind === 'hub' || !nearby.has(b.region)) continue;
         ctx.fillStyle = b.planned ? '#fff8' : ['hopper', 'crate'].includes(b.kind) ? '#7cc8ff' : '#f4efe9';
-        ctx.fillRect(x(b.region) - 8, y(b.region) - 8, 16, 16);
+        const at = cellPoint(world, b.cell);
+        const half = Math.max(5, (BUILDINGS[b.kind].size * scale) / world.radius / 2);
+        ctx.fillRect(
+          dot(right, at, 0) * scale - half,
+          -dot(forward, at, 0) * scale - half,
+          2 * half,
+          2 * half,
+        );
       }
       const home = world.sites[0].id;
       if (nearby.has(home) && distance(world, p, home) > 6) label('L', x(home), y(home), 42);

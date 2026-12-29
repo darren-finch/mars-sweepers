@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { flow, receive, statsView } from '../src/sim/flow.js';
-import { RECIPES } from '../src/data/factory.js';
+import { crateSlots, emptySlots, flow, receive, statsView } from '../src/sim/flow.js';
+import { RECIPES, SLOTS } from '../src/data/factory.js';
 
 function factory(...kinds) {
   const buildings = kinds.map((kind, id) => ({
@@ -10,19 +10,20 @@ function factory(...kinds) {
     region: 0,
     mk: 1,
     recipe: 'auto',
-    input: {},
+    input: emptySlots(kind),
     output: {},
   }));
   const colony = { hub: {}, buildings, belts: [], research: {}, layoutVersion: 0 };
   const world = { biome: [1], centres: [0, 0, 1] };
   const state = { world, colony };
-  function connect(from, to, mk = 1, length = 1, filter = null) {
+  function connect(from, to, mk = 1, length = 1, filter = null, slot = 0) {
     const line = {
       id: buildings.length + colony.belts.length,
       from,
       to,
       mk,
       filter,
+      slot,
       segments: Array.from({ length }, () => ({})),
     };
     colony.belts.push(line);
@@ -37,7 +38,7 @@ function run(state, ticks) {
 }
 
 function stock(b, item) {
-  return (b.input[item] || 0) + (b.output[item] || 0);
+  return b.input.reduce((n, slot) => n + (slot[item] || 0), b.output[item] || 0);
 }
 
 function total({ colony }, item) {
@@ -75,11 +76,12 @@ test('split evenly across open belts; keep all stock when one backs up', () => {
   for (const id of [2, 3, 4]) connect(1, id);
   run(state, 12);
   for (const b of buildings.slice(2)) near(stock(b, 'red'), 5);
-  receive(state, buildings[2], { iron: 4995 });
+  buildings[2].filterIn = 'red';
+  receive(state, buildings[2], { red: 4995 });
   run(state, 300);
-  near(stock(buildings[2], 'red'), 5);
+  near(stock(buildings[2], 'red'), 5000);
   near(stock(buildings[3], 'red'), stock(buildings[4], 'red'));
-  near(total(state, 'red'), 300);
+  near(total(state, 'red'), 300 + 4995);
   assert.ok(statsView(state).flags.some(f => f.reason.toLowerCase().includes('blocked')));
 });
 
@@ -109,28 +111,67 @@ test('filter, priority and merger route mixed inputs and overflow', () => {
   near(stock(buildings[6], 'red'), 10);
 });
 
-test('drop-offs leave excess and incompatible items in the tank', () => {
-  const { state, buildings, connect, colony } = factory('crate', 'silo', 'hub');
-  const cargo = { iron: 100, red: 100, frost: 1, brick: 100, wire: 1 };
-  receive(state, buildings[0], cargo);
-  assert.deepEqual(cargo, { wire: 1 });
-  cargo.red = 5000;
-  receive(state, buildings[0], cargo);
-  assert.deepEqual(cargo, { wire: 1, red: 301 });
-  receive(state, buildings[2], cargo);
-  assert.deepEqual(colony.hub, { wire: 1, red: 301 });
+test('a crate has twenty slots of 250 kg, one kind of goods in each', () => {
+  const { state, buildings } = factory('crate');
+  const [crate] = buildings;
+  const cargo = { iron: 260, red: 10 };
+  receive(state, crate, cargo);
+  assert.deepEqual(cargo, {});
+  assert.deepEqual(crateSlots(crate.output), [
+    { item: 'iron', n: 250 },
+    { item: 'iron', n: 10 },
+    { item: 'red', n: 10 },
+  ]);
+  // Seventeen free slots, plus the space left beside the first red dust.
+  const more = { red: 5000 };
+  receive(state, crate, more);
+  near(more.red, 5000 - 17 * 250 - 240);
+  assert.equal(crateSlots(crate.output).length, 20);
+  const rest = { iron: 500, brick: 1 };
+  receive(state, crate, rest);
+  assert.deepEqual(rest, { iron: 260, brick: 1 });
+});
+
+test('crate filters choose what comes in and what leaves on the belt', () => {
+  const { state, buildings, connect, colony } = factory('crate', 'hub');
+  const [crate] = buildings;
+  crate.filterIn = 'red';
+  const cargo = { iron: 5, red: 5 };
+  receive(state, crate, cargo);
+  assert.deepEqual(cargo, { iron: 5 });
+  Object.assign(crate, { filterIn: null, filterOut: 'iron' });
+  receive(state, crate, cargo);
+  connect(0, 1);
+  run(state, 30);
+  near(colony.hub.iron, 5);
+  assert.equal(colony.hub.red, undefined);
+  near(crate.output.red, 5);
+});
+
+test('a silo holds 100,000 kg of one item; filters and fill first both apply', () => {
+  const { state, colony, buildings, connect } = factory('hub', 'silo');
+  const [, silo] = buildings;
+  silo.filterIn = 'red';
+  const wrong = { iron: 5 };
+  receive(state, silo, wrong);
+  assert.deepEqual(wrong, { iron: 5 });
+  silo.filterIn = null;
   const bulk = { red: 99999, iron: 1 };
-  buildings[1].mode = 'fill';
-  connect(1, 2);
-  receive(state, buildings[1], bulk);
+  silo.mode = 'fill';
+  connect(1, 0);
+  receive(state, silo, bulk);
   assert.deepEqual(bulk, { iron: 1 });
   run(state, 2);
-  near(stock(buildings[1], 'red'), 99999);
+  near(stock(silo, 'red'), 99999);
   bulk.red = 10;
-  receive(state, buildings[1], bulk);
+  receive(state, silo, bulk);
   assert.deepEqual(bulk, { iron: 1, red: 9 });
-  run(state, 2);
-  assert.ok(colony.hub.red > 301);
+  silo.filterOut = 'iron';
+  run(state, 3);
+  assert.equal(colony.hub.red, undefined);
+  silo.filterOut = 'red';
+  run(state, 3);
+  assert.ok(colony.hub.red > 0);
 });
 
 test('every machine waits for its recipe, then consumes exactly one batch', () => {
@@ -139,14 +180,18 @@ test('every machine waits for its recipe, then consumes exactly one batch', () =
       state,
       buildings: [b],
     } = factory(rule.machine);
-    Object.assign(b, { recipe: item, input: { ...rule.inputs }, mk: rule.tier });
+    // One ingredient to a slot, in the order the recipe lists them.
+    const slots = emptySlots(rule.machine);
+    Object.entries(rule.inputs).forEach(([key, n], i) => (slots[i][key] = n));
+    const full = structuredClone(slots);
+    Object.assign(b, { recipe: item, input: slots, mk: rule.tier });
     const ticks = Math.ceil((rule.seconds * 10) / (1 + 0.5 * (rule.tier - 1)));
     run(state, ticks - 1);
     assert.deepEqual(b.output, {}, item);
-    assert.deepEqual(b.input, rule.inputs, item);
+    assert.deepEqual(b.input, full, item);
     flow(state);
     near(b.output[item], rule.amount);
-    for (const key in rule.inputs) near(b.input[key] || 0, 0);
+    assert.ok(b.input.every(slot => !Object.keys(slot).length));
   }
 });
 
@@ -180,10 +225,10 @@ test('speed rewards, efficiency cap and storm traps affect real output', () => {
   colony.research = { machine: 1, efficiency: 10, traps: 1 };
   colony.kilnBonus = colony.machineBonus = true;
   colony.weather = { axis: [0, 0, 1] };
-  kiln.input.red = 3;
+  kiln.input[0].red = 3;
   run(state, 20);
   near(kiln.output.brick, 1);
-  near(kiln.input.red, 1.5);
+  near(kiln.input[0].red, 1.5);
   near(trap.output.red, 2 * 0.3 * 3 * 1.25);
   run(state, 10);
   near(kiln.output.brick, 2);
@@ -195,7 +240,7 @@ test('reclaimer expands multi-output ingredients once and recovers half the raw 
     buildings: [b],
   } = factory('reclaimer');
   b.mk = 2;
-  b.input.motor = 1;
+  b.input[0].motor = 1;
   run(state, 99);
   assert.deepEqual(b.output, {});
   flow(state);
@@ -203,21 +248,36 @@ test('reclaimer expands multi-output ingredients once and recovers half the raw 
   near(stock(b, 'motor'), 0);
 });
 
-test('a shared feed does not strand other ingredients behind a full input', () => {
-  const {
-    state,
-    buildings: [, press],
-    colony,
-    connect,
-  } = factory('hub', 'press');
+test('each belt only feeds its own slot, and a machine waits until every slot is stocked', () => {
+  const { state, buildings, colony, connect } = factory('hub', 'press');
+  const [, press] = buildings;
   Object.assign(press, { mk: 2, recipe: 'panel2' });
   Object.assign(colony.hub, { plate: 500, photocell: 120 });
   connect(0, 1, 1, 3);
+  run(state, 300);
+  near(press.input[0].plate, 60);
+  assert.equal(press.input[0].photocell, undefined, 'photocells got into the plate slot');
+  assert.equal(press.reason, 'Starved of input');
+  connect(0, 1, 1, 3, null, 1);
   connect(1, 0);
   run(state, 300);
   assert.ok(colony.hub.panel2 >= 3);
   near(total(state, 'plate') + 2 * total(state, 'panel2'), 500);
   near(total(state, 'photocell') + total(state, 'panel2'), 120);
+});
+
+test('the rocket works makes a satellite from four separate slots', () => {
+  assert.deepEqual([SLOTS.kiln, SLOTS.press, SLOTS.assembler, SLOTS.rocket], [1, 2, 3, 4]);
+  const { state, buildings, colony, connect } = factory('hub', 'rocket');
+  buildings[1].mk = 5;
+  Object.assign(colony.hub, { circuit: 6, panel4: 6, core: 2, hydrogen: 20 });
+  for (const slot of [0, 1, 2]) connect(0, 1, 1, 2, null, slot);
+  run(state, 400);
+  assert.equal(buildings[1].reason, 'Starved of input');
+  connect(0, 1, 1, 2, null, 3);
+  connect(1, 0);
+  run(state, 400);
+  near(colony.hub.satellite, 1);
 });
 
 test('exact minute boundaries include the whole minute, keeping only ten completed minutes', () => {

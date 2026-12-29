@@ -2,7 +2,7 @@ import * as T from 'three';
 import { calm } from '../core/util.js';
 import { LANDING } from '../data/landing.js';
 import { FACTORY } from '../data/factory.js';
-import { cargoGeometry, moveTreads, treadTop } from './factory-art.js';
+import { BEND, bendPoint, cargoGeometry, moveTreads, treadTop } from './factory-art.js';
 import { createTrack, recordCargo, slotItem, slots, slotsPerSecond } from './belt-stream.js';
 
 // One growing batch per visible product. Reuse the painted geometry and only
@@ -48,13 +48,18 @@ function cargoBatch(site, paint, item) {
   };
 }
 
-export function beltView(site, paint, world) {
+const SCALE = 0.82; // Goods are a little narrower than the belt.
+const PORT = 0.45; // Metres over which goods shrink into a building.
+
+export function beltView(site, paint) {
   const batches = new Map();
   const treads = new Set();
   const position = new T.Vector3();
   const matrix = new T.Matrix4();
   const scale = new T.Vector3();
-  const rotation = new T.Quaternion();
+  const rotation = new T.Quaternion(),
+    spin = new T.Quaternion(),
+    up = new T.Vector3(0, 1, 0);
   let spans = new Map(),
     old,
     lastReport,
@@ -67,33 +72,18 @@ export function beltView(site, paint, world) {
     lastReport = lastTime = undefined;
   }
 
-  function add(belt, segment, transform) {
-    const key = belt.id * world.count + segment;
-    const previous = segment && spans.get(key - 1);
-    const delta = new T.Vector3().setFromMatrixColumn(transform, 2);
-    const up = new T.Vector3().setFromMatrixColumn(transform, 1);
-    const length = delta.length();
-    const origin = new T.Vector3()
-      .setFromMatrixPosition(transform)
-      .addScaledVector(delta, -0.5)
-      .addScaledVector(up, treadTop);
-    const orientation = new T.Quaternion().setFromRotationMatrix(matrix.extractRotation(transform));
-    // Both halves of a turn meet at the same heading, including on ramps.
-    let entry;
-    if (previous) {
-      entry = previous.orientation.clone().slerp(orientation, 0.5);
-      previous.exit = entry;
-    }
+  // One metre of belt: where it lies, and which way it turns.
+  const keyOf = (id, segment) => `${id}:${segment}`;
+  function add(belt, segment, transform, turn) {
+    const key = keyOf(belt.id, segment);
     spans.set(key, {
-      origin,
-      delta,
-      orientation,
-      length,
-      entry,
+      transform,
+      turn,
+      orientation: new T.Quaternion().setFromRotationMatrix(matrix.extractRotation(transform)),
       track: old.get(key)?.track ?? createTrack(),
-      offset: previous ? previous.offset + 1 : 0,
+      offset: segment,
       first: segment === 0,
-      last: segment === belt.path.length - 2,
+      last: segment === belt.path.length - 1,
     });
   }
 
@@ -110,26 +100,26 @@ export function beltView(site, paint, world) {
       const tick = Math.floor(ticks / (LANDING.hz / FACTORY.hz));
       for (const span of spans.values()) span.mask = 0;
       for (let i = 0; i < activeBelts.length; i += 3) {
-        const span = spans.get(activeBelts[i] * world.count + activeBelts[i + 1]);
+        const span = spans.get(keyOf(activeBelts[i], activeBelts[i + 1]));
         if (span) span.mask = activeBelts[i + 2];
       }
       for (const span of spans.values()) recordCargo(span.track, tick, span.offset, span.mask);
     }
-    for (const { track, origin, delta, orientation, entry, exit, first, last, length } of spans.values()) {
+    for (const { track, transform, turn, orientation, first, last } of spans.values()) {
       if (!track.history) continue;
       let parked = 0;
       for (let s = 0; s < slots; s++) {
         const item = slotItem(track, whole, s);
         if (!item) continue;
         const t = calm ? (slots - 0.5 - parked++) / slots : (s + (track.stopped ? 0.5 : phase)) / slots;
-        position.copy(origin).addScaledVector(delta, t);
+        const [x, z] = bendPoint(turn, 0, t - 0.5);
+        position.set(x, treadTop, z).applyMatrix4(transform);
         rotation.copy(orientation);
-        if (entry && t * length < 0.7) rotation.slerp(entry, 1 - (t * length) / 0.7);
-        if (exit && (1 - t) * length < 0.7) rotation.slerp(exit, 1 - ((1 - t) * length) / 0.7);
-        matrix.makeRotationFromQuaternion(rotation).setPosition(position);
+        if (turn) rotation.multiply(spin.setFromAxisAngle(up, turn * t * BEND));
         // Retract into small open ports. Never shrink at intermediate joints.
-        const end = Math.min(first ? t : 1, last ? 1 - t : 1) * length;
-        if (end < 0.8) matrix.scale(scale.setScalar(T.MathUtils.smoothstep(end, 0, 0.8)));
+        const end = Math.min(first ? t : 1, last ? 1 - t : 1);
+        const size = SCALE * (end < PORT ? T.MathUtils.smoothstep(end, 0, PORT) : 1);
+        matrix.compose(position, rotation, scale.setScalar(size));
         if (!batches.has(item)) batches.set(item, cargoBatch(site, paint, item));
         batches.get(item).put(matrix);
       }

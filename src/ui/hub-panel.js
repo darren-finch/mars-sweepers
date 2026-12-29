@@ -2,6 +2,7 @@ import { BUILDINGS, ITEMS } from '../data/factory.js';
 import { KIT, TOOLS, VEHICLES } from '../data/kit.js';
 import { LEVELS, ADVANCEMENTS } from '../data/progression.js';
 import { rackOf } from '../sim/slots.js';
+import { regionOf } from '../world/lattice.js';
 import { controlText } from './settings.js';
 
 const tabs = {
@@ -149,7 +150,11 @@ export function createHub({ send, close, focus }) {
     for (const flag of stats.flags) {
       const b = sites.get(flag.id);
       if (b)
-        html += card(label(flag.id), flag.reason, button('View site', { region: b.region ?? b.path[0] }));
+        html += card(
+          label(flag.id),
+          flag.reason,
+          button('View site', { region: b.region ?? regionOf(state.world, b.path[0]) }),
+        );
     }
     html +=
       '<h2>Throughput</h2><p>Per minute · Last ten minutes. Blue shows goods made, rust shows goods used.</p>';

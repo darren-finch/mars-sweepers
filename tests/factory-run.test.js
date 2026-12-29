@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { generate } from '../src/world/generate.js';
 import { direction } from '../src/world/surface.js';
-import { neighbours } from '../src/world/grid.js';
+import { cellOf, walk } from '../src/world/lattice.js';
 import { HAMMER } from '../src/data/kit.js';
 import { LANDING } from '../src/data/landing.js';
 import { begin, act } from '../src/sim/commands.js';
@@ -17,7 +17,7 @@ test('small planet: Landing to Quarry with actual factory costs, flows and unloc
   const { world, colony, players } = state;
   const [p] = players;
   const home = world.sites[0].id;
-  const [kiln, smelter, press] = neighbours(world, home);
+  const [kiln, smelter, press] = [4, 1, 5].map(i => walk(world, cellOf(world, home), i, 20).cell);
   const command = (type, args) => act(state, { type, id: p.id, ...args });
   const panel = () => progressView(state, p);
   const stock = item => colony.hub[item] || 0;
@@ -46,8 +46,8 @@ test('small planet: Landing to Quarry with actual factory costs, flows and unloc
     }
     assert.ok(colony.advancements.includes(name), name);
   }
-  function install(kind, region, input) {
-    command('build', { kind, region });
+  function install(kind, cell, input) {
+    command('build', { kind, cell, rotation: 1 });
     const obj = colony.buildings.at(-1);
     assert.ok(!obj.planned, kind);
     command('route', { from: 1, to: obj.id, filter: input });

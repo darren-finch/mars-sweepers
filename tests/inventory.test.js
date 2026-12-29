@@ -5,15 +5,16 @@ import { inventoryView } from '../src/sim/inventory.js';
 import { carried, rackOf } from '../src/sim/slots.js';
 import { generate } from '../src/world/generate.js';
 import { neighbours } from '../src/world/grid.js';
+import { cellOf, cellPoint, walk } from '../src/world/lattice.js';
 import { FACTORY } from '../src/data/factory.js';
 import { PACKS, STACK } from '../src/data/inventory.js';
 import { HAMMER, TOOLS } from '../src/data/kit.js';
 import { LANDING } from '../src/data/landing.js';
-import { SAVE_VERSION, upgrade } from '../src/save/migrate.js';
 
 const world = generate(0);
 const home = world.sites[0].id;
-const [a, b, c, d] = neighbours(world, home);
+// Building spots around the depot, clear of its dish and solar panels.
+const [a, b, c] = [4, 1, 5].map(i => cellOf(world, neighbours(world, home)[i]));
 const total = bag => Object.values(bag).reduce((n, v) => n + v, 0);
 const near = (x, y) => assert.ok(Math.abs(x - y) < 1e-6, `${x} is not ${y}`);
 
@@ -208,7 +209,7 @@ test('bag upgrades add slots, charge the hub once and keep the contents', () => 
 
 test('demolition overflow becomes a package that survives a reload', () => {
   const { state, p, colony, send } = builder();
-  send('build', { kind: 'crate', region: a });
+  send('build', { kind: 'crate', cell: a });
   const crate = colony.buildings.at(-1);
   const space = PACKS[0].slots * STACK;
   crate.output.brick = 2 * space;
@@ -225,19 +226,19 @@ test('demolition overflow becomes a package that survives a reload', () => {
 test('building needs the hammer in hand, not just on the rack', () => {
   const { send, colony } = builder();
   send('equip', { tool: 0 });
-  assert.throws(() => send('build', { kind: 'crate', region: a }), /hammer/);
+  assert.throws(() => send('build', { kind: 'crate', cell: a }), /hammer/);
   send('equip', { tool: HAMMER });
-  send('build', { kind: 'crate', region: a });
+  send('build', { kind: 'crate', cell: a });
   assert.equal(colony.buildings.length, 2);
 });
 
 test('a hopper empties every tool tank and the backpack, and keeps what will not fit', () => {
   const { state, p, colony, send, step, load } = builder();
-  send('build', { kind: 'hopper', region: a });
+  send('build', { kind: 'hopper', cell: a, rotation: 1 });
   const hopper = colony.buildings.at(-1);
   send('route', { from: hopper.id, to: 1 });
   send('equip', { tool: 0 });
-  p.p = [0, 1, 2].map(i => state.world.centres[3 * a + i]);
+  p.p = cellPoint(state.world, a);
   p.owned.push(1);
   p.tanks[1] = { cargo: { iron: 4 }, tank: 4 };
   p.backpack[0] = { item: 'red', n: 6 };
@@ -251,7 +252,7 @@ test('a hopper empties every tool tank and the backpack, and keeps what will not
   assert.deepEqual(p.tanks, {});
   assert.deepEqual(carried(p), {});
   assert.deepEqual(p.backpack.slice(0, 2), [null, null]);
-  for (let i = 0; i < 40; i++) step({}, 3);
+  step({}, 6 * LANDING.hz);
   near(colony.hub.red, stock.red + 11.5);
   near(colony.hub.iron, 4);
   assert.equal(colony.hub.gear, 2);
@@ -273,10 +274,10 @@ test('a hopper empties every tool tank and the backpack, and keeps what will not
 
 test('a storage crate still takes only the tank of the tool in hand', () => {
   const { state, p, colony, send, step, load } = builder();
-  send('build', { kind: 'crate', region: a });
+  send('build', { kind: 'crate', cell: a });
   const crate = colony.buildings.at(-1);
   send('equip', { tool: 0 });
-  p.p = [0, 1, 2].map(i => state.world.centres[3 * a + i]);
+  p.p = cellPoint(state.world, a);
   p.owned.push(1);
   p.tanks[1] = { cargo: { iron: 4 }, tank: 4 };
   p.backpack[0] = { item: 'red', n: 6 };
@@ -302,162 +303,49 @@ test('the hub station empties every tool tank as well as the backpack', () => {
   assert.equal(p.tank, 0);
 });
 
-test('version 7 packagers become hoppers, with their stock and belts kept', () => {
-  const { version, colony } = upgrade({
-    version: 7,
-    colony: {
-      buildings: [
-        { id: 1, kind: 'hub', region: home },
-        { id: 2, kind: 'packager', region: a, output: { red: 4.2 }, mk: 1 },
-      ],
-      belts: [{ id: 3, kind: 'belt', from: 2, to: 1, path: [a, home] }],
-    },
-    players: [
-      {
-        id: 1,
-        p: [0, 0, 1],
-        owned: [0],
-        tool: 0,
-        hotbar: [0, null],
-        tanks: {},
-        backpack: [],
-        packRank: 0,
-        beltRank: 0,
-      },
-    ],
-  });
-  assert.equal(version, SAVE_VERSION);
-  assert.equal(colony.buildings[1].kind, 'hopper');
-  assert.deepEqual(colony.buildings[1].output, { red: 4.2 });
-  assert.equal(colony.belts[0].from, 2);
-});
-
 test('moving a building keeps its id, stock, settings and belts, or changes nothing', () => {
   const { state, colony, send } = builder();
-  send('build', { kind: 'kiln', region: a });
+  send('build', { kind: 'kiln', cell: a, rotation: 2 });
   const kiln = colony.buildings.at(-1);
   send('route', { from: 1, to: kiln.id, filter: 'red' });
   send('configure', { target: kiln.id, recipe: 'brick' });
   const [belt] = colony.belts;
-  Object.assign(kiln.input, { red: 5 });
+  kiln.input[0].red = 5;
   belt.segments[0].red = 1;
   const red = () => colony.hub.red + belt.cost.red;
   const before = red();
-  const move = (region, rotation = 0) => send('move', { target: kiln.id, region, rotation });
+  const move = (cell, rotation = 2) => send('move', { target: kiln.id, cell, rotation });
   const old = structuredClone(colony);
-  assert.throws(() => move(home));
-  assert.throws(() => send('move', { target: 1, region: c, rotation: 0 }));
+  assert.throws(() => move(cellOf(world, home)));
+  assert.throws(() => send('move', { target: 1, cell: c, rotation: 0 }));
   assert.deepEqual(colony, old);
 
-  // A second ring region needs a longer belt. An empty hub cannot pay for it.
-  const far = neighbours(state.world, c).find(
-    id => id !== home && !neighbours(state.world, home).includes(id) && !state.world.remaining[id],
-  );
+  // Further out needs a longer belt. An empty hub cannot pay for it.
+  const { path } = belt;
+  const far = cellOf(world, world.sites[0].regions.at(-1));
   const stock = colony.hub.red;
   colony.hub.red = 0;
   assert.throws(() => move(far), /supplies/);
-  assert.equal(kiln.region, a);
-  assert.deepEqual(belt.path, [home, a]);
+  assert.equal(kiln.cell, a);
+  assert.deepEqual(belt.path, path);
   colony.hub.red = stock;
-  move(far, 2);
-  assert.equal(kiln.region, far);
-  assert.equal(kiln.rotation, 2);
+  move(far, 4);
+  assert.equal(kiln.cell, far);
+  assert.equal(kiln.rotation, 4);
   assert.equal(kiln.recipe, 'brick');
-  assert.equal(kiln.input.red, 5);
-  assert.equal(belt.path.at(-1), far);
-  assert.equal(belt.segments.length, belt.path.length - 1);
+  assert.equal(kiln.input[0].red, 5);
+  assert.ok(belt.path.length > path.length);
+  assert.equal(belt.segments.length, belt.path.length);
   assert.equal(
     belt.segments.reduce((n, part) => n + total(part), 0),
     1,
   );
   near(red(), before);
-  assert.equal(state.world.flags[a] & 1, 0);
-  assert.equal(state.world.flags[far] & 1, 1);
-  move(d);
-  assert.deepEqual(belt.path, [home, d]);
+  // A nudge onto its own old footprint is fine.
+  move(walk(world, far, 0, 1).cell, 4);
+  move(a);
+  assert.deepEqual(belt.path, path);
   near(red(), before);
-  send('build', { kind: 'crate', region: b });
+  send('build', { kind: 'crate', cell: b });
   assert.throws(() => move(b), /taken/);
-});
-
-function version6(player, colony = {}) {
-  return {
-    version: 6,
-    colony: { packages: [], nextPackage: 1, ...colony },
-    players: [
-      {
-        id: 1,
-        p: [0, 0, 1],
-        owned: [0, 1],
-        packRank: 0,
-        beltRank: 0,
-        tank: 0,
-        cargo: {},
-        backpack: {},
-        ...player,
-      },
-    ],
-  };
-}
-
-test('version 6 bags become capsules, the tank stays with its tool and the hammer joins the hotbar', () => {
-  const { version, colony, players } = upgrade(
-    version6({
-      tool: 1,
-      hotbar: [1, null],
-      hammer: true,
-      tank: 8.5,
-      cargo: { red: 8.5 },
-      backpack: { red: 23 },
-    }),
-  );
-  const [p] = players;
-  assert.equal(version, SAVE_VERSION);
-  assert.deepEqual(p.hotbar, [1, HAMMER]);
-  assert.equal(p.tool, 1);
-  assert.equal(p.tank, 8.5);
-  assert.deepEqual(carried(p), { red: 23 });
-  assert.equal(p.backpack.length, PACKS[0].slots);
-  assert.ok(p.owned.includes(HAMMER));
-  assert.ok(!('hammer' in p));
-  assert.deepEqual(colony.packages, []);
-});
-
-test('version 6 overflow, large bags and dust carried with empty hands all survive', () => {
-  const { colony, players } = upgrade(
-    version6({
-      tool: null,
-      hotbar: [null, null],
-      hammer: true,
-      packRank: 5,
-      tank: 6,
-      cargo: { red: 6 },
-      backpack: { red: 900, gear: 12 },
-    }),
-  );
-  const [p] = players;
-  assert.equal(p.packRank, PACKS.length - 1);
-  assert.equal(p.backpack.length, PACKS.at(-1).slots);
-  assert.equal(p.tool, HAMMER);
-  assert.equal(p.tank, 0);
-  assert.deepEqual(p.tanks[1], { cargo: { red: 6 }, tank: 6 });
-  const [parcel] = colony.packages;
-  assert.equal(carried(p).red + (parcel.contents.red || 0), 900);
-  assert.equal((carried(p).gear || 0) + (parcel.contents.gear || 0), 12);
-});
-
-test('version 5 migrates only the held tool onto the bar and keeps the full collection', () => {
-  const old = {
-    version: 5,
-    colony: {},
-    players: [{ id: 1, tool: 3, owned: [0, 1, 2, 3], tank: 13, cargo: { red: 13 } }],
-  };
-  const {
-    players: [p],
-    colony,
-  } = upgrade(old);
-  assert.deepEqual(p.hotbar, [3, null]);
-  assert.equal(p.owned.length, 4);
-  assert.equal(p.tank, 13);
-  assert.deepEqual(colony.packages, []);
 });

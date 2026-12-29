@@ -4,7 +4,10 @@ import { LANDING } from '../data/landing.js';
 import { BIOMES } from '../data/planet.js';
 import { DUST, ORBIT } from '../data/scenery.js';
 import { aim } from '../sim/commands.js';
+import { BUILDINGS, DECKS } from '../data/factory.js';
+import { beltAt, buildingAt } from '../sim/layout.js';
 import { regionAt } from '../world/grid.js';
+import { cellAt, cellGround, cellOf } from '../world/lattice.js';
 import { direction, heightAt, corners, centre, unit } from '../world/surface.js';
 import { scene, ren, cam, halo } from './renderer.js';
 import { createPlanet } from './planet-lod.js';
@@ -39,6 +42,28 @@ function marker(text, color, below) {
   sprite.renderOrder = 4;
   return sprite;
 }
+
+// How far apart to look along the line of sight, and how tall things are.
+const PICK = {
+  step: 0.3,
+  detail: 48,
+  tallest: 13,
+  height: {
+    silo: 6.2,
+    kiln: 4.2,
+    crate: 2.4,
+    hopper: 3,
+    bridge: 3,
+    ramp: 2.6,
+    belt: 1,
+    splitter: 2.1,
+    merger: 1.9,
+    filter: 2,
+    priority: 2.3,
+    unloader: 2.2,
+    rocket: 12,
+  },
+};
 
 export function createView(world) {
   const root = new T.Group();
@@ -184,47 +209,71 @@ export function createView(world) {
     ring.quaternion.setFromRotationMatrix(basis);
     ring.scale.setScalar(kit.width / 2);
   }
-  function pick(x, y) {
+  // What the player is looking at: a cell, and the building or belt on it. This
+  // walks along the line of sight and looks things up on the build grid, which
+  // costs the same however large the factory is.
+  function pick(colony, reach = LANDING.near) {
     if (inOrbit) return null;
-    const rect = ren.domElement.getBoundingClientRect();
-    x ??= rect.left + rect.width / 2;
-    y ??= rect.top + rect.height / 2;
-    pointer.set((2 * (x - rect.left)) / rect.width - 1, 1 - (2 * (y - rect.top)) / rect.height);
-    if (Math.abs(pointer.x) > 1 || Math.abs(pointer.y) > 1) return null;
-    raycaster.setFromCamera(pointer, cam);
+    const hub = cellOf(world, world.sites[0].id);
+    const deck = radius + world.height[world.sites[0].id];
+    raycaster.setFromCamera(pointer.set(0, 0), cam);
     // Landfall's hub is part of the depot, not a factory instance. A level
     // first-person ray into the chute should select it, not the ground beyond.
-    const hub = world.sites[0].id;
-    const deck = radius + world.height[hub];
     intake.min.set(-1.45, -1.45, deck).add(root.position);
     intake.max.set(1.45, 1.45, deck + 2).add(root.position);
-    const intakeDistance = raycaster.ray.intersectBox(intake, sample)?.length() ?? Infinity;
-    raycaster.far = Math.min(intakeDistance, LANDING.near);
-    const object = factory.hit(raycaster);
-    if (object != null) return object;
-    // The visible ground is displaced by the dust shader. Intersect the
-    // worker's height field, not the bare triangles behind the dust.
+    const chute = raycaster.ray.intersectBox(intake, sample)?.length() ?? Infinity;
     const ray = raycaster.ray.direction;
-    let id;
-    function above(distance) {
+    let p, altitude;
+    function look(distance) {
       sample.copy(eye).addScaledVector(ray, distance);
-      const altitude = sample.length() - radius;
-      sample.normalize();
-      id = regionAt(world, sample.x, sample.y, sample.z);
-      return altitude > walkingHeight(world, sample.toArray(), id);
+      altitude = sample.length() - radius;
+      p = sample.normalize().toArray();
     }
-    for (let far = 3; far <= LANDING.near; far += 3) {
-      if (far >= intakeDistance) return hub;
-      if (above(far)) continue;
-      let near = far - 3;
+    function above(distance) {
+      look(distance);
+      return altitude > walkingHeight(world, p);
+    }
+    function standing() {
+      const cell = cellAt(world, p);
+      const height = altitude - cellGround(world, cell);
+      if (height > PICK.tallest) return null;
+      const b = buildingAt(colony, cell, Math.min(DECKS, Math.max(1, Math.floor(height + 0.3))));
+      if (
+        b &&
+        b.kind !== 'hub' &&
+        height < (PICK.height[b.kind] ?? BUILDINGS[b.kind].size) + (b.deck ?? 1) - 1
+      )
+        return { cell, id: b.id };
+      const level = Math.round(height - 0.15);
+      const belt = level > 0 && Math.abs(height - 0.15 - level) < 0.4 && beltAt(colony, cell, level);
+      return belt ? { cell, id: belt.id, deck: level } : null;
+    }
+    const close = Math.min(PICK.detail, reach);
+    let clear = 0;
+    for (let d = PICK.step; d <= close; d += PICK.step) {
+      if (d >= chute) return { cell: hub, id: 1 };
+      if (!above(d)) return ground(clear, d);
+      const found = standing();
+      if (found) return found;
+      clear = d;
+    }
+    for (let d = close + 3; d <= reach; d += 3) {
+      if (d >= chute) return { cell: hub, id: 1 };
+      if (!above(d)) return ground(clear, d);
+      clear = d;
+    }
+    return null;
+    function ground(near, far) {
       for (let i = 0; i < 10; i++) {
         const mid = (near + far) / 2;
         if (above(mid)) near = mid;
         else far = mid;
       }
-      return id;
+      look(far);
+      const cell = cellAt(world, p);
+      const b = buildingAt(colony, cell);
+      return { cell, id: b?.id ?? null };
     }
-    return null;
   }
   function flash(id) {
     if (calm) return;
@@ -321,9 +370,9 @@ export function createView(world) {
     },
     flash,
     // Show something the simulation just did.
-    react({ type, regions }) {
+    react({ type, cells }) {
       if (['place', 'demolish', 'upgrade'].includes(type)) equipment.strike();
-      effects.burst(type, regions);
+      effects.burst(type, cells);
     },
     changed(id) {
       planet.changed(id);

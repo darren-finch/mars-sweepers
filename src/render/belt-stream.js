@@ -3,6 +3,7 @@
 import { FACTORY, ITEMS } from '../data/factory.js';
 import { LANDING } from '../data/landing.js';
 import { SCENERY } from '../data/scenery.js';
+import { pathPoints } from '../world/lattice.js';
 
 const items = Object.keys(ITEMS);
 const bits = Object.fromEntries(items.map((id, i) => [id, 1 << i]));
@@ -42,11 +43,11 @@ export function beltReporter() {
       nearby.length = 0;
       // Allow for the renderer and worker rebuilding on different frames.
       const range2 = ((SCENERY.smallRange + 2 * SCENERY.rebuildDistance) / world.radius) ** 2;
-      const c = world.centres;
       for (const belt of colony.belts) {
         if (belt.planned) continue;
+        const c = pathPoints(world, belt.path);
         for (let i = 0; i < belt.segments.length; i++) {
-          const j = 3 * belt.path[i + 1];
+          const j = 3 * i;
           if ((c[j] - x) ** 2 + (c[j + 1] - y) ** 2 + (c[j + 2] - z) ** 2 < range2) nearby.push({ belt, i });
         }
       }
@@ -63,11 +64,11 @@ export function beltReporter() {
   };
 }
 
-// Flow advances one whole region per tick (~120 m/s). Play the actual
+// Flow advances one metre per tick (10 m/s). Play the actual
 // samples back at walking scale. Group a few ticks into one visual load,
 // aligning each segment by dispatch tick so an isolated load crosses a joint
 // once. Keep history only for the visible stretch, not the entire route.
-export const slots = 5;
+export const slots = 1;
 export const ticksPerSlot = 4;
 export const slotsPerSecond = FACTORY.hz / ticksPerSlot;
 
