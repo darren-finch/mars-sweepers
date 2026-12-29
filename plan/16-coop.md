@@ -1,5 +1,14 @@
 # 16. Co-op
 
+**Built on 29 December 2026.** Where it differs from the plan below:
+
+- The server owns the clock. Browsers send what their hands are doing, and move their own contractor at once with the same rules (`predict` in `src/sim/commands.js`). The server's answer corrects them.
+- The snapshot lists the local contractor first, so `players[0]` in the interface means "me" and needed no rewrite. The others carry only what can be seen of them.
+- The world travels as a packed save on joining. After that, twenty times a second, only what changed.
+- Server: `server/`. Browser: `src/net/`, `src/ui/together.js` and `src/render/crew.js`. Numbers: `src/data/coop.js`.
+- Tokens are checked by asking Supabase, so the server needs no secret key.
+- There is no reconnect token. The account finds its own contractor again, at any time.
+
 Stage 12. Two to four contractors share one colony on one dedicated server. Single player stays as it is: a local worker, local saves, and no account required.
 
 Do not start this stage until Stage 11 has a live single-player site, or a local static server if the owner has delayed the public deploy.

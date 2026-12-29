@@ -1,5 +1,7 @@
 # 15. Live website
 
+**Since 29 December 2026** the co-op machine in 17-global-servers.md also serves the game, so there is a public site before this stage. This stage still adds self-hosted Babylon and fonts, and moves the page to Cloudflare if the owner still wants that. Moving changes the address, and single-player saves belong to an address.
+
 Stage 11. This stage puts the single-player game on a public HTTPS address. Co-op servers come later. The live site at this stage is still a static game: the browser downloads the files, runs the simulation in a worker, and saves in IndexedDB.
 
 Do not start this stage until Stage 10 has passed, unless the owner asks to publish the Stage 9 three.js build first. The same hosting steps work for either renderer.

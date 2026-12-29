@@ -218,9 +218,13 @@ try {
   coop = await startCoop({ port, dir, guests: true });
   await Promise.all(
     pages.map(page =>
-      page.waitForFunction(n => window.marsSweepers.state.players.length === n, names.length, {
-        timeout: 20000,
-      }),
+      page.waitForFunction(
+        n => window.marsSweepers.coop.live && window.marsSweepers.state.players.length === n,
+        names.length,
+        {
+          timeout: 60000,
+        },
+      ),
     ),
   );
   await pause(1500);

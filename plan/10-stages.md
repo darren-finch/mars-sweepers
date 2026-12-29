@@ -190,7 +190,7 @@ The source packs are in `assets/`, which Git ignores. Chosen parts are imported 
 - No unlock gap breaks the no-grind rules.
 - Frame rate targets pass on all three planets.
 
-Stages 10 to 13 start only after Stage 9 is done. They are separate on purpose, so a renderer swap, a public website, local co-op and hosted co-op servers can each be finished and checked on their own. Detail is in 14 to 17.
+Stages 12 and 13 were built early, on 29 December 2026, at the owner's request. They wait only for a live check with the owner's accounts. Stages 10 and 11 still start after Stage 9 is done. They are separate on purpose, so a renderer swap, a public website, local co-op and hosted co-op servers can each be finished and checked on their own. Detail is in 14 to 17.
 
 ## Stage 10: Babylon.js
 

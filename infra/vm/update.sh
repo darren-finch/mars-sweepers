@@ -63,6 +63,7 @@ else
   echo "$new did not start." >&2
   if [ -n "$old" ] && [ "$old" != "$new" ]; then
     start "$old"
+    healthy || true
     echo "Went back to $old." >&2
   fi
   exit 1

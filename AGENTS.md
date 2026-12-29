@@ -158,6 +158,7 @@ Keep the current build's look:
 | `tools/autopilot` | Plays the real game headless, measures lap times, sweep rates and frame time | Port `current-build/tools/harness.py`, or rewrite with Playwright for Node |
 | `tools/balance-sim.js` | Simulates a whole game per planet and reports the unlock timeline, the longest gap between unlocks and the total time | Port and extend `current-build/tools/balance-sim.js` for the new design |
 | `npm run look` | Photographs every building and the main places from fixed spots, to compare art before and after | Use `-- --tag=name` and `-- --only=gallery,factory` |
+| `npm run coop-check` | Plays co-op in four Chrome windows with a slow network and a server restart | Run it after changing the simulation, the snapshot, the server or `src/net/` |
 | `npm run listen` | Plays the game in Chrome and measures the loudness of each moment | Run it after changing any sound. It cannot judge how something sounds; `tools/audition.html` lets the owner do that |
 | Local server | Run the game from files | Any static server, for example `npx serve .` or `python -m http.server 8000`, then open `http://localhost:8000` |
 
@@ -183,7 +184,8 @@ These are pitfalls the plan does not spell out.
 - **Stage 5:** build the far-away crew simulation together with nearby robots, not afterwards. Test that the two agree within 10%.
 - **Stage 6:** sunlight depends on each panel's position on the planet, so one side is always at night.
 - **Stage 9:** balance only by changing `src/data/`. If a number cannot be tuned there, move it there first.
-- **Stages 10 to 13:** start only after Stage 9. Keep each stage separate. Stage 10 swaps the renderer and keeps the look. Stage 11 publishes the static game. Stage 12 adds co-op on one server. Stage 13 puts co-op on OCI Always Free with Terraform, and keeps the layout ready to add more servers. Use the defaults in `plan/11-open-questions.md` unless the owner has answered.
+- **Co-op came early.** Stages 12 and 13 were built on 29 December 2026, before Stage 5, at the owner's request. Every later stage must keep co-op working: put new state in the world, colony or player it belongs to, add new commands to the list in `server/room.js`, send what the screen needs through `src/sim/snapshot.js`, and run `npm run coop-check`. Raise `PROTOCOL` in `src/net/protocol.js` when an old page could misread the server.
+- **Stages 10 and 11:** start only after Stage 9. Keep each stage separate. Stage 10 swaps the renderer and keeps the look. Stage 11 publishes the static game. Use the defaults in `plan/11-open-questions.md` unless the owner has answered.
 
 ## 8. Definition of done for any change
 
@@ -232,6 +234,7 @@ When the owner changes a design decision, record it here and update the matching
 | 29 Dec 2026 | Kit models (Stage 9A) and recorded sound (Stage 9B) are planned between Babylon.js and co-op, from two Kenney kits and the Sonniss bundle the owner added. The source folders are ignored by Git. Suggested defaults are in open questions 34 to 37 until the owner answers | 00, 09, 10, 11, 14, 15, 16, 18, 19, REVIEW-AND-PROMPTS, AGENTS |
 | 29 Dec 2026 | Models and sound become Stage 4, before robots, so everything already in the game looks and sounds good first. Later stages move up by one: robots 5, power 6, colonies 7, achievements 8, balance 9, Babylon.js 10, live site 11, co-op 12, OCI servers 13. Rows above this one use the old numbers. Source packs live in `assets/` (ignored); imported parts live in `media/` (committed). Later stages use the packs first for new models and sounds | 00, 03, 09, 10, 11, 14 to 19, REVIEW-AND-PROMPTS, AGENTS |
 | 29 Dec 2026 | The owner approved the contractor and asked for the rest of Stage 4 to continue without stopping for each approval | 18, 19 |
+| 29 Dec 2026 | The owner asked for co-op on servers as soon as possible, so Stages 12 and 13 were built before Stage 5. For now the OCI machine also serves the website, which needs no Cloudflare account. It pulls `main` from the public GitHub repo every minute, so a push is a deploy | 10, 15, 16, 17, AGENTS |
 
 ## 10. Starting prompts
 

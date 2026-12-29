@@ -1,5 +1,24 @@
 # Changelog
 
+## 29 December 2026: Co-op, and Terraform to put it online
+
+Stages 12 and 13, built early at the owner's request.
+
+- **Play together** on the title screen: sign in by email, make a world, or join one with an invite code. Up to four contractors share the ground, hub, factory, vehicles, research and colony project. Tools, tanks, backpacks and suit modules are each player's own.
+- Other contractors walk, sweep and drive in view, with their names above them, on the radar and on the globe.
+- The menu does not stop a co-op world. It shows the invite code instead.
+- A co-op world runs on a Node server using the same simulation as single player. Browsers move their own contractor at once and are corrected by the server.
+- `infra/` makes one Always Free Oracle machine that serves the game over HTTPS, runs two co-op servers, and updates itself from GitHub.
+- Single player is unchanged and needs no account or server.
+- **Checked:**
+  - 206 Node tests, 13 of them new. A contractor alone in a room matches single player exactly.
+  - Four Chrome windows on each planet size with a 120 ms round trip: same dust in every window, no jumps, a server restart, and single player with the server off. The server used 0.27 to 0.34 ms a tick and up to 235 MB. Each window received about 74 kB/s before compression.
+  - Desktop and touch-emulated autopilot passed all three planets.
+  - The machine's scripts ran on a clean Ubuntu 24.04: first start, a page-only push, a code push during play, a broken push, more servers, and a lost disk.
+  - Terraform validates, and its plan was tested against a stand-in for Oracle.
+- **Not checked:** a real Oracle account, an Arm machine, a real certificate, a real Supabase project, a phone in co-op, or a big factory in co-op.
+- **Left over:** other players' building, sounds and tool effects are not heard or seen as they happen, only their results. There is no chat and no way to remove someone from a world.
+
 ## 29 December 2026: Stage 4B, recorded sound
 
 - 44 recorded sounds now play with the code-made ones: brushes, brooms, vacs, breakers, sonics and thermals; footsteps on dust, frost and bare ground; landings; engines and tyres; wind, storms and passing squalls; the hall's hum; every machine; building, packing, goals and abilities.

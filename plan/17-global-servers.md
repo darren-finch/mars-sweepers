@@ -1,5 +1,14 @@
 # 17. Co-op servers, starting on OCI Always Free
 
+**Built on 29 December 2026, not yet applied to a real account.** Where it differs from the plan below:
+
+- Files are in `infra/`, with one machine and no module. `npm run infra plan` and `npm run infra apply` read `.env`.
+- The machine serves the website too, at a free sslip.io address or the owner's domain.
+- It pulls `main` every minute (`infra/vm/update.sh`). There is no deploy command. A version that does not start is rolled back.
+- Settings live in the bucket, so changing one does not replace the machine.
+- `PROCESSES` in `.env` adds servers on the machine. A second machine still needs work: its addresses must be added to `config.json`, and server ids must not repeat.
+- `config.json` is the directory. The page asks each server for its health, makes new worlds on the quietest one, and finds a world's server from the first character of its invite code. There is no server picker.
+
 Stage 13. Co-op worlds run on dedicated servers created with Terraform on Oracle Cloud Infrastructure. The first live setup uses the Always Free tier in the owner's home region. The same Terraform layout can add more Node processes, then more machines, then machines in other OCI regions, without rewriting the game.
 
 Do not start this stage until Stage 12 co-op works on one local server.

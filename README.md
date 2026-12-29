@@ -37,6 +37,36 @@ Choose a planet. For large, first check **Enable large planet**. You start looki
 
 Each planet has its own compressed IndexedDB save. Version 10 reroutes old Landfall belts when loading version 9; materials and cargo from any belt that cannot reconnect go into a package at your feet. Saves predating the version 9 grid are retired. The game saves automatically, or use the menu to save and quit. Keep using the same browser profile and server address. To wipe a planet, use **Start this planet over** under Help in the menu.
 
+## Playing together
+
+Up to four people can share a world. On this computer, run the co-op server and the game in two terminals:
+
+```powershell
+npm run server -- --guests
+npm start
+```
+
+Open http://localhost:8000 in two windows, choose **Play together** and give each a different name. One makes a world, and the other joins with its invite code. `--guests` skips real accounts and is only for testing here.
+
+## Putting it online
+
+One free Oracle Cloud machine serves the game and runs the co-op servers.
+
+1. Install Terraform with `winget install Hashicorp.Terraform`, then open a new terminal.
+2. Copy `.env.example` to `.env` and fill it in. The file says where each value comes from.
+3. Push your work: `git push`. The machine downloads the game from GitHub, so it only sees what is pushed.
+4. Run `npm run infra plan` to see what will be made, then `npm run infra apply`.
+5. In Supabase, under Authentication, URL Configuration, set the Site URL to the address Terraform prints.
+
+After that, every push to `main` is live about a minute later. Worlds are saved first and players reconnect by themselves. A version that does not start is rolled back.
+
+- **More servers:** set `PROCESSES` in `.env` and apply again.
+- **Your own domain:** point an A record at the machine's IP address, set `DOMAIN` and apply again. Single-player saves belong to an address, so do this early.
+- **Is it well?** Open `/s1/health` on the site.
+- **Logs:** `ssh -i ~/.ssh/mars-sweepers ubuntu@ADDRESS`, then `journalctl -u mars@1 -f` for a server or `journalctl -u mars-update` for deploys.
+- **Worlds** are saved on the machine every 5 minutes and when the last player leaves, with a second copy in the `mars-sweepers` bucket.
+- `infra/terraform.tfstate` is Terraform's only record of what it made. It is not in Git. Keep it.
+
 ## Tools
 
 | Command | What it does |
@@ -44,6 +74,7 @@ Each planet has its own compressed IndexedDB save. Version 10 reroutes old Landf
 | `npm test` | Grid topology, biomes, masks, movement, storms, saves, equipment, progression, construction, recovery, factory flow, stations and goals |
 | `npm run sim` | Progression timeline, unlock gaps and resource budgets |
 | `npm run autopilot` | Chromium checks laps, active frame times, memory estimates, sweeping and reloads on all sizes. Options: `-- --planet=large`, `-- --shots` (contact sheets), `-- --mobile` (emulation), `-- --headed`, `-- --offline`. Reports and images go to `tools/autopilot/out/` |
+| `npm run coop-check` | Plays co-op in Chrome windows with a slow network and a server restart. Options: `-- --players=2`, `-- --planet=2`, `-- --lag=100`, `-- --headed` |
 | `npm run look` | Photographs every building and the main places from fixed spots. Options: `-- --tag=name`, `-- --only=gallery,factory`. Pictures go to `tools/autopilot/out/look/` |
 | `npm run import-kit` | Rebuilds `media/models/` from the model packs in `assets/`, which are not in Git. Only needed after changing `tools/kit-manifest.js` |
 | `npm run import-sound` | Rebuilds `media/sound/` from the recordings in `assets/`. Needs [ffmpeg](https://ffmpeg.org). Only needed after changing `tools/sound-manifest.js` |
@@ -68,7 +99,10 @@ npx playwright install chromium
 | `src/sim/` | Worker, fixed ticks, player commands, brushes and storms |
 | `src/ui/` | Controls, HUD, goals, milestones, station and building panels, scanner, title, pause menu, settings and sound |
 | `media/` | Imported models and sounds that the game loads |
-| `src/save/` | Versioned IndexedDB storage and migration checks |
+| `src/save/` | Packing worlds, versioned IndexedDB storage and migration checks |
+| `src/net/` | Accounts, the co-op connection and its message format |
+| `server/` | The co-op server: rooms, saved worlds and sign-in checks |
+| `infra/` | Terraform for the live machine, and the scripts that run on it |
 | `tests/` | Node unit tests |
 | `tools/` | Static server, balance simulator, autopilot |
 | `plan/` | Design and build plan |

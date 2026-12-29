@@ -214,6 +214,9 @@ export function joinWorld({ code, url, token, state, apply, status, ended }) {
     },
     // For tests: cut the line the way a bad network would.
     drop: () => socket.close(),
+    get live() {
+      return live;
+    },
     get pending() {
       return pending.length;
     },
