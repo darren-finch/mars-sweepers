@@ -185,6 +185,69 @@ test('version 3 saves gain finer brush marks and dust around region-sized rocks'
       assert.equal(fine[y * maskSize + x], mask[Math.floor(y / 3) * 24 + Math.floor(x / 3)]);
 });
 
+test('Stage 1 stock, brush ownership and partial tank migrate without a reset', async t => {
+  const { slots } = storage(t);
+  const state = begin(generate(0));
+  const { id, p, pitch, forward, altitude, velocity } = state.players[0];
+  state.players = [{ id, p, pitch, forward, altitude, velocity, owned: [0, 1, 2, 3], tool: 3, tank: 21 }];
+  state.colony = { time: 0, ticks: 0, red: 124, finished: 37, next: 999, weather: null, rng: 42 };
+  await saveGame(state);
+  slots.get(0).version = 4;
+  const loaded = await loadGame(0);
+  const resumed = begin(loaded.world, loaded);
+  assert.equal(resumed.colony.hub.red, 124);
+  assert.equal(resumed.players[0].cargo.red, 21);
+  assert.deepEqual(resumed.players[0].owned, [0, 1, 2, 3]);
+  assert.equal(resumed.players[0].tool, 3);
+  assert.equal(resumed.colony.buildings[0].kind, 'hub');
+});
+
+test('a live production line resumes with identical cargo, output and inventory', async t => {
+  storage(t);
+  const s = begin(generate(0));
+  const { colony } = s;
+  colony.hub.red = 500;
+  colony.advancements.push('logistics', 'kiln');
+  s.players[0].hammer = true;
+  const send = (type, args) => act(s, { id: 1, type, ...args });
+  send('build', { kind: 'kiln', region: s.world.sites[0].regions[1] });
+  const machine = colony.buildings.at(-1).id;
+  send('route', { from: 1, to: machine, filter: 'red' });
+  send('route', { from: machine, to: 1, filter: 'brick' });
+  send('step', { ticks: 53, input: {} });
+  await saveGame(s);
+  const restored = await loadGame(0);
+  const resumed = begin(restored.world, restored);
+  for (const copy of [s, resumed]) act(copy, { id: 1, type: 'step', ticks: LANDING.hz * 10, input: {} });
+  assert.ok(colony.hub.brick > 0);
+  assert.deepEqual(resumed.colony.hub, colony.hub);
+  assert.deepEqual(resumed.colony.buildings, colony.buildings);
+  assert.deepEqual(resumed.colony.belts, colony.belts);
+});
+
+test('a cleared hotbar, backpack upgrades and partial ground package persist in IndexedDB', async t => {
+  storage(t);
+  const s = begin(generate(0));
+  const run = (type, args) => act(s, { id: 1, type, ...args });
+  s.colony.hub.red = 200;
+  run('upgradeBag', { part: 'pack', rank: 250 });
+  run('upgradeBag', { part: 'slots', rank: 3 });
+  run('unequip', { slot: 0 });
+  s.players[0].backpack = { wire: 250 };
+  run('transfer', { action: 'drop', item: 'wire', amount: 87.5 });
+  s.players[0].backpack.plate = 60;
+  run('step', { ticks: 60, input: { interact: true } });
+  await saveGame(s);
+  const saved = await loadGame(0);
+  const restored = begin(saved.world, saved);
+  assert.deepEqual(restored.players[0].hotbar, [null, null, null]);
+  assert.equal(restored.players[0].tool, null);
+  assert.equal(restored.players[0].packRank, 1);
+  assert.deepEqual(restored.players[0].backpack, { wire: 190, plate: 60 });
+  assert.deepEqual(restored.colony.packages, s.colony.packages);
+  assert.equal(restored.colony.packages[0].contents.wire, 60);
+});
+
 test('saves from the original game are deleted, and nothing else is', () => {
   const store = new Map(
     ['ms2-small', 'ms2-medium', 'ms2-large', 'ms2-size', 'ms-prefs', 'mars-sweepers-settings'].map(k => [

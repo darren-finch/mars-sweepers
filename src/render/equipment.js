@@ -1,0 +1,169 @@
+import * as T from 'three';
+import { calm } from '../core/util.js';
+import {
+  batchModel,
+  botModel,
+  carModel,
+  toolModel,
+  mk,
+  tor,
+  sph,
+  cyl,
+  box,
+  WHITE,
+  RUST,
+  BLUE,
+  GLOW,
+} from './models.js';
+import { cam } from './renderer.js';
+
+// The Scuttle has an open seat. Keep the contractor in the same white suit
+// and striped cuffs seen on the hand tools.
+function rider(model) {
+  mk(model, sph(0.31), WHITE, 0, 1.59, -0.12).scale.set(1, 1.34, 0.78);
+  mk(model, box(0.45, 0.52, 0.22), BLUE, 0, 1.7, 0.1);
+  mk(model, cyl(0.22, 0.24, 0.12), RUST, 0, 1.93, -0.12);
+  mk(model, sph(0.29), WHITE, 0, 2.17, -0.12);
+  mk(model, sph(0.27), 0x183949, 0, 2.17, -0.23, { roughness: 0.18 }).scale.y = 0.77;
+  for (const s of [-1, 1]) {
+    mk(model, cyl(0.09, 0.09, 0.065), BLUE, s * 0.28, 2.16, -0.12).rotation.z = Math.PI / 2;
+    mk(model, cyl(0.092, 0.11, 0.48), WHITE, s * 0.245, 1.61, -0.38).rotation.x = -1.19;
+    mk(model, tor(0.091, 0.015), RUST, s * 0.24, 1.55, -0.54);
+    mk(model, sph(0.1), WHITE, s * 0.19, 1.5, -0.63);
+  }
+}
+
+function vehicle(kind) {
+  const model = carModel({ scuttle: 0, roller: 3, hauler: 4 }[kind]);
+  if (kind === 'scuttle') rider(model);
+  for (const brush of model.spin) {
+    brush.removeFromParent();
+    if (brush.roll) brush.rotation.order = 'ZXY';
+    brush.userData.height = brush.position.y;
+    const teeth = new T.Group();
+    teeth.add(...brush.children.slice());
+    brush.add(batchModel(teeth));
+  }
+  batchModel(model);
+  model.add(...model.spin);
+  return model;
+}
+
+function tidyDrone() {
+  const drone = botModel(false);
+  for (const x of [-0.57, 0.57]) {
+    mk(drone, tor(0.19, 0.045), RUST, x, 0.25, 0.12).rotation.x = Math.PI / 2;
+    mk(drone, cyl(0.15, 0.13, 0.055, 16), BLUE, x, 0.25, 0.12, GLOW);
+    mk(drone, box(0.28, 0.07, 0.07), WHITE, x, 0.29, 0.12);
+  }
+  batchModel(drone);
+  drone.scale.setScalar(0.4);
+  return drone;
+}
+
+function held(id) {
+  const tool = toolModel(id);
+  if (tool.disc) {
+    tool.disc.removeFromParent();
+    batchModel(tool.disc);
+  }
+  batchModel(tool);
+  if (tool.disc) tool.add(tool.disc);
+  tool.traverse(part => {
+    part.castShadow = part.receiveShadow = false;
+  });
+  return tool;
+}
+
+// Stage 1 continues to pose the original four brushes in scenery.js. Everything
+// else is created lazily, so an unopened tool never consumes a GPU buffer.
+export function createEquipment(root) {
+  const hand = new T.Group(),
+    convoy = new T.Group();
+  cam.add(hand);
+  root.add(convoy);
+  const tools = new Map(),
+    cars = new Map();
+  const axis = new T.Vector3(0, 0, 1),
+    reach = new T.Vector3();
+  const right = new T.Vector3(),
+    rear = new T.Vector3();
+  const frame = new T.Matrix4();
+  let tool, car, drone;
+
+  function pose(id, sweeping, moving, time) {
+    if (!tools.has(id)) {
+      const model = held(id);
+      tools.set(id, model);
+      hand.add(model);
+    }
+    if (tool) tool.visible = false;
+    tool = tools.get(id);
+    tool.visible = true;
+    const hammer = id === 'hammer';
+    const width = Math.min(1, cam.aspect);
+    const scale = hammer ? 0.83 * width : tool.grip > 2 ? 0.47 : id === 21 ? 0.68 : 0.83;
+    const swing = !calm && sweeping ? Math.sin(time * 15) : 0;
+    const bob = !calm && moving ? Math.sin(time * 10) * 0.012 : 0;
+    // Keep the hammer clear of the centre of the construction site.
+    tool.position.set((hammer ? 0.38 : 0.25) * width, -0.27 + bob, -0.48);
+    reach
+      .set((hammer ? -0.05 : 0.16 - swing * 0.1) * width, hammer ? -0.3 : sweeping ? -0.1 : 0.05, 1)
+      .normalize();
+    tool.quaternion.setFromUnitVectors(axis, reach);
+    if (hammer) tool.rotateZ(-0.44);
+    tool.scale.setScalar(scale);
+    tool.position.addScaledVector(reach, -tool.grip * scale);
+    if (tool.disc && !calm) tool.disc.rotation.y = time * 8;
+  }
+
+  function update(state, input, hidden, hammer, feet) {
+    const { colony, kit } = state,
+      player = state.players[0];
+    const kind = hammer ? null : kit.kind;
+    const id = hammer ? 'hammer' : player.tool;
+    hand.visible = !hidden && (hammer || (!kind && id != null && id >= 4));
+    if (hand.visible) pose(id, input.sweep, input.move || input.strafe, colony.time);
+    const active = player.modules.includes('drone');
+    convoy.visible = !hidden && !!(kind || active);
+    if (!convoy.visible) return;
+    const up = reach.fromArray(player.p);
+    rear.fromArray(player.forward).negate();
+    right.crossVectors(up, rear).normalize();
+    convoy.position.copy(feet);
+    convoy.quaternion.setFromRotationMatrix(frame.makeBasis(right, up, rear));
+    if (car) car.visible = false;
+    if (kind) {
+      if (!cars.has(kind)) {
+        cars.set(kind, vehicle(kind));
+        convoy.add(cars.get(kind));
+      }
+      car = cars.get(kind);
+      car.visible = true;
+      for (const brush of car.spin) {
+        brush.position.y = brush.userData.height + (input.run ? 0.45 : 0);
+        if (!calm && !input.run) brush.rotation.y = colony.time * (brush.roll ? 3 : 8);
+      }
+    }
+    if (active && !drone) {
+      drone = tidyDrone();
+      convoy.add(drone);
+    }
+    if (drone) {
+      drone.visible = active;
+      const float = calm ? 0 : Math.sin(colony.time * 3) * 0.055;
+      if (kind) drone.position.set(-2.7, 2.7 + float, 1.5);
+      else drone.position.set(-1.12 * Math.min(cam.aspect, 1), 1.29 + float, -1.87);
+      drone.rotation.y = 0.54;
+    }
+  }
+  return {
+    update,
+    dispose() {
+      for (const group of [hand, convoy]) {
+        group.removeFromParent();
+        group.traverse(part => part.geometry?.dispose());
+      }
+    },
+  };
+}

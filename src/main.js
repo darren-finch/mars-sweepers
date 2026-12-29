@@ -20,7 +20,7 @@ let mode = 'title',
   elapsed = 0,
   previous = 0,
   lastSave = 0;
-const ui = createUI({ choose, save, orbit, quit, erase, equip });
+const ui = createUI({ choose, save, orbit, quit, erase, equip, command, view: () => view });
 const sound = createSound();
 onSettings(configure);
 onSettings(({ fps }) => {
@@ -28,12 +28,17 @@ onSettings(({ fps }) => {
 });
 
 function apply(snapshot) {
-  const { changes, completed, ...next } = snapshot;
+  const { changes, completed, notice, activeBelts, ...next } = snapshot;
   if (next.world) {
     view?.dispose();
     state = next;
     view = createView(state.world);
-  } else Object.assign(state, next);
+  } else {
+    Object.assign(state.colony, next.colony);
+    next.colony = state.colony;
+    Object.assign(state, next);
+  }
+  if (activeBelts) state.colony.activeBelts = activeBelts;
   for (const [id, remaining, mask] of changes) {
     state.world.remaining[id] = remaining;
     if (mask) state.world.masks.set(id, mask);
@@ -41,16 +46,18 @@ function apply(snapshot) {
     view.changed(id);
   }
   if (completed.length) {
-    completed.forEach(view.flash);
+    completed.slice(0, 12).forEach(view.flash);
     sound.chime();
-    ui.message('Region surveyed. Only the rest of Mars to go.');
+    const salvage = completed.reduce((n, id) => n + state.world.biome[id], 0);
+    ui.message(`Survey complete. ${salvage} salvage delivered to the hub.`);
   }
+  if (notice) ui.message(notice);
 }
 
 worker.onmessage = ({ data }) => {
   const request = requests.get(data.seq);
   requests.delete(data.seq);
-  if (data.error) return request.reject(new Error(data.stack || data.error));
+  if (data.error) return request.reject(new Error(data.error));
   try {
     if (data.snapshot) apply(data.snapshot);
     if (data.workerBytes) metrics.workerBytes = data.workerBytes;
@@ -126,6 +133,9 @@ function orbit() {
 function equip(tool) {
   return send('equip', { tool });
 }
+function command({ type, ...args }) {
+  return send(type, args);
+}
 const step = (seconds, input = {}) => send('step', { ticks: Math.round(seconds * LANDING.hz), input });
 let lastHint = 0;
 let counted = 0,
@@ -157,22 +167,24 @@ function frame(now) {
     return;
   }
   elapsed += delta * LANDING.hz;
-  const input = ui.read();
   const ticks = Math.floor(elapsed);
+  const input = ui.read(ticks);
   elapsed -= ticks;
   if (ticks || input.yaw || input.pitch)
     send('step', { ticks, input: space ? {} : input }).catch(console.error);
   if (!space && input.sweep && now - lastHint > 2500) {
     const biome = state.world.biome[state.target];
-    if (state.full) ui.message('Tank full. Return to Landfall to unload.');
-    else if (biome !== 1) ui.message(`${BIOMES[biome].dust} needs Mk.${biome} equipment.`);
-    else if (!state.world.remaining[state.target]) ui.message('Already surveyed. Look for red dust.');
+    if (!state.kit.mk) ui.message('Open your backpack to equip a tool.');
+    else if (state.full) ui.message('Tank full. Move dust into your backpack or unload at a station.');
+    else if (biome > state.kit.mk) ui.message(`${BIOMES[biome].dust} needs Mk.${biome} equipment.`);
+    else if (!state.world.remaining[state.target]) ui.message('Already surveyed. Try the scanner.');
     lastHint = now;
   }
   view.draw(state, space, input);
+  ui.afterDraw();
   sound.update({
     playing: !space,
-    sweeping: input.sweep && !state.full,
+    sweeping: input.sweep && !!state.kit.mk && !state.full,
     storm: state.storm,
     time: state.colony.time,
   });
@@ -199,6 +211,7 @@ window.marsSweepers = {
   step,
   orbit,
   equip,
+  command,
   metrics,
   toTitle: quit,
   get paused() {

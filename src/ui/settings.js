@@ -36,8 +36,24 @@ function load() {
   if (!stored) return;
   for (const [id, field] of fields) if (!field.session && valid(field, stored[id])) settings[id] = stored[id];
   settings.allowLarge = stored.allowLarge === true;
-  for (const { id } of ACTIONS)
-    if (typeof stored.keys?.[id] === 'string') settings.keys[id] = stored.keys[id];
+  // Migrate the old E / I defaults without resetting customized controls.
+  const old = stored.keys && !stored.keys.interact;
+  const used = new Set();
+  const restored = new Set();
+  for (const { id } of ACTIONS) {
+    const code = stored.keys?.[id];
+    if (old && ((id === 'sweep' && code === 'KeyE') || (id === 'stats' && code === 'KeyI'))) continue;
+    if (typeof code !== 'string' || used.has(code)) continue;
+    settings.keys[id] = code;
+    used.add(code);
+    restored.add(id);
+  }
+  for (const { id, key } of ACTIONS) {
+    if (restored.has(id)) continue;
+    const available = [key, ...ACTIONS.map(a => a.key)].find(k => !used.has(k));
+    settings.keys[id] = available;
+    used.add(available);
+  }
 }
 load();
 
@@ -105,3 +121,11 @@ const NAMES = {
   Backslash: '\\',
 };
 export const keyName = code => NAMES[code] ?? code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ');
+
+// The same descriptions appear on the workshop cards and in Advancements.
+export function controlText(description) {
+  const safeKey = id => keyName(settings.keys[id]).replace(/[<>&]/g, '');
+  return description
+    .replaceAll('Hold E ', `Hold ${safeKey('interact')} `)
+    .replaceAll('Press F ', `Press ${safeKey('build')} `);
+}

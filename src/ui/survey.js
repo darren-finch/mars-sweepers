@@ -86,13 +86,14 @@ export function createSurvey() {
   let locator = createLocator();
   let previous;
 
-  function draw(world, player, scanning) {
+  function draw(world, player, scanning, colony) {
     const { p, forward } = player;
     const { centres, biome, remaining } = world;
     // Skip rasterising the map when idle. A storm or brush may still change
     // dust without the contractor moving, so include visible dust in the key.
     if (
       previous &&
+      previous.layout === colony?.layoutVersion &&
       previous.scanning === scanning &&
       p.every((n, i) => n === previous.p[i] && forward[i] === previous.forward[i])
     ) {
@@ -100,7 +101,7 @@ export function createSurvey() {
       for (const id of nearby) dust += remaining[id];
       if (dust === previous.dust) return;
     }
-    previous = { p: [...p], forward: [...forward], scanning, dust: 0 };
+    previous = { p: [...p], forward: [...forward], scanning, dust: 0, layout: colony?.layoutVersion };
     const here = regionAt(world, ...p);
     // Heading up, right = forward cross local up. Works at both poles.
     right[0] = forward[1] * p[2] - forward[2] * p[1];
@@ -150,6 +151,27 @@ export function createSurvey() {
         rows[n].textContent = n === type ? 'Here' : bearing(world, player, right, locator.result[n]);
       }
     } else {
+      ctx.strokeStyle = '#f4efe9';
+      ctx.lineWidth = 4;
+      for (const { path } of colony?.belts ?? []) {
+        ctx.beginPath();
+        let drawing = false;
+        for (const id of path) {
+          if (!nearby.has(id)) {
+            drawing = false;
+            continue;
+          }
+          if (drawing) ctx.lineTo(x(id), y(id));
+          else ctx.moveTo(x(id), y(id));
+          drawing = true;
+        }
+        ctx.stroke();
+      }
+      for (const b of colony?.buildings ?? []) {
+        if (b.kind === 'hub' || !nearby.has(b.region)) continue;
+        ctx.fillStyle = b.planned ? '#fff8' : ['hopper', 'crate'].includes(b.kind) ? '#7cc8ff' : '#f4efe9';
+        ctx.fillRect(x(b.region) - 8, y(b.region) - 8, 16, 16);
+      }
       const home = world.sites[0].id;
       if (nearby.has(home) && distance(world, p, home) > 6) label('L', x(home), y(home), 42);
       const north = Math.atan2(right[1], forward[1]);

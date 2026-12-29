@@ -1,12 +1,64 @@
 import { generate } from '../world/generate.js';
 import { regionAt } from '../world/grid.js';
-import { LANDING, BRUSHES } from '../data/landing.js';
+import { LANDING } from '../data/landing.js';
+import { equipment } from './kit.js';
+import { inventoryView } from './inventory.js';
+import { progressView } from './progression.js';
+import { statsView } from './flow.js';
 import { PLANETS } from '../data/planet.js';
 import { saveGame, loadGame, deleteSave } from '../save/save.js';
 import { begin, act, aim, walkLap } from './commands.js';
 import { dot } from '../world/surface.js';
+import { beltReporter } from '../render/belt-stream.js';
 
 let state;
+let lastReport, lastLayout;
+const reportBelts = beltReporter();
+
+// Keep belts' individual buffers and production history in the worker. Send
+// static geometry on edits and lightweight activity reports between edits.
+function report(snapshot, player, force) {
+  const { colony } = state;
+  const active = reportBelts(state, player);
+  if (active) snapshot.activeBelts = active;
+  const edited = force || lastLayout !== colony.layoutVersion;
+  if (!edited && colony.ticks - lastReport < LANDING.hz / 4) return;
+  lastReport = colony.ticks;
+  lastLayout = colony.layoutVersion;
+  snapshot.progress = progressView(state, player);
+  snapshot.stats = statsView(state);
+  snapshot.colony.hub = colony.hub;
+  snapshot.colony.advancements = colony.advancements;
+  if (edited) {
+    snapshot.colony.regrown = colony.regrown;
+    snapshot.colony.buildings = colony.buildings.map(
+      ({ id, kind, mk, region, rotation, cells, recipe, filter, mode, planned, cost }) => ({
+        id,
+        kind,
+        mk,
+        region,
+        rotation,
+        cells,
+        recipe,
+        filter,
+        mode,
+        planned,
+        cost,
+      }),
+    );
+    snapshot.colony.belts = colony.belts.map(({ id, kind, from, to, mk, filter, path, planned, cost }) => ({
+      id,
+      kind,
+      from,
+      to,
+      mk,
+      filter,
+      path,
+      planned,
+      cost,
+    }));
+  }
+}
 function bytes(value, seen = new Set()) {
   if (!value || typeof value !== 'object' || seen.has(value)) return 0;
   seen.add(value);
@@ -39,15 +91,36 @@ async function handle(command) {
   const changes = [];
   for (const id of changed) changes.push([id, world.remaining[id], world.masks.get(id)]);
   changed.clear();
+  const carrier = colony.vehicles.find(v => v.id === player.vehicle) ?? player;
+  const kit = equipment(colony, player);
   const snapshot = {
-    colony,
+    inventory: inventoryView(state, player),
+    colony: {
+      time: colony.time,
+      ticks: colony.ticks,
+      weather: colony.weather,
+      finished: colony.finished,
+      level: colony.level,
+      research: colony.research,
+      vehicles: colony.vehicles,
+      layoutVersion: colony.layoutVersion,
+    },
     players,
     target,
     storm,
     changes,
     completed: completed.splice(0),
-    full: player.tank > BRUSHES[player.tool].tank - 0.001,
+    full: kit.tank > 0 && carrier.tank > kit.tank - 0.001,
+    kit,
+    notice: state.notice,
   };
+  state.credited = 0;
+  if (init || state.packagesChanged) {
+    snapshot.colony.packages = colony.packages;
+    state.packagesChanged = false;
+  }
+  state.notice = null;
+  report(snapshot, player, command.type !== 'step');
   const simMs = performance.now() - start;
   if (init) snapshot.world = world;
   return { snapshot, result, simMs, workerBytes: init ? bytes(world) : undefined };

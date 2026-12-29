@@ -71,7 +71,11 @@ test('the two entry points reach every game module', () => {
       );
   walk('');
   for (const f of all) {
-    if (f !== 'data/balance.js') assert.ok(order.has(f), `${f} is unreachable`);
+    if (f.endsWith('.css')) {
+      assert.ok(fs.readFileSync(path.join(ROOT, '../index.html'), 'utf8').includes(`src/${f}`), f);
+    } else if (f.endsWith('.js')) {
+      assert.ok(order.has(f), `${f} is unreachable`);
+    }
   }
   for (const f of worker) {
     assert.doesNotMatch(read(f), /from ['"]three['"]|\bdocument\.|\bwindow\./, f);

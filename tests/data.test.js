@@ -1,72 +1,48 @@
-// Checks that the balance tables are complete and consistent.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DATA } from '../src/data/balance.js';
+import { BUILDINGS, buildCost, ITEMS, RECIPES } from '../src/data/factory.js';
+import { TOOLS, VEHICLES } from '../src/data/kit.js';
+import { BIOMES, PLANETS } from '../src/data/planet.js';
 
-const { MAPS, SOIL, ITEMS, COL, MACH, TOOLS, ORDER, CARS, UPS, BOT, MOP, cost, soilKg } = DATA;
-
-test('every planet has the fields the game reads', () => {
-  for (const [k, m] of Object.entries(MAPS)) {
-    for (const f of [
-      'n',
-      'hours',
-      'f',
-      'N',
-      'PR',
-      'SN',
-      'depth',
-      'cost',
-      'need',
-      'cars',
-      'tier',
-      'bots',
-      'mops',
-      'lv',
-    ])
-      assert.ok(m[f] !== undefined, `${k}.${f} missing`);
-    assert.ok(m.cars <= CARS.length, `${k} allows more vehicles than exist`);
-  }
-});
-
-test('one colour per item, and soils are the first items', () => {
-  assert.equal(COL.length, ITEMS.length);
-  SOIL.forEach((s, i) => assert.equal(ITEMS[i].n, s.n));
-});
-
-test('recipes only use items that exist', () => {
-  for (const m of MACH)
-    for (const [inputs, output] of m.r) {
-      for (const k of inputs) assert.ok(ITEMS[k], `${m.n} uses missing item ${k}`);
-      assert.ok(ITEMS[output], `${m.n} makes missing item ${output}`);
-    }
-});
-
-test('unlock requirements point at real items', () => {
-  for (const x of [...MACH, ...CARS])
-    for (const k of Object.keys(x.need || {})) assert.ok(ITEMS[k], `${x.n} needs missing item ${k}`);
-});
-
-test('the tool order lists every tool once', () => {
+test('each planet has a complete biome distribution and a tool family per tier', () => {
   assert.deepEqual(
-    [...ORDER].sort((a, b) => a - b),
-    TOOLS.map((_, i) => i),
+    PLANETS.map(p => 10 * p.F ** 2 + 2),
+    [39692, 158762, 635042],
   );
-});
-
-test('upgrades and robots have positive costs', () => {
-  for (const [k, u] of Object.entries(UPS)) assert.ok(u.c > 0 && u.m > 1 && u.max > 0, k);
-  assert.ok(BOT.c > 0 && MOP.c > 0);
-});
-
-test('cost scaling keeps cheap things cheap and grows on bigger planets', () => {
-  assert.equal(cost(MAPS.large, 10), 10);
-  for (const c of [100, 1000, 1e5, 1e7]) {
-    assert.ok(cost(MAPS.medium, c) >= cost(MAPS.small, c), `medium cheaper than small at ${c}`);
-    assert.ok(cost(MAPS.large, c) >= cost(MAPS.medium, c), `large cheaper than medium at ${c}`);
+  assert.ok(Math.abs(BIOMES.slice(1).reduce((a, b) => a + b.share, 0) - 1) < 1e-8);
+  assert.equal(new Set(TOOLS.map(t => t.name)).size, 23);
+  for (let n = 0; n < 20; n++) {
+    const tool = TOOLS[n];
+    assert.equal(tool.mk, 1 + Math.floor(n / 4));
+    assert.ok(tool.width > 0 && tool.tank > 0);
   }
+  for (const kind of ['scuttle', 'roller', 'hauler']) assert.ok(VEHICLES[kind]);
 });
 
-test('deeper soils hold at least as much dust', () => {
-  for (const m of Object.values(MAPS))
-    for (let t = 1; t < SOIL.length; t++) assert.ok(soilKg(m, t) >= soilKg(m, t - 1) * 0.999);
+test('every recipe is acyclic and uses known goods and buildings', () => {
+  const raw = new Set(['red', 'iron', 'basalt', 'glassSand', 'frost', 'salvage']);
+  function check(item, tier, path) {
+    assert.ok(ITEMS[item], item);
+    if (raw.has(item)) return;
+    assert.ok(!path.includes(item), `circular recipe: ${path.join(' → ')} → ${item}`);
+    const rule = RECIPES[item];
+    assert.ok(rule && rule.tier <= tier && BUILDINGS[rule.machine].tier <= rule.tier, item);
+    assert.ok(rule.amount > 0 && rule.seconds > 0);
+    for (const [id, amount] of Object.entries(rule.inputs)) {
+      assert.ok(amount > 0);
+      check(id, rule.tier, [...path, item]);
+    }
+  }
+  for (const id of Object.keys(ITEMS)) check(id, 5, []);
+});
+
+test('all construction and Mk upgrades have positive resource costs', () => {
+  for (const [kind, rule] of Object.entries(BUILDINGS)) {
+    if (kind === 'hub') continue;
+    for (let mk = rule.tier; mk <= 5; mk++) {
+      const cost = Object.entries(buildCost(kind, mk));
+      assert.ok(cost.length, kind);
+      for (const [item, n] of cost) assert.ok(ITEMS[item] && n > 0, `${kind} needs ${item}`);
+    }
+  }
 });

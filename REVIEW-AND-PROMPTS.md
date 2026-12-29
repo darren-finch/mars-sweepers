@@ -143,6 +143,8 @@ Keep the current art style. The Stage 0 game in this folder is the look to keep:
 Done when: autopilot laps on foot measure 15, 30 and 60 minutes within 5%, frame time and memory budgets pass on all three planets, a large save loads in under 3 s, biome tests pass, and the browser check in step 10 passes. Update CHANGELOG.md. Stop and report, including measured frame times and what you saw in the browser.
 ```
 
+**For Stage 2 and every later prompt:** Keep the Stage 1 art direction. Preserve the lighting, terrain, sky, Landfall and detailed procedural models. Add compatible detail to models and textures as the game grows, and check new equipment alongside existing pieces.
+
 ### Stage 2: resources and progression
 
 ```

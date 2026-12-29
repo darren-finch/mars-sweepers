@@ -4,7 +4,7 @@
 
 - **Storage:** every colony hub (Landfall, and Westgate, Eastreach and the Vault once online) stores an unlimited amount of every resource.
 - **One shared inventory:** all hubs share it. Anything built anywhere draws from it, and the build menu always shows what you have.
-- **Delivery:** resources enter the hub when they arrive by belt, by capsule, from a vehicle or tank unloaded beside it, or from a robot.
+- **Delivery:** hold E at the physical deposit station to unload the backpack, tank and current vehicle. Hold E at hoppers and crates to fill their available space. Belts, capsules, robots and the fitted Dust tether deliver automatically.
 - **Colony projects** take their goods from the hub automatically while a project is active. The project screen can pause deliveries for any item, so the factory can keep it.
 
 ## Never running out
@@ -46,7 +46,7 @@ This should only happen in exceptional cases. If it does, the player is never st
 - **Only on finished regions:** a building needs every region under it finished.
 - **Belts, pylons and transmission towers** may stand on stilts over unfinished regions. Robots and players clean underneath them, so long routes never wait for the land.
 - **Plenty of room:** red plains cover about 30% of the planet and can be finished from the start (see 02-world.md), and Landfall begins with 37 clean regions, so early building is never stuck.
-- **Removing** a building returns 100% of its materials to the hub. Mistakes cost nothing.
+- **Removing** a building returns 100% of its materials, buffered items and connected belt cargo to the contractor’s backpack. Excess stays in a package on the ground. Hold E to collect what fits; packages persist across saves until empty. Unpaid plans never issue refunds.
 
 ## Belts and logistics
 
@@ -61,6 +61,7 @@ This should only happen in exceptional cases. If it does, the player is never st
 | Belt Mk.5 | Frost | 600 kg/s | Frostline |
 
 - **Routing:** belts run from region centre to region centre, so a belt can leave a region in up to six directions.
+- **Appearance:** treads move in the direction of travel. Nearby loads show recognizable goods or marked dust containers based on actual segment contents. Respect reduced motion.
 - **Placing:** drag from one region to another. The route preview finds a path around obstacles and shows its length and full cost before you confirm.
 - **Upgrading:** select a belt line and choose Upgrade. The whole line is upgraded in one action if the hub has the parts.
 
@@ -146,7 +147,7 @@ Opened from the hub or with a key. For each item it shows:
 
 ## Build menu
 
-- **Opens** when the build hammer is in your hand: press F to take it out, or tap Build on touch screens. The hammer is the first advancement, bought with red dust.
+- **Opens** in first person: F or Build takes out the hammer. B opens the blueprint drawer. Aim at the ground to see the full-size 3D preview, then click, press Enter or tap Place. No overhead planner. The hammer is the first advancement, bought with red dust.
 - **Categories:** Logistics · Production · Storage · Power · Transport · Robots · Colony.
 - **Each entry shows:** a picture, its Mk, its cost with your current amounts beside each ingredient, its power use, and what it unlocks next.
 - **Search** box, and number keys for the last nine items used.

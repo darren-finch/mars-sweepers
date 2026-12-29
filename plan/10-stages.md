@@ -48,6 +48,7 @@ Every stage follows the co-op rules in 09-technical.md (players as a list, chang
 **Goal:** no money; the colony levels and Mk tiers drive everything.
 
 - Hub inventory, unlimited per resource and shared by all hubs.
+- Personal inventory separate from Colony, with backpack upgrades and assignable tool slots. Hold E at the station for manual deposits.
 - Every cost moved to resources. Money is removed from the HUD and the data.
 - Salvage from finished regions.
 - All 20 core tools and the special tools except the build hammer, with the over-tier bonus.
@@ -62,10 +63,10 @@ Every stage follows the co-op rules in 09-technical.md (players as a list, chang
 
 **Goal:** a real factory game.
 
-- The build hammer, bought as the first advancement. Holding it opens the build menu.
+- The first-person build hammer, bought as the first advancement. Aim full-sized 3D previews at the ground. Demolition returns goods to the backpack and any excess to a persistent package.
 - Region-snapped building, the finished-region rule and stilts for belts.
 - The build menu: categories, search, ghost previews, route preview with cost, rotate, upgrade, copy and paste, box demolish with full refunds, planned ghosts that build themselves.
-- Belts Mk.1 to Mk.5 with capacity; splitter, merger, filter splitter, priority splitter, belt bridge, unloader.
+- Belts Mk.1 to Mk.5 with capacity, moving treads and identifiable goods; splitter, merger, filter splitter, priority splitter, belt bridge, unloader.
 - Storage crate and silo.
 - Every machine and every recipe in 07-resources.md, with Mk upgrades.
 - Production stats screen with problem flags.

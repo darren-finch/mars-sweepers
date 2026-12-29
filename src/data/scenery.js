@@ -18,6 +18,7 @@ export const SCENERY = {
 
 // Solid footprints, in metres from the prop's centre. Index is the biome.
 export const PROPS = {
+  machine: 1.65,
   large: [0, 4.6, 4.6, 5.3, 4.2, 4.2],
   marker: 0.9,
   station: 3.2,

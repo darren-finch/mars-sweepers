@@ -40,7 +40,7 @@ async function snapshot(page) {
   return page.evaluate(() => {
     const { players, colony } = window.marsSweepers.state;
     const { tool, p, tank } = players[0];
-    return { tool, p, tank, finished: colony.finished, red: colony.red };
+    return { tool, p, tank, finished: colony.finished, hub: colony.hub, owned: players[0].owned };
   });
 }
 
@@ -82,6 +82,76 @@ async function checkSave(page, planet, result) {
   result.masksRestored = after.marks.length;
 }
 
+// Earn the hammer with real sweeps. Then make a test fixture in this disposable
+// browser context for art checks that require the four Stage 1 brushes.
+async function holdAction(page, complete) {
+  const touch = await page.evaluate(() => navigator.maxTouchPoints > 0);
+  const cdp = touch ? await page.context().newCDPSession(page) : null;
+  if (touch) {
+    const rect = await page.locator('#tInteract:visible').boundingBox();
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }],
+    });
+  } else await page.keyboard.down('e');
+  try {
+    await page.waitForFunction(complete, undefined, { timeout: 4000 });
+  } finally {
+    if (touch) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await cdp.detach();
+    } else await page.keyboard.up('e');
+  }
+}
+
+async function checkLanding(page, planet) {
+  const initial = await snapshot(page);
+  assert.deepEqual(initial.owned, [0]);
+  await page.keyboard.press('i');
+  const bag = page.locator('#inventoryPanel[open]');
+  const tools = bag.locator('button[data-page="tools"]');
+  if (await tools.isVisible()) await tools.click();
+  await bag.locator('[data-clear]').click();
+  await page.waitForFunction(() => window.marsSweepers.P.tool === null);
+  await bag.locator('[data-tool="0"]').click();
+  await page.waitForFunction(() => window.marsSweepers.P.tool === 0);
+  await page.keyboard.press('i');
+  await page.evaluate(async () => {
+    const game = window.marsSweepers;
+    await game.visit('dust');
+    await game.step(8, { sweep: true, move: 1, run: true });
+    await game.visit('landfall');
+    await game.step(2.5, { move: 1, run: true });
+    if (!game.P.tank || !game.state.inventory.atHub)
+      throw new Error('Expected a manual deposit at the station');
+  });
+  await page.locator('#tInteract').waitFor({ state: 'visible' });
+  await holdAction(page, () => !window.marsSweepers.P.tank);
+  const hammer = await page.evaluate(async () => {
+    const game = window.marsSweepers;
+    const first = game.state.progress.advancements.find(a => a.command);
+    await game.command(first.command);
+    return game.P.hammer;
+  });
+  assert.ok(hammer, 'First advancement did not grant a build hammer');
+  await page.keyboard.press('c');
+  await page.locator('#hud').waitFor({ state: 'hidden' });
+  await page.keyboard.press('Escape');
+  await page.locator('#hud').waitFor({ state: 'visible' });
+  await page.keyboard.press('f');
+  await page.locator('#builder .catalogue').waitFor({ state: 'visible' });
+  await page.locator('#builder [data-action="close"]').click();
+  await page.locator('#hud').waitFor({ state: 'visible' });
+  await page.evaluate(async size => {
+    const { loadGame, saveGame } = await import('/src/save/save.js');
+    await window.marsSweepers.save();
+    const saved = await loadGame(size);
+    saved.players[0].owned = [0, 1, 2, 3];
+    await saveGame(saved);
+    await window.marsSweepers.choose(size);
+  }, planet.size);
+}
+
 async function tour(page, shots) {
   const capture = async label => {
     // Give the camera and held model a chance to render, even without screenshots.
@@ -109,6 +179,7 @@ async function tour(page, shots) {
   await capture('Orbit');
   await orbit();
   await visit('dust');
+  await page.evaluate(() => window.marsSweepers.step(1, { strafe: -1 }));
   const seconds = 1;
   const { tank } = await snapshot(page);
   const kg = await page.evaluate(duration => window.marsSweepers.sweep(duration), seconds);
@@ -116,6 +187,96 @@ async function tour(page, shots) {
   assert(Math.abs((await snapshot(page)).tank - tank - kg) < 1e-6, 'Sweep and tank deltas disagree');
   await capture('Swept patch');
   return { seconds, kg, kgPerSecond: kg / seconds };
+}
+
+// Exercise the new equipment and a live kiln separately from the timed lap
+// and reload. The extra inventory exists only in the isolated browser slot.
+async function checkFactory(page, size, sheetPath) {
+  const kiln = await page.evaluate(async size => {
+    const game = window.marsSweepers;
+    const { loadGame, saveGame } = await import('/src/save/save.js');
+    await game.save();
+    const saved = await loadGame(size);
+    saved.colony.hub.red = 1000;
+    saved.players[0].owned = Array.from({ length: 23 }, (_, i) => i);
+    saved.colony.vehicles = ['scuttle', 'roller', 'hauler'].map((kind, i) => ({
+      kind,
+      id: i + 1,
+      mk: [1, 3, 4][i],
+      driver: null,
+      tank: 0,
+      cargo: {},
+    }));
+    saved.players[0].modules = ['drone'];
+    await saveGame(saved);
+    await game.choose(size);
+    await game.visit('landfall');
+    for (const key of ['logistics', 'kiln']) await game.command({ type: 'advance', key });
+    const { neighbours } = await import('/src/world/grid.js');
+    const { world } = game.state;
+    const ring = neighbours(world, world.sites[0].id);
+    const region = ring.reduce((a, b) => (world.centres[a * 3 + 1] > world.centres[b * 3 + 1] ? a : b));
+    await game.command({ type: 'build', kind: 'kiln', region });
+    const id = game.state.colony.buildings.at(-1).id;
+    await game.command({ type: 'route', from: 1, to: id, filter: 'red' });
+    await game.command({ type: 'route', from: id, to: 1, filter: 'brick' });
+    await game.step(5);
+    if (!(game.state.colony.hub.brick > 0)) throw new Error('Kiln output never reached Landfall');
+    return id;
+  }, size);
+  assert.ok(kiln > 1);
+  await page.keyboard.press('y');
+  await page.locator('#colonyPanel[open] svg').first().waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#hud').waitFor({ state: 'visible' });
+  await page.evaluate(async () => {
+    const game = window.marsSweepers;
+    const frame = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    for (let i = 4; i < 23; i++) {
+      await game.equip(i);
+      await frame();
+    }
+    for (const vehicle of [1, 2, 3, null]) {
+      await game.command({ type: 'drive', vehicle });
+      await frame();
+    }
+    await game.equip(5);
+    await frame();
+  });
+  if (sheetPath) await page.screenshot({ path: sheetPath.replace('.png', '-factory.png'), scale: 'css' });
+  await page.keyboard.press('i');
+  await page.locator('#inventoryPanel[open]').waitFor();
+  if (sheetPath) await page.screenshot({ path: sheetPath.replace('.png', '-inventory.png'), scale: 'css' });
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.marsSweepers.step(0, { yaw: Math.PI / 2, pitch: -0.18 }));
+  await page.keyboard.press('f');
+  await page.locator('#builder [data-action="kiln"]').click();
+  await page.locator('#builder[data-color="green"] .reticle').waitFor();
+  await page.keyboard.press('r');
+  if (sheetPath) await page.screenshot({ path: sheetPath.replace('.png', '-hammer.png'), scale: 'css' });
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.marsSweepers.state.colony.buildings.length === 3);
+  await page.keyboard.press('Escape');
+  await page.locator('#hud').waitFor({ state: 'visible' });
+  // Fill most of a pack at the intake, then dismantle the new kiln out in
+  // the plaza. Pick the rest up after a return trip to the station.
+  await page.evaluate(async () => {
+    const g = window.marsSweepers;
+    await g.visit('landfall');
+    await g.step(2.5, { move: 1, run: true });
+    await g.command({ type: 'transfer', action: 'withdraw', item: 'red', amount: 90 });
+    await g.visit('landfall');
+    await g.command({ type: 'remove', ids: [g.state.colony.buildings.at(-1).id] });
+    if (g.P.backpack.red !== 100 || g.state.colony.packages[0]?.contents.red !== 20)
+      throw new Error('Expected 100 packed and 20 in a parcel');
+    await g.step(2.5, { move: 1, run: true });
+  });
+  await page.waitForFunction(() => window.marsSweepers.state.inventory.atHub);
+  await holdAction(page, () => !window.marsSweepers.state.inventory.used);
+  await page.evaluate(() => window.marsSweepers.visit('landfall'));
+  await page.locator('#tInteract').waitFor({ state: 'visible' });
+  await holdAction(page, () => !window.marsSweepers.state.colony.packages.length);
+  assert.equal(await page.evaluate(() => window.marsSweepers.P.backpack.red), 20);
 }
 
 // Escape is the only menu key, and nothing moves while the menu is open.
@@ -196,6 +357,7 @@ export async function fly(page, planet, result, sheetPath) {
       return ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
     })) || result.gpu;
   const shots = sheetPath ? [] : null;
+  await checkLanding(page, planet);
   result.sweep = await tour(page, shots);
   if (shots) await contactSheet(page, shots, sheetPath);
   await checkPause(page);
@@ -205,9 +367,9 @@ export async function fly(page, planet, result, sheetPath) {
   await page.keyboard.press('q');
   await page.locator('#survey').waitFor({ state: 'visible' });
   await page.keyboard.down('w');
-  await page.keyboard.down('e');
+  await page.keyboard.down('x');
   Object.assign(result, await measureFrames(page));
-  await page.keyboard.up('e');
+  await page.keyboard.up('x');
   await page.keyboard.up('w');
   await page.keyboard.press('q');
   await page.locator('#survey').waitFor({ state: 'hidden' });
@@ -224,4 +386,5 @@ export async function fly(page, planet, result, sheetPath) {
       Math.abs(seconds - result.lap.targetSeconds) <= result.lap.targetSeconds * 0.05,
     `Lap took ${seconds} s; expected ${result.lap.targetSeconds} s ±5%`,
   );
+  if (!planet.size) await checkFactory(page, planet.size, sheetPath);
 }

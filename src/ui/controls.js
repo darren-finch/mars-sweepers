@@ -1,17 +1,18 @@
 import { CONTROLS } from '../data/interface.js';
-import { BRUSHES, LANDING } from '../data/landing.js';
+import { LANDING } from '../data/landing.js';
 import { settings } from './settings.js';
 
 const byId = id => document.getElementById(id);
 const axis = n => Math.max(-1, Math.min(1, n));
 
-export function createControls({ orbit, equip, scan, pause, lockFailed }) {
+export function createControls({ orbit, equip, scan, pause, lockFailed, panel }) {
   const view = byId('view');
   const stick = byId('stick');
   const held = new Set();
   const drags = new Map();
   let mode = 'off';
-  let stickId, mouseId;
+  let stickId, mouseId, interactId, onUnlock;
+  let liftBrushes = false;
   let mx = 0,
     my = 0;
   let yaw = 0,
@@ -26,7 +27,13 @@ export function createControls({ orbit, equip, scan, pause, lockFailed }) {
   let lastRead = performance.now();
   let lastWheel = -Infinity;
   let tool = 0;
+  let slotted = [0],
+    shortcuts = [0];
+  let jets = false,
+    pound = false,
+    recall = false;
   const locked = () => document.pointerLockElement === view;
+  const canLock = () => mode === 'ground' || (mode === 'build' && !!onUnlock);
   const toggled = id => byId(id).getAttribute('aria-pressed') === 'true';
   const toggle = id => byId(id).setAttribute('aria-pressed', String(!toggled(id)));
   const touch = () => document.body.classList.add('touch');
@@ -42,19 +49,27 @@ export function createControls({ orbit, equip, scan, pause, lockFailed }) {
     held.clear();
     drags.clear();
     centreStick();
-    mouseId = undefined;
+    mouseId = interactId = undefined;
     jumpUntil = 0;
+    jets = pound = recall = false;
     yaw = pitch = zoom = dragX = dragY = 0;
     sweeping = running = false;
     byId('tRun').setAttribute('aria-pressed', 'false');
     byId('tSweep').setAttribute('aria-pressed', 'false');
   }
 
-  function setMode(next) {
+  // The hammer can also be used with a free cursor while browsing blueprints.
+  function setMode(next, options = {}) {
     reset();
     mode = next;
+    onUnlock = options.onUnlock;
+    liftBrushes = !!options.liftBrushes;
     lastRead = performance.now();
-    if (mode !== 'ground' && locked()) document.exitPointerLock();
+    if (!canLock() && locked()) {
+      // A panel can reopen before the asynchronous unlock event arrives.
+      wasLocked = false;
+      document.exitPointerLock();
+    }
     if (mode !== 'off') view.focus({ preventScroll: true });
   }
 
@@ -76,11 +91,21 @@ export function createControls({ orbit, equip, scan, pause, lockFailed }) {
   const uses = code => Object.values(settings.keys).includes(code);
 
   window.addEventListener('keydown', event => {
-    if (event.metaKey || mode === 'off') return;
+    if (event.metaKey || mode === 'off' || event.defaultPrevented) return;
     const { code } = event;
     const { keys } = settings;
     if (event.ctrlKey && !code.startsWith('Control')) return;
+    if (event.target.matches?.('input, select, textarea')) return;
     if (event.target.tagName === 'BUTTON' && (code === 'Space' || code === 'Enter')) return;
+    if (mode === 'build') {
+      // Placement and leaving the hammer are handled by the builder. Don't
+      // dispatch the same keys to Recall, inventory, orbit, or the tool belt.
+      if (code === keys.jump && !event.repeat) jump();
+      if (code === keys.run && settings.runMode === 'toggle' && !event.repeat) running = !running;
+      if (code.startsWith('Arrow') || uses(code)) event.preventDefault();
+      if (!event.repeat) held.add(code);
+      return;
+    }
     if (uses(code) || code.startsWith('Arrow')) event.preventDefault();
     if (event.repeat) return;
     if (code === 'Escape') {
@@ -97,9 +122,20 @@ export function createControls({ orbit, equip, scan, pause, lockFailed }) {
       if (code === 'Minus' || code === 'NumpadSubtract') zoom += CONTROLS.zoomStep;
     } else {
       if (code === keys.scan) return scan();
-      if (/^Digit[1-4]$/.test(code)) return equip(Number(code[5]) - 1);
+      if (code === keys.colony) return panel('advancements');
+      if (code === keys.inventory) return panel('inventory');
+      if (code === keys.stats) return panel('stats');
+      if (code === keys.build) return panel('build');
+      if (code === keys.pound) pound = true;
+      if (code === keys.recall) recall = true;
+      if (/^Digit[1-9]$/.test(code)) {
+        const id = shortcuts[Number(code[5]) - 1];
+        if (id != null && slotted.includes(id)) equip(id);
+        return;
+      }
       if (code === keys.jump) jump();
-      if (code === keys.sweep && settings.sweepMode === 'toggle') sweeping = !sweeping;
+      if (code === keys.sweep && code !== keys.interact && settings.sweepMode === 'toggle')
+        sweeping = !sweeping;
       if (code === keys.run && settings.runMode === 'toggle') running = !running;
     }
     held.add(code);
@@ -110,11 +146,15 @@ export function createControls({ orbit, equip, scan, pause, lockFailed }) {
   document.addEventListener('pointerlockchange', () => {
     const lost = wasLocked && !locked();
     wasLocked = locked();
-    if (locked() && mode !== 'ground') return document.exitPointerLock();
+    if (locked() && !canLock()) {
+      wasLocked = false;
+      return document.exitPointerLock();
+    }
     if (!lost) return;
     reset();
-    // Escape, or switching to another window. Both should pause.
+    // Escape leaves the hammer before normal ground controls can pause.
     if (mode === 'ground') pause();
+    else if (mode === 'build') onUnlock?.();
   });
 
   // A denied lock (for example in an embedded frame) still permits click-drag.
@@ -128,7 +168,7 @@ export function createControls({ orbit, equip, scan, pause, lockFailed }) {
   }
   view.addEventListener('contextmenu', e => e.preventDefault());
   view.addEventListener('pointerdown', e => {
-    if (mode === 'off') return;
+    if (mode === 'off' || e.defaultPrevented) return;
     if (e.pointerType === 'touch') touch();
     // Before asking for the mouse: a pending lock refuses pointer capture.
     if (!locked()) {
@@ -144,7 +184,7 @@ export function createControls({ orbit, equip, scan, pause, lockFailed }) {
     }
   });
   document.addEventListener('mousemove', e => {
-    if (mode === 'ground' && locked()) look(e.movementX, e.movementY, CONTROLS.mouse);
+    if (canLock() && locked()) look(e.movementX, e.movementY, CONTROLS.mouse);
   });
   view.addEventListener('pointermove', e => {
     const point = drags.get(e.pointerId);
@@ -176,9 +216,12 @@ export function createControls({ orbit, equip, scan, pause, lockFailed }) {
       e.preventDefault();
       const sign = Math.sign(e.deltaY);
       if (mode === 'orbit') zoom += sign * CONTROLS.zoomStep;
-      else if (e.timeStamp - lastWheel >= CONTROLS.wheelDelay) {
+      else if (mode === 'ground' && slotted.length && e.timeStamp - lastWheel >= CONTROLS.wheelDelay) {
         lastWheel = e.timeStamp;
-        equip((tool + sign + BRUSHES.length) % BRUSHES.length);
+        const index = slotted.indexOf(tool);
+        const next =
+          index < 0 ? (sign > 0 ? 0 : slotted.length - 1) : (index + sign + slotted.length) % slotted.length;
+        equip(slotted[next]);
       }
     },
     { passive: false },
@@ -204,9 +247,35 @@ export function createControls({ orbit, equip, scan, pause, lockFailed }) {
   };
   stick.onpointermove = steer;
   stick.onlostpointercapture = release;
+  const interact = byId('tInteract');
+  interact?.addEventListener('pointerdown', e => {
+    if (mode !== 'ground' || interactId !== undefined) return;
+    interactId = e.pointerId;
+    interact.setPointerCapture(interactId);
+  });
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    interact?.addEventListener(event, e => {
+      if (e.pointerId === interactId) interactId = undefined;
+    });
   byId('tSweep').onclick = () => toggle('tSweep');
   byId('tRun').onclick = () => toggle('tRun');
-  byId('tJump').onclick = jump;
+  byId('tJump').onpointerdown = e => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    jets = true;
+    jump();
+  };
+  byId('tJump').onlostpointercapture = () => {
+    jets = false;
+  };
+  byId('tJump').onclick = e => {
+    if (!e.detail) jump();
+  };
+  byId('tPound').onclick = () => {
+    pound = true;
+  };
+  byId('tRecall').onclick = () => {
+    recall = true;
+  };
   byId('closer').onclick = () => {
     zoom -= CONTROLS.zoomStep;
   };
@@ -214,24 +283,37 @@ export function createControls({ orbit, equip, scan, pause, lockFailed }) {
     zoom += CONTROLS.zoomStep;
   };
 
-  function read() {
+  function read(ticks) {
     const now = performance.now();
     const turn = Math.min(0.05, (now - lastRead) / 1000) * CONTROLS.turn;
     const ground = mode === 'ground';
+    const walking = ground || mode === 'build';
+    const interact = ground && (interactId !== undefined || down('interact'));
     const hold = settings.sweepMode === 'hold';
     const input = {
-      move: ground ? axis(my + down('forward') - down('back')) : 0,
-      strafe: ground ? axis(mx + down('right') - down('left')) : 0,
+      move: walking ? axis(my + down('forward') - down('back')) : 0,
+      strafe: walking ? axis(mx + down('right') - down('left')) : 0,
       yaw: yaw + turn * (held.has('ArrowRight') - held.has('ArrowLeft')),
       pitch: pitch + turn * (held.has('ArrowUp') - held.has('ArrowDown')),
-      jump: ground && lastRead < jumpUntil,
-      sweep: ground && (sweeping || toggled('tSweep') || (hold && (mouseId !== undefined || down('sweep')))),
-      run: ground && (running || toggled('tRun') || (settings.runMode === 'hold' && runDown())),
+      jump: walking && lastRead < jumpUntil,
+      holdJump: walking && (jets || down('jump')),
+      pound: ground && pound,
+      recall: ground && recall,
+      interact,
+      sweep:
+        ground &&
+        !interact &&
+        (sweeping || toggled('tSweep') || (hold && (mouseId !== undefined || down('sweep')))),
+      // Vehicle brushes are automatic unless Run is held, including in a panel.
+      run:
+        liftBrushes ||
+        (walking && (running || toggled('tRun') || (settings.runMode === 'hold' && runDown()))),
       zoom,
       dragX,
       dragY,
     };
     lastRead = now;
+    if (ticks) pound = recall = false;
     yaw = pitch = zoom = dragX = dragY = 0;
     return input;
   }
@@ -239,8 +321,13 @@ export function createControls({ orbit, equip, scan, pause, lockFailed }) {
     read,
     setMode,
     lock,
-    setTool(index) {
+    tilt(radians) {
+      pitch += radians;
+    },
+    setTool(index, available, quick) {
       tool = index;
+      slotted = quick.filter(id => id != null && available.includes(id));
+      shortcuts = quick;
     },
   };
 }

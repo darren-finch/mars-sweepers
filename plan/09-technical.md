@@ -60,7 +60,7 @@ Mars Sweepers/
 
 ## Rendering
 
-- **Look:** keep the current Stage 0 art style: lighting, sky, ground colours, Landfall depot, and the procedural models. Add detail where a model looks sparse. Do not replace those models with simpler stand-ins.
+- **Look:** carry the Stage 0 and Stage 1 lighting, sky, ground colours, Landfall depot and procedural models through every stage. Enrich models and textures in the same style as the game expands. Do not replace those models with simpler stand-ins.
 - **Planet surface:** quadtree chunks on the 20 icosahedron faces, at three levels of detail. Everything is drawn relative to the camera, so precision holds on the 2.6 km planet.
 - **Dust near the player** (about 250 m):
   - A 22.5 cm dust layer, coloured and textured by biome.
@@ -117,7 +117,7 @@ Co-op is not part of this plan, but the code must not rule it out.
   - An early large-planet save should be about 1 MB; late saves are smaller because finished regions compress well.
 - **Per-player parts** are saved separately from the world and colony, so a co-op guest can keep their personal kit.
 - **Cloud copy:** for signed-in players, saved through the artifact database in chunks of 200 KB under the player's private area, with a small index document. It is uploaded every few minutes and when the tab closes, and never replaces a save with more play time.
-- **Versions:** every save carries a version number, and loading runs migrations in order. Stage 1 starts version 3; version 4 enlarges the sweep masks and upgrades version 3 saves. Saves from version 2 (the build before Stage 1) cannot be converted and are deleted when the game opens.
+  - **Versions:** every save carries a version number, and loading runs migrations in order. Stage 1 starts version 3; version 4 enlarges the sweep masks. Version 5 moves red dust into hub stock and tank cargo, retains existing tools, and stores progression and factory state. Version 6 adds personal backpack stock, upgrade ranks, assigned hotbar slots and shared ground packages with stable IDs. Older saves keep their current tool in slot one and all other owned tools on the rack. Saves from version 2 (the build before Stage 1) cannot be converted and are deleted when the game opens.
 
 ## Testing
 

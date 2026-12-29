@@ -99,7 +99,7 @@ These are acceptance tests, not goals:
 - **Loading:** a large save opens in at most 3 s.
 
 ### Saves
-- **Format:** every save has a version number. Stage 1 started at version 3; the current version is 4.
+- **Format:** every save has a version number. Stage 1 started at version 3; the current version is 6.
 - **No breaking changes** to the save format after Stage 1 without a migration in `src/save/migrate.js` and a test for it.
 - **Storage:** IndexedDB, compressed with the browser's `CompressionStream`. Each planet size has its own save.
 
@@ -126,7 +126,7 @@ Keep the current build's look:
 - Labels are in sentence case, written in plain words a player understands, with no developer jargon.
 - Buttons are at least 44 px tall. Everything must work by mouse and keyboard and on a phone touch screen.
 - Respect `prefers-reduced-motion`.
-- Keep the current 3D look as well: lighting, sky, ground colours, Landfall depot, and the procedural models in `src/render/`. Add a little detail where a model looks sparse. Do not replace those models with simpler stand-ins.
+- Keep the current 3D look in every stage: lighting, sky, ground colours, Landfall depot, and the procedural models in `src/render/`. Enrich models and textures as you go, matching the established materials, markings and level of detail. Do not replace those models with simpler stand-ins.
 - Dust meets cleanly at region edges, including pentagons. Biome colours blend across neighbouring regions. Hard hex colour steps are a fail.
 
 ## 5. How to work through a stage
@@ -194,6 +194,8 @@ When the owner changes a design decision, record it here and update the matching
 | 28 Dec 2026 | Stage 1 keeps the current art style. Dust meets with no gaps at region edges. Biome colours blend across neighbours. Landfall and the Mk.1 tools reuse the current models, with a little extra detail if needed | 02, 09, 10, REVIEW-AND-PROMPTS, AGENTS |
 | 29 Dec 2026 | Dust clears with smooth, rounded edges (72 × 72 masks). Regions with large rocks hold dust around the rock. Orbit has relief, rocks and landmarks, and dragging moves the ground with the pointer. Escape is the only menu key and opens a pause menu with display, graphics, sound and control settings. Saves from before Stage 1 are deleted | 02, 09, 10, REVIEW-AND-PROMPTS, AGENTS |
 | 29 Dec 2026 | Mk.1 brushes clear the full dust height in one pass. A ring shows the brush footprint. Large boulders and large props block walking | 02, 03, 04 |
+| 29 Dec 2026 | Keep the Stage 1 art direction throughout all future stages; add compatible detail to models and textures as equipment and scenery expand | 09, REVIEW-AND-PROMPTS, AGENTS |
+| 29 Dec 2026 | First-person hammer and 3D ghosts replace the overhead planner. Separate personal inventory, upgradable backpack and assignable tool slots. Hold E at a station to unload; demolition refunds go to the backpack, then persistent packages. Moving conveyor treads carry recognizable goods. | 03, 04, 06, 09, 10 |
 
 ## 10. Starting prompts
 

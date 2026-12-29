@@ -1,0 +1,299 @@
+import { FACTORY, RECIPES } from '../data/factory.js';
+import { TOOLS, VEHICLES } from '../data/kit.js';
+import { LANDING } from '../data/landing.js';
+import {
+  ADVANCEMENTS,
+  DUST,
+  LEVELS,
+  PROJECT_SCALE,
+  PROJECTS,
+  RANK_STEP,
+  RESEARCH,
+  RESEARCH_COST,
+  SPECIALS,
+  STARTERS,
+  TOOL_RESEARCH,
+  TOOLS_ONLY,
+  UPGRADE_COST,
+} from '../data/progression.js';
+
+const freshProject = () => ({ index: 0, active: false, delivered: {}, paused: [] });
+const allAdvancements = ADVANCEMENTS.flat();
+const kits = new Map([...allAdvancements, ...TOOL_RESEARCH].map(row => [row.key, row]));
+const scaled = (cost, factor) =>
+  Object.fromEntries(Object.entries(cost).map(([key, n]) => [key, Math.ceil(n * factor)]));
+
+function owns(colony, player, row) {
+  if (row.tool != null) return player.owned.includes(row.tool);
+  if (row.ability) return player.abilities.includes(row.ability);
+  if (row.hammer) return player.hammer;
+  return colony.advancements.includes(row.key);
+}
+
+export function initProgress({ colony, players }) {
+  colony.level ??= 0;
+  colony.advancements ??= [];
+  colony.vehicles ??= [];
+  colony.research ??= {};
+  for (const { key } of RESEARCH) colony.research[key] ??= 0;
+  colony.project ??= freshProject();
+  colony.markedBiomes ??= [];
+  colony.smelterRevealed ??= false;
+  colony.capBonus ??= false;
+  colony.kilnBonus ??= false;
+  colony.machineBonus ??= false;
+  colony.solarBonus ??= false;
+  for (const p of players) {
+    p.owned ??= [STARTERS[0]];
+    p.hammer ??= false;
+    p.abilities ??= [];
+    p.modules ??= [];
+    p.vehicle ??= null;
+    p.specialMk ??= { blower: TOOLS[SPECIALS.blower].mk, bomb: TOOLS[SPECIALS.bomb].mk };
+    // Stage 1 saves may already own every brush. Don't charge for them twice.
+    for (const row of allAdvancements) {
+      if (owns(colony, p, row) && !colony.advancements.includes(row.key)) colony.advancements.push(row.key);
+    }
+  }
+}
+
+function currentPhase({ world, colony, toolsOnly }) {
+  const { level, project } = colony;
+  const phase = PROJECTS[level]?.[project.index];
+  if (!phase) return null;
+  const cost = toolsOnly
+    ? { [DUST[level]]: TOOLS_ONLY.phases[level][project.index] }
+    : scaled(phase.cost, PROJECT_SCALE[world.size]);
+  return { ...phase, ...project, cost };
+}
+
+function remaining({ cost, delivered }) {
+  const amounts = {};
+  for (const [item, n] of Object.entries(cost)) {
+    const needed = n - (delivered?.[item] || 0);
+    if (needed > 0) amounts[item] = needed;
+  }
+  return amounts;
+}
+
+// Recovery expands goods into their raw ingredients after deducting hub stock.
+export function required(state) {
+  const { colony } = state;
+  const phase = currentPhase(state);
+  const needs = phase ? remaining(phase) : {};
+  if (state.toolsOnly) return needs;
+  for (let i = 0; i <= colony.level; i++) {
+    for (const row of ADVANCEMENTS[i]) {
+      if (!row.required || colony.advancements.includes(row.key)) continue;
+      for (const [item, n] of Object.entries(row.cost)) needs[item] = (needs[item] || 0) + n;
+    }
+  }
+  return needs;
+}
+
+export function progress(state) {
+  const { colony, players } = state;
+  if (!colony.project.active) return;
+  // A single delivery can finish several phases, but cannot start a new project.
+  while (colony.project.active) {
+    const phase = currentPhase(state);
+    if (!phase) return;
+    const { delivered, paused, effect } = phase;
+    let complete = true;
+    for (const [item, n] of Object.entries(remaining(phase))) {
+      const take = paused.includes(item) ? 0 : Math.min(n, colony.hub[item] || 0);
+      if (take > 0) {
+        colony.hub[item] -= take;
+        delivered[item] = (delivered[item] || 0) + take;
+      }
+      if (take < n) complete = false;
+    }
+    if (!complete) return;
+    state.notice = `${phase.name} complete. ${phase.reward}.`;
+    if (typeof effect === 'number') colony.markedBiomes.push(effect);
+    else if (effect) colony[effect] = true;
+    if (++colony.project.index === PROJECTS[colony.level].length) {
+      const starter = STARTERS[++colony.level];
+      for (const p of players) if (!p.owned.includes(starter)) p.owned.push(starter);
+      colony.project = freshProject();
+    } else {
+      colony.project.delivered = {};
+      const next = currentPhase(state);
+      colony.project.paused = paused.filter(item => Object.hasOwn(next.cost, item));
+    }
+  }
+}
+
+function choice(state, player, row, level, type) {
+  const { colony, toolsOnly } = state;
+  const done = owns(colony, player, row);
+  let prior = kits.get(row.after);
+  while (toolsOnly && prior?.factory) prior = kits.get(prior.after);
+  const locked = prior && !owns(colony, player, prior);
+  const cost = toolsOnly ? { [DUST[level]]: TOOLS_ONLY.kit[level] } : row.cost;
+  return {
+    ...row,
+    cost,
+    done,
+    description: !done && locked ? `Requires ${prior.name}. ${row.description}` : row.description,
+    command: done || locked ? null : { type, key: row.key },
+  };
+}
+
+function researchLine(colony, line) {
+  const { level } = colony;
+  const { key, ranks, from } = line;
+  const rank = colony.research[key];
+  const bonus = colony.capBonus && from <= 1 ? 1 : 0;
+  let cap = (level - from + 1) * ranks + bonus;
+  if (key === 'efficiency') cap = Math.min(cap, FACTORY.maxEfficiency / FACTORY.efficiency);
+  const done = rank >= cap;
+  return {
+    ...line,
+    rank,
+    cap,
+    done,
+    cost: scaled(RESEARCH_COST[level], 1 + RANK_STEP * rank),
+    command: done ? null : { type: 'research', key, rank: rank + 1 },
+  };
+}
+
+function upgradeRows({ colony }, player) {
+  const rows = [];
+  function add(key, name, mk, target) {
+    if (mk > colony.level) return;
+    rows.push({
+      key,
+      name: `${name} Mk.${mk + 1}`,
+      description: 'Work on the next kind of dust.',
+      cost: UPGRADE_COST[mk],
+      command: { type: 'upgradeKit', key, mk: mk + 1, target },
+    });
+  }
+  for (const [key, id] of Object.entries(SPECIALS)) {
+    if (player.owned.includes(id)) add(key, TOOLS[id].name, player.specialMk[key]);
+  }
+  for (const v of colony.vehicles) add(v.kind, VEHICLES[v.kind].name, v.mk, v.id);
+  return rows;
+}
+
+// Compare unlike quantities in raw dust rather than treating a motor and one
+// kilogram of dust as equal. A completed region yields at least one salvage.
+function weight(item) {
+  const recipe = RECIPES[item];
+  if (!recipe) return item === 'salvage' ? LANDING.kg : 1;
+  return Object.entries(recipe.inputs).reduce((sum, [id, n]) => sum + n * weight(id), 0) / recipe.amount;
+}
+
+function nearestUnlock(hub, rows) {
+  let nearest = null;
+  let best = Infinity;
+  for (const row of rows) {
+    if (!row.command && !row.delivered) continue;
+    const missing = {};
+    let score = 0;
+    for (const [item, n] of Object.entries(remaining(row))) {
+      const need = n - (hub[item] || 0);
+      if (need <= 0) continue;
+      missing[item] = need;
+      score += weight(item) * need;
+    }
+    if (score < best) {
+      best = score;
+      nearest = { name: row.name, missing };
+    }
+  }
+  return nearest;
+}
+
+export function progressView(state, player) {
+  const { colony, toolsOnly } = state;
+  const { level } = colony;
+  const phase = currentPhase(state);
+  const advancements = [];
+  for (let i = level; i >= 0; i--) {
+    for (const row of ADVANCEMENTS[i]) {
+      if (toolsOnly && (row.factory || row.vehicle)) continue;
+      advancements.push(choice(state, player, row, i, 'advance'));
+    }
+  }
+  if (!toolsOnly && level === 0 && colony.smelterRevealed) {
+    const preview = kits.get('smelter');
+    advancements.push({ ...preview, description: `Requires Foundry. ${preview.description}`, command: null });
+  }
+  const research = [];
+  for (const row of TOOL_RESEARCH) {
+    const tier = TOOLS[row.tool].mk - 1;
+    if (tier <= level) research.push(choice(state, player, row, tier, 'research'));
+  }
+  for (const line of RESEARCH) {
+    if (line.from <= level) research.push(researchLine(colony, line));
+  }
+  const upgrades = toolsOnly ? [] : upgradeRows(state, player);
+  const rows = [...advancements, ...research, ...upgrades];
+  if (phase) rows.push(phase);
+  const nearest = nearestUnlock(colony.hub, rows);
+  return {
+    levelName: LEVELS[level],
+    phase,
+    nearest,
+    advancements,
+    research,
+    upgrades,
+    markedBiomes: colony.markedBiomes,
+  };
+}
+
+function grant(colony, player, row) {
+  if (row.ranks) colony.research[row.key]++;
+  else if (row.command.type === 'upgradeKit') {
+    const { mk, target } = row.command;
+    if (target == null) player.specialMk[row.key] = mk;
+    else colony.vehicles.find(v => v.id === target).mk = mk;
+  } else {
+    if (row.command.type === 'advance' && !colony.advancements.includes(row.key))
+      colony.advancements.push(row.key);
+    if (row.hammer) player.hammer = true;
+    if (row.tool != null) player.owned.push(row.tool);
+    if (row.ability) player.abilities.push(row.ability);
+    if (row.vehicle) {
+      const kind = row.vehicle;
+      const id = 1 + Math.max(0, ...colony.vehicles.map(v => v.id));
+      colony.vehicles.push({ id, kind, mk: VEHICLES[kind].mk, driver: null, tank: 0, cargo: {} });
+    }
+  }
+}
+
+export function progressCommand(state, player, command) {
+  const { colony } = state;
+  const { type, item, active } = command;
+  if (type === 'project' || type === 'pauseItem') {
+    const phase = currentPhase(state);
+    if (!phase) throw new Error('All colony projects complete.');
+    if (type === 'project') {
+      if (typeof active !== 'boolean') throw new Error('Choose whether to deliver supplies.');
+      colony.project.active = active;
+    } else {
+      if (typeof item !== 'string' || !Object.hasOwn(phase.cost, item))
+        throw new Error('This phase does not need that item.');
+      const index = phase.paused.indexOf(item);
+      if (index < 0) phase.paused.push(item);
+      else phase.paused.splice(index, 1);
+    }
+    return true;
+  }
+  if (!['advance', 'research', 'upgradeKit'].includes(type)) return false;
+  const { advancements, research, upgrades } = progressView(state, player);
+  const rows = type === 'advance' ? advancements : type === 'research' ? research : upgrades;
+  // Recompute the offer in the worker. Stale clicks cannot buy a higher rank
+  // than the one shown, and client-supplied prices are never used.
+  const row = rows.find(r => r.command && Object.entries(r.command).every(([k, v]) => command[k] === v));
+  if (!row) throw new Error('That unlock is unavailable.');
+  const cost = Object.entries(row.cost);
+  if (cost.some(([key, n]) => (colony.hub[key] || 0) < n))
+    throw new Error('More supplies needed at the hub.');
+  for (const [key, n] of cost) colony.hub[key] -= n;
+  grant(colony, player, row);
+  state.notice = `${row.name} ready.`;
+  return true;
+}

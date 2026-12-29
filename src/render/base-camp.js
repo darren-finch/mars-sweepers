@@ -4,7 +4,7 @@ import { BIOMES } from '../data/planet.js';
 import { HALL, WALL, STN } from '../data/scenery.js';
 import { regionAt } from '../world/grid.js';
 import * as shared from './models.js';
-const { DARK, GLOW, RUST, STEEL, YEL, sph, toolModel, tor } = shared;
+const { BLUE, DARK, GLOW, RUST, STEEL, WHITE, YEL, box, cyl, mk, sph, toolModel, tor } = shared;
 const { PI, cos, round, sin } = Math;
 
 function mapTexture(world) {
@@ -68,6 +68,98 @@ function sign(g, w, h, a, b, x, y, z) {
   );
   s.castShadow = false;
 }
+
+// One backlit face for the three door lintels and the three sides of the intake.
+function depositSigns() {
+  const canvas = new OffscreenCanvas(1024, 208);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#0b6fc4';
+  ctx.fillRect(0, 0, 1024, 208);
+  ctx.fillStyle = '#f4efe9';
+  ctx.fillRect(0, 0, 200, 208);
+  ctx.strokeStyle = '#0b6fc4';
+  ctx.lineWidth = 18;
+  ctx.beginPath();
+  ctx.moveTo(100, 30);
+  ctx.lineTo(100, 121);
+  ctx.moveTo(56, 77);
+  ctx.lineTo(100, 121);
+  ctx.lineTo(144, 77);
+  ctx.moveTo(34, 123);
+  ctx.lineTo(34, 163);
+  ctx.lineTo(166, 163);
+  ctx.lineTo(166, 123);
+  ctx.stroke();
+  ctx.font = '700 132px "Barlow Condensed","Arial Narrow",sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('Deposit station', 612, 109, 770);
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = 4;
+  return new T.InstancedMesh(
+    new T.PlaneGeometry(3, 0.61),
+    new T.MeshBasicMaterial({ map, toneMapped: false }),
+    6,
+  );
+}
+
+function depositStation(g) {
+  // Keep the intake and its three feed ports inside the existing solid footprint.
+  mk(g, cyl(1.3, 1.5, 1.1, 24), WHITE, 0, 0.6);
+  mk(g, cyl(1.51, 1.58, 0.17, 24), DARK, 0, 0.16);
+  mk(g, cyl(1.35, 1.38, 0.11, 24), RUST, 0, 1.06);
+  mk(g, new T.CylinderGeometry(1.75, 1, 0.9, 24, 1, true), BLUE, 0, 1.55);
+  const throat = new T.CylinderGeometry(1.73, 0.68, 0.76, 24, 1, true);
+  mk(g, throat, new T.MeshStandardMaterial({ color: STEEL, side: T.BackSide }), 0, 1.61);
+  mk(g, cyl(0.7, 0.7, 0.12), DARK, 0, 1.17);
+  mk(g, tor(1.75, 0.09), WHITE, 0, 2).rotation.x = PI / 2;
+  mk(g, tor(1.68, 0.045), BLUE, 0, 1.9, 0, GLOW).rotation.x = PI / 2;
+  for (let i = -3; i <= 3; i++) mk(g, box(0.045, 0.04, 1.38), STEEL, i * 0.17, 1.24);
+  mk(g, cyl(0.35, 0.35, 9.4, 16), WHITE, 0, 4.8, -1.6);
+  for (const y of [2.35, 3.25, 9.4]) mk(g, cyl(0.42, 0.42, 0.24, 16), RUST, 0, y, -1.6);
+  mk(g, box(3.22, 0.26, 0.2), STEEL, 0, 2.8, -1.55);
+  for (let i = 0; i < 12; i++) {
+    const a = ((i + 0.5) * PI) / 6;
+    const rib = mk(g, box(0.12, 1.14, 0.11), STEEL, 1.39 * sin(a), 1.55, 1.39 * cos(a));
+    rib.rotation.set(0.69, a, 0, 'YXZ');
+    mk(g, cyl(0.052, 0.052, 0.08, 6), DARK, 1.74 * sin(a), 2.08, 1.74 * cos(a));
+  }
+
+  const signs = depositSigns();
+  g.add(signs);
+  let index = 0;
+  for (const yaw of [0, PI / 2, -PI / 2]) {
+    const lane = new T.Group();
+    lane.rotation.y = yaw;
+    g.add(lane);
+    for (const [y, z] of [
+      [2.8, 1.55],
+      [WALL - 0.45, HALL + 0.35],
+    ]) {
+      mk(lane, box(3.2, 0.78, 0.16), WHITE, 0, y, z);
+      const face = new T.Matrix4().makeRotationY(yaw);
+      face.setPosition((z + 0.085) * sin(yaw), y, (z + 0.085) * cos(yaw));
+      signs.setMatrixAt(index++, face);
+    }
+    mk(lane, box(1.38, 1.06, 0.5), RUST, 0, 0.82, 1.28);
+    mk(lane, box(1.15, 0.64, 0.09), DARK, 0, 0.89, 1.54);
+    mk(lane, box(1.26, 0.11, 0.41), STEEL, 0, 0.57, 1.52);
+    mk(lane, box(0.88, 0.042, 0.07), BLUE, 0, 1.15, 1.59, GLOW);
+    for (let j = -3; j <= 3; j++)
+      mk(lane, box(0.095, 0.22, 0.04), YEL, j * 0.164, 0.41, 1.53).rotation.z = -0.48;
+    for (const side of [-1, 1]) {
+      mk(lane, box(0.075, 0.66, 0.13), WHITE, side * 0.56, 0.89, 1.58);
+      for (const y of [0.78, 0.98])
+        mk(lane, box(0.32, 0.063, 0.03), WHITE, side * 0.125, y, 1.6, GLOW).rotation.z = side * 0.55;
+      // Inlaid approach lanes stay flat and leave the doorways clear.
+      mk(lane, box(0.08, 0.012, 6.3), BLUE, side * 0.99, 0.068, 7.3);
+      for (const z of [2.9, 4.9, 6.5, 8.1, 9.7])
+        mk(lane, box(0.74, 0.014, 0.14), WHITE, side * 0.3, 0.069, z, GLOW).rotation.y = -side * 0.52;
+    }
+  }
+}
+
 export function baseCamp(world) {
   const g = new T.Group();
   g.name = 'Landfall';
@@ -76,15 +168,7 @@ export function baseCamp(world) {
   const ring = shared.mk(g, tor(3.9, 0.06), 0xffffff, 0, 0.08, 0, GLOW);
   ring.rotation.x = PI / 2;
   ring.castShadow = false;
-  // depot chute
-  shared.mk(g, shared.cyl(1.3, 1.5, 1.1, 24), shared.WHITE, 0, 0.6, 0);
-  shared.mk(g, shared.cyl(1.75, 1, 0.9, 24), shared.BLUE, 0, 1.55, 0);
-  shared.mk(g, tor(1.75, 0.09), shared.WHITE, 0, 2, 0).rotation.x = PI / 2;
-  shared.mk(g, shared.cyl(1.6, 1.6, 0.03, 24), DARK, 0, 1.98, 0);
-  shared.mk(g, shared.cyl(0.35, 0.35, 9.4, 16), shared.WHITE, 0, 4.8, -1.6);
-  shared.mk(g, shared.cyl(0.42, 0.42, 0.3, 16), RUST, 0, 9.4, -1.6);
-  shared.mk(g, shared.cyl(0.42, 0.42, 0.3, 16), RUST, 0, 3, -1.6);
-  sign(g, 3.6, 0.95, 'Dust intake', 'No personal belongings', 0, 3.75, -1.2);
+  depositStation(g);
   // the hall: 24 wall panels, three open doorways, windows, a dome you can stand on
   const glass = new T.MeshStandardMaterial({
     color: 0x9fd4ff,

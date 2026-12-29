@@ -73,7 +73,10 @@ const wheel = (g, r, w, x, y, z) => {
   return m;
 };
 // tools: business end at the origin, handle running along +z toward the hand
-export function toolModel(i) {
+export function toolModel(id) {
+  // Keep the original nozzles, rotary head, blower, bomb and lance. Their
+  // indices in the old parts kit are not the persistent equipment ids.
+  const i = id < 4 ? id : { 7: 4, 9: 5, 11: 4, 14: 4, 15: 4, 17: 8, 19: 4, 20: 6, 21: 7 }[id];
   const g = new T.Group(),
     h = new T.Group();
   g.add(h);
@@ -88,6 +91,7 @@ export function toolModel(i) {
       mk(h, box((w / n) * 0.8, 0.13, d), k % 2 ? c : WHITE, -w / 2 + (w / n) * (k + 0.5), y, 0);
   };
   const glove = z => {
+    g.grip = z;
     const a = mk(g, sph(0.085), WHITE, 0, 0.04, z);
     a.scale.set(1, 0.9, 1.3);
     const s = mk(g, cyl(0.075, 0.1, 0.5, 14), WHITE, 0.03, -0.02, z + 0.3);
@@ -118,12 +122,31 @@ export function toolModel(i) {
     glove(2.25);
   }
   if (i === 4) {
+    const trim = { 7: RUST, 11: YEL, 14: BLUE, 15: BLUE, 19: 0xff7744 }[id];
     const c = mk(h, cyl(0.11, 0.24, 0.42, 20), BLUE, 0, 0.05, 0.1);
-    c.rotation.x = -PI / 2;
+    c.rotation.x = PI / 2;
     mk(h, tor(0.235, 0.03), DARK, 0, 0.05, -0.1);
-    rod(0.06, 1, STEEL, 0.2);
-    const t = rod(0.075, 0.5, DARK, 1);
-    glove(0.85);
+    const length = id === 15 ? 1.35 : 0.85;
+    rod(0.06, length, STEEL, 0.2);
+    rod(0.075, 0.5, DARK, length);
+    for (let k = 0; k < 5; k++) mk(h, tor(0.077, 0.019), k % 2 ? WHITE : trim, 0, 0.05, 0.34 + k * 0.078);
+    if (id === 7) {
+      for (const x of [-0.18, 0.18]) mk(h, box(0.08, 0.18, 0.28), RUST, x, 0.05, 0.08);
+    } else if (id === 11) {
+      for (let k = 0; k < 10; k++) {
+        const a = (PI * k) / 5;
+        mk(h, box(0.09, 0.08, 0.16), YEL, 0.24 * sin(a), 0.05 + 0.24 * cos(a), -0.13).rotation.z = -a;
+      }
+    } else {
+      const light = id === 19 ? { emissive: 0xff4612, emissiveIntensity: 2 } : GLOW;
+      for (let k = 0; k < 3; k++) mk(h, tor(0.23 - k * 0.03, 0.015), trim, 0, 0.05, k * 0.09, light);
+      if (id === 15) {
+        mk(h, box(0.08, 0.14, 0.13), DARK, 0, 0.15, 0.77);
+        rod(0.072, 0.35, WHITE, 0.6).position.y = 0.26;
+        mk(h, tor(0.074, 0.019), BLUE, 0, 0.26, 0.95);
+      }
+    }
+    glove(length);
   }
   if (i === 5) {
     mk(h, cyl(0.95, 1, 0.16, 36), BLUE, 0, 0.2, 0);
@@ -161,6 +184,81 @@ export function toolModel(i) {
     const q = mk(g, cyl(0.045, 0.045, 0.4, 14), DARK, 0, 0.2, 0.45);
     q.rotation.x = PI / 2;
     glove(0.9);
+  }
+  if (id === 4) {
+    // The red enamel horseshoe is barely large enough for the contractor's glove.
+    mk(h, new T.TorusGeometry(0.115, 0.045, 10, 22, PI), RUST, 0, 0.08, 0).rotation.x = PI / 2;
+    for (const x of [-0.115, 0.115]) {
+      mk(h, box(0.09, 0.09, 0.19), RUST, x, 0.08, -0.09);
+      mk(h, box(0.092, 0.092, 0.07), STEEL, x, 0.08, -0.22);
+    }
+    glove(0.16);
+  }
+  if ([5, 6, 10, 13, 18].includes(id)) {
+    const n = id === 5 ? 7 : 11;
+    const trim = id === 10 ? YEL : id === 13 ? BLUE : RUST;
+    const w = n * 0.145;
+    mk(h, box(w, 0.14, 0.21), trim, 0, 0.1);
+    mk(h, box(w + 0.02, 0.04, 0.22), WHITE, 0, 0.17);
+    mk(h, box(0.28, 0.21, 0.36), DARK, 0, 0.11, 0.1);
+    for (let k = 0; k < n; k++) {
+      const x = (k - (n - 1) / 2) * 0.145;
+      if (id === 5) {
+        mk(h, box(0.05, 0.16, 0.34), STEEL, x, 0, -0.16).rotation.x = -0.27;
+      } else if (id === 6) {
+        mk(h, box(0.136, 0.14, 0.26), k % 2 ? BLUE : RUST, x, 0, -0.06);
+        mk(h, box(0.13, 0.03, 0.26), STEEL, x, -0.07, -0.06);
+      } else if (id === 10) {
+        mk(h, cyl(0.08, 0.015, 0.23, 6), DARK, x, -0.07, -0.05);
+      } else {
+        const thermal = id === 18;
+        const light = thermal ? { emissive: 0xff5717, emissiveIntensity: 2 } : GLOW;
+        mk(h, cyl(0.052, 0.07, 0.23, 10), STEEL, x, 0, 0);
+        mk(h, cyl(0.072, 0.072, 0.08, 10), thermal ? YEL : WHITE, x, -0.09, 0, light);
+      }
+    }
+    rod(0.041, 2.5, STEEL);
+    rod(0.061, 0.38, DARK, 1.86);
+    for (const z of [0.33, 0.43, 1.83]) mk(g, tor(0.048, 0.018), trim, 0, 0.05, z);
+    glove(2.13);
+  }
+  if (id === 8 || id === 'hammer') {
+    const hammer = id === 'hammer';
+    rod(0.04, 0.81, hammer ? YEL : RUST);
+    rod(0.057, 0.31, DARK, 0.53);
+    mk(h, box(0.38, 0.19, 0.21), STEEL, 0, 0.05);
+    for (const s of [-1, 1]) {
+      const tip = hammer ? cyl(0.14, 0.14, 0.1, 8) : cyl(0.009, 0.1, 0.35, 6);
+      mk(h, tip, DARK, s * (hammer ? 0.24 : 0.35), 0.05).rotation.z = (-s * PI) / 2;
+      mk(h, box(0.032, 0.2, 0.22), hammer ? YEL : RUST, s * 0.13, 0.05);
+    }
+    mk(h, box(0.13, 0.03, 0.11), BLUE, 0, 0.16, 0, GLOW);
+    glove(0.66);
+  }
+  if (id === 12 || id === 16 || id === 22) {
+    const heat = id === 16,
+      pulse = id === 22;
+    const trim = heat ? RUST : BLUE;
+    rod(0.065, 0.88, WHITE);
+    rod(0.085, 0.26, DARK, 0.57);
+    if (heat) {
+      mk(h, box(0.23, 0.23, 0.35), RUST, 0, 0.06, 0.33);
+      mk(h, box(0.12, 0.24, 0.16), DARK, 0, -0.07, 0.49).rotation.x = -0.3;
+    }
+    for (let k = 0; k < 4; k++) {
+      const r = pulse ? 0.25 - k * 0.04 : 0.1;
+      mk(h, tor(r, 0.021), trim, 0, 0.05, k * 0.11);
+      mk(
+        h,
+        tor(r - 0.015, 0.012),
+        WHITE,
+        0,
+        0.05,
+        k * 0.11 + 0.043,
+        heat ? { emissive: 0xff4811, emissiveIntensity: 2 } : GLOW,
+      );
+    }
+    glove(0.69);
   }
   return g;
 }
@@ -210,6 +308,12 @@ export function carModel(i) {
     mk(g, box(5.6, 0.18, 1.1), DARK, 0, 0.2, -3.7);
     const r = mk(g, cyl(0.32, 0.32, 5.4, 14), YEL, 0, 0.36, -4.15);
     r.rotation.z = PI / 2;
+    r.roll = 1;
+    sp.push(r);
+    for (let k = 0; k < 10; k++) {
+      const a = (k * PI) / 5;
+      mk(r, box(0.07, 5.35, 0.07), k % 2 ? WHITE : DARK, cos(a) * 0.32, 0, sin(a) * 0.32);
+    }
     for (const x of [-1.1, 1.1]) {
       mk(g, box(0.25, 0.25, 1.6), STEEL, x, 1.05, -3);
       mk(g, sph(0.17), 0xffffff, x, 3.62, -2.3, GLOW);

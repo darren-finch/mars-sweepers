@@ -25,9 +25,16 @@ export const ACTIONS = [
   { id: 'right', label: 'Step right', key: 'KeyD' },
   { id: 'run', label: 'Run', key: 'ShiftLeft' },
   { id: 'jump', label: 'Jump', key: 'Space' },
-  { id: 'sweep', label: 'Sweep (or left click)', key: 'KeyE' },
+  { id: 'sweep', label: 'Sweep (or left click)', key: 'KeyX' },
+  { id: 'interact', label: 'Hold to deposit or collect', key: 'KeyE' },
   { id: 'scan', label: 'Scan for dust', key: 'KeyQ' },
   { id: 'map', label: 'Map', key: 'KeyM' },
+  { id: 'colony', label: 'Colony', key: 'KeyC' },
+  { id: 'inventory', label: 'Backpack and tools', key: 'KeyI' },
+  { id: 'stats', label: 'Production', key: 'KeyY' },
+  { id: 'build', label: 'Build hammer', key: 'KeyF' },
+  { id: 'pound', label: 'Ground pound', key: 'KeyG' },
+  { id: 'recall', label: 'Recall', key: 'KeyR' },
 ];
 
 export const QUALITY = {

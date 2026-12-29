@@ -1,10 +1,9 @@
 import { ACTIONS, SETTINGS } from '../data/interface.js';
-import { LANDING } from '../data/landing.js';
 import { bind, change, keyName, onSettings, restore, settings } from './settings.js';
 
 const get = id => document.getElementById(id);
 const GUIDE = 'Help';
-const FIXED_KEYS = /^(Escape|Digit[1-4]|Arrow|Meta|F\d)/;
+const FIXED_KEYS = /^(Escape|Digit[1-9]|Arrow|Meta|F\d)/;
 
 function element(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -94,8 +93,9 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase }) {
 
   function guide(body) {
     body.append(get('guide').content.cloneNode(true));
-    get('unload').textContent = `Walk within ${LANDING.deposit} m of Landfall to empty your tank.`;
     const { keys } = settings;
+    get('unload').textContent =
+      `Hold ${keyName(keys.interact)} by the deposit station inside Landfall to unload your tank and backpack. Use the same key to pick up a package. Take as much as you can carry and come back for the rest.`;
     const walk = [keys.forward, keys.left, keys.back, keys.right].map(keyName).join(' ');
     for (const [key, text] of [
       ['Mouse', 'look around'],
@@ -103,7 +103,14 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase }) {
       [walk, 'walk'],
       [keyName(keys.run), 'run'],
       [keyName(keys.jump), 'jump'],
-      ['1 to 4', 'choose a brush (or scroll)'],
+      ['1 to 9', 'choose a tool from your hotbar, or scroll to cycle through it'],
+      [keyName(keys.inventory), 'open your backpack, assign tools or clear a slot'],
+      [keyName(keys.colony), 'open projects, advancements, research and vehicles'],
+      [keyName(keys.stats), 'check production'],
+      [keyName(keys.build), 'take out the build hammer'],
+      ['B / R / T', 'with the hammer out: blueprints, rotate, change Mk'],
+      [keyName(keys.pound), 'ground pound in midair with the module fitted'],
+      [keyName(keys.recall), 'recall to Landfall with the module fitted'],
       [keyName(keys.scan), 'scan for dust'],
       [keyName(keys.map), 'see the planet from orbit'],
       ['Esc', 'pause, or go back'],

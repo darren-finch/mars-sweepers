@@ -2,7 +2,9 @@ import * as T from 'three';
 import { LANDING } from '../data/landing.js';
 import { PLANETS } from '../data/planet.js';
 import { ORBIT, SCENERY } from '../data/scenery.js';
+import { regionAt } from '../world/grid.js';
 import { ruinIds } from '../world/props.js';
+import { heightAt } from '../world/surface.js';
 import { baseCamp } from './base-camp.js';
 import {
   BLUE,
@@ -28,6 +30,13 @@ const north = new T.Vector3(0, 1, 0);
 const meridian = new T.Vector3(0, 0, 1);
 const xAxis = new T.Vector3();
 const zAxis = new T.Vector3();
+
+// The flat deck sits above the curved ground. Feet and loose cargo share it.
+export function walkingHeight(world, p, id = regionAt(world, ...p)) {
+  const { radius } = world;
+  if (p[2] > 0.99 && Math.hypot(p[0], p[1]) * radius < 10.6) return (radius + 0.06) / p[2] - radius;
+  return heightAt(world, id, p);
+}
 
 // Local Y is up, local Z points north. At a pole the prime meridian fixes the bearing.
 export function surfaceFrame(matrix, up, radius) {
@@ -516,8 +525,10 @@ function heldTools(group) {
   const forward = new T.Vector3(0, 0, 1);
   return (player, time, sweeping, moving) => {
     const index = player.tool;
-    const tool = tools[index];
+    const tool = index == null ? null : tools[index];
     for (const model of tools) model.visible = model === tool;
+    // The equipment rig owns higher tiers, the hammer and vehicle views.
+    if (!tool) return;
     const long = index >= 2;
     const swing = sweeping && !reducedMotion.matches ? sin(time * 15) : 0;
     const bob = moving && !reducedMotion.matches ? sin(time * 10) * 0.012 : 0;

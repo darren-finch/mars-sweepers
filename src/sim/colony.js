@@ -1,0 +1,81 @@
+import { LANDING } from '../data/landing.js';
+import { FACTORY } from '../data/factory.js';
+import { direction, dot, mix } from '../world/surface.js';
+import { initProgress, progress, progressCommand, required } from './progression.js';
+import { buildPlans, construct, initLayout } from './construction.js';
+import { flow, receive } from './flow.js';
+import { checkSupply } from './recovery.js';
+import { initInventory, inventoryCommand } from './inventory.js';
+
+export function initColony(state) {
+  const { colony } = state;
+  colony.hub ??= { red: colony.red ?? 0 };
+  delete colony.red;
+  colony.regrowth ??= {};
+  colony.regrown ??= [];
+  state.credited = 0;
+  for (const p of state.players) p.cargo ??= p.tank ? { red: p.tank } : {};
+  initProgress(state);
+  initLayout(state);
+  initInventory(state);
+}
+
+export function deposit(state, player, carrier, maxDistance, options = {}) {
+  if (!carrier.tank) return false;
+  let closest,
+    best = maxDistance;
+  for (const b of state.colony.buildings) {
+    if (b.planned || !(b.kind === 'hub' || b.kind === 'hopper' || (b.kind === 'crate' && !options.noCrate)))
+      continue;
+    const offset = mix(direction(state.world, b.region), player.p, 1, -1);
+    if (options.forwardOnly && dot(offset, player.forward) < 0) continue;
+    const metres = Math.hypot(...offset) * state.world.radius;
+    if (metres <= best) {
+      best = metres;
+      closest = b;
+    }
+  }
+  if (!closest) return false;
+  const before = carrier.tank;
+  receive(state, closest, carrier.cargo);
+  carrier.tank = Object.values(carrier.cargo).reduce((sum, n) => sum + n, 0);
+  if (before === carrier.tank) return false;
+  state.stockChanged = true;
+  return true;
+}
+
+function distribute(state) {
+  buildPlans(state);
+  progress(state);
+  checkSupply(state, required(state));
+  state.stockChanged = false;
+}
+
+export function colonyCommand(state, player, command) {
+  if (!inventoryCommand(state, player, command) && !progressCommand(state, player, command))
+    construct(state, player, command);
+  distribute(state);
+}
+
+export function tickColony(state) {
+  const { completed, colony, world } = state;
+  while (state.credited < completed.length) {
+    const id = completed[state.credited++];
+    const tier = world.biome[id];
+    if (state.supply) state.supply[tier] -= LANDING.kg;
+    colony.hub.salvage = (colony.hub.salvage || 0) + tier;
+    if (colony.regrown.length) {
+      const i = colony.regrown.indexOf(id);
+      if (i !== -1) {
+        colony.regrown.splice(i, 1);
+        colony.layoutVersion++;
+      }
+    }
+    state.stockChanged = true;
+  }
+  if (colony.ticks % (LANDING.hz / FACTORY.hz) === 0 && colony.buildings.length > 1) {
+    flow(state);
+    state.stockChanged = true;
+  }
+  if (state.stockChanged) distribute(state);
+}

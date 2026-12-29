@@ -1,0 +1,143 @@
+#colonyPanel {
+  width: min(940px, 96vw);
+  height: min(720px, 94dvh);
+  padding: 0;
+  color: var(--ink);
+  background: #faf6f3;
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 14px 70px #2b121680;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+#colonyPanel[open] {
+  display: flex;
+  flex-direction: column;
+}
+#colonyPanel::backdrop {
+  background: #2b121675;
+}
+#colonyPanel header,
+#colonyPanel nav,
+#colonyPanel article,
+#colonyPanel .stock div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+#colonyPanel header {
+  background: var(--rust);
+  color: white;
+  padding: 12px 20px;
+}
+#colonyPanel h2 {
+  font-size: 28px;
+}
+#colonyPanel h3 {
+  font-size: 22px;
+}
+#colonyPanel nav {
+  padding: 8px 14px;
+  background: white;
+  overflow-x: auto;
+}
+#colonyPanel button {
+  flex-shrink: 0;
+}
+#colonyPanel header button,
+#colonyPanel nav button {
+  color: var(--ink);
+  background: white;
+}
+#colonyPanel nav button {
+  flex: 1 0 auto;
+}
+#colonyPanel nav button:hover {
+  background: #f4efe9;
+}
+#colonyPanel nav button[aria-pressed='true'] {
+  color: white;
+  background: var(--blue);
+}
+#colonyPanel section {
+  overflow: auto;
+  flex: 1;
+  padding: 10px clamp(10px, 3vw, 35px) 20px;
+  outline: none;
+}
+#colonyPanel p {
+  color: var(--soft);
+  margin: 5px 0;
+}
+#colonyPanel article,
+#colonyPanel .stock div {
+  background: white;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  padding: 14px 16px;
+  margin: 9px 0;
+}
+#colonyPanel article > div {
+  flex: 1;
+}
+#colonyPanel .tag,
+#colonyPanel .parts span {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 3px 8px;
+  background: #f4efe9;
+  color: var(--rust);
+  border-radius: 5px;
+}
+#colonyPanel .parts {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+#colonyPanel .parts .met {
+  color: #12547c;
+  background: #e1f2ff;
+}
+#colonyPanel progress {
+  width: 100%;
+  accent-color: var(--blue);
+}
+#colonyPanel .stock {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  gap: 7px;
+}
+#colonyPanel .stock div {
+  margin: 0;
+}
+#colonyPanel svg {
+  width: min(32%, 205px);
+}
+#colonyPanel footer {
+  padding: 8px 20px;
+  background: white;
+  color: var(--rust);
+}
+#colonyPanel footer:empty {
+  display: none;
+}
+@media (max-width: 600px), (max-height: 500px) {
+  #colonyPanel {
+    font-size: 14px;
+  }
+  #colonyPanel button {
+    padding: 5px 10px;
+  }
+  #colonyPanel h2 {
+    font-size: 22px;
+  }
+  #colonyPanel header,
+  #colonyPanel nav {
+    padding: 5px 10px;
+  }
+  #colonyPanel article {
+    padding: 10px;
+  }
+}

@@ -4,7 +4,8 @@
 
 - A tool can sweep any dust at or below its tier. Dust below its tier gets the over-tier bonus: +60% speed per tier of difference.
 - Every tool family has four sizes, bought in order: a small hand tool, a wide tool, a backpack vacuum and one specialist size.
-- **Tank:** sizes are set so that early tools hold about a quarter of a region's dust and late tools hold many regions' worth. Your tank empties at the hub, any hopper or any storage crate.
+- **Tank:** sizes are set so that early tools hold about a quarter of a region's dust and late tools hold many regions' worth. Hold E at the deposit station inside a hub, a hopper or a storage crate to unload. Walking past does not unload. Dust tether remains automatic.
+- **Backpack and hotbar:** I opens personal inventory separately from Colony. Move dust between tank and pack, withdraw hub supplies at the station and drop packages. Start with 100 units of space and two assignable slots. Upgrade each independently with hub resources. Clearing a slot leaves the tool on the rack. Number keys and scrolling select only assigned tools.
 - **Region size:** tool widths are scaled for the new regions. The target is that a new player finishes their first region in about one minute.
 - **Research** improves all tools at once (see 03-progression.md). Mk upgrades are separate purchases.
 

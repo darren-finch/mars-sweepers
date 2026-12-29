@@ -1,8 +1,12 @@
-import { LANDING as rules, BRUSHES } from '../data/landing.js';
+import { LANDING as rules } from '../data/landing.js';
+import { KIT, RAW_DUST, TOOLS, VEHICLES } from '../data/kit.js';
 import { HALL } from '../data/scenery.js';
 import { regionAt, neighbours } from '../world/grid.js';
 import { direction, unit, cross, dot, mix } from '../world/surface.js';
-import { brush, drift } from './brush.js';
+import { brush, clearRegions, drift, preparePulse, rings } from './brush.js';
+import { carrierOf, drive, equipment, radiusBonus, ready, recharge, slot, tierBonus } from './kit.js';
+import { colonyCommand, deposit, initColony, tickColony } from './colony.js';
+import { changeTool, handleGoods } from './inventory.js';
 import { block } from './collide.js';
 import { SAVE_VERSION } from '../save/migrate.js';
 
@@ -21,32 +25,43 @@ function schedule(colony) {
 
 export function begin(world, saved) {
   world.masks ??= new Map();
+  const supply = new Float64Array(RAW_DUST.length);
   let finished = 0;
   for (let i = 0; i < world.count; i++) {
     if (!world.remaining[i]) finished++;
+    // Count a guaranteed minimum while the arrays are already hot. Regions
+    // with boulders need the more expensive precise check only at shortage.
+    else if (world.features[i] !== 2) supply[world.biome[i]] += (world.remaining[i] * rules.kg) / 65535;
   }
   const colony = saved?.colony ?? {
     time: 0,
     ticks: 0,
-    red: 0,
+    hub: { red: 0 },
     finished,
     rng: world.seed >>> 0,
     weather: null,
   };
-  const players = saved?.players ?? [{ id: 1, tool: 0, owned: [0, 1, 2, 3], tank: 0 }];
+  const players = saved?.players ?? [{ id: 1, tool: 0, owned: [0], tank: 0, cargo: {} }];
   if (!saved) {
     schedule(colony);
     visit(world, players[0], 'landfall');
   }
-  return {
+  const state = {
     version: SAVE_VERSION,
     world,
     colony,
+    supply,
     players,
     samples: new Map(),
     changed: new Set(),
     completed: [],
   };
+  initColony(state);
+  for (const player of players) {
+    player.charge ??= 0;
+    player.vehicleKind = carrierOf(colony, player).kind ?? null;
+  }
+  return state;
 }
 
 function weather(state) {
@@ -82,6 +97,7 @@ function place(player, p, forward, pitch) {
   player.forward = tangent(player.p, forward);
   player.pitch = pitch;
   player.altitude = player.velocity = 0;
+  player.pounding = false;
 }
 
 // Inspection locations are selected from the generated world, never
@@ -139,23 +155,17 @@ function depotWall(p, next, radius) {
 
 // Parallel transport the heading with each great-circle step. No
 // latitude singularity. Terrain height never blocks; large props do.
-function walk(world, player, input, solid = true) {
-  const { move = 0, strafe = 0, run = false } = input;
+function walk(world, player, input, speed = rules.walk, solid = true) {
+  const { move = 0, strafe = 0 } = input;
   const length = Math.hypot(move, strafe);
   if (length) {
     const { p, forward } = player;
     const t = mix(forward, cross(forward, p), move / length, strafe / length);
-    const angle = (Math.min(1, length) * (run ? rules.run : rules.walk) * dt) / world.radius;
+    const angle = (Math.min(1, length) * speed * dt) / world.radius;
     let next = depotWall(p, unit(rotate(p, t, angle)), world.radius);
     if (solid) next = block(world, p, next);
     player.forward = unit(mix(forward, mix(p, next, 1, 1), 1, -dot(forward, next) / (1 + dot(p, next))));
     player.p = next;
-  }
-  if (input.jump && player.altitude === 0) player.velocity = rules.jump;
-  if (player.velocity || player.altitude) {
-    player.altitude += dt * (player.velocity - (rules.gravity * dt) / 2);
-    player.velocity -= rules.gravity * dt;
-    if (player.altitude <= 0) player.altitude = player.velocity = 0;
   }
 }
 
@@ -167,7 +177,7 @@ export function walkLap(world) {
   let north = false,
     south = false;
   for (let tick = 1; tick <= rules.hz * 4000; tick++) {
-    walk(world, player, input, false);
+    walk(world, player, input, rules.walk, false);
     if (player.p[1] > 0.999999) north = true;
     if (player.p[1] < -0.999999) south = true;
     if (south && player.p[1] >= 0) return { seconds: tick * dt, north, south };
@@ -175,12 +185,149 @@ export function walkLap(world) {
   throw new Error('Lap timed out');
 }
 
-export function aim(world, player) {
+export function aim(world, player, kit = VEHICLES[player.vehicleKind] ?? TOOLS[player.tool]) {
+  const reach = kit?.reach ?? rules.reach;
   const distance =
-    player.pitch >= 0
-      ? rules.reach
-      : Math.min(rules.reach, (rules.eye + player.altitude) / -Math.tan(player.pitch));
+    player.pitch >= 0 || player.vehicle != null
+      ? reach
+      : Math.min(reach, (rules.eye + player.altitude) / -Math.tan(player.pitch));
   return rotate(player.p, player.forward, distance / world.radius);
+}
+
+function move(state, player, input, kit, pressed) {
+  const { world, colony } = state;
+  if (kit.kind) {
+    let speed = kit.speed;
+    if (!input.run) {
+      const id = regionAt(world, ...aim(world, player, kit));
+      const tier = world.biome[id];
+      // One square metre holds one kg. Limit travel, not cut depth, so
+      // slower rollers leave a clean strip even over untouched dust.
+      if (world.remaining[id] && tier <= kit.mk)
+        speed = Math.min(speed, (kit.rate * tierBonus(kit.mk, tier)) / kit.width);
+    }
+    walk(world, player, input, speed);
+    return;
+  }
+  const { modules } = player;
+  if (pressed && input.recall && modules.includes('recall') && ready(state, player, 'recall')) {
+    const home = rotate([0, 0, 1], [0, 1, 0], KIT.recallDistance / world.radius);
+    place(player, home, [0, -1, 0], 0.04);
+    recharge(colony, player, 'recall');
+    state.notice = 'Welcome back to Landfall.';
+    return;
+  }
+  const jets = modules.includes('jets') && input.holdJump;
+  const thrust = rules.jump * (1 + KIT.jetThrust * (colony.research.jets || 0));
+  if (pressed && input.jump && !player.altitude) player.velocity = jets ? thrust : rules.jump;
+  if (
+    pressed &&
+    input.pound &&
+    player.altitude &&
+    modules.includes('pound') &&
+    ready(state, player, 'pound')
+  ) {
+    player.pounding = true;
+    player.velocity = -KIT.poundSpeed;
+  }
+  if (jets && !player.pounding && (player.altitude || player.velocity)) {
+    const range = KIT.jetRange * (1 + KIT.jetFuel * (colony.research.jets || 0));
+    const flightTicks = Math.ceil((2 * thrust) / (rules.gravity * dt));
+    walk(world, player, { move: 1 }, range / (flightTicks * dt));
+  } else if (!player.pounding) {
+    const speed = (input.run ? rules.run : rules.walk) * (1 + KIT.servos * (colony.research.servos || 0));
+    walk(world, player, input, speed);
+  }
+  if (player.velocity || player.altitude) {
+    player.altitude += dt * (player.velocity - (rules.gravity * dt) / 2);
+    player.velocity -= rules.gravity * dt;
+    if (player.altitude <= 0) player.altitude = player.velocity = 0;
+  }
+}
+
+function special(state, player, kit) {
+  const { colony, world } = state;
+  if (kit.special === 'pulse') {
+    if (!ready(state, player, 'pulse')) return 0;
+    if (++player.charge < KIT.pulseCharge * rules.hz) {
+      preparePulse(state, player, kit);
+      return 0;
+    }
+    player.charge = 0;
+    recharge(colony, player, 'pulse');
+    return brush(state, player, player.p, kit, player.forward);
+  }
+  const target = aim(world, player, kit);
+  if (kit.special === 'blower') {
+    // A blocked air stream holds at most one tick's worth of dust. Do
+    // not destroy material or make the player's tank an invisible buffer.
+    const gust = (player.gust ??= { cargo: {}, tank: 0 });
+    const kg = gust.tank ? 0 : brush(state, gust, target, { ...kit, tank: Infinity });
+    deposit(state, player, gust, kit.range, { noCrate: true, forwardOnly: true });
+    if (gust.tank) state.notice = 'Aim at a hopper or hub to deliver the dust.';
+    return kg;
+  }
+  if (!ready(state, player, 'bomb') || player.shipment?.tank) return 0;
+  const ids = rings(world, regionAt(world, ...target), kit.rings);
+  player.shipment = { p: target, cargo: {}, tank: 0, pending: ids, mk: kit.mk };
+  recharge(colony, player, 'bomb');
+  return 0;
+}
+
+// Expand the blast outwards over a handful of ticks. Pending rings live in
+// the shipment so a save taken during the blast can't lose or replay a hit.
+function advanceBlast(state, shipment) {
+  if (!shipment?.pending?.length) return 0;
+  const ids = shipment.pending.splice(0, KIT.blastBatch);
+  return clearRegions(state, ids, shipment, shipment.mk, Infinity);
+}
+
+function sweep(state, player, carrier, input, kit) {
+  const { world } = state;
+  if (kit.kind) {
+    if (input.run) return 0;
+    return brush(state, carrier, aim(world, player, kit), { ...kit, rate: Infinity });
+  }
+  if (player.tool == null || !input.sweep || input.interact || player.altitude >= kit.reach - rules.eye) {
+    player.charge = 0;
+    return 0;
+  }
+  if (kit.special) return special(state, player, kit);
+  return brush(state, player, aim(world, player, kit), kit);
+}
+
+function suit(state, player, carrier, kit) {
+  const { world, colony } = state;
+  const { modules } = player;
+  if (player.altitude || !modules.length) return 0;
+  const mk = colony.level + 1;
+  let kg = 0;
+  if (player.pounding) {
+    const depth = Math.round(KIT.poundRings[colony.level] * radiusBonus(colony));
+    const ids = rings(world, regionAt(world, ...player.p), depth);
+    kg += clearRegions(state, ids, carrier, mk, kit.tank);
+    player.pounding = false;
+    recharge(colony, player, 'pound');
+  }
+  if (modules.includes('aura')) {
+    const width = 2 * KIT.auraRadius * radiusBonus(colony);
+    kg += brush(state, carrier, player.p, { mk, width, tank: kit.tank, rate: Infinity });
+  }
+  if (modules.includes('drone')) {
+    const nearby = rings(world, regionAt(world, ...player.p), 1);
+    const almostClean = nearby.filter(id => world.remaining[id] < 65535 * (1 - KIT.droneThreshold));
+    kg += clearRegions(state, almostClean, carrier, mk, kit.tank);
+  }
+  return kg;
+}
+
+function unload(state, player, input) {
+  if (player.shipment?.tank) deposit(state, player.shipment, player.shipment, Infinity, { noCrate: true });
+  handleGoods(state, player, input.interact);
+  if (player.tank && player.modules.includes('tether')) {
+    const range = KIT.tetherRange[state.colony.level] * radiusBonus(state.colony);
+    deposit(state, player, player, range, { noCrate: true });
+  }
 }
 
 export function act(state, command) {
@@ -191,29 +338,33 @@ export function act(state, command) {
     case 'visit':
       return visit(world, player, command.label);
     case 'equip':
-      if (!player.owned.includes(command.tool) || !BRUSHES[command.tool]) throw new Error('Unknown brush');
-      player.tool = command.tool;
-      return;
+    case 'unequip':
+      return changeTool(player, command);
+    case 'slot':
+      return slot(state, player, command.module);
+    case 'drive':
+      return drive(state, player, command.vehicle);
     case 'step':
       break;
     default:
-      throw new Error('Unknown command');
+      return colonyCommand(state, player, command);
   }
-  const { input, ticks } = command;
+  const { input = {}, ticks } = command;
   if (!Number.isInteger(ticks) || ticks < 0 || ticks > rules.hz * 60) throw new Error('Invalid tick count');
   if (input.yaw) player.forward = rotate(player.forward, cross(player.forward, player.p), input.yaw);
   player.pitch = clamp(player.pitch + (input.pitch || 0), -1.54, 1.54);
   let kg = 0;
   for (let i = 0; i < ticks; i++) {
-    walk(world, player, input);
+    const carrier = carrierOf(colony, player);
+    const kit = equipment(colony, player);
+    move(state, player, input, kit, i === 0);
     colony.time = ++colony.ticks * dt;
     weather(state);
-    if (input.sweep && player.altitude < rules.reach - rules.eye)
-      kg += brush(state, player, aim(world, player));
-    if (player.tank && player.p[2] >= Math.cos(rules.deposit / world.radius)) {
-      colony.red += player.tank;
-      player.tank = 0;
-    }
+    kg += sweep(state, player, carrier, input, kit);
+    kg += advanceBlast(state, player.shipment);
+    kg += suit(state, player, carrier, kit);
+    unload(state, player, input);
+    tickColony(state);
   }
   return kg;
 }

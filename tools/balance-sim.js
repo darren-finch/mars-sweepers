@@ -1,237 +1,262 @@
-// Balance simulator: a model player who buys whatever pays back fastest, run against the numbers in
-// src/data/balance.js. Prints how long each planet takes and when each purchase happens.
-// Usage: npm run sim [-- small,medium,large [efficiency]]   (efficiency 0..1, default 0.6)
+// npm run sim [-- small,medium,large [coverage] [--tools-only] [--timeline]]
+// Aggregate model: use real unlock commands, recipe batches and kit stats.
+// Parallel copies of a machine share each batch. Different recipes run in
+// series, so this is a conservative estimate, not a factory tick benchmark.
 import { pathToFileURL } from 'node:url';
-import { DATA as D } from '../src/data/balance.js';
-import { PLANETS, BIOMES } from '../src/data/planet.js';
-import { LANDING, BRUSHES } from '../src/data/landing.js';
+import { BELT_RATES, BUILDINGS, FACTORY, RECIPES, buildCost } from '../src/data/factory.js';
+import { KIT } from '../src/data/kit.js';
+import { LANDING } from '../src/data/landing.js';
+import { PLANETS } from '../src/data/planet.js';
+import { DUST, LEVELS, MODEL } from '../src/data/progression.js';
+import { equipment, tierBonus } from '../src/sim/kit.js';
+import { upgradeCost } from '../src/sim/layout.js';
+import { initProgress, progress, progressCommand, progressView } from '../src/sim/progression.js';
 import { generate } from '../src/world/generate.js';
-import { openShare } from '../src/sim/brush.js';
 
-function run(key, log, EFF = 0.6) {
-  const M = D.MAPS[key],
-    A = 4 * Math.PI * M.PR ** 2,
-    HN = 10 * M.f ** 2 + 2;
-  let prev = 0;
-  const S = D.SOIL.map((s, i) => {
-    const a = (s.upto - prev) * A * 0.985;
-    const th = Math.acos(1 - (2 * (s.upto + prev)) / 2);
-    prev = s.upto;
-    return {
-      kg: a * s.kg * 0.8 * M.depth ** Math.min(1, i / 2),
-      tot: a * s.kg * 0.8 * M.depth ** Math.min(1, i / 2),
-      hex: s.hex,
-      hexes: a / (A / HN),
-      d: th * M.PR,
-      v: s.v,
-    };
-  });
-  const g = { m: 0, tool: 0, car: -1, bots: 0, mops: 0, u: {}, mach: {}, t: 0, ship: Array(15).fill(0) };
-  for (const k in D.UPS) g.u[k] = 0;
-  const c = M.cost,
-    f = (k, s = g) => 1 + D.UPS[k].x * s.u[k];
-  const rate = s => {
-    let i = S.findIndex(q => q.kg > 0);
-    if (i < 0) return null;
-    const q = S[i],
-      haul = Math.min(q.d, s.m0 ? 1e9 : 45);
-    const cyc = (cap, r, v) => cap / (cap / r + (2 * haul) / v + 3);
-    const T = D.TOOLS[s.tool];
-    let p = cyc(
-      T.cap * f('cap', s),
-      T.rate * f('power', s) * (1 + 0.4 * (f('wide', s) - 1)),
-      5 * f('boots', s),
+const survey = new Map();
+const mass = LANDING.kg * LANDING.finish;
+
+function supplyFor(size) {
+  if (!survey.has(size)) {
+    const world = generate(size);
+    const counts = new Uint32Array(DUST.length + 1);
+    // Budget only guaranteed harvests: ignore all large rocks and dust
+    // discarded at the finish threshold. Keep every region for cleanup.
+    const total = new Uint32Array(counts.length);
+    for (let id = 0; id < world.count; id++) {
+      if (!world.remaining[id]) continue;
+      const tier = world.biome[id];
+      total[tier]++;
+      if (world.features[id] !== 2) counts[tier]++;
+    }
+    const amounts = a => Object.fromEntries(DUST.map((item, i) => [item, a[i + 1] * mass]));
+    survey.set(size, { supply: amounts(counts), total: amounts(total) });
+  }
+  return survey.get(size);
+}
+
+function harvestRate(state, tier) {
+  const {
+    colony,
+    players: [player],
+  } = state;
+  const walk = LANDING.walk * (1 + KIT.servos * colony.research.servos);
+  let best = 0;
+  function consider(kit) {
+    if (kit.mk < tier || !kit.tank || kit.special) return;
+    const speed = kit.speed ?? walk;
+    const rate = Math.min(kit.rate * tierBonus(kit.mk, tier), speed * kit.width);
+    const trip = player.modules.includes('tether') && !kit.kind ? 0 : MODEL.roundTrip / speed;
+    best = Math.max(best, kit.tank / (trip + kit.tank / rate));
+  }
+  for (const tool of player.owned) consider(equipment(colony, { ...player, tool }));
+  for (const { id } of colony.vehicles) consider(equipment(colony, { ...player, vehicle: id }));
+  if (!best) throw new Error(`No kit can harvest ${DUST[tier - 1]}.`);
+  return best;
+}
+
+export function simulate(planet, options = {}) {
+  if (typeof options === 'number') options = { coverage: options };
+  const { toolsOnly = false, minimum = false, coverage = MODEL.coverage } = options;
+  const size = PLANETS.findIndex(p => p.name.toLowerCase() === planet);
+  if (size < 0 || !(coverage > 0 && coverage <= 1)) throw new Error('Check planet name and coverage (0–1).');
+  const { supply, total } = supplyFor(size);
+  const used = Object.fromEntries(DUST.map(key => [key, 0]));
+  const player = { id: 1, tool: 0 };
+  const hub = {};
+  const colony = { hub };
+  const state = { players: [player], colony, world: { size }, toolsOnly };
+  initProgress(state);
+  const view = () => progressView(state, player);
+  const installed = new Map();
+  const lines = minimum ? 1 : MODEL.lines[size];
+  const timeline = [];
+  const levelHours = {};
+  let seconds = 0,
+    last = 0,
+    lastPhase = 0,
+    longestGapMinutes = 0,
+    longestPhaseMinutes = 0;
+
+  function record(name, phase = false) {
+    longestGapMinutes = Math.max(longestGapMinutes, (seconds - last) / 60);
+    last = seconds;
+    if (phase) {
+      longestPhaseMinutes = Math.max(longestPhaseMinutes, (seconds - lastPhase) / 60);
+      lastPhase = seconds;
+    }
+    timeline.push({ name, seconds, phase });
+  }
+
+  function harvest(item, kg) {
+    const tier = DUST.indexOf(item) + 1;
+    if (!tier || tier > colony.level + 1) throw new Error(`Cannot collect ${item} yet.`);
+    const before = Math.floor(used[item] / mass);
+    used[item] += kg;
+    if (used[item] > supply[item]) throw new Error(`Ran out of ${item} on ${planet}.`);
+    seconds += kg / (coverage * harvestRate(state, tier));
+    hub[item] = (hub[item] || 0) + kg;
+    hub.salvage = (hub.salvage || 0) + tier * (Math.floor(used[item] / mass) - before);
+  }
+
+  function install(kind, mk) {
+    const rule = BUILDINGS[kind];
+    if (!colony.advancements.includes(rule.advancement) || mk > colony.level + 1)
+      throw new Error(`${kind} Mk.${mk} is locked.`);
+    const previous = installed.get(kind);
+    if (previous >= mk) return previous;
+    if (!previous) {
+      // Each line connects to and from the hub.
+      spend(buildCost('belt', 1), MODEL.beltSegments * lines);
+      spend(buildCost(kind, mk), lines);
+    } else {
+      for (let grade = previous; grade < mk; grade++) spend(upgradeCost({ kind, mk: grade }), lines);
+    }
+    installed.set(kind, mk);
+    return mk;
+  }
+
+  function produce(item, missing) {
+    const recipe = RECIPES[item];
+    if (!recipe) {
+      if (item !== 'salvage') return harvest(item, missing);
+      const tier = colony.level + 1;
+      return harvest(DUST[tier - 1], Math.ceil(missing / tier) * mass);
+    }
+    if (toolsOnly) throw new Error(`Hand route needs a factory for ${item}.`);
+    const { machine, tier, inputs, amount } = recipe;
+    const mk = install(machine, tier);
+    const batches = Math.ceil(missing / amount);
+    const research = colony.research;
+    const factor = 1 - Math.min(FACTORY.maxEfficiency, research.efficiency * FACTORY.efficiency);
+    spend(inputs, factor * batches);
+    let speed = (1 + (mk - 1) * FACTORY.mkSpeed) * (1 + research.machine * FACTORY.machineSpeed);
+    if (colony.machineBonus) speed *= 1 + FACTORY.machineBonus;
+    if (colony.kilnBonus && machine === 'kiln' && mk === 1) speed *= 1 + FACTORY.kilnBonus;
+    const belt = BELT_RATES[1] * (1 + research.belt * FACTORY.beltSpeed);
+    const load = Math.max(amount, factor * Object.values(inputs).reduce((a, b) => a + b, 0));
+    seconds += Math.ceil(batches / lines) * Math.max(recipe.seconds / speed, load / belt);
+    hub[item] = (hub[item] || 0) + batches * amount;
+  }
+
+  function spend(cost, count = 1) {
+    for (const [item, n] of Object.entries(cost)) {
+      const need = n * count;
+      const missing = need - (hub[item] || 0);
+      if (missing > 0) produce(item, missing);
+      hub[item] -= need;
+    }
+  }
+
+  // Reserve goods while expanding later recipes, then hand the whole order
+  // to the simulation for authoritative payment and rewards.
+  function prepare(cost) {
+    spend(cost);
+    for (const [item, n] of Object.entries(cost)) hub[item] += n;
+  }
+
+  function buy(row) {
+    prepare(row.cost);
+    progressCommand(state, player, row.command);
+    // The model visits the depot between purchases and keeps tether equipped.
+    if (row.ability === 'tether') player.modules.push(row.ability);
+    record(row.name);
+  }
+
+  for (const [level, name] of LEVELS.entries()) {
+    const start = seconds;
+    const linesToBuy = minimum
+      ? ['efficiency']
+      : [...MODEL.handResearch, ...(toolsOnly ? [] : MODEL.factoryResearch)];
+    if (!minimum || view().phase) {
+      // Open the required blueprints before investing in optional kit.
+      while (true) {
+        const row = view().advancements.find(r => r.command && r.required);
+        if (!row) break;
+        buy(row);
+      }
+      for (const key of linesToBuy) {
+        let row;
+        while ((row = view().research.find(r => r.key === key && r.command))) buy(row);
+      }
+      while (!minimum) {
+        const { advancements, research, upgrades } = view();
+        const offers = [...advancements, ...research.filter(r => r.tool != null), ...upgrades];
+        const row = offers.find(r => r.command);
+        if (!row) break;
+        buy(row);
+      }
+    }
+    if (view().phase) {
+      progressCommand(state, player, { type: 'project', active: true });
+      while (colony.level === level) {
+        const { phase } = view();
+        const cost = {};
+        for (const [key, n] of Object.entries(phase.cost)) {
+          const rest = n - (phase.delivered[key] || 0);
+          if (rest > 0) cost[key] = rest;
+        }
+        prepare(cost);
+        progress(state);
+        if (colony.level === level && colony.project.index === phase.index)
+          throw new Error(`Stalled: ${phase.name}`);
+        record(phase.name, true);
+      }
+    } else if (!minimum && !toolsOnly) {
+      // No robots yet. Keep the manual cleanup estimate separate from the
+      // unlock timeline so missing future stages are visible in the report.
+      for (const [i, item] of DUST.entries()) {
+        seconds += (total[item] - used[item]) / (coverage * harvestRate(state, i + 1));
+      }
+    }
+    levelHours[name] = (seconds - start) / 3600;
+  }
+  return {
+    planet,
+    level: LEVELS[colony.level],
+    levelHours,
+    hours: seconds / 3600,
+    timeline,
+    longestGapMinutes,
+    longestPhaseMinutes,
+    machines: installed.size * lines,
+    used,
+    supply: { ...supply },
+  };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const args = process.argv.slice(2);
+  const toolsOnly = args.includes('--tools-only');
+  const [keys = toolsOnly ? 'small' : 'small,medium,large', coverage = MODEL.coverage] = args.filter(
+    a => !a.startsWith('--'),
+  );
+  console.log(
+    toolsOnly
+      ? 'Stage 2 · temporary hand costs through Frostline'
+      : 'Stage 3 · factory with manual final cleanup',
+  );
+  for (const planet of keys.split(',')) {
+    const result = simulate(planet, { toolsOnly, coverage: Number(coverage) });
+    const size = PLANETS.findIndex(p => p.name.toLowerCase() === planet);
+    const levels = Object.entries(result.levelHours).map(([k, n]) => `${k} ${n.toFixed(2)} h`);
+    console.log(
+      `${planet}: ${result.hours.toFixed(2)} h${toolsOnly ? '' : ` / target ${MODEL.hours[size]} h`} · ${levels.join(' · ')}`,
     );
-    if (s.car >= 0) {
-      const C = D.CARS[s.car];
-      p = Math.max(
-        p,
-        cyc(
-          C.cap * f('cap', s),
-          C.rate * f('power', s) * (1 + 0.08 * s.u.engine),
-          C.v * 0.7 * f('engine', s),
-        ),
+    console.log(
+      `  Longest unlock gap ${result.longestGapMinutes.toFixed(2)} / ${MODEL.gapMinutes[size]} min · phase gap ${(result.longestPhaseMinutes / 60).toFixed(2)} / ${MODEL.phaseHours[size]} h`,
+    );
+    const events = result.timeline.filter(e => args.includes('--timeline') || e.phase);
+    console.log(`  ${events.map(e => `${e.name} @ ${(e.seconds / 60).toFixed(1)} min`).join(' · ')}`);
+    if (toolsOnly) {
+      if (result.longestGapMinutes > MODEL.gapMinutes[size]) process.exitCode = 1;
+    } else {
+      const { used, supply } = simulate(planet, { minimum: true });
+      const shares = DUST.map(item => `${item} ${((100 * used[item]) / supply[item]).toFixed(1)}%`);
+      console.log(
+        `  Required route with efficiency research (limit ${MODEL.budget * 100}%): ${shares.join(' · ')}`,
       );
-    }
-    const b =
-      s.bots * cyc(D.BOT.cap * f('bot', s), D.BOT.rate * f('bot', s), D.BOT.v * f('bot', s)) * 0.8 +
-      s.mops * D.MOP.rate * f('bot', s) * 0.8;
-    const kg = p * EFF + b;
-    // factory: share of the flow each stage can take. mixed soils only pair up once both are being shipped
-    const cap = id => (s.mach[id] || 0) * D.MACH.find(x => x.id === id).rate * f('mach', s) * 1.0,
-      flow = kg * 0.75;
-    let val = q.v * kg;
-    const share = id => Math.min(1, cap(id) / flow);
-    let mult = [1, 1, 1, 1, 1];
-    const base = [share('kiln'), share('smelt'), share('kiln'), share('smelt'), share('melt')][i],
-      pv = [2, 2.7, 3.3, 4.4, 6][i];
-    let add = flow * base * (pv - q.v);
-    val += add;
-    const a = share('asm') * base * 0.55;
-    val += flow * a * (8.2 - pv > 0 ? 8.2 - pv : 0);
-    const fb = share('fab') * a * 0.7;
-    val += flow * fb * 5.8;
-    const ro = share('rocket') * fb * 0.7;
-    val += flow * ro * 16;
-    const hx = (kg / q.tot) * q.hexes * q.hex * f('hex', s);
-    return { kg, inc: val * f('pay', s) + hx, p: p * EFF, b, i, base };
-  };
-  const opts = () => {
-    const o = [],
-      cl = () => ({ ...g, u: { ...g.u }, mach: { ...g.mach } });
-    const add = (n, cost, mut) => {
-      const s = cl();
-      mut(s);
-      o.push({ n, cost: D.cost(M, cost), mut, s });
-    };
-    const nx = { 0: 1, 1: 2, 2: 3, 3: 5, 5: 4, 4: 8 }[g.tool];
-    if (nx) add(D.TOOLS[nx].n, D.TOOLS[nx].c, s => (s.tool = nx));
-    for (let i = g.car + 1; i < Math.min(M.cars, g.car + 3); i++)
-      if (
-        i !== 1 &&
-        (!D.CARS[i].need || Object.entries(D.CARS[i].need).every(([k, v]) => g.ship[k] >= v * M.need))
-      )
-        add(D.CARS[i].n, D.CARS[i].c, s => (s.car = i));
-    if (g.bots < M.bots) add('bot', D.BOT.c * D.BOT.m ** g.bots, s => s.bots++);
-    if (g.mops < M.mops) add('mop', D.MOP.c * D.MOP.m ** g.mops, s => s.mops++);
-    for (const k in D.UPS)
-      if (!['jet', 'fence', 'belt'].includes(k) && g.u[k] < D.UPS[k].max + M.lv)
-        add(k, D.UPS[k].c * D.UPS[k].m ** g.u[k], s => s.u[k]++);
-    for (const m of D.MACH.slice(1))
-      if (
-        (m.t || 0) <= M.tier &&
-        (g.mach[m.id] || 0) < 6 &&
-        (!m.need || Object.entries(m.need).every(([k, v]) => g.ship[k] >= v * M.need))
-      )
-        add(m.id, m.c * m.g ** (g.mach[m.id] || 0) + 500, s => (s.mach[m.id] = (s.mach[m.id] || 0) + 1));
-    return o;
-  };
-  const dt = 5;
-  let tiers = [],
-    next = null,
-    rec = 0,
-    cars = [];
-  while (g.t < 400 * 3600) {
-    const r = rate(g);
-    if (!r) break;
-    g.t += dt;
-    g.m += r.inc * dt;
-    S[r.i].kg -= r.kg * dt;
-    if (S[r.i].kg <= 0) tiers.push((g.t / 3600).toFixed(1));
-    const w = r.kg * 0.75 * dt * r.base;
-    if (w) {
-      if (r.i == 0) g.ship[5] += w;
-      if (r.i == 1) g.ship[7] += w;
-      if (r.i == 3) g.ship[8] += w;
-      if (r.i == 2) {
-        g.ship[6] += w;
-      }
-      if (r.i == 4) g.ship[9] += w;
-    }
-    // late items: hoppers in several soils feed shared lines
-    if (r.i >= 1 && g.mach.smelt) {
-      g.ship[7] += w * 0.3;
-      if (g.ship[7] > 0) g.ship[8] += w * 0.3;
-    }
-    if (g.mach.asm) {
-      g.ship[10] += w * 0.25;
-      g.ship[11] += w * 0.2;
-    }
-    if (g.mach.fab) {
-      g.ship[12] += w * 0.15;
-      g.ship[13] += w * 0.15;
-    }
-    if (g.mach.rocket) g.ship[14] += w * 0.1;
-    if (!rate(g)) break;
-    if ((rec -= dt) <= 0 || !next) {
-      rec = 60;
-      let best = null;
-      for (const o of opts()) {
-        const gain = rate(o.s).inc - r.inc + (((rate(o.s).kg - r.kg) * r.inc) / r.kg) * 0.5;
-        if (gain <= 0) continue;
-        const pay = o.cost / gain + (Math.max(0, o.cost - g.m) / r.inc) * 0.6;
-        if (!best || pay < best.pay) best = { ...o, pay };
-      }
-      next = best;
-    }
-    if (next && g.m >= next.cost) {
-      g.m -= next.cost;
-      next.mut(g);
-      if (
-        D.CARS.some(q => q.n === next.n) ||
-        /^(kiln|smelt|melt|asm|fab|rocket|mop)$/.test(next.n) ||
-        D.TOOLS.some(q => q.n === next.n)
-      )
-        cars.push(next.n + '@' + (g.t / 3600).toFixed(1));
-      next = null;
-      rec = 0;
+      if (DUST.some(item => used[item] > MODEL.budget * supply[item])) process.exitCode = 1;
     }
   }
-  const result = {
-    planet: key,
-    hours: +(g.t / 3600).toFixed(2),
-    soilDoneAt: tiers.map(Number),
-    moneyLeft: Math.round(g.m),
-    bots: g.bots,
-    mops: g.mops,
-    purchases: cars,
-  };
-  if (!log) return result;
-  console.log(
-    key,
-    'hours',
-    (g.t / 3600).toFixed(1),
-    '| soil done at',
-    tiers.join(' '),
-    '| money left',
-    Math.round(g.m).toLocaleString(),
-    '| bots',
-    g.bots,
-    'mops',
-    g.mops,
-    '| ups',
-    Object.values(g.u).join(','),
-  );
-  console.log('   ', cars.join('  '));
-  return result;
-}
-
-export const simulate = (planet, efficiency = 0.6) => run(planet, false, efficiency);
-
-function survey(size) {
-  const world = generate(size);
-  const kg = new Float64Array(BIOMES.length);
-  // Dust under a large rock cannot be swept. Regions are near enough equal, so a few give the share.
-  const rocks = world.featureIds.filter(id => world.features[id] === 2).slice(0, 20);
-  const open = rocks.reduce((sum, id) => sum + openShare(world, id), 0) / rocks.length;
-  for (let id = 0; id < world.count; id++) {
-    kg[world.biome[id]] +=
-      ((world.remaining[id] * LANDING.kg) / 65535) * (world.features[id] === 2 ? open : 1);
-  }
-  console.log(
-    PLANETS[size].name,
-    '·',
-    world.count,
-    'regions ·',
-    BIOMES.slice(1)
-      .map((type, i) => `${type.dust}: ${Math.round(kg[i + 1]).toLocaleString()} kg`)
-      .join(' | '),
-  );
-}
-
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const eff = +process.argv[3] || 0.6;
-  const keys = (process.argv[2] || 'small,medium,large').split(',');
-  console.log('Stage 1 · dust available on the starting worlds');
-  for (const k of keys) survey(PLANETS.findIndex(p => p.name.toLowerCase() === k));
-  console.log('Minimum walk to clear one red region (excludes travel and unloading):');
-  for (const brush of BRUSHES) {
-    const mass = LANDING.kg * LANDING.finish;
-    const loads = Math.ceil(mass / brush.tank);
-    // A pass clears the full layer, so the limit is covering the region at walking speed.
-    const seconds = mass / (LANDING.walk * brush.width);
-    console.log(`${brush.name}: ${seconds.toFixed(1)} seconds, ${loads} tank load${loads === 1 ? '' : 's'}`);
-  }
-  console.log('\nStage 0 economy reference only · Stage 1 has no progression beyond brushes');
-  for (const k of keys) run(k, true, eff);
 }

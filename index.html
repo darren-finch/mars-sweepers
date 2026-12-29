@@ -13,6 +13,9 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="src/ui/hub.css" />
+    <link rel="stylesheet" href="src/ui/build.css" />
+    <link rel="stylesheet" href="src/ui/inventory.css" />
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23b4481f'/%3E%3Cpath d='M3 20q9-10 26-7' stroke='%23f4efe9' stroke-width='4' fill='none'/%3E%3C/svg%3E"
@@ -30,6 +33,7 @@
         <div class="bar"><i id="pbar"></i></div>
         <div class="row"><span id="hub"></span><span id="storm" hidden>Storm</span></div>
         <div id="goal"><b>Ledger</b> <span id="hint"></span></div>
+        <div id="nextUnlock"></div>
       </div>
       <div id="mini">
         <canvas id="mm" width="512" height="512" aria-label="Nearby regions, facing ahead"></canvas>
@@ -43,13 +47,17 @@
       </div>
       <div id="dot"></div>
       <div id="say"></div>
+      <button id="tInteract" hidden><span></span><progress max="1" value="0"></progress></button>
       <div id="tank">
-        <div id="belt" role="group" aria-label="Mk.1 brushes"></div>
+        <div id="belt" role="group" aria-label="Tool belt"></div>
         <div class="row"><span id="tool"></span><span id="kg"></span></div>
         <div class="bar"><i id="tbar"></i></div>
+        <button id="bInventory">Backpack</button>
       </div>
       <div id="keys"></div>
       <div id="btns">
+        <button id="bColony">Colony<span></span></button>
+        <button id="bBuild" hidden>Build<span></span></button>
         <button id="bScan" aria-pressed="false" aria-controls="survey">Scan<span></span></button>
         <button id="bMap">Map<span></span></button>
         <button id="bMenu">Pause<span> (Esc)</span></button>
@@ -60,9 +68,12 @@
           <button id="tSweep" aria-pressed="false">Sweep</button>
           <button id="tJump">Jump</button>
           <button id="tRun" aria-pressed="false">Run</button>
+          <button id="tPound" hidden>Slam</button>
+          <button id="tRecall" hidden>Recall</button>
         </div>
       </div>
     </div>
+    <button id="returnView" hidden>Back to my suit</button>
 
     <section id="title">
       <div class="agency"><i></i> Red Planet Sanitation</div>
@@ -122,6 +133,12 @@
         itself. Storms can’t touch finished regions.
       </p>
       <p id="unload"></p>
+      <p>Use your backpack to assign or clear tools, move dust and upgrade your gear.
+        Open Colony to unlock the hammer, check hub supplies or change suit modules.
+        Start a project when you’re ready to send goods. Pause individual deliveries to keep supplies for construction.</p>
+      <p>For your first bricks, place a kiln on the plaza. Route a red dust belt from Landfall to the kiln
+        and a return belt for bricks. Press B with the hammer out to choose a blueprint or inspect a machine.
+        Demolition puts materials in your backpack. If it fills up, look for a package at your feet.</p>
       <p>
         Scan to see how much dust each nearby region has left. The arrows point to the nearest patch of each
         kind of dust.

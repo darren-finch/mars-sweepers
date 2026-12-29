@@ -150,6 +150,19 @@ export function groundMaterials(world) {
         float vein=1.-smoothstep(.0,.035,abs(n1-.5));
         vec3 clean=mix(vec3(.075,.085,.125),vec3(.15,.165,.22),n3*.6+n2*.4)+vein*vec3(.13,.2,.27);
         float range=length(vViewPosition);
+        ${
+          field
+            ? `
+          // Wind combs shallow ridges into the powder. Keep the pattern in
+          // planet coordinates so it never swims as the local mesh moves.
+          float phase=dot(groundPos,vec3(7.4,19.2,-11.6))+n1*8.+n3*13.;
+          float closeUp=(1.-smoothstep(4.,17.,range))*(1.-smoothstep(.7,2.,fwidth(phase)));
+          float ridges=sin(phase+n2*.45)*smoothstep(.23,.72,n1);
+          dusty*=1.+closeUp*(.045*ridges+.08*(n2-.5));
+          clean+=vec3(.04,.05,.065)*smoothstep(.82,.94,n2)*closeUp;
+        `
+            : ''
+        }
         float band=smoothstep(.97-fwidth(line),.99,line)*(1.-smoothstep(22.,65.,range));
         clean=mix(clean,vec3(.12,.42,.75),band*.8);
         ${field ? 'clean*=1.-.45*smoothstep(-.02,.13,spread);' : ''}

@@ -1,14 +1,18 @@
 import * as T from 'three';
 import { calm } from '../core/util.js';
-import { BRUSHES, LANDING } from '../data/landing.js';
+import { LANDING } from '../data/landing.js';
+import { BIOMES } from '../data/planet.js';
 import { DUST, ORBIT } from '../data/scenery.js';
 import { aim } from '../sim/commands.js';
 import { regionAt } from '../world/grid.js';
 import { direction, heightAt, corners, centre, unit } from '../world/surface.js';
 import { scene, ren, cam, halo } from './renderer.js';
 import { createPlanet } from './planet-lod.js';
-import { createScenery } from './scenery.js';
+import { createScenery, walkingHeight } from './scenery.js';
+import { createParcels } from './parcels.js';
 import { createOrbitScenery } from './orbit-scenery.js';
+import { createFactory } from './factory.js';
+import { createEquipment } from './equipment.js';
 
 // The dot marks the spot. The name sits above it, or below for the player.
 function marker(text, color, below) {
@@ -40,8 +44,14 @@ export function createView(world) {
   scene.add(root);
   const planet = createPlanet(world, root);
   const scenery = createScenery(world, root);
+  const parcels = createParcels(world, root);
   const models = createOrbitScenery(world, root, planet.relief);
+  const factory = createFactory(world, root, planet.relief);
+  const equipment = createEquipment(root);
   const markers = world.sites.map(site => marker(site.name, '#fff'));
+  const surveys = world.sites.map(({ id }, i) =>
+    i > 0 && i < 4 ? marker(BIOMES[world.biome[id]].name, '#7cc8ff', true) : null,
+  );
   const you = marker('You', '#7cc8ff', true);
   const ring = new T.Mesh(
     new T.RingGeometry(0.86, 1, 64),
@@ -56,14 +66,23 @@ export function createView(world) {
   );
   ring.renderOrder = 2;
   ring.frustumCulled = false;
-  root.add(...markers, you, ring);
+  root.add(...markers, ...surveys.filter(Boolean), you, ring);
   const east = new T.Vector3(),
     north = new T.Vector3(),
     basis = new T.Matrix4();
   const { radius } = world;
   const eye = new T.Vector3(),
+    feet = new T.Vector3(),
     forward = new T.Vector3(),
     up = new T.Vector3();
+  const raycaster = new T.Raycaster();
+  const intake = new T.Box3();
+  const pointer = new T.Vector2(),
+    sample = new T.Vector3();
+  const observer = { p: null, tool: -1 };
+  let building = false,
+    focus = null,
+    inOrbit = false;
   const flashes = [];
   let longitude = 0,
     latitude = 0.32,
@@ -75,7 +94,7 @@ export function createView(world) {
     latitude = Math.asin(player.p[1]);
     zoom = 1;
   }
-  function updateOrbit(player, input, title) {
+  function updateOrbit(player, input, title, marked) {
     zoom = T.MathUtils.clamp(zoom * Math.exp(input.zoom || 0), ORBIT.zoomMin, ORBIT.zoomMax);
     const scale = Math.max(1, 1 / cam.aspect);
     const distance = radius * (1 + scale * zoom * (title ? 1.25 : 1.1));
@@ -99,42 +118,111 @@ export function createView(world) {
       pin.position.multiplyScalar(radius * (1.055 + planet.relief(p)));
       const w = pin.position.distanceTo(eye) * Math.min(0.3, 230 / innerHeight);
       pin.scale.set(w, w / 4, 1);
+      const survey = surveys[i];
+      if (survey) {
+        survey.visible = pin.visible && marked.includes(world.biome[world.sites[i].id]);
+        survey.position.copy(pin.position);
+        survey.scale.set(w, w / 4, 1);
+      }
     }
   }
-  function firstPerson(player) {
+  function groundCamera(player, kit) {
     const p = player.p;
-    const id = regionAt(world, ...p);
-    const ground = heightAt(world, id, p);
-    const next =
-      p[2] > 0.99 && Math.hypot(p[0], p[1]) * radius < 10.6 ? (radius + 0.06) / p[2] - radius : ground;
+    const next = walkingHeight(world, p);
     // Ease over the step between dust and bare ground, but jump when travelling.
     const now = performance.now();
     if (floor === undefined || Math.abs(next - floor) > 1.5) floor = next;
     else floor += (next - floor) * (1 - Math.exp((floorTime - now) / DUST.stepMs));
     floorTime = now;
     up.fromArray(p);
-    eye.copy(up).multiplyScalar(radius + floor + LANDING.eye + player.altitude);
+    feet.copy(up).multiplyScalar(radius + floor + player.altitude);
     cam.up.copy(up);
-    forward.fromArray(player.forward).multiplyScalar(Math.cos(player.pitch));
-    cam.lookAt(forward.addScaledVector(up, Math.sin(player.pitch)));
+    forward.fromArray(player.forward);
+    if (kit.kind && !building) {
+      const size = kit.kind === 'scuttle' ? 0.68 : 1;
+      const lift = size * (6.6 - 2.65 * player.pitch);
+      const back = size * 9;
+      eye.copy(feet).addScaledVector(up, lift).addScaledVector(forward, -back);
+      cam.lookAt(forward.multiplyScalar(back + 3).addScaledVector(up, 1 - lift));
+    } else {
+      eye.copy(feet).addScaledVector(up, LANDING.eye);
+      forward.multiplyScalar(Math.cos(player.pitch));
+      cam.lookAt(forward.addScaledVector(up, Math.sin(player.pitch)));
+    }
     for (const pin of markers) pin.visible = false;
+    for (const pin of surveys) if (pin) pin.visible = false;
     you.visible = false;
     ring.visible = false;
   }
-  function showRing(player, sweeping) {
-    const point = aim(world, player);
+  function inspectSite() {
+    up.fromArray(focus.p);
+    east.set(0, 1, 0);
+    if (Math.abs(up.y) > 0.99) east.set(0, 0, 1);
+    east.cross(up).normalize();
+    north.crossVectors(up, east);
+    eye.copy(up).multiplyScalar(radius + world.height[focus.id] + 10);
+    eye.addScaledVector(east, 7).addScaledVector(north, -9);
+    cam.up.copy(up);
+    cam.lookAt(forward.copy(up).multiplyScalar(-8.5).addScaledVector(east, -7).addScaledVector(north, 9));
+    for (const pin of markers) pin.visible = false;
+    you.visible = ring.visible = false;
+  }
+  function showRing(player, kit, sweeping) {
+    const point = aim(world, player, kit);
     const id = regionAt(world, ...point);
     const up = unit(point);
     ring.visible = true;
     ring.material.opacity = sweeping ? 0.95 : 0.55;
     ring.position.set(...up).multiplyScalar(world.radius + heightAt(world, id, point) + 0.08);
     east
-      .crossVectors(up[1] > 0.999 ? new T.Vector3(0, 0, 1) : new T.Vector3(0, 1, 0), ring.position)
+      .crossVectors(Math.abs(up[1]) > 0.999 ? new T.Vector3(0, 0, 1) : new T.Vector3(0, 1, 0), ring.position)
       .normalize();
     north.crossVectors(ring.position, east).normalize();
     basis.makeBasis(east, north, ring.position.clone().normalize());
     ring.quaternion.setFromRotationMatrix(basis);
-    ring.scale.setScalar(BRUSHES[player.tool].width / 2);
+    ring.scale.setScalar(kit.width / 2);
+  }
+  function pick(x, y) {
+    if (inOrbit) return null;
+    const rect = ren.domElement.getBoundingClientRect();
+    x ??= rect.left + rect.width / 2;
+    y ??= rect.top + rect.height / 2;
+    pointer.set((2 * (x - rect.left)) / rect.width - 1, 1 - (2 * (y - rect.top)) / rect.height);
+    if (Math.abs(pointer.x) > 1 || Math.abs(pointer.y) > 1) return null;
+    raycaster.setFromCamera(pointer, cam);
+    // Landfall's hub is part of the depot, not a factory instance. A level
+    // first-person ray into the chute should select it, not the ground beyond.
+    const hub = world.sites[0].id;
+    const deck = radius + world.height[hub];
+    intake.min.set(-1.45, -1.45, deck).add(root.position);
+    intake.max.set(1.45, 1.45, deck + 2).add(root.position);
+    const intakeDistance = raycaster.ray.intersectBox(intake, sample)?.length() ?? Infinity;
+    raycaster.far = Math.min(intakeDistance, LANDING.near);
+    const object = factory.hit(raycaster);
+    if (object != null) return object;
+    // The visible ground is displaced by the dust shader. Intersect the
+    // worker's height field, not the bare triangles behind the dust.
+    const ray = raycaster.ray.direction;
+    let id;
+    function above(distance) {
+      sample.copy(eye).addScaledVector(ray, distance);
+      const altitude = sample.length() - radius;
+      sample.normalize();
+      id = regionAt(world, sample.x, sample.y, sample.z);
+      return altitude > walkingHeight(world, sample.toArray(), id);
+    }
+    for (let far = 3; far <= LANDING.near; far += 3) {
+      if (far >= intakeDistance) return hub;
+      if (above(far)) continue;
+      let near = far - 3;
+      for (let i = 0; i < 10; i++) {
+        const mid = (near + far) / 2;
+        if (above(mid)) near = mid;
+        else far = mid;
+      }
+      return id;
+    }
+    return null;
   }
   function flash(id) {
     if (calm) return;
@@ -170,6 +258,7 @@ export function createView(world) {
   }
   function draw(state, orbit, input = {}, title = false) {
     const player = state.players[0];
+    inOrbit = orbit;
     const far = orbit ? Math.max(6000, radius * (5 + 4 / cam.aspect)) : 3600;
     if (cam.far !== far) {
       cam.far = far;
@@ -177,22 +266,28 @@ export function createView(world) {
       cam.updateProjectionMatrix();
     }
     if (orbit) {
-      updateOrbit(player, input, title);
+      updateOrbit(player, input, title, state.progress.markedBiomes);
       ring.visible = false;
-    } else {
-      firstPerson(player);
-      if (!title) showRing(player, !!input.sweep);
+    } else if (focus) inspectSite();
+    else {
+      groundCamera(player, state.kit);
+      if (!building && !title && state.kit.width > 0 && !(state.kit.kind && input.run))
+        showRing(player, state.kit, state.kit.kind ? !input.run : !!input.sweep);
     }
     root.position.copy(eye).negate();
-    planet.update(player.p, orbit);
+    observer.p = focus?.p ?? player.p;
+    planet.update(observer.p, orbit);
     scenery.update(
-      player,
+      building || focus || state.kit.kind ? observer : player,
       state.colony.time,
       orbit,
       state.storm,
       !!input.sweep,
       !!(input.move || input.strafe),
     );
+    equipment.update(state, input, orbit || !!focus, building, feet);
+    parcels.update(orbit ? null : state.colony.packages, observer.p, cam);
+    factory.update(state.colony, observer.p, orbit, title);
     models.update(orbit);
     halo.position.copy(root.position);
     for (let i = flashes.length - 1; i >= 0; i--) {
@@ -209,16 +304,30 @@ export function createView(world) {
   }
   return {
     draw,
+    pick,
+    preview: factory.preview,
+    focus(id) {
+      focus = id == null ? null : { id, p: unit(direction(world, id)) };
+    },
+    hammer(enabled) {
+      building = enabled;
+    },
     orbitAt,
     get orbitAngles() {
       return { longitude, latitude };
     },
     flash,
-    changed: planet.changed,
+    changed(id) {
+      planet.changed(id);
+      parcels.changed(id);
+    },
     dispose() {
       for (const { mesh } of flashes) disposeMesh(mesh);
-      for (const pin of [...markers, you]) disposeMesh(pin);
+      for (const pin of [...markers, ...surveys.filter(Boolean), you]) disposeMesh(pin);
       disposeMesh(ring);
+      equipment.dispose();
+      parcels.dispose();
+      factory.dispose();
       scenery.dispose();
       models.dispose();
       planet.dispose();

@@ -121,7 +121,7 @@ Co-op is not built yet, but every upgrade already belongs to a group, so co-op c
 |---|---|---|
 | Colony | Shared by everyone | Hub inventory, colony level, colony projects, advancements, buildings, robots, vehicles (any player can drive any vehicle), finished regions |
 | Colony research | Shared by everyone | Every research line: tools, tanks, vehicles, belts, machines, robots, capsules, solar, batteries, static fence |
-| Personal kit | Each player | Which tools they own and each tool's Mk, the build hammer, suit servos, jetpack, suit colours |
+| Personal kit | Each player | Owned tools and their Mk, equipped hotbar slots, backpack contents and capacity, slot upgrades, the build hammer, suit servos, jetpack, suit colours |
 
 - **Paying:** personal items are still paid for from the shared hub. In co-op each player buys their own tools.
 - **Single player:** nothing changes. One player owns everything.
