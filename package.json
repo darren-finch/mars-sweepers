@@ -9,7 +9,9 @@
     "test": "node --test",
     "sim": "node tools/balance-sim.js",
     "autopilot": "node tools/autopilot/run.js",
-    "format": "prettier --write src tools tests"
+    "format": "prettier --write src tools tests",
+    "look": "node tools/look.js",
+    "import-kit": "node tools/import-kit.js"
   },
   "devDependencies": {
     "playwright": "1.63.0",

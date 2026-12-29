@@ -17,12 +17,33 @@ import {
   BLUE,
   GLOW,
 } from './models.js';
+import { kitFigure } from './kit.js';
 import { cam } from './renderer.js';
 import { walkingHeight } from './scenery.js';
 
 // The Scuttle has an open seat. Keep the contractor in the same white suit
 // and striped cuffs seen on the hand tools.
 function rider(model) {
+  const figure = kitFigure('contractor');
+  if (figure) {
+    const turn = (joint, x, y = 0, z = 0) => figure.joints[joint].rotation.set(x, y, z);
+    turn('torso', 0.1);
+    turn('head', -0.06);
+    for (const [side, s] of [
+      ['L', 1],
+      ['R', -1],
+    ]) {
+      turn('thigh' + side, -1.42, 0, s * 0.12);
+      turn('shin' + side, 1.15);
+      turn('upperArm' + side, -0.78, 0, -s * 0.2);
+      turn('foreArm' + side, -0.72);
+    }
+    // The kit faces +Z and vehicles face -Z.
+    figure.rotation.y = Math.PI;
+    figure.position.set(0, 0.52, -0.02);
+    model.add(figure);
+    return;
+  }
   mk(model, sph(0.31), WHITE, 0, 1.59, -0.12).scale.set(1, 1.34, 0.78);
   mk(model, box(0.45, 0.52, 0.22), BLUE, 0, 1.7, 0.1);
   mk(model, cyl(0.22, 0.24, 0.12), RUST, 0, 1.93, -0.12);

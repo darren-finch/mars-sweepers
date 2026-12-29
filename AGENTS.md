@@ -157,6 +157,7 @@ Keep the current build's look:
 | `tests/` | Unit tests for region math, biomes, factory, power, saves | Runs in Node or a test page; created in Stage 0 |
 | `tools/autopilot` | Plays the real game headless, measures lap times, sweep rates and frame time | Port `current-build/tools/harness.py`, or rewrite with Playwright for Node |
 | `tools/balance-sim.js` | Simulates a whole game per planet and reports the unlock timeline, the longest gap between unlocks and the total time | Port and extend `current-build/tools/balance-sim.js` for the new design |
+| `npm run look` | Photographs every building and the main places from fixed spots, to compare art before and after | Use `-- --tag=name` and `-- --only=gallery,factory` |
 | Local server | Run the game from files | Any static server, for example `npx serve .` or `python -m http.server 8000`, then open `http://localhost:8000` |
 
 - **The owner works on Windows.** Scripts and commands must work in PowerShell. Use Node for scripts, not Bash-only shell tricks.
@@ -229,6 +230,7 @@ When the owner changes a design decision, record it here and update the matching
 | 29 Dec 2026 | Co-op servers start on OCI Always Free, created with Terraform. First live setup is one home-region A1 machine with two Node processes. More processes, machines or OCI regions can be added later with the same module. Question 33 stays open | 00, 10, 11, 17, REVIEW-AND-PROMPTS, AGENTS |
 | 29 Dec 2026 | Kit models (Stage 9A) and recorded sound (Stage 9B) are planned between Babylon.js and co-op, from two Kenney kits and the Sonniss bundle the owner added. The source folders are ignored by Git. Suggested defaults are in open questions 34 to 37 until the owner answers | 00, 09, 10, 11, 14, 15, 16, 18, 19, REVIEW-AND-PROMPTS, AGENTS |
 | 29 Dec 2026 | Models and sound become Stage 4, before robots, so everything already in the game looks and sounds good first. Later stages move up by one: robots 5, power 6, colonies 7, achievements 8, balance 9, Babylon.js 10, live site 11, co-op 12, OCI servers 13. Rows above this one use the old numbers. Source packs live in `assets/` (ignored); imported parts live in `media/` (committed). Later stages use the packs first for new models and sounds | 00, 03, 09, 10, 11, 14 to 19, REVIEW-AND-PROMPTS, AGENTS |
+| 29 Dec 2026 | The owner approved the contractor and asked for the rest of Stage 4 to continue without stopping for each approval | 18, 19 |
 
 ## 10. Starting prompts
 

@@ -73,6 +73,16 @@ export const SCENERY = {
   shadowInterval: 1 / 12,
 };
 
+// Working machines near the player.
+export const MACHINE_LOOK = {
+  lamp: { working: 0x5effac, waiting: 0xffcf44, blocked: 0xff483e, blockedDim: 0x6b2622, unknown: 0x6b6670 },
+  puffs: 5,
+  rise: 0.34, // Puffs a second, as a share of their life.
+  smoke: 0.42,
+  ease: 2.5, // How quickly a machine spins up and down.
+  fastest: 0.8, // Seconds for the quickest press stroke worth watching.
+};
+
 // Solid footprints, in metres from the prop's centre. Index is the biome.
 export const PROPS = {
   // Share of a building's footprint that stops the player.

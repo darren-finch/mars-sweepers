@@ -1,5 +1,17 @@
 # Changelog
 
+## 29 December 2026: Stage 4A, models
+
+- Every box and drum in the game now has softly bevelled edges, including Landfall, machines, tools and vehicles.
+- 61 Kenney parts and the contractor are repainted in the game's colours and baked into `media/models/` (885 KB). `npm run import-kit` rebuilds them. Without the files the game draws plainer models.
+- Machines near the player move while they work: the press strikes, gears and fans turn, the mixer stirs, robot arms swing and the rocket works crane swivels. Working chimneys smoke. A lamp on each control box is green for working, yellow for waiting and a slow red blink for blocked. Reduced motion holds everything still.
+- The contractor drives the Scuttle.
+- Westgate, Eastreach and the Vault are hexagonal domes with airlocks, windows and dishes, in rust, yellow and blue. The supply drop has spilled cargo and torn-off rocket stages. Layered outcrops stand among the red boulders.
+- Landfall has stocked shop shelves, stools, a comms dish, batteries and a lab desk. Splitters and mergers no longer float above the ground.
+- Added `npm run look`, which photographs every building and place from fixed spots.
+- **Kept as they were:** belts, ramps, bridges, hand tools, the two large vehicles, the planet surface and the other biomes' rocks, apart from the softer edges.
+- **Checked:** 187 Node tests. Desktop and touch-emulated Chrome autopilot passed all three planets at 4.17 ms a frame. The large desktop run measured 0.30 ms maximum simulation time, about 262 MB and a 0.75 s reload. The view of one of every building went from 51 to 64 draw calls and from 427,000 to 453,000 triangles. Compared before and after pictures of 25 buildings, Landfall, the ruins, the supply drop, all three vehicles and orbit, and ran without the model files.
+
 ## 29 December 2026: Models and sound move to Stage 4
 
 - Models and sound are now Stage 4, before robots. Later stages move up by one, up to Stage 13 for the OCI servers. Entries below this one use the old numbers.

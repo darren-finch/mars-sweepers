@@ -16,6 +16,7 @@ import {
 } from './factory-art.js';
 import { beltView } from './belt-view.js';
 import { createFactoryMap } from './factory-map.js';
+import { machineMotion } from './machine-motion.js';
 import { ren } from './renderer.js';
 
 const pictures = new Map();
@@ -152,6 +153,7 @@ export function createFactory(world, root, relief) {
     toneMapped: false,
   });
   const conveyor = beltView(site, paint);
+  const motion = machineMotion(site, paint);
   const last = new T.Vector3(),
     point = new T.Vector3();
   let version,
@@ -172,9 +174,12 @@ export function createFactory(world, root, relief) {
     farleft: mk => beltGeometry(mk, 1, true),
     farright: mk => beltGeometry(mk, -1, true),
   };
-  function geometry(kind, mk) {
-    const key = `${kind}:${mk}`;
-    if (!cache.has(key)) cache.set(key, makers[kind]?.(mk) ?? factoryGeometry(kind, mk));
+  // Far machines are plain and still. Previews are detailed, but hold their pose.
+  const variants = { far: { still: true, plain: true }, still: { still: true } };
+  function geometry(kind, mk, variant) {
+    const key = `${kind}:${mk}:${variant}`;
+    if (!cache.has(key))
+      cache.set(key, makers[kind]?.(mk) ?? factoryGeometry(kind, mk, false, variants[variant]));
     return cache.get(key);
   }
   const awayFrom = p => point.set(p[0], p[1], p[2]).distanceTo(last) * world.radius;
@@ -236,11 +241,12 @@ export function createFactory(world, root, relief) {
     clear(group);
     const batches = new Map();
     const ports = preview ? previewPorts : builtPorts;
+    const nearby = [];
     ports.length = 0;
-    function put(kind, mk, shade, matrix) {
-      const key = `${kind}:${mk}:${shade}`;
+    function put(kind, mk, shade, matrix, variant = '') {
+      const key = `${kind}:${mk}:${shade}:${variant}`;
       if (!batches.has(key)) {
-        const geo = geometry(kind, mk);
+        const geo = geometry(kind, mk, variant);
         if (!shade && geo.userData.treads) conveyor.treads.add(geo);
         batches.set(key, { kind, geo, material: ghosts[shade] ?? paint, matrices: [] });
       }
@@ -279,7 +285,10 @@ export function createFactory(world, root, relief) {
       }
       if (b.kind === 'hub') continue; // The hall itself belongs to base camp.
       const raised = (b.deck ?? 1) - 1;
-      put(b.kind, b.mk, shade, stand(b.cell, b.rotation, raised));
+      const matrix = stand(b.cell, b.rotation, raised);
+      const live = !shade && distance <= SCENERY.beltDetail;
+      put(b.kind, b.mk, shade, matrix, live ? '' : shade ? 'still' : 'far');
+      if (live) nearby.push({ id: b.id, kind: b.kind, matrix });
       if (raised) legs(b.cell, b.rotation, raised, shade);
       if (!preview) continue;
       group.add(new T.Mesh(footprint(world, b.cells, b.colors), overlay));
@@ -335,6 +344,7 @@ export function createFactory(world, root, relief) {
       matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
       group.add(mesh);
     }
+    if (!preview) motion.rebuild(nearby);
   }
 
   // Focus and aiming change much more often than the layout. Only rewrite the
@@ -384,7 +394,7 @@ export function createFactory(world, root, relief) {
     if (capacity && (!frames || capacity > frames.instanceMatrix.count)) {
       frames?.removeFromParent();
       frames?.dispose();
-      frames = new T.InstancedMesh(geometry('slot', 1), framePaint, capacity * 2);
+      frames = new T.InstancedMesh(geometry('slot', 1, ''), framePaint, capacity * 2);
       frames.name = 'slot';
       frames.frustumCulled = false;
       site.add(frames);
@@ -410,7 +420,7 @@ export function createFactory(world, root, relief) {
     }
   }
 
-  function update(colony, p, orbit, title, hammer = false, lookId = null) {
+  function update(colony, p, orbit, title, hammer = false, lookId = null, sites = []) {
     site.visible = !orbit;
     map.update(colony, orbit && !title);
     if (orbit) return;
@@ -451,6 +461,7 @@ export function createFactory(world, root, relief) {
       dirty = false;
     }
     conveyor.update(colony);
+    motion.update(sites, colony.time);
   }
   return {
     update,
@@ -469,6 +480,7 @@ export function createFactory(world, root, relief) {
       site.removeFromParent();
       map.dispose();
       conveyor.dispose();
+      motion.dispose();
       for (const resource of [paint, ...Object.values(ghosts), overlay, ...cache.values()])
         resource.dispose();
     },

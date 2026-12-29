@@ -14,6 +14,8 @@ const TYPES = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml',
+  '.bin': 'application/octet-stream',
+  '.ogg': 'audio/ogg',
   '.md': 'text/plain; charset=utf-8',
 };
 

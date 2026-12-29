@@ -1,0 +1,383 @@
+// Photographs every building and the main places, always from the same spots, so
+// two versions of the art can be compared.
+//   npm run look -- --tag=before
+//   npm run look -- --tag=after --only=gallery,factory
+//   npm run look -- --only=gallery --kinds=press,refinery --view=-0.8,0.5,0.7
+// Pictures and draw counts go to tools/autopilot/out/look/<tag>/.
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { chromium } from 'playwright';
+import { startServer } from './serve.js';
+
+const { values: options } = parseArgs({
+  options: {
+    tag: { type: 'string', default: 'now' },
+    only: { type: 'string' },
+    kinds: { type: 'string' },
+    view: { type: 'string', default: '0.62,0.42,0.78' },
+    planet: { type: 'string', default: '0' },
+    'no-kit': { type: 'boolean' },
+  },
+});
+const out = fileURLToPath(new URL(`./autopilot/out/look/${options.tag}/`, import.meta.url));
+const three = fileURLToPath(new URL('../node_modules/three/build/three.module.js', import.meta.url));
+const wanted = name => !options.only || options.only.split(',').includes(name);
+
+await mkdir(out, { recursive: true });
+const server = await startServer(0);
+const args = ['--enable-gpu'];
+const browser = await chromium.launch({ channel: 'chrome', args }).catch(() => chromium.launch({ args }));
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const errors = [];
+page.on('pageerror', e => errors.push(e.stack || e.message));
+page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+await page.route('https://cdn.jsdelivr.net/**', route =>
+  route.fulfill({
+    path: three,
+    contentType: 'text/javascript',
+    headers: { 'Access-Control-Allow-Origin': '*' },
+  }),
+);
+if (options['no-kit']) await page.route('**/media/**', route => route.abort());
+
+const stats = {};
+async function shoot(name) {
+  await page.evaluate(
+    () =>
+      new Promise(done => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(done)), 250)),
+  );
+  stats[name] = await page.evaluate(async () => {
+    const { ren } = await import('/src/render/renderer.js');
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const { calls, triangles } = ren.info.render;
+    return { calls, triangles };
+  });
+  await page.screenshot({ path: path.join(out, `${name}.png`) });
+}
+
+// The same scene from a free camera, without the hand or helmet. Metres to the
+// right of, above and ahead of the player.
+async function photo(name, eye, target, fov = 45) {
+  await page.evaluate(() => new Promise(done => setTimeout(done, 900)));
+  const png = await page.evaluate(
+    async ([eye, target, fov]) => {
+      const T = await import('three');
+      const { ren, scene } = await import('/src/render/renderer.js');
+      const { state } = window.marsSweepers;
+      await new Promise(done => requestAnimationFrame(done));
+      const up = new T.Vector3().fromArray(state.P?.p ?? state.players[0].p);
+      const front = new T.Vector3().fromArray(state.players[0].forward);
+      const right = new T.Vector3().crossVectors(front, up);
+      const root = scene.children.find(child => child.isGroup);
+      const spot = ([x, y, z]) =>
+        up
+          .clone()
+          .multiplyScalar(state.world.radius + y)
+          .addScaledVector(right, x)
+          .addScaledVector(front, z)
+          .add(root.position);
+      const camera = new T.PerspectiveCamera(fov, innerWidth / innerHeight, 0.1, 3000);
+      camera.up.copy(up);
+      camera.position.copy(spot(eye));
+      camera.lookAt(spot(target));
+      scene.add(camera);
+      ren.render(scene, camera);
+      const url = ren.domElement.toDataURL('image/png');
+      camera.removeFromParent();
+      return url.split(',')[1];
+    },
+    [eye, target, fov],
+  );
+  await writeFile(path.join(out, `${name}.png`), Buffer.from(png, 'base64'));
+}
+
+// Rewrite the disposable save, then load it again.
+const setup = (work, value) =>
+  page.evaluate(
+    async ([source, value]) => {
+      const game = window.marsSweepers;
+      const { loadGame, saveGame } = await import('/src/save/save.js');
+      const lattice = await import('/src/world/lattice.js');
+      const surface = await import('/src/world/surface.js');
+      const scenery = await import('/src/data/scenery.js');
+      await game.save();
+      const id = game.state.worldId;
+      const saved = await loadGame(id);
+      const result = await new Function('return ' + source)()({ saved, lattice, surface, scenery, value });
+      await saveGame(saved);
+      await game.choose({ world: id });
+      return result;
+    },
+    [work.toString(), value],
+  );
+
+// Stand at a spot in the depot's own axes, facing another.
+const stand = (from, to, pitch = -0.05) =>
+  setup(
+    ({ saved, surface: { unit, mix, dot }, value: [from, to, pitch] }) => {
+      const r = saved.world.radius;
+      const at = ([x, z]) => unit([-x / r, z / r, 1]);
+      const p = at(from);
+      const [player] = saved.players;
+      player.p = p;
+      player.forward = unit(mix(at(to), p, 1, -dot(at(to), p)));
+      player.pitch = pitch;
+      player.vehicle = null;
+      for (const v of saved.colony.vehicles) v.driver = null;
+      saved.colony.time = 0;
+      saved.colony.skyOffset = 0;
+    },
+    [from, to, pitch],
+  );
+
+try {
+  await page.goto(`http://localhost:${server.address().port}/`);
+  await page.waitForFunction(() => !!window.marsSweepers);
+  await page.addStyleTag({ content: 'body > *:not(#view) { visibility: hidden !important; }' });
+  await page.evaluate(
+    size => window.marsSweepers.choose({ size, creative: true, name: 'Look', seed: 7 }),
+    Number(options.planet),
+  );
+
+  if (wanted('gallery')) {
+    const { png, wide } = await page.evaluate(
+      async ([only, view]) => {
+        const T = await import('three');
+        const { ren } = await import('/src/render/renderer.js');
+        const { factoryGeometry, factoryPaint } = await import('/src/render/factory-art.js');
+        const { BUILDINGS } = await import('/src/data/factory.js');
+        const kinds = only ?? Object.keys(BUILDINGS).filter(kind => kind !== 'hub');
+        const [w, h, columns] = only ? [640, 560, Math.min(3, only.length)] : [420, 380, 5];
+        const sheet = document.createElement('canvas');
+        sheet.width = w * columns;
+        sheet.height = h * Math.ceil(kinds.length / columns);
+        const ctx = sheet.getContext('2d');
+        const target = new T.WebGLRenderTarget(w, h, { colorSpace: T.SRGBColorSpace, samples: 4 });
+        const paint = factoryPaint();
+        const pixels = new Uint8Array(w * h * 4);
+        const wide = [];
+        kinds.forEach((kind, i) => {
+          const scene = new T.Scene();
+          scene.background = new T.Color(0xb98a6c);
+          const sun = new T.DirectionalLight(0xffead0, 3);
+          sun.position.set(-3, 5, 4);
+          scene.add(sun, new T.HemisphereLight(0xffe6cf, 0x9a6048, 1.4));
+          const geometry = factoryGeometry(kind, BUILDINGS[kind].tier, true);
+          geometry.computeBoundingSphere();
+          const { center, radius } = geometry.boundingSphere;
+          // Nothing may stick out into the next cell or a walkway.
+          const { position } = geometry.attributes;
+          let reach = 0;
+          for (let i = 0; i < position.count; i++)
+            reach = Math.max(reach, Math.hypot(position.getX(i), position.getZ(i)));
+          // A bridge stands on three cells, so its corners reach further.
+        const allowed = kind === 'bridge' ? 1.5 : Math.max(BUILDINGS[kind].size / 2 + 0.25, 0.8);
+          if (reach > allowed) wide.push(`${kind} reaches ${reach.toFixed(2)} m of ${allowed}`);
+          scene.add(new T.Mesh(geometry, paint));
+          const camera = new T.PerspectiveCamera(28, w / h, 0.1, 200);
+          camera.position
+            .set(...view)
+            .normalize()
+            .multiplyScalar(radius * 4.3)
+            .add(center);
+          camera.lookAt(center);
+          ren.setRenderTarget(target);
+          ren.render(scene, camera);
+          ren.readRenderTargetPixels(target, 0, 0, w, h, pixels);
+          const image = ctx.createImageData(w, h);
+          for (let y = 0; y < h; y++)
+            image.data.set(pixels.subarray(y * w * 4, (y + 1) * w * 4), (h - y - 1) * w * 4);
+          const [x, y] = [(i % columns) * w, Math.floor(i / columns) * h];
+          ctx.putImageData(image, x, y);
+          ctx.fillStyle = '#2b1216';
+          ctx.font = '600 20px sans-serif';
+          const triangles = geometry.index.count / 3;
+          ctx.fillText(`${BUILDINGS[kind].name} (${triangles})`, x + 12, y + 26);
+          geometry.dispose();
+        });
+        ren.setRenderTarget(null);
+        return { png: sheet.toDataURL('image/jpeg', 0.92).split(',')[1], wide };
+      },
+      [options.kinds?.split(','), options.view.split(',').map(Number)],
+    );
+    await writeFile(path.join(out, 'gallery.jpg'), Buffer.from(png, 'base64'));
+    if (wide.length) console.log('Wider than the footprint:', wide.join('; '));
+  }
+
+  for (const [name, from, to, pitch] of [
+    ['landfall', [-9, 25], [2, 6], 0.02],
+    ['lab', [8, 21.5], [6.8, 14.2], 0],
+    ['hall', [0.5, 6.4], [-1, -7], -0.02],
+    ['shop', [2.2, -2.4], [6.4, -5], -0.02],
+    ['yard', [-7, -17], [6, -10.5], 0.03],
+  ]) {
+    if (!wanted(name)) continue;
+    await stand(from, to, pitch);
+    await shoot(name);
+    if (name === 'lab') await photo('lab-close', [2.6, 3, 0.5], [0, 1.6, 7]);
+    if (name === 'yard') await photo('dish-close', [-3, 3.4, 5], [1.5, 2, 14]);
+  }
+
+  if (wanted('factory')) {
+    // Clear a level patch of red plain and put one of everything on it.
+    await setup(({ saved, lattice, surface: { unit, mix, dot } }) => {
+      const { world, colony, players } = saved;
+      const r = world.radius;
+      const far = (a, b) => r * Math.acos(Math.min(1, dot(a, b)));
+      const centre = id => unit(Array.from(world.centres.subarray(3 * id, 3 * id + 3)));
+      const home = centre(world.sites[0].id);
+      const large = [];
+      for (let id = 0; id < world.count; id++) if (world.features[id] === 2) large.push(centre(id));
+      let best, score;
+      for (let id = 12; id < world.count; id++) {
+        const p = centre(id);
+        const away = far(p, home);
+        if (away < 90 || away > 260 || world.biome[id] !== 1) continue;
+        const clear = Math.min(...large.map(q => far(p, q)));
+        if (!(clear < score)) (score = clear), (best = id);
+      }
+      const middle = centre(best);
+      for (let id = 0; id < world.count; id++)
+        if (world.remaining[id] && far(centre(id), middle) < 62) (world.remaining[id] = 0), colony.finished++;
+      const cell = lattice.cellOf(world, best);
+      const front = lattice.facing(world, cell, 0);
+      players[0].p = unit(mix(middle, front, r, -20));
+      players[0].forward = unit(mix(front, players[0].p, 1, -dot(front, players[0].p)));
+      players[0].pitch = -0.1;
+      players[0].owned = [0, 23];
+      players[0].hotbar = [23, 0];
+      players[0].slot = 0;
+      players[0].tool = 23;
+      colony.time = colony.skyOffset = 0;
+      window.showroom = cell;
+    });
+    const refused = await page.evaluate(async () => {
+      const game = window.marsSweepers;
+      const { offsetCell } = await import('/src/world/lattice.js');
+      const { BUILDINGS } = await import('/src/data/factory.js');
+      const skip = ['hub', 'belt', 'ramp', 'bridge', 'rocket'];
+      const kinds = Object.keys(BUILDINGS).filter(kind => !skip.includes(kind));
+      const wide = kinds.filter(kind => BUILDINGS[kind].size > 4);
+      const rest = kinds.filter(kind => !wide.includes(kind));
+      const { world } = game.state;
+      const spots = [];
+      // Rows across the view: small machines in front, the large works behind.
+      const cell = (ahead, side) =>
+        offsetCell(world, window.showroom, side < 0 ? [0, ahead, 0] : [0, ahead, 0]) && [ahead, side];
+      const rows = [
+        [rest.slice(0, 6), -9, 7],
+        [rest.slice(6, 12), -1, 7],
+        [rest.slice(12), 7, 7],
+        [wide, 19, 11],
+      ];
+      for (const [list, ahead, gap] of rows)
+        list.forEach((kind, i) =>
+          spots.push([kind, ...cell(Math.abs(ahead), 0), ahead, (i - (list.length - 1) / 2) * gap]),
+        );
+      const { cellAt, cellPoint, facing } = await import('/src/world/lattice.js');
+      const { cross, mix, unit } = await import('/src/world/surface.js');
+      const origin = cellPoint(world, window.showroom);
+      const front = facing(world, window.showroom, 0);
+      const side = cross(front, origin);
+      const failures = [];
+      for (const [kind, , , ahead, across] of spots) {
+        const p = unit(mix(mix(origin, front, world.radius, ahead), side, 1, across));
+        await game
+          .command({ type: 'build', kind, mk: BUILDINGS[kind].tier, cell: cellAt(world, p), rotation: 4 })
+          .catch(e => failures.push(`${kind}: ${e.message}`));
+      }
+      // Give every machine something to chew on, by belt from its neighbour's crate.
+      await game.equip(0);
+      return failures;
+    });
+    if (refused.length) console.log('Not placed:', refused.join('; '));
+    await setup(({ saved }) => {
+      const wanted = {
+        kiln: [{ red: 60 }],
+        smelter: [{ iron: 60 }],
+        press: [{ ingot: 60 }, {}],
+        recycler: [{ salvage: 60 }],
+        reclaimer: [{ brick: 60 }],
+        spinner: [{ basalt: 60 }],
+        assembler: [{ gear: 60 }, { wire: 60 }, { plate: 60 }],
+        refinery: [{ glassSand: 60 }],
+        melter: [{ frost: 60 }],
+        electrolyzer: [{ water: 60 }],
+        mixer: [{ brick: 60 }, { water: 60 }, { fiber: 60 }],
+        fabricator: [{ circuit: 60 }, { hydrogen: 60 }, { frame: 60 }],
+      };
+      for (const b of saved.colony.buildings) if (wanted[b.kind]) b.input = wanted[b.kind];
+      saved.players[0].modules = [];
+      saved.players[0].tool = 0;
+    });
+    await shoot('factory');
+    await photo('yard-left', [-15, 7, -2], [-6, 1.2, 14]);
+    await photo('yard-right', [15, 7, 2], [5, 1.2, 17]);
+    await photo('works', [4, 8, 24], [0, 1.5, 41], 58);
+    await photo('small-close', [9, 2.6, 6.5], [6, 1.6, 15], 50);
+  }
+
+  if (wanted('ruin')) {
+    for (const [index, name] of [
+      [1, 'westgate'],
+      [2, 'eastreach'],
+      [3, 'vault'],
+      [4, 'supply-drop'],
+    ]) {
+      await setup(({ saved, surface: { unit, mix, dot }, value }) => {
+        const { world, players, colony } = saved;
+        const site = world.sites[value];
+        const centre = id => unit(Array.from(world.centres.subarray(3 * id, 3 * id + 3)));
+        const middle = centre(site.id);
+        for (const id of site.regions ?? []) world.remaining[id] = 0;
+        const north = Math.abs(middle[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0];
+        const ahead = unit(mix(north, middle, 1, -dot(north, middle)));
+        const p = unit(mix(middle, ahead, world.radius, value === 4 ? -10 : -24));
+        players[0].p = p;
+        players[0].forward = unit(mix(middle, p, 1, -dot(middle, p)));
+        players[0].pitch = 0.03;
+        // Bring the sun round to this side of the planet.
+        colony.time = 0;
+        colony.skyOffset = [0, 540, 180, 0, 360][value];
+      }, index);
+      await shoot(name);
+      const ahead = index === 4 ? 10 : 24;
+      await photo(`${name}-close`, [-7, 4.6, ahead + 13], [0, 1.7, ahead], 48);
+    }
+  }
+
+  if (wanted('vehicles')) {
+    for (const [kind, mk] of [
+      ['scuttle', 1],
+      ['roller', 3],
+      ['hauler', 4],
+    ]) {
+      await stand([0, 34], [0, 0], -0.12);
+      await setup(
+        ({ saved, value: [kind, mk] }) => {
+          const [{ p, forward }] = saved.players;
+          saved.colony.vehicles = [{ kind, id: 1, mk, driver: null, tank: 0, cargo: {}, p, forward }];
+        },
+        [kind, mk],
+      );
+      await page.evaluate(() => window.marsSweepers.command({ type: 'drive', vehicle: 1 }));
+      await shoot(kind);
+      await photo(`${kind}-side`, kind === 'scuttle' ? [3.4, 2.4, 3.6] : [8, 5, 8], [0, 1.2, 0]);
+    }
+  }
+
+  if (wanted('orbit')) {
+    await stand([-9, 25], [2, 6]);
+    await page.evaluate(() => window.marsSweepers.orbit());
+    await shoot('orbit');
+  }
+} finally {
+  await writeFile(path.join(out, 'stats.json'), JSON.stringify(stats, null, 2));
+  console.table(stats);
+  for (const error of errors.slice(0, 8)) console.error(error);
+  await browser.close();
+  server.close();
+}
+if (errors.length) process.exitCode = 1;

@@ -340,7 +340,7 @@ export function createView(world) {
     parcels.update(orbit ? null : state.colony.packages, observer.p, cam);
     const hammer = player.tool === HAMMER && player.vehicle == null;
     // The factory icons and enlarged landmarks would cover entire regions.
-    factory.update(state.colony, observer.p, orbit, title || regions, hammer, lookId);
+    factory.update(state.colony, observer.p, orbit, title || regions, hammer, lookId, state.sites);
     models.update(orbit && !regions);
     halo.position.copy(root.position);
     for (let i = flashes.length - 1; i >= 0; i--) {

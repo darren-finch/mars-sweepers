@@ -44,6 +44,8 @@ Each planet has its own compressed IndexedDB save. Version 10 reroutes old Landf
 | `npm test` | Grid topology, biomes, masks, movement, storms, saves, equipment, progression, construction, recovery, factory flow, stations and goals |
 | `npm run sim` | Progression timeline, unlock gaps and resource budgets |
 | `npm run autopilot` | Chromium checks laps, active frame times, memory estimates, sweeping and reloads on all sizes. Options: `-- --planet=large`, `-- --shots` (contact sheets), `-- --mobile` (emulation), `-- --headed`, `-- --offline`. Reports and images go to `tools/autopilot/out/` |
+| `npm run look` | Photographs every building and the main places from fixed spots. Options: `-- --tag=name`, `-- --only=gallery,factory`. Pictures go to `tools/autopilot/out/look/` |
+| `npm run import-kit` | Rebuilds `media/models/` from the model packs in `assets/`, which are not in Git. Only needed after changing `tools/kit-manifest.js` |
 | `npm run format` | Formats the code with Prettier |
 
 Before the first autopilot run, install the test browser once:
@@ -63,6 +65,7 @@ npx playwright install chromium
 | `src/render/` | Camera-relative terrain, dust, sky, models, depot and orbit |
 | `src/sim/` | Worker, fixed ticks, player commands, brushes and storms |
 | `src/ui/` | Controls, HUD, goals, milestones, station and building panels, scanner, title, pause menu, settings and sound |
+| `media/` | Imported models, and later sounds, that the game loads |
 | `src/save/` | Versioned IndexedDB storage and migration checks |
 | `tests/` | Node unit tests |
 | `tools/` | Static server, balance simulator, autopilot |

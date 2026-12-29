@@ -6,6 +6,7 @@ import { regionAt } from '../world/grid.js';
 import { ruinIds } from '../world/props.js';
 import { heightAt } from '../world/surface.js';
 import { baseCamp } from './base-camp.js';
+import { hasKit, kit, kitGeometry } from './kit.js';
 import {
   BLUE,
   DARK,
@@ -87,6 +88,23 @@ export function supplyDrop() {
   for (const y of [-1.8, 0, 1.8]) mk(capsule, cyl(1.7, 1.7, 0.23, 24), DARK, 0, y);
   mk(capsule, box(1.6, 1.84, 0.22), STEEL, 0, 0.45, 1.56);
   mk(capsule, box(1.4, 1.64, 0.22), DARK, 0, 0.45, 1.6);
+  if (hasKit()) {
+    // Cargo and torn-off stages, scattered where they rolled.
+    const parts = [
+      ['boxLarge', -3, 0, 3.1, 1.35, 0.4, 0.08],
+      ['boxLarge', 0.4, 0, 3.6, 1.35, -0.5, -0.1],
+      ['boxSmall', -2.8, 0.7, 3, 1.1, 1, 0],
+      ['boxLong', 2.6, 0, 3.3, 1.3, 0.9, 0.14],
+      ['barrels', 3.7, 0, 1.4, 2.2, 0.8, 0],
+      ['barrel', 2.1, 0.12, 2.3, 2.4, 0, 1.5],
+      ['rocketFins', -3.6, -0.35, -1.4, 1.7, 0.6, 0.5],
+      ['rocketFuel', 3.2, -0.3, -2.4, 1.9, 0.3, 0.9],
+      ['cone', -1.2, 0, 4.4, 1.8, 0, 0],
+    ];
+    for (const [part, x, y, z, scale, turn, tilt] of parts)
+      kit(g, part, x, y, z, scale, turn).rotation.z = tilt;
+    return batchModel(g);
+  }
   for (const x of [-3, 0.5, 2.5]) {
     const crate = new T.Group();
     g.add(crate);
@@ -98,7 +116,57 @@ export function supplyDrop() {
   return batchModel(g);
 }
 
+// The colony's pressure domes are hexagons, like the survey regions they stand on.
+// The kit makes them 3.27 m across; this brings them out to the solid footprint.
+const DOME = 2.6;
+const COLONY = { [RUST]: 'Rust', [YEL]: 'Yellow', [BLUE]: 'Blue' };
+
+function dome(trim, control) {
+  const g = new T.Group();
+  const name = COLONY[trim];
+  const main = control
+    ? trim === YEL
+      ? 'domeYellow'
+      : `domeTall${name}`
+    : trim === YEL
+      ? 'domeGlassYellow'
+      : `dome${name}`;
+  kit(g, main, 0, -0.3, 0, DOME);
+  mk(g, cyl(4.05, 4.2, 0.5, 6), DARK, 0, -0.12).rotation.y = PI / 6;
+  // Corner ribs, and a pair of windows in every wall but the airlock's.
+  const sill = trim === YEL ? 1.3 : 1.95;
+  for (let k = 0; k < 6; k++) {
+    const side = new T.Group();
+    side.rotation.y = (k * PI) / 3;
+    g.add(side);
+    mk(side, box(0.34, 2.5, 0.34), STEEL, 2.1, 1.02, 3.62).rotation.y = PI / 6;
+    mk(side, box(0.44, 0.3, 0.44), trim, 2.1, 0.12, 3.62).rotation.y = PI / 6;
+    if (!k) continue;
+    for (const x of [-0.95, 0.95]) {
+      mk(side, box(1.3, 0.78, 0.2), WHITE, x, sill, 3.66);
+      mk(side, box(1.06, 0.54, 0.1), 0x183949, x, sill, 3.74, { roughness: 0.2 });
+      mk(side, box(0.96, 0.05, 0.04), BLUE, x, sill - 0.18, 3.8, GLOW);
+    }
+    if (k % 2) mk(side, box(0.7, 0.36, 0.24), STEEL, 0, 0.42, 3.72);
+  }
+  // An airlock on the front, and vents on the walls.
+  kit(g, `corridorEnd${name}`, 0, -0.3, 3.95, [2.5, 2.5, 1.7], PI);
+  mk(g, box(1.5, 1.95, 0.14), DARK, 0, 0.75, 4.36);
+  mk(g, box(0.1, 1.9, 0.16), STEEL, 0, 0.75, 4.4);
+  const top = (control && trim !== YEL ? 1.8 : 1.5) * DOME - 0.3;
+  if (control) {
+    mk(g, box(1.5, 0.1, 0.1), WHITE, 0, 1.86, 4.42, GLOW);
+    kit(g, 'dishLarge', 0.9, top - 0.1, -0.4, 2.5, 0.7);
+    kit(g, 'wireless', -1.1, top - 0.1, 0.5, 1.7, 0.4);
+  } else {
+    kit(g, 'pipeBend', -1, top - 0.35, -0.6, 0.42, 1);
+    mk(g, cyl(0.42, 0.5, 0.34, 12), STEEL, 0.7, top, 0.5);
+  }
+  return batchModel(g);
+}
+
 export function ruin(trim, control) {
+  if (hasKit()) return dome(trim, control);
   const g = new T.Group();
   mk(g, cyl(3.6, 3.8, 3.8, 24), 0xd4bda5, 0, 1.5);
   mk(g, cyl(3.73, 3.78, 0.78, 24), 0x254458, 0, 2.45);
@@ -218,6 +286,15 @@ export function featureKit(group, seed, capacity) {
     return mesh;
   };
   const boulders = [batch(rockGeo(0), 0.95), batch(rockGeo(1), 0.94), batch(rockGeo(2), 0.9)];
+  // Layered outcrops from the kit stand among the boulders. Only their shape is
+  // used: the tint comes from the biome, as for every other rock.
+  const outcrops = hasKit()
+    ? ['rockTall', 'rockWide', 'meteor'].map(name => {
+        const geometry = kitGeometry(name);
+        for (const key of ['color', 'glow']) geometry.deleteAttribute(key);
+        return batch(geometry, 0.94);
+      })
+    : [];
   const rust = batch(rockGeo(1), 0.32, 0.44);
   const pebble = batch(new T.IcosahedronGeometry(1, 0), 0.85);
   const block = batch(box(1, 1, 1), 0.92);
@@ -257,17 +334,33 @@ export function featureKit(group, seed, capacity) {
       const red = kind === 1;
       const dune = red && random() < 0.33;
       const mesh = red ? boulders[dune ? 0 : Math.floor(random() * 3)] : rust;
-      put(
-        mesh,
-        dune ? 0xd47a4c : red ? 0x914931 : 0x984937,
-        0,
-        lift * 0.6,
-        0,
-        r,
-        r * (dune ? 0.35 : 1.05) + lift * 0.5,
-        r * (dune ? (large ? 0.92 : 0.58) : 0.95),
-        angle,
-      );
+      // Its own draw from the seed, so the rest of the scenery stays where it was.
+      const pick = (Math.imul(id + 7, 0x85ebca6b) ^ seed) >>> 0;
+      const outcrop = red && !dune && pick % 5 < 2 && outcrops[pick % outcrops.length];
+      if (outcrop)
+        put(
+          outcrop,
+          pick % 3 ? 0xa3553a : 0x8d4a35,
+          0,
+          lift * 0.3 - 0.06 * r,
+          0,
+          2.05 * r,
+          (1.7 + (pick % 7) * 0.12) * r + lift,
+          2.1 * r,
+          angle,
+        );
+      else
+        put(
+          mesh,
+          dune ? 0xd47a4c : red ? 0x914931 : 0x984937,
+          0,
+          lift * 0.6,
+          0,
+          r,
+          r * (dune ? 0.35 : 1.05) + lift * 0.5,
+          r * (dune ? (large ? 0.92 : 0.58) : 0.95),
+          angle,
+        );
       for (let j = 0; j < 5; j++) {
         const a = angle + j * 1.25;
         const s = r * (0.15 + 0.16 * random());

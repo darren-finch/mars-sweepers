@@ -5,6 +5,7 @@ import { HAMMER, MONITOR } from './data/kit.js';
 import { createWorld, deleteOldSaves, deleteRetiredSaves, deleteWorld, listWorlds } from './save/save.js';
 import { createView } from './render/view.js';
 import { configure } from './render/renderer.js';
+import { loadKit } from './render/kit.js';
 import { createUI } from './ui/contract.js';
 import { keyName, onSettings, settings } from './ui/settings.js';
 import { blockReason } from './ui/tool-status.js';
@@ -252,7 +253,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 deleteOldSaves();
-await deleteRetiredSaves(PLANETS.keys()).catch(console.error);
+await Promise.all([deleteRetiredSaves(PLANETS.keys()).catch(console.error), loadKit()]);
 // The preview must work even if the small save is damaged.
 await send('open', { size: 0, preview: true });
 await title();

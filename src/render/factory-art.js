@@ -2,7 +2,9 @@ import * as T from 'three';
 import { BLUE, DARK, GLOW, RUST, STEEL, WHITE, YEL, box, cyl, machModel, mk, sph, tor } from './models.js';
 import { cargoModel } from './belt-goods.js';
 import { slots } from './belt-stream.js';
-import { BUILDINGS, SLOTS } from '../data/factory.js';
+import { hasKit, kit, kitFigure, paintedMaterial } from './kit.js';
+import { DETAILS, MOVING } from './machine-parts.js';
+import { BUILDINGS, RECIPES, SLOTS } from '../data/factory.js';
 
 const { PI, sin, cos } = Math;
 const original = { hopper: 0, kiln: 1, smelter: 2, electrolyzer: 3, assembler: 4, recycler: 5, rocket: 6 };
@@ -33,6 +35,7 @@ const lanes = {
 
 function junction(g, kind) {
   const color = { splitter: BLUE, merger: RUST, priority: YEL, filter: 0x469999, unloader: STEEL }[kind];
+  mk(g, cyl(0.62, 0.82, 0.42, 8), STEEL, 0, 0.18);
   mk(g, cyl(0.95, 1.1, 0.42, 8), DARK, 0, 0.55);
   mk(g, cyl(1.08, 1.16, 0.62, 8), WHITE, 0, 1.02);
   mk(g, cyl(1.13, 1.13, 0.15, 8), color, 0, 1.4);
@@ -150,14 +153,10 @@ function workshop(g, kind) {
   mk(g, box(3.04, 0.42, 2.4), press ? RUST : BLUE, 0, 3.15);
   for (let i = -3; i <= 3; i++) mk(g, box(0.12, 0.22, 0.05), DARK, i * 0.34, 3.15, 1.21);
   if (press) {
-    mk(g, cyl(0.5, 0.4, 1.65), STEEL, 0, 2.94);
-    mk(g, box(1.86, 0.31, 1.83), YEL, 0, 2.04);
-    for (let i = -2; i <= 2; i++) mk(g, box(0.14, 0.32, 0.03), DARK, i * 0.34, 2.04, 0.92).rotation.z = -0.48;
+    mk(g, box(1.7, 0.16, 1.6), STEEL, 0, 1.22);
   } else {
-    mk(g, box(0.81, 0.56, 1.61), STEEL, 0.35, 2.67);
-    mk(g, cyl(0.28, 0.04, 0.52), RUST, 0.35, 2.17);
-    mk(g, cyl(0.023, 0.023, 0.47), WHITE, 0.35, 1.68, 0, GLOW);
     for (let i = 0; i < 4; i++) mk(g, cyl(0.63, 0.64, 0.08, 6), BLUE, 0, 1.2 + i * 0.09);
+    mk(g, cyl(0.18, 0.22, 0.3, 12), WHITE, 0, 1.66, 0, GLOW);
   }
 }
 
@@ -210,9 +209,8 @@ function extraModel(kind) {
     case 'spinner':
       for (const x of [-0.88, 0, 0.88]) {
         mk(g, cyl(0.17, 0.17, 3.6), DARK, x, 1.96);
-        for (const y of [0.59, 2.83]) mk(g, cyl(0.48, 0.48, 0.2), YEL, x, y);
-        for (let i = 0; i < 11; i++)
-          mk(g, cyl(0.41, 0.43, 0.2, 14), i % 2 ? WHITE : STEEL, x, 0.77 + i * 0.19);
+        for (const y of [0.72, 2.88]) mk(g, cyl(0.48, 0.48, 0.2), YEL, x, y);
+        kit(g, 'cogE', x, 3.66, 0, 0.8, x);
       }
       mk(g, box(2.85, 0.18, 0.48), BLUE, 0, 3.55);
       break;
@@ -232,7 +230,6 @@ function extraModel(kind) {
       } else {
         mk(g, box(0.3, 3.45, 0.3), RUST, 0, 1.8, -1.4);
         mk(g, box(0.42, 0.26, 1.95), WHITE, 0, 3.54, -0.65);
-        mk(g, cyl(0.12, 0.12, 1.45), STEEL, 0, 2.91);
         mk(g, cyl(0.42, 0.42, 0.53), RUST, 0, 3.63);
       }
       break;
@@ -244,19 +241,7 @@ function extraModel(kind) {
       mk(g, cyl(0.36, 0.55, 1.4), BLUE, 0, 2.1);
       mk(g, cyl(1.44, 1.33, 0.95), DARK, 0, 2.86).rotation.x = PI / 2;
       mk(g, tor(1.41, 0.11), wind ? BLUE : RUST, 0, 2.86, 0.48);
-      for (let i = 0; i < 8; i++) {
-        const a = (i * PI) / 4;
-        const vane = mk(
-          g,
-          box(0.33, 1.09, 0.14),
-          wind ? STEEL : YEL,
-          sin(a) * 0.75,
-          2.86 + cos(a) * 0.75,
-          0.52,
-        );
-        vane.rotation.set(0, 0.58, -a, 'ZXY');
-      }
-      mk(g, sph(0.31), wind ? RUST : WHITE, 0, 2.86, 0.59);
+      for (const a of [0, PI / 2]) mk(g, box(2.7, 0.06, 0.06), STEEL, 0, 2.86, 0.83).rotation.z = a;
       if (!wind) mk(g, cyl(1.12, 0.52, 0.87, 6), RUST, 0, 4.37);
       break;
     }
@@ -372,6 +357,13 @@ export function slotGeometry() {
   return bake(g);
 }
 
+// Machines that make something carry a lamp on their control box. Green means
+// working, yellow short of goods and red blocked. The panels say it in words.
+export const LAMPS = new Set(['trap', 'reclaimer', ...Object.values(RECIPES).map(r => r.machine)]);
+export function lampSpot(kind, up = 0) {
+  return [BUILDINGS[kind].size / 2 - 0.47, 1.44 + up, -0.32];
+}
+
 // Recessed control box and a row of illuminated Mk indicators on the left side,
 // clear of the belts at the front and back.
 function controls(g, tier, distance) {
@@ -405,16 +397,95 @@ function works(g, core, kind) {
   for (const s of [-1, 1]) {
     const x = s * (half - 1.15);
     vessel(g, x, -half * 0.34, 0.62, half * 0.62, s < 0 ? RUST : BLUE);
-    mk(g, box(1.2, 1.05, 1.3), YEL, x * 0.94, 0.7, half * 0.36);
-    mk(g, box(1.28, 0.14, 1.38), STEEL, x * 0.94, 1.25, half * 0.36);
+    if (kind === 'rocket' || !hasKit()) {
+      mk(g, box(1.2, 1.05, 1.3), YEL, x * 0.94, 0.7, half * 0.36);
+      mk(g, box(1.28, 0.14, 1.38), STEEL, x * 0.94, 1.25, half * 0.36);
+    }
     const pipe = mk(g, cyl(0.13, 0.13, half * 0.55, 10), STEEL, x * 0.62, half * 0.5, -half * 0.34);
     pipe.rotation.z = PI / 2;
   }
 }
 
-function model(kind, tier) {
+const cores = {
+  smelter(g) {
+    mk(g, cyl(1.95, 2.1, 0.24, 28), 0x565b6b, 0, 0.1);
+    mk(g, cyl(1.3, 0.95, 1.5, 24), DARK, 0, 1.5);
+    band(g, 1.3, 2.25, STEEL);
+    band(g, 1.16, 1.5, STEEL);
+    mk(g, cyl(1.15, 1.15, 0.08, 24), 0xffb03c, 0, 2.24, 0, { emissive: 0xffb03c, emissiveIntensity: 2 });
+    for (const x of [-1.5, 1.5]) {
+      mk(g, box(0.3, 3.4, 0.5), BLUE, x, 1.8);
+      mk(g, box(0.4, 0.3, 0.66), WHITE, x, 0.36);
+    }
+    mk(g, box(3.4, 0.35, 0.6), BLUE, 0, 3.5);
+    mk(g, box(0.6, 0.24, 0.72), YEL, 0, 3.5);
+  },
+  recycler(g) {
+    mk(g, cyl(1.95, 2.1, 0.24, 28), 0x565b6b, 0, 0.1);
+    mk(g, box(3, 1.7, 2.6), RUST, 0, 1.05);
+    mk(g, box(3.1, 0.18, 2.7), WHITE, 0, 1.95);
+    mk(g, cyl(0.75, 0.75, 2.4, 24), STEEL, 0, 2.6).rotation.z = PI / 2;
+    for (const x of [-0.62, 0, 0.62]) mk(g, cyl(0.79, 0.79, 0.12, 24), WHITE, x, 2.6).rotation.z = PI / 2;
+    mk(g, box(1.6, 0.5, 0.1), 0xff9a3c, 0, 1, 1.32, { emissive: 0xff9a3c, emissiveIntensity: 1.4 });
+    mk(g, cyl(0.2, 0.24, 1.5, 12), DARK, -1, 2.9, -1);
+    for (const x of [-1.05, 1.05])
+      for (let i = 0; i < 3; i++) mk(g, box(0.5, 0.06, 0.05), DARK, x, 1.35 - i * 0.14, 1.32);
+  },
+  hopper(g) {
+    if (!hasKit()) return g.add(machModel(original.hopper));
+    kit(g, 'funnelSquare', 0, 1.02, 0, [2, 1.05, 2]);
+    mk(g, box(1.7, 0.03, 1.7), DARK, 0, 1.92);
+    for (const x of [-0.78, 0.78])
+      for (const z of [-0.78, 0.78]) {
+        mk(g, box(0.14, 1.75, 0.14), WHITE, x, 0.88, z);
+        mk(g, box(0.24, 0.1, 0.24), DARK, x, 0.05, z);
+      }
+    mk(g, box(0.72, 0.6, 0.72), WHITE, 0, 0.72);
+    mk(g, cyl(0.03, 0.03, 1.5, 6), STEEL, 0.95, 2.6, 0.95);
+    mk(g, sph(0.12), 0xffffff, 0.95, 3.4, 0.95, GLOW);
+  },
+  // Two arms work across this bench. See machine-parts.js.
+  assembler(g) {
+    mk(g, box(2, 0.86, 3), WHITE, 0.1, 0.55);
+    mk(g, box(2.1, 0.14, 3.1), BLUE, 0.1, 1.02);
+    mk(g, box(1.3, 0.05, 2.5), DARK, 0.1, 1.11);
+    for (let i = -2; i <= 2; i++) mk(g, box(0.14, 0.06, 2.4), STEEL, 0.1 + i * 0.25, 1.12);
+    mk(g, box(0.5, 0.2, 0.1), 0x7cff9a, 0.7, 0.72, 1.52, { emissive: 0x7cff9a, emissiveIntensity: 1 });
+    kit(g, 'boxSmall', 0.1, 1.14, 0.3, 0.7, 0.2);
+  },
+  rocket(g) {
+    if (!hasKit()) return g.add(machModel(original.rocket));
+    const pad = 1.5;
+    for (const [x, z] of [
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+      [1, 1],
+    ])
+      mk(g, box(0.24, pad, 0.24), STEEL, x * 1.15, pad / 2, z * 1.15);
+    mk(g, box(3, 0.24, 3), WHITE, 0, pad);
+    mk(g, cyl(0.8, 0.95, 0.3, 20), DARK, 0, pad + 0.1);
+    let y = pad + 0.12;
+    for (const [part, height, rise] of [
+      ['rocketFins', 0.7, 0],
+      ['rocketSides', 1, 0.42],
+      ['rocketFuel', 0.5, 1],
+      ['rocketSides', 1, 0.5],
+      ['rocketTop', 0.8, 1],
+    ]) {
+      y += rise * 1.12;
+      kit(g, part, 0, y, 0, 1.12);
+    }
+    mk(g, box(0.36, 5, 0.36), BLUE, -1.42, 4);
+    for (const h of [3, 4.4, 5.8]) mk(g, box(1, 0.14, 0.24), BLUE, -0.95, h);
+  },
+};
+
+function model(kind, tier, plain) {
   const g = new T.Group();
-  const core = Object.hasOwn(original, kind) ? machModel(original[kind]) : extraModel(kind);
+  let core;
+  if (cores[kind]) cores[kind]((core = new T.Group()));
+  else core = Object.hasOwn(original, kind) ? machModel(original[kind]) : extraModel(kind);
   if (kind === 'bridge' || kind === 'ramp') return core;
   if (lanes[kind]) {
     g.add(core);
@@ -430,19 +501,33 @@ function model(kind, tier) {
     for (const y of [3.45, 4.04]) band(core, 0.38, y, STEEL);
     for (const x of [-0.56, 0.56]) mk(core, box(0.13, 1, 0.31), DARK, x, 0.85, 1.44);
   }
-  if (kind === 'hopper') for (const x of [-0.52, 0.52]) mk(core, box(0.23, 0.14, 1.77), YEL, x, 1.96);
   if (kind !== 'hub') {
     portSupports(g, kind);
     controls(g, tier, size / 2 - 0.3);
+    if (LAMPS.has(kind)) mk(g, cyl(0.035, 0.035, 0.62, 8), STEEL, ...lampSpot(kind, -0.3));
+    if (hasKit() && !plain) DETAILS[kind]?.(g);
   }
   return g;
 }
 
 // Bake the painted parts once. A whole row of identical machines is one draw,
 // including the hot windows and indicator lights.
-export function factoryGeometry(kind, tier = 1, picture = false) {
+// `still` bakes the moving pieces in at rest, for pictures, previews and distance.
+export function factoryGeometry(kind, tier = 1, picture = false, { still = picture, plain = false } = {}) {
   if (kind === 'belt') return beltGeometry(tier);
-  const g = model(kind, tier);
+  const g = model(kind, tier, plain);
+  if (still)
+    for (const part of MOVING[kind]?.parts ?? []) {
+      const piece = part.figure ? kitFigure(part.figure) : new T.Group();
+      if (!piece) continue;
+      if (part.figure) {
+        for (const [joint, turn] of Object.entries(part.joints(0.12)))
+          piece.joints[joint].rotation.set(...turn);
+        piece.scale.setScalar(part.scale);
+      } else part.make(piece);
+      piece.position.set(...part.at);
+      g.add(piece);
+    }
   if (picture && !['hub', 'ramp', 'bridge'].includes(kind)) pictureMouths(g, kind);
   return bake(g);
 }
@@ -451,7 +536,7 @@ export function cargoGeometry(item) {
   return bake(cargoModel(item));
 }
 
-function bake(group) {
+export function bake(group) {
   group.updateMatrixWorld(true);
   const geometry = new T.BufferGeometry();
   const position = [],
@@ -466,9 +551,13 @@ function bake(group) {
     if (part.name === 'tread') geometry.userData.treads ??= { start: offset };
     const mat = part.material;
     const light = mat.emissive.clone().multiplyScalar(mat.emissiveIntensity);
-    position.push(...geo.attributes.position.array);
-    normal.push(...geo.attributes.normal.array);
-    for (let i = 0; i < geo.attributes.position.count; i++) {
+    for (const v of geo.attributes.position.array) position.push(v);
+    for (const v of geo.attributes.normal.array) normal.push(v);
+    // Kit parts arrive already painted.
+    const painted = geo.hasAttribute('glow');
+    if (painted) for (const v of geo.attributes.color.array) color.push(v);
+    if (painted) for (const v of geo.attributes.glow.array) glow.push(v);
+    for (let i = 0; !painted && i < geo.attributes.position.count; i++) {
       color.push(mat.color.r, mat.color.g, mat.color.b);
       glow.push(light.r, light.g, light.b);
     }
@@ -482,15 +571,4 @@ function bake(group) {
   return geometry;
 }
 
-export function factoryPaint() {
-  const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
-  material.onBeforeCompile = shader => {
-    shader.vertexShader =
-      'attribute vec3 glow; varying vec3 lamps;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nlamps = glow;');
-    shader.fragmentShader =
-      'varying vec3 lamps;\n' +
-      shader.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += lamps;');
-  };
-  return material;
-}
+export const factoryPaint = paintedMaterial;

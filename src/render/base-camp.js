@@ -3,6 +3,7 @@ import * as T from 'three';
 import { BIOMES } from '../data/planet.js';
 import { HALL, padAt, PADS, STATIONS, STN, WALL } from '../data/scenery.js';
 import { regionAt } from '../world/grid.js';
+import { hasKit, kit } from './kit.js';
 import * as shared from './models.js';
 const { BLUE, DARK, GLOW, RUST, STEEL, WHITE, YEL, box, cyl, mk, sph, toolModel, tor } = shared;
 const { PI, cos, round, sin } = Math;
@@ -255,6 +256,10 @@ function researchLab(g, world) {
     emissiveIntensity: 0.65,
   });
   screen.rotation.x = 0.42;
+  kit(p, 'deskScreen', -1.95, 0.33, 0.75, 2.3, 0.5);
+  kit(p, 'chair', -1.6, 0.33, 1.5, 2.5, PI + 0.7);
+  kit(p, 'tankLarge', 2.05, 0.33, 0.85, 1.15, 0.4);
+  kit(p, 'scanner', 0, 0.33, -2, [0.8, 1, 0.9], PI / 2);
   sign(p, 2.6, 0.54, 'Research lab', '', 0, 4.35, -0.75);
   for (const s of [-1, 1]) mk(p, cyl(0.05, 0.05, 0.75, 8), STEEL, s * 1.1, 3.9, -0.82);
 }
@@ -273,7 +278,24 @@ function pads(g, world) {
     }
     mk(p, box(0.18, 0.5, 0.18), RUST, -PADS.radius + 0.35, 0.3, 0);
     mk(p, box(0.2, 0.12, 0.2), BLUE, -PADS.radius + 0.35, 0.6, 0, GLOW);
+    for (const s of [-1, 1]) kit(p, 'cone', 2.6, 0.05, s * 2.75, 1.7);
+    if (n % 2) kit(p, 'barrels', -2.7, 0.05, 2.5, 1.7, 0.7);
+    else kit(p, 'boxLarge', -2.7, 0.05, 2.5, 0.85, 0.5);
   }
+}
+
+function oldDish(g) {
+  shared.mk(g, shared.cyl(0.18, 0.3, 5, 12), STEEL, 9, 2.8, -10);
+  const e = shared.mk(
+    g,
+    sph(1.9, 0, 6.3, 0, 0.95),
+    new T.MeshStandardMaterial({ color: shared.WHITE, side: T.DoubleSide }),
+    9,
+    5.1,
+    -10,
+  );
+  e.rotation.x = -2.35;
+  shared.mk(g, shared.cyl(0.05, 0.05, 1.6, 8), STEEL, 9, 5.7, -9.3).rotation.x = 0.8;
 }
 
 export function baseCamp(world) {
@@ -356,16 +378,25 @@ export function baseCamp(world) {
         emissiveIntensity: 0.5,
       }).rotation.x = -0.2;
       for (const y of [1.3, 2]) shared.mk(p, shared.box(2.9, 0.07, 0.45), STEEL, 0, y, -0.65);
-      [
-        [shared.BLUE, 0.35],
-        [YEL, 0.3],
-        [shared.WHITE, 0.4],
-        [RUST, 0.32],
-        [shared.BLUE, 0.28],
-        [YEL, 0.4],
-      ].forEach(([c, h], k) =>
-        shared.mk(p, shared.box(0.36, h, 0.34), c, -1.2 + k * 0.48, (k % 2 ? 1.34 : 2.04) + h / 2, -0.65),
-      );
+      // Stock on the shelves and by the counter.
+      ['boxSmall', 'barrel', 'boxWide', 'boxSmall', 'barrel', 'boxLong'].forEach((part, k) => {
+        const size = part === 'barrel' ? 1.5 : 0.62;
+        kit(p, part, -1.2 + k * 0.48, k % 2 ? 1.34 : 2.04, -0.65, size, k * 0.4);
+      });
+      kit(p, 'boxLarge', -1.85, 0, 0.1, 0.8, 0.25);
+      kit(p, 'boxSmall', -1.8, 0.44, 0.1, 0.75, -0.2);
+      kit(p, 'boxSmall', 0.85, 1.085, 0.35, 0.6, 0.3);
+      if (!hasKit())
+        [
+          [shared.BLUE, 0.35],
+          [YEL, 0.3],
+          [shared.WHITE, 0.4],
+          [RUST, 0.32],
+          [shared.BLUE, 0.28],
+          [YEL, 0.4],
+        ].forEach(([c, h], k) =>
+          shared.mk(p, shared.box(0.36, h, 0.34), c, -1.2 + k * 0.48, (k % 2 ? 1.34 : 2.04) + h / 2, -0.65),
+        );
       const b = toolModel(2);
       b.scale.setScalar(0.7);
       b.rotation.x = -PI / 2 + 0.12;
@@ -384,6 +415,9 @@ export function baseCamp(world) {
         shared.mk(p, shared.cyl(0.09, 0.08, 0.17, 16), k % 2 ? YEL : shared.BLUE, 0.35 + k * 0.21, 1.1, 0.1);
         shared.mk(p, tor(0.05, 0.015), shared.WHITE, 0.35 + k * 0.21 + 0.1, 1.1, 0.1);
       }
+      kit(p, 'stool', 0.95, 0, 0.85, 2.7);
+      kit(p, 'stool', 0.25, 0, 1.05, 2.7);
+      kit(p, 'boxSmall', -1.55, 0, 0.1, 0.8, 0.2);
       sign(p, 1.7, 0.5, 'Coffee', '', 0, 2.6, -0.3);
     }
     if (o.id === 'bed') {
@@ -392,6 +426,8 @@ export function baseCamp(world) {
       shared.mk(p, shared.box(1.6, 0.14, 1.16), shared.BLUE, 0.38, 0.65, 0);
       shared.mk(p, shared.box(0.5, 0.16, 0.75), shared.WHITE, -0.88, 0.72, 0);
       shared.mk(p, shared.box(0.12, 1, 1.25), RUST, -1.25, 0.6, 0);
+      kit(p, 'boxWide', -1.72, 0, -0.1, 0.72);
+      kit(p, 'beacon', -1.72, 0.4, -0.2, 0.42);
       sign(p, 1.7, 0.5, 'Bunk', '', 0, 2.6, -0.4);
     }
   }
@@ -405,21 +441,20 @@ export function baseCamp(world) {
     g.add(p);
     for (const y of [0.75, 1.75]) shared.mk(p, shared.box(3.9, 0.08, 0.6), STEEL, 0, y, 0);
     for (const x of [-1.95, 1.95]) shared.mk(p, shared.box(0.1, 2, 0.6), shared.WHITE, x, 1, 0);
+    kit(p, 'boxLarge', -2.35, 0, 0, 0.75, 0.2);
+    kit(p, 'boxLong', 2.35, 0, 0, 0.75, PI / 2 - 0.2);
     sign(p, 2.6, 0.5, 'Lost property', '', 0, 2.95, -0.1);
   }
   // comms and solar
   shared.mk(g, shared.cyl(1.9, 2.2, 1, 20), 0x565b6b, 9, 0, -10);
-  shared.mk(g, shared.cyl(0.18, 0.3, 5, 12), STEEL, 9, 2.8, -10);
-  const e = shared.mk(
-    g,
-    sph(1.9, 0, 6.3, 0, 0.95),
-    new T.MeshStandardMaterial({ color: shared.WHITE, side: T.DoubleSide }),
-    9,
-    5.1,
-    -10,
-  );
-  e.rotation.x = -2.35;
-  shared.mk(g, shared.cyl(0.05, 0.05, 1.6, 8), STEEL, 9, 5.7, -9.3).rotation.x = 0.8;
+  if (hasKit()) {
+    kit(g, 'dishLarge', 9, 0.45, -10, 5, 0.6);
+    kit(g, 'generatorLarge', 7.6, -0.08, -11.4, 1.5, 0.5);
+    kit(g, 'tankLarge', 10.9, -0.12, -11.2, 1.7, 0.3);
+  }
+  kit(g, 'tankLarge', -12.1, -0.16, 11, 1.9, 0.4);
+  kit(g, 'generator', -13.4, -0.18, 11, 2.6, PI / 2);
+  if (!hasKit()) oldDish(g);
   for (const z of [9, 13]) {
     const p = shared.mk(g, shared.box(4.6, 0.08, 2.2), 0x1f3f78, -13, 1.5, z, {
       roughness: 0.2,

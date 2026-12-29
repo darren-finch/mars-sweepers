@@ -1,6 +1,7 @@
 // Procedural models for tools, vehicles, machines, robots and relics.
 import * as T from 'three';
 import { M_ } from './renderer.js';
+import { softBox, softDrum } from './soft-shapes.js';
 const { PI, cos, sin } = Math;
 
 /* ---------- Model kit ---------- */
@@ -11,8 +12,8 @@ const mk = (g, geo, c, x = 0, y = 0, z = 0, o) => {
   g.add(m);
   return m;
 };
-const box = (a, b, c) => new T.BoxGeometry(a, b, c);
-const cyl = (a, b, h, n = 20) => new T.CylinderGeometry(a, b, h, n);
+const box = softBox;
+const cyl = softDrum;
 export const sph = (r, ...q) => new T.SphereGeometry(r, 24, 16, ...q);
 export const tor = (r, t) => new T.TorusGeometry(r, t, 10, 28);
 const WHITE = 0xf4efe9;
@@ -43,6 +44,8 @@ export function batchModel(group) {
     const positions = [];
     const normals = [];
     const indices = [];
+    // Kit parts share one material and carry their paint on their corners.
+    const painted = parts[0].geometry.hasAttribute('glow') ? { color: [], glow: [] } : {};
     for (const part of parts) {
       const geometry = part.geometry.applyMatrix4(part.matrixWorld);
       const offset = positions.length / 3;
@@ -51,6 +54,7 @@ export function batchModel(group) {
         positions.push(position.array[i]);
         normals.push(normal.array[i]);
       }
+      for (const key in painted) for (const v of geometry.attributes[key].array) painted[key].push(v);
       const count = geometry.index?.count ?? position.count;
       for (let i = 0; i < count; i++) indices.push(offset + (geometry.index?.array[i] ?? i));
       part.removeFromParent();
@@ -59,6 +63,7 @@ export function batchModel(group) {
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
     geo.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
+    for (const key in painted) geo.setAttribute(key, new T.Float32BufferAttribute(painted[key], 3));
     geo.setIndex(indices);
     mk(group, geo, parts[0].material).castShadow = parts[0].castShadow;
   }
