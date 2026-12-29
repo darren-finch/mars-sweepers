@@ -10,8 +10,7 @@ function solids(world, p) {
   const found = [];
   const id = regionAt(world, ...p);
   for (const other of [id, ...neighbours(world, id)]) {
-    if (world.flags[other] & 1)
-      found.push({ centre: direction(world, other), radius: PROPS.machine });
+    if (world.flags[other] & 1) found.push({ centre: direction(world, other), radius: PROPS.machine });
     if (world.features[other] === 2)
       found.push({ centre: direction(world, other), radius: PROPS.large[world.biome[other]] });
   }

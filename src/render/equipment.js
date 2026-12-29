@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { calm } from '../core/util.js';
+import { HAMMER } from '../data/kit.js';
+import { cargoGeometry, factoryPaint } from './factory-art.js';
 import {
   batchModel,
   botModel,
@@ -75,6 +77,23 @@ function held(id) {
   return tool;
 }
 
+// A capsule or part carried in one glove, painted like the same goods on a belt.
+function carriedGoods(item, paint) {
+  const model = new T.Group();
+  mk(model, sph(0.17), WHITE, 0.3, 0.13, 0.12).scale.set(0.75, 1.2, 1.1);
+  mk(model, cyl(0.15, 0.2, 0.9, 14), WHITE, 0.38, -0.03, 0.62).rotation.x = Math.PI / 2 - 0.15;
+  mk(model, tor(0.17, 0.035), BLUE, 0.35, 0.05, 0.3);
+  mk(model, tor(0.17, 0.018), RUST, 0.35, 0.04, 0.38);
+  batchModel(model);
+  model.add(new T.Mesh(cargoGeometry(item), paint));
+  model.traverse(part => {
+    part.castShadow = part.receiveShadow = false;
+  });
+  return model;
+}
+
+const STRIKE = 300; // Milliseconds from lifting the hammer to resting again.
+
 // Stage 1 continues to pose the original four brushes in scenery.js. Everything
 // else is created lazily, so an unopened tool never consumes a GPU buffer.
 export function createEquipment(root) {
@@ -89,7 +108,32 @@ export function createEquipment(root) {
   const right = new T.Vector3(),
     rear = new T.Vector3();
   const frame = new T.Matrix4();
+  const paint = factoryPaint();
   let tool, car, drone;
+  let struck = -Infinity;
+
+  // Lift, fall fast, then settle. Returns how far the head has dropped.
+  function strike() {
+    const t = (performance.now() - struck) / STRIKE;
+    if (calm || t >= 1) return 0;
+    return t < 0.25 ? -1.3 * t : t < 0.5 ? -0.325 + 3.7 * (t - 0.25) : 0.6 * (2 - 2 * t);
+  }
+
+  function carry(item, moving, time) {
+    const key = `goods:${item}`;
+    if (!tools.has(key)) {
+      const model = carriedGoods(item, paint);
+      tools.set(key, model);
+      hand.add(model);
+    }
+    if (tool) tool.visible = false;
+    tool = tools.get(key);
+    tool.visible = true;
+    const bob = !calm && moving ? Math.sin(time * 10) * 0.012 : 0;
+    tool.position.set(0.27 * Math.min(1, cam.aspect), -0.37 + bob, -0.72);
+    tool.rotation.set(0.2, -0.35, 0);
+    tool.scale.setScalar(0.36);
+  }
 
   function pose(id, sweeping, moving, time) {
     if (!tools.has(id)) {
@@ -108,22 +152,25 @@ export function createEquipment(root) {
     // Keep the hammer clear of the centre of the construction site.
     tool.position.set((hammer ? 0.38 : 0.25) * width, -0.27 + bob, -0.48);
     reach
-      .set((hammer ? -0.05 : 0.16 - swing * 0.1) * width, hammer ? -0.3 : sweeping ? -0.1 : 0.05, 1)
+      .set((hammer ? 0.12 : 0.16 - swing * 0.1) * width, hammer ? -0.3 + strike() : sweeping ? -0.1 : 0.05, 1)
       .normalize();
     tool.quaternion.setFromUnitVectors(axis, reach);
-    if (hammer) tool.rotateZ(-0.44);
+    if (hammer) tool.rotateZ(-0.1);
     tool.scale.setScalar(scale);
     tool.position.addScaledVector(reach, -tool.grip * scale);
     if (tool.disc && !calm) tool.disc.rotation.y = time * 8;
   }
 
-  function update(state, input, hidden, hammer, feet) {
+  function update(state, input, hidden, building, feet) {
     const { colony, kit } = state,
       player = state.players[0];
-    const kind = hammer ? null : kit.kind;
-    const id = hammer ? 'hammer' : player.tool;
-    hand.visible = !hidden && (hammer || (!kind && id != null && id >= 4));
-    if (hand.visible) pose(id, input.sweep, input.move || input.strafe, colony.time);
+    const kind = building ? null : kit.kind;
+    const id = building || player.tool === HAMMER ? 'hammer' : player.tool;
+    const stack = kind ? null : player.hotbar[player.slot]?.item;
+    const moving = input.move || input.strafe;
+    hand.visible = !hidden && !kind && (!!stack || id === 'hammer' || id >= 4);
+    if (hand.visible && stack) carry(stack, moving, colony.time);
+    else if (hand.visible) pose(id, input.sweep, moving, colony.time);
     const active = player.modules.includes('drone');
     convoy.visible = !hidden && !!(kind || active);
     if (!convoy.visible) return;
@@ -159,7 +206,11 @@ export function createEquipment(root) {
   }
   return {
     update,
+    strike() {
+      struck = performance.now();
+    },
     dispose() {
+      paint.dispose();
       for (const group of [hand, convoy]) {
         group.removeFromParent();
         group.traverse(part => part.geometry?.dispose());

@@ -16,6 +16,7 @@ import {
   TOOLS_ONLY,
   UPGRADE_COST,
 } from '../data/progression.js';
+import { stash } from './slots.js';
 
 const freshProject = () => ({ index: 0, active: false, delivered: {}, paused: [] });
 const allAdvancements = ADVANCEMENTS.flat();
@@ -23,10 +24,15 @@ const kits = new Map([...allAdvancements, ...TOOL_RESEARCH].map(row => [row.key,
 const scaled = (cost, factor) =>
   Object.fromEntries(Object.entries(cost).map(([key, n]) => [key, Math.ceil(n * factor)]));
 
+function own(player, tool) {
+  if (player.owned.includes(tool)) return;
+  player.owned.push(tool);
+  stash(player, tool);
+}
+
 function owns(colony, player, row) {
   if (row.tool != null) return player.owned.includes(row.tool);
   if (row.ability) return player.abilities.includes(row.ability);
-  if (row.hammer) return player.hammer;
   return colony.advancements.includes(row.key);
 }
 
@@ -45,7 +51,6 @@ export function initProgress({ colony, players }) {
   colony.solarBonus ??= false;
   for (const p of players) {
     p.owned ??= [STARTERS[0]];
-    p.hammer ??= false;
     p.abilities ??= [];
     p.modules ??= [];
     p.vehicle ??= null;
@@ -114,7 +119,7 @@ export function progress(state) {
     else if (effect) colony[effect] = true;
     if (++colony.project.index === PROJECTS[colony.level].length) {
       const starter = STARTERS[++colony.level];
-      for (const p of players) if (!p.owned.includes(starter)) p.owned.push(starter);
+      for (const p of players) own(p, starter);
       colony.project = freshProject();
     } else {
       colony.project.delivered = {};
@@ -253,8 +258,7 @@ function grant(colony, player, row) {
   } else {
     if (row.command.type === 'advance' && !colony.advancements.includes(row.key))
       colony.advancements.push(row.key);
-    if (row.hammer) player.hammer = true;
-    if (row.tool != null) player.owned.push(row.tool);
+    if (row.tool != null) own(player, row.tool);
     if (row.ability) player.abilities.push(row.ability);
     if (row.vehicle) {
       const kind = row.vehicle;

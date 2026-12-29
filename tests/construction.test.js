@@ -8,12 +8,15 @@ import { buildCost } from '../src/data/factory.js';
 import { checkSupply } from '../src/sim/recovery.js';
 import { progressView } from '../src/sim/progression.js';
 import { LANDING } from '../src/data/landing.js';
+import { HAMMER } from '../src/data/kit.js';
+import { carried } from '../src/sim/slots.js';
 import { deposit } from '../src/sim/colony.js';
 
 const world = generate(0);
 function setup() {
   const s = begin(structuredClone(world));
-  s.players[0].hammer = true;
+  s.players[0].owned.push(HAMMER);
+  act(s, { type: 'equip', id: 1, tool: HAMMER });
   s.colony.advancements.push('logistics', 'kiln', 'crate');
   return s;
 }
@@ -35,7 +38,7 @@ test('footprints need clean land; plans reserve space but only paid machines wor
   run(s, 'step', { ticks: 6, input: {} });
   assert.equal(machine.planned, false);
   run(s, 'remove', { ids: [machine.id] });
-  for (const [item, n] of Object.entries(buildCost('kiln', 1))) assert.equal(s.players[0].backpack[item], n);
+  for (const [item, n] of Object.entries(buildCost('kiln', 1))) assert.equal(carried(s.players[0])[item], n);
   assert.equal(s.world.flags[a] & 1, 0);
 });
 
@@ -52,8 +55,8 @@ test('demolition returns the whole connected line, buffers and goods in transit 
   machine.input.red = 2;
   machine.output.brick = 3;
   run(s, 'remove', { ids: [machine.id, line.id, machine.id] });
-  assert.equal(colony.hub.red + s.players[0].backpack.red, 503);
-  assert.equal(s.players[0].backpack.brick, 3);
+  assert.equal(colony.hub.red + carried(s.players[0]).red, 503);
+  assert.equal(carried(s.players[0]).brick, 3);
   assert.equal(colony.hub.brick, undefined);
   assert.equal(colony.belts.length, 0);
   assert.equal(colony.buildings.length, 1);
@@ -109,7 +112,7 @@ test('belt routing crosses dust on stilts and upgrades an entire run atomically'
   assert.equal(colony.hub.red, red);
   assert.equal(colony.hub.iron, 0);
   run(s, 'remove', { ids: [hopper.id] });
-  const pack = s.players[0].backpack;
+  const pack = carried(s.players[0]);
   assert.equal(colony.hub.red + pack.red, 500);
   assert.equal(pack.plate, belt.segments.length);
   assert.equal(pack.iron, 25);

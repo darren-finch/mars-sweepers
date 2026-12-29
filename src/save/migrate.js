@@ -1,7 +1,7 @@
 import { LANDING } from '../data/landing.js';
-import { initInventory } from '../sim/inventory.js';
+import { convertInventory } from '../sim/inventory.js';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 const OLDEST = 3;
 
 export function checkVersion(record) {
@@ -42,7 +42,7 @@ export function upgrade(state) {
     delete colony.red;
     for (const player of players) player.cargo ??= player.tank ? { red: player.tank } : {};
   }
-  if (state.version < 6) initInventory(state);
+  if (state.version < 7) convertInventory(state);
   state.version = SAVE_VERSION;
   return state;
 }

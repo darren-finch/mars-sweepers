@@ -1,6 +1,7 @@
 import { BUILDINGS, ITEMS } from '../data/factory.js';
-import { KIT, VEHICLES } from '../data/kit.js';
+import { KIT, TOOLS, VEHICLES } from '../data/kit.js';
 import { LEVELS, ADVANCEMENTS } from '../data/progression.js';
+import { rackOf } from '../sim/slots.js';
 import { controlText } from './settings.js';
 
 const tabs = {
@@ -121,6 +122,11 @@ export function createHub({ send, close, focus }) {
         '',
         button(p.modules.includes(module) ? 'Remove' : 'Fit module', { type: 'slot', module }),
       );
+    const racked = rackOf(p);
+    if (racked.length)
+      html += '<h2>Tool rack</h2><p>Tools that aren’t on your hotbar or in your backpack.</p>';
+    for (const tool of racked)
+      html += card(TOOLS[tool].name, '', button('Take in hand', { type: 'equip', tool }));
     if (colony.vehicles.length)
       html += '<h2>Vehicles</h2><p>Collect a vehicle near the hub. Hold Run to travel without sweeping.</p>';
     for (const v of colony.vehicles) {
@@ -168,7 +174,10 @@ export function createHub({ send, close, focus }) {
     switch (pageKey) {
       case 'inventory':
         html =
-          '<p>All hubs share these supplies. To take some with you, open your backpack at the deposit station.</p><div class="stock">' +
+          controlText(
+            '<p>All hubs share these supplies. Hold E at the deposit station to add what you’re carrying.</p>',
+          ) +
+          '<div class="stock">' +
           Object.entries(ITEMS)
             .map(([k, name]) => `<div>${name}<b>${num(colony.hub[k])}</b></div>`)
             .join('') +
@@ -225,8 +234,17 @@ export function createHub({ send, close, focus }) {
     try {
       await send(action);
       if (['equip', 'drive'].includes(action.type)) return close();
-      if (offer?.tool != null) status.textContent = `${offer.name} unlocked. Equip it from your backpack.`;
-      else if (offer) status.textContent = `${offer.name} unlocked.`;
+      if (offer?.tool != null) {
+        const p = state.players[0];
+        const slot = p.hotbar.indexOf(offer.tool);
+        const place =
+          slot >= 0
+            ? `in hotbar slot ${slot + 1}`
+            : p.backpack.includes(offer.tool)
+              ? 'in your backpack'
+              : 'on the rack in Suit and fleet';
+        status.textContent = `${offer.name} unlocked. It’s ${place}.`;
+      } else if (offer) status.textContent = `${offer.name} unlocked.`;
       else if (action.type === 'project')
         status.textContent = state.progress.phase?.active ? 'Deliveries started.' : 'Deliveries stopped.';
       else if (action.type === 'pauseItem')

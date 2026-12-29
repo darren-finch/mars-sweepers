@@ -1,11 +1,15 @@
-// Bulk dust is measured in kg. One manufactured part uses one unit of space.
+// A slot holds one tool, or a stack of one kind of capsule or part.
+export const STACK = 10;
+export const CAPSULE = {
+  kg: 1,
+  // A full tank stops a few grams short of its limit. Count that as whole.
+  slack: 0.001,
+};
 export const PACKS = [
-  { capacity: 100 },
-  { capacity: 250, cost: { red: 80 } },
-  { capacity: 600, cost: { brick: 60 } },
-  { capacity: 1500, cost: { plate: 55, gear: 15 } },
-  { capacity: 3500, cost: { frame: 30, fiber: 60 } },
-  { capacity: 8000, cost: { circuit: 60, glass: 120 } },
+  { slots: 10 },
+  { slots: 20, cost: { red: 80 } },
+  { slots: 30, cost: { brick: 60 } },
+  { slots: 40, cost: { plate: 55, gear: 15 } },
 ];
 export const TOOL_BELTS = [
   { slots: 2 },

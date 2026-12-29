@@ -42,12 +42,16 @@ export function footprint(world, region, size, rotation) {
 }
 
 const solid = FLAGS.large | FLAGS.ruin;
-export function placement({ world, colony }, kind, region, rotation = 0) {
+export const joins = (belt, id) => belt.from === id || belt.to === id;
+
+// A building being moved doesn't block itself, and its own belts get new routes.
+export function placement({ world, colony }, kind, region, rotation = 0, moving = null) {
   if (!Number.isInteger(region) || region < 0 || region >= world.count) throw new Error('Choose a region.');
   const cells = footprint(world, region, BUILDINGS[kind].size, rotation);
   const colors = cells.map(id => {
-    if (world.flags[id] & solid || colony.buildings.some(b => b.cells.includes(id))) return 'red';
-    if (kind !== 'bridge' && colony.belts.some(b => b.path.includes(id))) return 'red';
+    if (world.flags[id] & solid) return 'red';
+    if (colony.buildings.some(b => b.id !== moving && b.cells.includes(id))) return 'red';
+    if (kind !== 'bridge' && colony.belts.some(b => !joins(b, moving) && b.path.includes(id))) return 'red';
     return world.remaining[id] ? 'yellow' : 'green';
   });
   return { kind, cells, colors, region, rotation };

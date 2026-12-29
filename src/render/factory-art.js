@@ -81,6 +81,31 @@ function extraModel(kind) {
       band(g, 1.75, 2.2, WHITE);
       mk(g, cyl(1.65, 1.65, 0.03), DARK, 0, 2.2);
       break;
+    case 'packager':
+      // Dust drops through the funnel, is capped by the twin press and rolls out of the side.
+      mk(g, box(2.5, 1.45, 1.9), WHITE, 0, 0.98);
+      for (const [y, c] of [
+        [0.33, DARK],
+        [1.66, RUST],
+      ])
+        mk(g, box(2.58, 0.17, 1.98), c, 0, y);
+      mk(g, box(1.62, 0.78, 0.08), windowBlue, -0.2, 1.12, 0.95);
+      for (const x of [-0.72, -0.2, 0.32]) {
+        mk(g, cyl(0.2, 0.2, 0.46, 12), 0xe55828, x, 1.1, 0.98);
+        for (const y of [0.87, 1.33]) mk(g, cyl(0.22, 0.22, 0.07, 12), 0x19324a, x, y, 0.98);
+      }
+      mk(g, cyl(0.98, 0.42, 0.82), BLUE, -0.45, 2.12, -0.1);
+      band(g, 0.97, 2.53, WHITE, -0.45, -0.1);
+      mk(g, cyl(0.9, 0.9, 0.03), DARK, -0.45, 2.5, -0.1);
+      for (const z of [-0.45, 0.35]) {
+        mk(g, cyl(0.13, 0.13, 1.1, 10), STEEL, 0.88, 2.25, z);
+        mk(g, cyl(0.2, 0.2, 0.3, 10), YEL, 0.88, 1.9, z);
+      }
+      mk(g, box(0.42, 0.2, 1.3), RUST, 0.88, 2.85, -0.05);
+      mk(g, box(0.5, 0.86, 1), RUST, 1.42, 0.9, 0);
+      mk(g, box(0.08, 0.62, 0.76), DARK, 1.68, 0.9, 0);
+      for (let i = -2; i <= 2; i++) mk(g, box(0.14, 0.1, 0.03), i % 2 ? DARK : YEL, i * 0.14 + 0.9, 1.66, 1);
+      break;
     case 'bridge':
       for (const x of [-1.6, 1.6]) {
         mk(g, box(0.35, 4.4, 0.65), BLUE, x, 2.2);

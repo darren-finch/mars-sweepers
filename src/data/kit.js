@@ -28,7 +28,9 @@ export const TOOLS = [
   { ...tool('Leaf blower', 1, 12, 4, 0), special: 'blower', range: 60 },
   { ...tool('Vacuum bomb', 2, 0, 2, 0, 25), special: 'bomb', rings: 3 },
   { ...tool('Sonic pulse', 4, Infinity, 15, 700, 15), special: 'pulse', halfAngle: Math.PI / 6 },
+  { ...tool('Build hammer', 0, 0, 0, 0), special: 'hammer' },
 ];
+export const HAMMER = 23;
 
 export const VEHICLES = {
   scuttle: { ...tool('Scuttle ride-on', 1, 17, 2.6, 600, 1.7), speed: 9 },

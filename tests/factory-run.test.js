@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { generate } from '../src/world/generate.js';
 import { direction } from '../src/world/surface.js';
 import { neighbours } from '../src/world/grid.js';
+import { HAMMER } from '../src/data/kit.js';
 import { LANDING } from '../src/data/landing.js';
 import { begin, act } from '../src/sim/commands.js';
 import { deposit } from '../src/sim/colony.js';
@@ -74,6 +75,7 @@ test('small planet: Landing to Quarry with actual factory costs, flows and unloc
 
   harvest(1, 600);
   unlock('kiln');
+  command('equip', { tool: HAMMER });
   const oven = install('kiln', kiln, 'red');
   make('brick', 21000);
   deliver(1);

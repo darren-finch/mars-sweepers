@@ -1,6 +1,8 @@
 import * as T from 'three';
+import { RAW_DUST } from '../data/kit.js';
 import { SCENERY } from '../data/scenery.js';
 import { regionAt } from '../world/grid.js';
+import { cargoGeometry, factoryPaint } from './factory-art.js';
 import { BLUE, DARK, RUST, STEEL, WHITE, YEL } from './models.js';
 import { surfaceFrame, walkingHeight } from './scenery.js';
 
@@ -62,6 +64,24 @@ function parcelLabel() {
   return new T.MeshBasicMaterial({ map, alphaTest: 0.5, toneMapped: false, fog: false });
 }
 
+// Loose capsules lie in a tight cluster: one in the middle, six around it, three on top.
+const DRUM = 0.62;
+const cluster = Array.from({ length: 10 }, (_, i) => {
+  const angle = i < 7 ? (i * Math.PI) / 3 : ((i - 7) * Math.PI * 2) / 3 + 0.5;
+  const reach = !i ? 0 : i < 7 ? 0.44 : 0.26;
+  return new T.Matrix4()
+    .makeRotationY(i * 1.7)
+    .scale(new T.Vector3(DRUM, DRUM, DRUM))
+    .setPosition(Math.cos(angle) * reach, i < 7 ? 0 : 0.6 * DRUM, Math.sin(angle) * reach);
+});
+
+// The dust in a dropped stack, one entry per drum. Mixed goods travel in a case instead.
+function drumsOf(contents) {
+  const items = Object.keys(contents).filter(item => contents[item] > 0);
+  if (!items.every(item => RAW_DUST.includes(item))) return null;
+  return items.flatMap(item => Array(Math.ceil(contents[item])).fill(item)).slice(0, cluster.length);
+}
+
 // All visible cases share two draws. Only rebuild the cargo matrices when a
 // parcel appears, leaves or the dust directly under it changes.
 export function createParcels(world, root) {
@@ -71,6 +91,35 @@ export function createParcels(world, root) {
     scale = new T.Vector3(),
     matrix = new T.Matrix4();
   const nearby = [];
+  const drums = new Map();
+  let paint;
+
+  function drawDrums() {
+    const matrices = new Map();
+    for (const { frame, goods } of nearby)
+      goods?.forEach((item, i) => {
+        if (!matrices.has(item)) matrices.set(item, []);
+        matrices.get(item).push(new T.Matrix4().multiplyMatrices(frame, cluster[i]));
+      });
+    for (const mesh of drums.values()) mesh.visible = false;
+    for (const [item, list] of matrices) {
+      let mesh = drums.get(item);
+      if (!mesh || mesh.instanceMatrix.count < list.length) {
+        paint ??= factoryPaint();
+        const next = new T.InstancedMesh(mesh?.geometry ?? cargoGeometry(item), paint, list.length + 10);
+        next.castShadow = next.receiveShadow = true;
+        next.frustumCulled = false;
+        mesh?.removeFromParent();
+        mesh?.dispose();
+        root.add(next);
+        drums.set(item, (mesh = next));
+      }
+      list.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
+      mesh.count = list.length;
+      mesh.visible = true;
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
   let parts, cases, labels;
 
   function reserve(count) {
@@ -99,6 +148,8 @@ export function createParcels(world, root) {
   function update(packages, p, camera) {
     if (!packages?.length) {
       if (cases) cases.visible = labels.visible = false;
+      for (const mesh of drums.values()) mesh.visible = false;
+      nearby.length = 0;
       return;
     }
     observer.fromArray(p);
@@ -109,25 +160,37 @@ export function createParcels(world, root) {
       const distance = observer.distanceTo(up) * world.radius;
       if (distance > SCENERY.smallRange) continue;
       let entry = nearby[n];
-      if (!entry || entry.id !== parcel.id || entry.dirty || !entry.up.equals(up)) {
+      const load = JSON.stringify(parcel.contents);
+      if (!entry || entry.id !== parcel.id || entry.dirty || entry.load !== load || !entry.up.equals(up)) {
         const cell = regionAt(world, ...parcel.p);
         const r = world.radius + walkingHeight(world, parcel.p, cell);
         const frame = new T.Matrix4();
         surfaceFrame(frame, up, r);
-        entry = nearby[n] = { id: parcel.id, up: up.clone(), cell, r, frame };
+        entry = nearby[n] = {
+          id: parcel.id,
+          up: up.clone(),
+          cell,
+          r,
+          frame,
+          load,
+          goods: drumsOf(parcel.contents),
+        };
         dirty = true;
       }
       entry.distance = distance;
       n++;
     }
+    dirty ||= nearby.length !== n;
     nearby.length = n;
-    if (n) reserve(n);
+    if (dirty) drawDrums();
+    const boxed = nearby.filter(entry => !entry.goods);
+    if (boxed.length) reserve(boxed.length);
     if (!cases) return;
-    cases.visible = labels.visible = n > 0;
-    if (!n) return;
-    if (dirty || labels.count !== n) {
+    cases.visible = labels.visible = boxed.length > 0;
+    if (!boxed.length) return;
+    if (dirty || labels.count !== boxed.length) {
       cases.count = 0;
-      for (const entry of nearby) {
+      for (const entry of boxed) {
         for (const { shape, color } of parts) {
           cases.setMatrixAt(cases.count, matrix.multiplyMatrices(entry.frame, shape));
           cases.setColorAt(cases.count++, color);
@@ -136,9 +199,9 @@ export function createParcels(world, root) {
       cases.instanceMatrix.needsUpdate = cases.instanceColor.needsUpdate = true;
       cases.computeBoundingSphere();
     }
-    labels.count = n;
-    for (let i = 0; i < n; i++) {
-      const { up, r, distance } = nearby[i];
+    labels.count = boxed.length;
+    for (let i = 0; i < boxed.length; i++) {
+      const { up, r, distance } = boxed[i];
       const width = Math.max(0.54, distance * 0.11);
       point.copy(up).multiplyScalar(r + 1.1 + width * 0.25);
       labels.setMatrixAt(i, matrix.compose(point, camera.quaternion, scale.setScalar(width)));
@@ -151,6 +214,12 @@ export function createParcels(world, root) {
       for (const entry of nearby) if (entry.cell === id) entry.dirty = true;
     },
     dispose() {
+      for (const mesh of drums.values()) {
+        mesh.removeFromParent();
+        mesh.dispose();
+        mesh.geometry.dispose();
+      }
+      paint?.dispose();
       for (const mesh of [cases, labels]) {
         if (!mesh) continue;
         mesh.removeFromParent();

@@ -169,13 +169,18 @@ export function createSurvey() {
       }
       for (const b of colony?.buildings ?? []) {
         if (b.kind === 'hub' || !nearby.has(b.region)) continue;
-        ctx.fillStyle = b.planned ? '#fff8' : ['hopper', 'crate'].includes(b.kind) ? '#7cc8ff' : '#f4efe9';
+        ctx.fillStyle = b.planned
+          ? '#fff8'
+          : ['hopper', 'packager', 'crate'].includes(b.kind)
+            ? '#7cc8ff'
+            : '#f4efe9';
         ctx.fillRect(x(b.region) - 8, y(b.region) - 8, 16, 16);
       }
       const home = world.sites[0].id;
       if (nearby.has(home) && distance(world, p, home) > 6) label('L', x(home), y(home), 42);
       const north = Math.atan2(right[1], forward[1]);
-      label('N', Math.sin(north) * (half - 30), -Math.cos(north) * (half - 30), 40);
+      // Stay inside the hexagonal frame at every heading.
+      label('N', Math.sin(north) * half * 0.74, -Math.cos(north) * half * 0.74, 40);
     }
     document.getElementById('soil').textContent = BIOMES[biome[here]].name;
     const home = world.sites[0].id;

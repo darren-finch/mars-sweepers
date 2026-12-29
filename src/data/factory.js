@@ -22,6 +22,7 @@ export const FACTORY = {
   siloCapacity: 100000,
   hopperCapacity: 1000,
   junctionCapacity: 120,
+  packagerCapacity: 100,
   inputPerItem: 60,
   outputCapacity: 1000,
   historyMinutes: 10,
@@ -105,6 +106,12 @@ export const BUILDINGS = {
   ),
   belt: building('Belt', 1, 'logistics', 'Move goods between buildings. Longer routes cost more.'),
   hopper: building('Hopper', 1, 'logistics', 'Hold E to empty your tank. A belt carries the dust away.'),
+  packager: building(
+    'Packager',
+    1,
+    'logistics',
+    'Hold E with a tool to load its dust. Capsules leave on a belt.',
+  ),
   splitter: building('Splitter', 1, 'splitter', 'Share goods evenly across up to three belts.'),
   merger: building('Merger', 1, 'splitter', 'Feed up to three belts into one.'),
   filter: building(
@@ -171,6 +178,7 @@ const baseCost = {
   hub: {},
   belt: { red: 2 },
   hopper: { red: 20 },
+  packager: { red: 35 },
   kiln: { red: 30 },
   crate: { red: 25 },
   splitter: { red: 12 },

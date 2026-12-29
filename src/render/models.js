@@ -72,6 +72,20 @@ const wheel = (g, r, w, x, y, z) => {
   h.rotation.z = PI / 2;
   return m;
 };
+// The handle runs along z, so the striking faces point straight up and down.
+function hammerHead(h) {
+  mk(h, box(0.19, 0.36, 0.2), STEEL, 0, 0.05);
+  mk(h, box(0.21, 0.13, 0.22), YEL, 0, 0.05);
+  for (const s of [-1, 1]) {
+    mk(h, cyl(0.105, 0.105, 0.05, 8), RUST, 0, 0.05 + s * 0.2);
+    mk(h, cyl(0.14, 0.14, 0.1, 8), DARK, 0, 0.05 + s * 0.26);
+    mk(h, cyl(0.12, 0.12, 0.014, 8), STEEL, 0, 0.05 + s * 0.316);
+    mk(h, box(0.012, 0.055, 0.12), BLUE, s * 0.108, 0.05, 0, GLOW);
+    for (const z of [-0.075, 0.075])
+      mk(h, cyl(0.016, 0.016, 0.02, 6), DARK, s * 0.1, 0.16, z).rotation.z = PI / 2;
+  }
+}
+
 // tools: business end at the origin, handle running along +z toward the hand
 export function toolModel(id) {
   // Keep the original nozzles, rotary head, blower, bomb and lance. Their
@@ -226,13 +240,15 @@ export function toolModel(id) {
     const hammer = id === 'hammer';
     rod(0.04, 0.81, hammer ? YEL : RUST);
     rod(0.057, 0.31, DARK, 0.53);
-    mk(h, box(0.38, 0.19, 0.21), STEEL, 0, 0.05);
-    for (const s of [-1, 1]) {
-      const tip = hammer ? cyl(0.14, 0.14, 0.1, 8) : cyl(0.009, 0.1, 0.35, 6);
-      mk(h, tip, DARK, s * (hammer ? 0.24 : 0.35), 0.05).rotation.z = (-s * PI) / 2;
-      mk(h, box(0.032, 0.2, 0.22), hammer ? YEL : RUST, s * 0.13, 0.05);
+    if (hammer) hammerHead(h);
+    else {
+      mk(h, box(0.38, 0.19, 0.21), STEEL, 0, 0.05);
+      for (const s of [-1, 1]) {
+        mk(h, cyl(0.009, 0.1, 0.35, 6), DARK, s * 0.35, 0.05).rotation.z = (-s * PI) / 2;
+        mk(h, box(0.032, 0.2, 0.22), RUST, s * 0.13, 0.05);
+      }
+      mk(h, box(0.13, 0.03, 0.11), BLUE, 0, 0.16, 0, GLOW);
     }
-    mk(h, box(0.13, 0.03, 0.11), BLUE, 0, 0.16, 0, GLOW);
     glove(0.66);
   }
   if (id === 12 || id === 16 || id === 22) {

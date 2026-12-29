@@ -1,0 +1,735 @@
+/* Radar and goals top left, survey ring top right, tank bottom left, round
+   hotbar bottom centre, key hints down the right-hand edge. */
+#hud,
+#map {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: #fff;
+  text-shadow: 0 1px 3px #2b1216cc;
+  font-variant-numeric: tabular-nums;
+}
+#hud kbd {
+  background: #2b1216e6;
+  color: #fff;
+  border: 1px solid #ffffff59;
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  padding: 1px 7px;
+  margin: 0;
+}
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+/* Radar */
+#mini {
+  --radar: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  position: absolute;
+  left: var(--edge);
+  top: var(--edge);
+  width: min(148px, 30vw, 24vh);
+  text-align: center;
+  font-size: 14px;
+}
+#radar {
+  clip-path: var(--radar);
+  background: #f4efe9;
+  padding: 3px;
+}
+#mini canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  clip-path: var(--radar);
+  background: var(--deep);
+}
+#mini #soil,
+#mini #home {
+  background: var(--visor);
+  padding: 1px 6px;
+}
+#soil {
+  margin-top: 5px;
+  border-radius: 8px 8px 0 0;
+  font-weight: 600;
+}
+#home {
+  border-radius: 0 0 8px 8px;
+}
+.scanning #mini {
+  --radar: circle(50%);
+  width: min(300px, 48vw, 44vh);
+}
+.scanning #soil,
+.scanning #goal {
+  display: none;
+}
+.scanning #home {
+  margin-top: 5px;
+  border-radius: 8px;
+}
+
+/* Ledger's note under the radar */
+#goal {
+  position: absolute;
+  left: var(--edge);
+  top: calc(var(--edge) + min(148px, 30vw, 24vh) + 62px);
+  width: 236px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--rust);
+  border-radius: 4px 10px 10px 4px;
+  background: var(--visor);
+  font-size: 14px;
+  line-height: 1.35;
+}
+#goal b {
+  color: #ffac70;
+  font-weight: 600;
+}
+#nextUnlock {
+  font-weight: 600;
+  color: var(--sky);
+  margin-top: 5px;
+}
+
+/* Survey progress */
+#stat {
+  position: absolute;
+  right: var(--edge);
+  top: var(--edge);
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  font-size: 14px;
+  text-align: right;
+}
+#stat > span {
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: #2b12168c;
+}
+#ring {
+  --fill: 0%;
+  width: 78px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(#2b1216e6 57%, transparent 59%),
+    conic-gradient(var(--sky) var(--fill), #ffffff40 0);
+}
+#pct {
+  font-size: 23px;
+  font-weight: 700;
+}
+#storm {
+  color: #ffac70;
+  font-weight: 600;
+}
+#survey {
+  position: absolute;
+  right: var(--edge);
+  top: calc(var(--edge) + 144px);
+  width: min(232px, 45vw);
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--visor);
+  font-size: 14px;
+}
+#survey h2 {
+  font-size: 26px;
+}
+#range {
+  color: var(--sky);
+  margin: 4px 0;
+}
+#bearings div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border-top: 1px solid #fff3;
+}
+#bearings i {
+  width: 12px;
+  height: 12px;
+  border: 1px solid #fff8;
+  border-radius: 50%;
+  flex: none;
+}
+#bearings b {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* Tool in hand and its tank */
+#tank {
+  position: absolute;
+  left: var(--edge);
+  bottom: var(--edge);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: end;
+  gap: 8px 12px;
+}
+#tool {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 4px 14px;
+  border-radius: 20px;
+  background: #f4efe9;
+  color: var(--ink);
+  font:
+    700 20px/1.25 'Barlow Condensed',
+    sans-serif;
+  text-shadow: none;
+}
+#gauge {
+  position: relative;
+  width: 34px;
+  height: clamp(64px, 17vh, 130px);
+  border: 3px solid #f4efe9;
+  border-radius: 10px;
+  background: var(--visor);
+  overflow: hidden;
+}
+/* Quarter marks stay visible over the dust. */
+#gauge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(transparent 0 calc(25% - 2px), #f4efe966 calc(25% - 2px) 25%);
+}
+#tbar {
+  position: absolute;
+  inset: auto 0 0;
+  height: 0;
+  background: linear-gradient(90deg, #ffffff2e, transparent 60%), var(--sky);
+}
+#reading {
+  line-height: 1;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #2b12168c;
+}
+#kg {
+  display: block;
+  font:
+    700 46px/0.95 'Barlow Condensed',
+    sans-serif;
+}
+#capacity {
+  font-weight: 600;
+}
+#fullTag {
+  display: none;
+  width: fit-content;
+  margin-bottom: 4px;
+  padding: 2px 10px;
+  border-radius: 5px;
+  background: #d83a22;
+  font:
+    700 19px/1.2 'Barlow Condensed',
+    sans-serif;
+  text-shadow: none;
+}
+.full #fullTag {
+  display: block;
+}
+.full #tbar {
+  background-color: #ff6a45;
+}
+.full #gauge {
+  border-color: #ff6a45;
+}
+.tankless #gauge,
+.tankless #reading {
+  display: none;
+}
+
+/* Hotbar and prompts */
+#dock {
+  position: absolute;
+  width: max-content;
+  left: 50%;
+  bottom: var(--edge);
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 2 * var(--edge));
+}
+#belt {
+  display: flex;
+  gap: 9px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 6px;
+  pointer-events: auto;
+}
+#belt button {
+  --fill: 0%;
+  position: relative;
+  flex: none;
+  width: 62px;
+  height: 62px;
+  padding: 9px;
+  border-radius: 50%;
+  color: var(--ink);
+  background: radial-gradient(#f3ded3 61%, transparent 63%),
+    conic-gradient(var(--rust) var(--fill), #2b1216b3 0);
+}
+#belt button.empty {
+  background: radial-gradient(#2b1216a6 61%, transparent 63%), #ffffff59;
+}
+#belt button[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 5px var(--rust);
+}
+#belt svg {
+  width: 100%;
+  height: 100%;
+}
+#belt i {
+  position: absolute;
+  left: 0;
+  top: -2px;
+  width: 19px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font:
+    600 13px/19px Barlow,
+    sans-serif;
+  text-shadow: none;
+}
+#belt b {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  min-width: 22px;
+  padding: 0 5px;
+  border-radius: 11px;
+  background: var(--ink);
+  color: #fff;
+  font:
+    700 18px/22px 'Barlow Condensed',
+    sans-serif;
+  text-shadow: none;
+}
+#belt b:empty {
+  display: none;
+}
+.driving #belt {
+  display: none;
+}
+#prompts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  min-height: 24px;
+  font-weight: 600;
+}
+#prompts kbd {
+  margin-right: 6px;
+}
+
+/* Right-edge hints. They are also real buttons for a free pointer or touch. */
+#btns {
+  position: absolute;
+  right: var(--edge);
+  bottom: var(--edge);
+  display: grid;
+  justify-items: end;
+  pointer-events: auto;
+}
+#btns button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 6px 0 34px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, transparent, #2b1216a6 45%);
+  text-shadow: inherit;
+}
+#btns button:hover {
+  color: var(--sky);
+}
+#btns kbd {
+  min-width: 27px;
+  text-align: center;
+  font-size: 14px;
+}
+#btns .dim {
+  color: #ffffff8c;
+}
+#btns .dim kbd {
+  opacity: 0.6;
+}
+#btns [aria-pressed='true'] {
+  color: var(--sky);
+}
+.nohints #btns kbd,
+.nohints #prompts {
+  display: none;
+}
+
+/* Middle of the view */
+#dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px #2b121688;
+}
+#say {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  transform: translateX(-50%);
+  background: var(--visor);
+  padding: 7px 14px;
+  border-radius: 8px;
+  text-shadow: none;
+  text-align: center;
+  font-size: 14px;
+  width: max-content;
+  max-width: 94vw;
+}
+#say.alert {
+  background: #d83a22;
+  font-weight: 600;
+}
+#tInteract {
+  position: absolute;
+  top: 64%;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(90vw, 390px);
+  white-space: nowrap;
+  pointer-events: auto;
+  touch-action: none;
+  background: var(--visor);
+  border: 1px solid #f4efe9;
+}
+#tInteract progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 5px;
+  accent-color: var(--sky);
+}
+#toasts {
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+  left: 50%;
+  top: 13%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(440px, 86vw);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 9px 16px;
+  text-align: center;
+  animation: pop 0.25s;
+}
+@keyframes pop {
+  from {
+    transform: translate(-50%, -10px);
+    opacity: 0;
+  }
+}
+kbd {
+  font:
+    600 13px Barlow,
+    sans-serif;
+  background: #fff;
+  color: var(--ink);
+  border-radius: 4px;
+  padding: 1px 6px;
+  text-shadow: none;
+  margin-right: 5px;
+}
+#returnView {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* The full radar leaves room beside it, clear of the key hints. */
+@media (min-width: 901px) {
+  #survey {
+    right: auto;
+    left: calc(var(--edge) + min(300px, 48vw, 44vh) + 14px);
+    top: var(--edge);
+  }
+}
+
+/* Touch */
+#pad {
+  display: none;
+}
+.touch #pad {
+  display: block;
+}
+#stick {
+  position: absolute;
+  left: var(--edge);
+  bottom: 70px;
+  width: min(120px, 29vw);
+  aspect-ratio: 1;
+  pointer-events: auto;
+  touch-action: none;
+  border-radius: 50%;
+  background: #2b121666;
+  border: 2px solid #ffffffaa;
+}
+#stick i {
+  position: absolute;
+  left: 30%;
+  top: 30%;
+  width: 40%;
+  height: 40%;
+  border-radius: 50%;
+  background: #fff;
+}
+#acts {
+  position: absolute;
+  right: var(--edge);
+  bottom: 70px;
+  display: grid;
+  grid-template-columns: 70px 70px;
+  gap: 6px;
+  pointer-events: auto;
+}
+#acts button {
+  height: 48px;
+  padding: 4px;
+  background: var(--visor);
+  touch-action: none;
+}
+#acts [aria-pressed='true'] {
+  background: var(--blue);
+}
+#tSweep {
+  grid-column: 1 / -1;
+}
+#acts #tPickUp {
+  background: var(--rust);
+}
+/* The tank sits above the stick, and the hotbar stays between the thumbs. */
+.touch #tank {
+  bottom: calc(82px + min(120px, 29vw));
+}
+.touch #dock {
+  max-width: calc(100vw - 2 * (var(--edge) + 158px));
+}
+.touch #prompts,
+.touch #hud kbd,
+.touch #bPack,
+.touch #bPickUp {
+  display: none;
+}
+
+/* While building, the builder brings its own aim, prompts and buttons. */
+[data-build] :is(#dot, #say, #tank, #prompts, #btns, #acts, #goal) {
+  display: none;
+}
+[data-build] #dock {
+  bottom: calc(var(--edge) + 54px);
+}
+[data-build='menu'] #hud,
+[data-build='sheet'] #hud {
+  display: none;
+}
+
+/* Narrow windows and phones: hints become one row of plain buttons. */
+@media (max-width: 900px), (pointer: coarse) {
+  #btns {
+    right: 50%;
+    transform: translateX(50%);
+    display: flex;
+    gap: 4px;
+    width: max-content;
+    max-width: 98vw;
+  }
+  #btns button {
+    padding: 0 10px;
+    background: var(--visor);
+  }
+  #btns kbd,
+  #bPack,
+  #bPickUp,
+  #prompts {
+    display: none;
+  }
+  #dock {
+    bottom: 64px;
+  }
+  #tank {
+    bottom: 70px;
+  }
+  [data-build] #dock {
+    bottom: 64px;
+  }
+  /* The placement note needs this space, and it lists the stock that matters. */
+  [data-build='aim'] #stat > span {
+    display: none;
+  }
+}
+/* The placement note moves to the top here, so notices go below it. */
+@media (max-width: 1240px) {
+  [data-build='aim'] #toasts {
+    top: 27%;
+  }
+}
+@media (max-width: 640px) {
+  #goal {
+    display: none;
+  }
+  #toasts {
+    top: 25%;
+  }
+  [data-build='aim'] #toasts {
+    top: 38%;
+  }
+  .touch #dock {
+    max-width: calc(100vw - 2 * var(--edge));
+  }
+  #btns {
+    gap: 3px;
+  }
+  #btns button {
+    font-size: 14px;
+    padding: 0 7px;
+  }
+  #belt button {
+    width: 54px;
+    height: 54px;
+    padding: 7px;
+  }
+  #tank {
+    bottom: 138px;
+  }
+  .touch #stick,
+  .touch #acts {
+    bottom: 134px;
+  }
+  .touch #tank {
+    bottom: calc(146px + min(120px, 29vw));
+  }
+  #gauge {
+    height: 70px;
+    width: 28px;
+  }
+  #kg {
+    font-size: 36px;
+  }
+  .scanning #tank {
+    display: none;
+  }
+  .scanning #survey {
+    top: calc(var(--edge) + 120px);
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 640px) {
+  #goal {
+    display: none;
+  }
+  #survey {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  #survey h2 {
+    font-size: 19px;
+  }
+}
+@media (max-height: 500px) {
+  #mini {
+    width: min(88px, 24vh);
+    font-size: 12px;
+  }
+  #mini :is(#soil, #home) {
+    width: max-content;
+    min-width: 100%;
+    white-space: nowrap;
+  }
+  .touch #toasts {
+    top: 68px;
+  }
+  .touch[data-build] #toasts {
+    top: 104px;
+  }
+  #ring {
+    width: 58px;
+  }
+  #pct {
+    font-size: 17px;
+  }
+  .touch #btns {
+    top: var(--edge);
+    bottom: auto;
+  }
+  .touch #dock {
+    bottom: var(--edge);
+    max-width: 44vw;
+  }
+  .touch[data-build] #dock {
+    bottom: calc(var(--edge) + 50px);
+  }
+  .touch #stick,
+  .touch #acts {
+    bottom: var(--edge);
+  }
+  .touch #stick {
+    width: 94px;
+  }
+  .touch #acts {
+    grid-template-columns: 58px 58px;
+    font-size: 14px;
+  }
+  .touch #acts button {
+    height: 44px;
+  }
+  .touch #tank {
+    left: calc(var(--edge) + 104px);
+    bottom: var(--edge);
+    gap: 4px 6px;
+  }
+  .touch #tool {
+    font-size: 15px;
+    padding: 2px 8px;
+  }
+  .touch #gauge {
+    height: 46px;
+    width: 22px;
+  }
+  .touch #kg {
+    font-size: 26px;
+  }
+  #tInteract {
+    top: 36%;
+    font-size: 13px;
+  }
+  .touch #belt button {
+    width: 48px;
+    height: 48px;
+    padding: 6px;
+  }
+}

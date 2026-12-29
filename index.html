@@ -13,6 +13,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="src/ui/hud.css" />
     <link rel="stylesheet" href="src/ui/hub.css" />
     <link rel="stylesheet" href="src/ui/build.css" />
     <link rel="stylesheet" href="src/ui/inventory.css" />
@@ -28,17 +29,22 @@
     <canvas id="view" aria-label="Mars, seen from inside your helmet" tabindex="-1"></canvas>
 
     <div id="hud" hidden>
-      <div id="stat">
-        <div class="row"><b class="big" id="pct"></b><span id="regions"></span></div>
-        <div class="bar"><i id="pbar"></i></div>
-        <div class="row"><span id="hub"></span><span id="storm" hidden>Storm</span></div>
-        <div id="goal"><b>Ledger</b> <span id="hint"></span></div>
-        <div id="nextUnlock"></div>
-      </div>
       <div id="mini">
-        <canvas id="mm" width="512" height="512" aria-label="Nearby regions, facing ahead"></canvas>
+        <div id="radar">
+          <canvas id="mm" width="512" height="512" aria-label="Nearby regions, facing ahead"></canvas>
+        </div>
         <div id="soil"></div>
         <div id="home"></div>
+      </div>
+      <div id="goal">
+        <b>Ledger</b> <span id="hint"></span>
+        <div id="nextUnlock"></div>
+      </div>
+      <div id="stat">
+        <div id="ring"><b class="big" id="pct"></b></div>
+        <span id="regions"></span>
+        <span id="hub"></span>
+        <span id="storm" hidden>Storm</span>
       </div>
       <div id="survey" hidden>
         <h2>Survey scanner</h2>
@@ -49,22 +55,33 @@
       <div id="say"></div>
       <button id="tInteract" hidden><span></span><progress max="1" value="0"></progress></button>
       <div id="tank">
-        <div id="belt" role="group" aria-label="Tool belt"></div>
-        <div class="row"><span id="tool"></span><span id="kg"></span></div>
-        <div class="bar"><i id="tbar"></i></div>
-        <button id="bInventory">Backpack</button>
+        <div id="tool"></div>
+        <div id="gauge"><i id="tbar"></i></div>
+        <div id="reading">
+          <div id="fullTag">Full</div>
+          <b id="kg"></b>
+          <span id="capacity"></span>
+        </div>
       </div>
-      <div id="keys"></div>
+      <div id="dock">
+        <div id="belt" role="group" aria-label="Hotbar"></div>
+        <div id="prompts"></div>
+      </div>
       <div id="btns">
-        <button id="bColony">Colony<span></span></button>
-        <button id="bBuild" hidden>Build<span></span></button>
-        <button id="bScan" aria-pressed="false" aria-controls="survey">Scan<span></span></button>
-        <button id="bMap">Map<span></span></button>
-        <button id="bMenu">Pause<span> (Esc)</span></button>
+        <button id="bInventory">Backpack<kbd></kbd></button>
+        <button id="bPack"><span id="packLabel">Pack capsules</span><kbd></kbd></button>
+        <button id="bPickUp">Pick up<kbd></kbd></button>
+        <button id="bBuild" hidden>Build<kbd></kbd></button>
+        <button id="bScan" aria-pressed="false" aria-controls="survey">Scan<kbd></kbd></button>
+        <button id="bMap">Map<kbd></kbd></button>
+        <button id="bColony">Colony<kbd></kbd></button>
+        <button id="bMenu">Pause<kbd>Esc</kbd></button>
       </div>
       <div id="pad">
         <div id="stick"><i></i></div>
         <div id="acts">
+          <button id="tPickUp" hidden>Pick up</button>
+          <button id="tPack">Pack</button>
           <button id="tSweep" aria-pressed="false">Sweep</button>
           <button id="tJump">Jump</button>
           <button id="tRun" aria-pressed="false">Run</button>
@@ -133,12 +150,16 @@
         itself. Storms can’t touch finished regions.
       </p>
       <p id="unload"></p>
-      <p>Use your backpack to assign or clear tools, move dust and upgrade your gear.
-        Open Colony to unlock the hammer, check hub supplies or change suit modules.
-        Start a project when you’re ready to send goods. Pause individual deliveries to keep supplies for construction.</p>
-      <p>For your first bricks, place a kiln on the plaza. Route a red dust belt from Landfall to the kiln
-        and a return belt for bricks. Press B with the hammer out to choose a blueprint or inspect a machine.
-        Demolition puts materials in your backpack. If it fills up, look for a package at your feet.</p>
+      <p id="capsules"></p>
+      <p>
+        Open Colony to unlock the build hammer, check hub supplies or change suit modules. Start a project
+        when you’re ready to send goods. Pause individual deliveries to keep supplies for construction.
+      </p>
+      <p id="building"></p>
+      <p>
+        For your first bricks, place a kiln on the plaza. Run a red dust belt from Landfall to the kiln, then
+        a second belt back for the bricks. Demolishing a building returns everything it cost.
+      </p>
       <p>
         Scan to see how much dust each nearby region has left. The arrows point to the nearest patch of each
         kind of dust.

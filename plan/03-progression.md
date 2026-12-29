@@ -81,7 +81,7 @@ Costs below are small-planet first-pass numbers. Medium multiplies by 4 and larg
 
 | Level | Advancements, in suggested order |
 |---|---|
-| Landing | Build hammer · Hand scrubber · Hopper and belts · Kiln · Push broom · Leaf blower · Storage crate · Crumb robot and robot dock · Wide broom · Splitter and merger · Scuttle ride-on |
+| Landing | Build hammer · Hand scrubber · Hopper, packager and belts · Kiln · Push broom · Leaf blower · Storage crate · Crumb robot and robot dock · Wide broom · Splitter and merger · Scuttle ride-on |
 | Foundry | Smelter and press · **Dust tether** · Reclaimer and dust trap · Magnet rake · **Jump jets** · Solar power (panels, battery, pylon) · Vacuum bomb · Filter splitter · Dash buggy · Capsule launcher · Magnetic backpack vac · Twin-brush quad |
 | Quarry | Spinner and assembler · **Ground pound** · Belt bridge · Dune roller · Skim plow · Silo · **Westgate online** (after finding it) · Mother Mop · **Tidy drone** · Crusher vac |
 | Glassworks | Refinery · **Sonic pulse** · Sonic broom · Long-shot sonic vac · Olympus hauler · Crater crab · **Eastreach online** · **Recall** · Transmission tower · Buildable transit pad · Long-range launcher |
@@ -121,7 +121,7 @@ Co-op is not built yet, but every upgrade already belongs to a group, so co-op c
 |---|---|---|
 | Colony | Shared by everyone | Hub inventory, colony level, colony projects, advancements, buildings, robots, vehicles (any player can drive any vehicle), finished regions |
 | Colony research | Shared by everyone | Every research line: tools, tanks, vehicles, belts, machines, robots, capsules, solar, batteries, static fence |
-| Personal kit | Each player | Owned tools and their Mk, equipped hotbar slots, backpack contents and capacity, slot upgrades, the build hammer, suit servos, jetpack, suit colours |
+| Personal kit | Each player | Owned tools (the build hammer included), their Mk and tanks, hotbar and backpack slots and what is in them, slot upgrades, suit servos, jetpack, suit colours |
 
 - **Paying:** personal items are still paid for from the shared hub. In co-op each player buys their own tools.
 - **Single player:** nothing changes. One player owns everything.

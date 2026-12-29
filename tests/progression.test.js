@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ITEMS } from '../src/data/factory.js';
+import { HAMMER } from '../src/data/kit.js';
 import { initProgress, progress, progressCommand, progressView, required } from '../src/sim/progression.js';
 
 function setup(size = 0) {
@@ -29,15 +30,14 @@ test('new contractors start with one brush; existing kit survives initialisation
   assert.throws(() => send({ ...first.command, cost: {} }));
   colony.hub.red = first.cost.red;
   send(first.command);
-  assert.equal(player.hammer, true);
+  assert.deepEqual(player.owned, [0, HAMMER]);
   assert.equal(colony.hub.red, 0);
   assert.throws(() => send(first.command));
   const old = { id: 2, owned: [0, 1, 2, 3] };
   state.players.push(old);
   initProgress(state);
   assert.deepEqual(old.owned, [0, 1, 2, 3]);
-  assert.equal(old.hammer, false);
-  assert.equal(player.hammer, true);
+  assert.deepEqual(player.owned, [0, HAMMER]);
   assert.equal(view().advancements.find(a => a.key === 'scrubber').command.type, 'advance');
 });
 
@@ -162,7 +162,7 @@ test('all kit and blueprints unlock in order; Mk upgrades are separate purchases
   }
   assert.deepEqual(
     player.owned.toSorted((a, b) => a - b),
-    Array.from({ length: 23 }, (_, i) => i),
+    Array.from({ length: 24 }, (_, i) => i),
   );
   assert.deepEqual(player.abilities.toSorted(), ['aura', 'drone', 'jets', 'pound', 'recall', 'tether']);
   assert.ok(player.modules.length <= colony.level);

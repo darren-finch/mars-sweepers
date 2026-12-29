@@ -2,6 +2,8 @@
 
 Owner request after the first-person hammer pass. Copy Moon Sweepers controls and HUD layout. Keep Mars Sweepers names and the Stage 1 look (rust, white, ink, blue). Do not copy Moon Sweepers names such as Building Tool, Capsule Catcher or Lunar Surface Department. Do not add money.
 
+**Status:** built on 29 December 2026. See `CHANGELOG.md`. Keep using the pictures below when changing these screens.
+
 This document is the implementation brief for that revision. Open every HUD URL below before drawing a screen. Match layout, spacing and control placement. Restyle with Mars colours. Ignore money, sell panels, flags and Moon Sweepers names.
 
 ## HUD picture URLs
@@ -11,13 +13,13 @@ These are real Moon Sweepers screenshots. Each row is a clickable URL. Open the 
 | Screen | What to copy | URL |
 |---|---|---|
 | On-foot tool HUD | Bottom-left tank gauge, tool name, kg, FULL, circular hotbar, Q pack prompt, right-side Tab / Q hints | https://static.allthings.how/wp-content/uploads/2026/12/moon-sweepers-toothbrush-container-full.webp |
-| Hammer in hand | Bottom-left reads no tool tank. Hammer sits in a circular hotbar slot. Right hints include Tab and Q | https://images.steamusercontent.com/ugc/9606337836225997382/1150B7BFF08090525BCB7F326DF4EA24EB8A5587/?imw=1920 |
+| Hammer on the hotbar | An empty slot is selected and the hammer sits in slot 1, so no tank shows bottom left. Right hints include Tab and Q. For the hammer in hand, use the build mode picture | https://images.steamusercontent.com/ugc/9606337836225997382/1150B7BFF08090525BCB7F326DF4EA24EB8A5587/?imw=1920 |
 | Build mode HUD | Hammer in first person, circular hotbar, bottom prompts for build menu / B / R / X, hex minimap, compass, sector percent | https://images.steamusercontent.com/ugc/16462726063208960017/8D9074B4D38EAB2A53D6D6D01C41E847EFAE745C/?imw=1920 |
 | Circular hotbar | Selected slot named under the icon. Right-side Tab hint | https://images.steamusercontent.com/ugc/12658899851267620539/8E54AE3DDAC4E83CFE86EF24F36A3E8DDD4D270C/?imw=1920 |
 | Build menu, Logistics | Two-panel BUILD window: category tabs, card grid, selected-item inspect panel, bottom Build / Scroll / Close / Exit prompts | https://oyster.ignimgs.com/mediawiki/apis.ign.com/moon-sweepers/a/a3/Moon-sweepers-packager-build-menu.jpg |
 | Build menu, Services | Same BUILD window with a denser card grid and inspect panel | https://tposegaming.com/wp-content/uploads/2026/12/Moon-Sweepers-Leviathan-in-Build-menu.webp |
 | Build menu, packager card | Selected logistics card with inspect panel showing footprint, height and cost | https://tposegaming.com/wp-content/uploads/2026/10/Moon-Sweepers-packager-menu-cost.webp |
-| Backpack / Tab inventory | Inventory slot grid. Tools and capsule stacks share slots. Capsule stacks show a count. Hotbar remains visible at the bottom | https://i.redd.it/jm36bqiaiy9i1.png |
+| Backpack / Tab inventory | Inventory slot grid. Tools and capsule stacks share slots. Capsule stacks show a count. Hotbar remains visible at the bottom | https://i.redd.it/jm36bqiaiy9i1.png (browsers may redirect this one, so use [the post it comes from](https://www.reddit.com/r/MoonSweepers/comments/1yu8kdj/is_there_an_easy_way_to_dump_capsules_in_my/)) |
 | Backpack beside storage | Inventory panel with a 10-slot row, selected tool outline, no tank meters on the inventory screen | https://tposegaming.com/wp-content/uploads/2026/12/moon-sweepers-crew-locker.webp |
 | Capsules on the ground | Handheld capsules, Collect / Carry prompts, nail-brush tank gauge, right-side key hints | https://tposegaming.com/wp-content/uploads/2026/10/Moon-Sweepers-capsule-packing.webp |
 | Hub deposit | Round chute, hold E. Mars keeps deposit and drops the sell panel | https://static.allthings.how/wp-content/uploads/2026/12/moon-sweepers-dust-collector-deposit-and-sell.webp |
@@ -33,7 +35,7 @@ https://static.allthings.how/wp-content/uploads/2026/12/moon-sweepers-toothbrush
 
 ![Moon Sweepers full toothbrush HUD](https://static.allthings.how/wp-content/uploads/2026/12/moon-sweepers-toothbrush-container-full.webp)
 
-### Hammer in hand
+### Hammer on the hotbar
 
 https://images.steamusercontent.com/ugc/9606337836225997382/1150B7BFF08090525BCB7F326DF4EA24EB8A5587/?imw=1920
 
@@ -93,7 +95,7 @@ https://images.steamusercontent.com/ugc/14974810628917969359/815F151623C748B665E
 
 ![Moon Sweepers vehicle dust gauge](https://images.steamusercontent.com/ugc/14974810628917969359/815F151623C748B665ECFAC8DC034086A3CD5C9B/?imw=1920)
 
-## What is wrong now
+## What was wrong before this revision
 
 - The hammer is a flag (`player.hammer`), taken out with **F**. It is not a [`TOOLS`](../src/data/kit.js) item and does not sit on the hotbar.
 - [`src/data/interface.js`](../src/data/interface.js) binds backpack to **I** and the hammer to **F**. Hammer mode in [`src/ui/controls.js`](../src/ui/controls.js) swallows inventory.
@@ -129,7 +131,7 @@ Touch keeps large Place / Pack / Pick up / Backpack / Build buttons. Update paus
 
 Add the build hammer to [`src/data/kit.js`](../src/data/kit.js) as a special tool with `tank: 0`. The first Landing advancement still unlocks it, then it lives on the rack / hotbar / backpack like any other tool. [`src/sim/construction.js`](../src/sim/construction.js) checks that the held tool is the hammer, not `player.hammer`. Change the advancement text in [`src/data/progression.js`](../src/data/progression.js) from “Press F” to putting the hammer on the hotbar and pressing B.
 
-The hammer has no dust container. Bottom-left HUD shows the hammer name and no fill gauge. See the hammer-in-hand URL above.
+The hammer has no dust container. Bottom-left HUD shows the hammer name and no fill gauge. See the build mode URL above.
 
 ## Per-tool tanks
 

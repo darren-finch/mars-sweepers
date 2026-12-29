@@ -27,15 +27,30 @@ export const ACTIONS = [
   { id: 'jump', label: 'Jump', key: 'Space' },
   { id: 'sweep', label: 'Sweep (or left click)', key: 'KeyX' },
   { id: 'interact', label: 'Hold to deposit or collect', key: 'KeyE' },
-  { id: 'scan', label: 'Scan for dust', key: 'KeyQ' },
+  { id: 'inventory', label: 'Backpack', key: 'Tab' },
+  { id: 'pack', label: 'Pack or drop capsules', key: 'KeyQ' },
+  { id: 'pickup', label: 'Pick up', key: 'KeyF' },
+  { id: 'build', label: 'Build, with the hammer in hand', key: 'KeyB' },
+  { id: 'scan', label: 'Scan for dust', key: 'KeyG' },
   { id: 'map', label: 'Map', key: 'KeyM' },
   { id: 'colony', label: 'Colony', key: 'KeyC' },
-  { id: 'inventory', label: 'Backpack and tools', key: 'KeyI' },
   { id: 'stats', label: 'Production', key: 'KeyY' },
-  { id: 'build', label: 'Build hammer', key: 'KeyF' },
-  { id: 'pound', label: 'Ground pound', key: 'KeyG' },
+  { id: 'pound', label: 'Ground pound', key: 'KeyV' },
   { id: 'recall', label: 'Recall', key: 'KeyR' },
 ];
+
+// Defaults that changed when the backpack moved to Tab. A saved key that still
+// matches one of these was never chosen by the player.
+export const RETIRED_KEYS = { inventory: 'KeyI', build: 'KeyF', scan: 'KeyQ', pound: 'KeyG' };
+
+// These only work while building, so they can share keys with actions on foot.
+export const BUILD_KEYS = {
+  demolish: 'KeyX',
+  move: 'KeyR',
+  grade: 'KeyT',
+  rotateLeft: 'Comma',
+  rotateRight: 'Period',
+};
 
 export const QUALITY = {
   low: { resolution: 60, shadows: 'off' },

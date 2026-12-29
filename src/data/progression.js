@@ -1,4 +1,4 @@
-import { RAW_DUST, TOOLS } from './kit.js';
+import { HAMMER, RAW_DUST, TOOLS } from './kit.js';
 
 export const LEVELS = ['Landing', 'Foundry', 'Quarry', 'Glassworks', 'Frostline'];
 export const STARTERS = [0, 4, 8, 12, 16];
@@ -76,8 +76,15 @@ function vehicle(key, name, description, cost, after) {
 export const ADVANCEMENTS = [
   [
     {
-      ...blueprint('hammer', 'Build hammer', 'Press F to take out your hammer.', { red: 20 }, null, true),
-      hammer: true,
+      ...blueprint(
+        'hammer',
+        'Build hammer',
+        'Put it on your hotbar, take it in hand and press B to build.',
+        { red: 20 },
+        null,
+        true,
+      ),
+      tool: HAMMER,
     },
     {
       ...tool('scrubber', 1, { red: 50 }, 'Twice the tank space. The toothbrush is now a spare.', 'hammer'),
@@ -85,8 +92,8 @@ export const ADVANCEMENTS = [
     },
     blueprint(
       'logistics',
-      'Hopper and belts',
-      'Hold E at a hopper to empty your tank. Run a belt back to the hub.',
+      'Hopper, packager and belts',
+      'Hold E at a hopper to empty your tank, or at a packager to turn its dust into capsules. Run a belt back to the hub.',
       { red: 125 },
       'scrubber',
       true,

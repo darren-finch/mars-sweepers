@@ -18,17 +18,19 @@ Then open http://localhost:8000. Any static server works too, for example `npx s
 Choose a planet. For large, first check **Enable large planet**. You start looking at Landfall from its clean plaza. Turn around or walk backwards past the blue survey lines, look down and hold the mouse button or X while moving the brush over red dust. Return to the marked deposit station inside Landfall and hold E to unload.
 
 - WASD moves, Shift runs, Space jumps. Use the mouse or arrow keys to look.
-- I opens your backpack. Select a hotbar slot and choose a tool or **Clear slot**. Number keys and scrolling switch between assigned tools. Upgrade storage and slots here, move dust between the tank and backpack, or withdraw goods at the station.
+- Tab opens your backpack. Drag tools and stacks between it and your hotbar, right-click a stack to take half, or drag it outside to drop it. Number keys and scrolling choose a hotbar slot. Upgrade both here.
+- Each tool has its own tank. Q packs its dust into 1 kg capsules, ten to a slot, or drops the stack in your hand. F picks up capsules and packages.
 - C opens Colony for advancements, research, vehicles and projects. Pause an ingredient if you need it for construction.
-- F takes out or stows the build hammer. B opens blueprints. Aim at a clean spot, R rotates, T changes Mk, click or Enter places, right-click goes back. Use Inspect to change recipes and belt filters. For bricks, connect Landfall to a kiln with a red dust belt, then run a return belt to the hub.
-- Demolition packs the refunded materials and cargo. Anything that won’t fit stays in a package. Hold E to take what fits and come back after depositing. You can also hold E at a hopper or storage crate.
+- Take the build hammer in hand and press B to build. Pick a card, aim at a clean spot, scroll to rotate and click or press Enter to place. R moves a building, X demolishes, T changes Mk or upgrades, middle click copies and right click goes back. Under **Layout**, use Inspect to change recipes and belt filters. For bricks, connect Landfall to a kiln with a red dust belt, then run a return belt to the hub.
+- Far from Landfall, hold E at a packager to load it with dust. A belt from it carries the capsules home. You can also hold E at a hopper or storage crate.
+- Demolition packs the refunded materials and cargo. Anything that won’t fit stays in a package. Press F to take what fits, and come back after depositing.
 - Y opens production stats. Select a problem to inspect the line; return to your suit when finished.
-- Hold jump with Jump jets equipped. G uses Ground pound in midair and R uses Recall when those modules are fitted. Hold Shift when driving to lift the brushes.
-- Q scans nearby regions and shows bearings to the five biomes. M opens orbit; drag to spin the planet and scroll to zoom.
+- Hold jump with Jump jets equipped. V uses Ground pound in midair and R uses Recall when those modules are fitted. Hold Shift when driving to lift the brushes.
+- G scans nearby regions and shows bearings to the five biomes. M opens orbit; drag to spin the planet and scroll to zoom.
 - Escape pauses and opens the menu, with display, graphics, sound and control settings. Every key can be changed there.
 - Touch controls include a movement stick, drag to look, a sweep toggle and pinch to zoom in orbit.
 
-Each planet has its own compressed IndexedDB save (version 6; versions 3–5 are upgraded). The game saves automatically, or use the menu to save and quit. Keep using the same browser profile and server address. To wipe a planet, use **Start this planet over** under Help in the menu. Saves from the game before Stage 1 are deleted when the page opens.
+Each planet has its own compressed IndexedDB save (version 7; versions 3–6 are upgraded). The game saves automatically, or use the menu to save and quit. Keep using the same browser profile and server address. To wipe a planet, use **Start this planet over** under Help in the menu. Saves from the game before Stage 1 are deleted when the page opens.
 
 ## Tools
 

@@ -1,4 +1,4 @@
-import { ACTIONS, SETTINGS } from '../data/interface.js';
+import { ACTIONS, BUILD_KEYS, SETTINGS } from '../data/interface.js';
 import { bind, change, keyName, onSettings, restore, settings } from './settings.js';
 
 const get = id => document.getElementById(id);
@@ -95,7 +95,11 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase }) {
     body.append(get('guide').content.cloneNode(true));
     const { keys } = settings;
     get('unload').textContent =
-      `Hold ${keyName(keys.interact)} by the deposit station inside Landfall to unload your tank and backpack. Use the same key to pick up a package. Take as much as you can carry and come back for the rest.`;
+      `Hold ${keyName(keys.interact)} by the deposit station inside Landfall to unload your tank and every capsule you’re carrying.`;
+    get('capsules').textContent =
+      `Each tool has its own tank. When it fills up, press ${keyName(keys.pack)} to pack the dust into 1 kg capsules. Ten of a kind fit in one slot of your hotbar or backpack. Hold a stack and press ${keyName(keys.pack)} to drop it, or ${keyName(keys.pickup)} to pick one up.`;
+    get('building').textContent =
+      `Take the build hammer in hand, then press ${keyName(keys.build)}. Far from Landfall, build a packager: hold ${keyName(keys.interact)} to load it with dust, and a belt carries the capsules home.`;
     const walk = [keys.forward, keys.left, keys.back, keys.right].map(keyName).join(' ');
     for (const [key, text] of [
       ['Mouse', 'look around'],
@@ -103,12 +107,20 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase }) {
       [walk, 'walk'],
       [keyName(keys.run), 'run'],
       [keyName(keys.jump), 'jump'],
-      ['1 to 9', 'choose a tool from your hotbar, or scroll to cycle through it'],
-      [keyName(keys.inventory), 'open your backpack, assign tools or clear a slot'],
+      ['1 to 9', 'choose a hotbar slot, or scroll to cycle through them'],
+      [keyName(keys.inventory), 'open your backpack and move things to or from your hotbar'],
+      [keyName(keys.pack), 'pack dust into capsules, or drop the stack in your hand'],
+      [keyName(keys.pickup), 'pick up capsules and packages'],
       [keyName(keys.colony), 'open projects, advancements, research and vehicles'],
       [keyName(keys.stats), 'check production'],
-      [keyName(keys.build), 'take out the build hammer'],
-      ['B / R / T', 'with the hammer out: blueprints, rotate, change Mk'],
+      [keyName(keys.build), 'build, with the hammer in hand'],
+      ['Scroll', 'while building: rotate'],
+      [
+        `${keyName(BUILD_KEYS.demolish)} / ${keyName(BUILD_KEYS.move)} / ${keyName(BUILD_KEYS.grade)}`,
+        'while building: demolish, move, change Mk or upgrade',
+      ],
+      ['Middle click', 'while building: copy what you’re aiming at'],
+      ['Right click', 'while building: cancel, or go back to the blueprints'],
       [keyName(keys.pound), 'ground pound in midair with the module fitted'],
       [keyName(keys.recall), 'recall to Landfall with the module fitted'],
       [keyName(keys.scan), 'scan for dust'],

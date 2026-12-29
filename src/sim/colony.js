@@ -13,6 +13,7 @@ export function initColony(state) {
   delete colony.red;
   colony.regrowth ??= {};
   colony.regrown ??= [];
+  state.events ??= [];
   state.credited = 0;
   for (const p of state.players) p.cargo ??= p.tank ? { red: p.tank } : {};
   initProgress(state);

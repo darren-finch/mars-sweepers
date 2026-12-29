@@ -13,6 +13,7 @@ import { createParcels } from './parcels.js';
 import { createOrbitScenery } from './orbit-scenery.js';
 import { createFactory } from './factory.js';
 import { createEquipment } from './equipment.js';
+import { createEffects } from './effects.js';
 
 // The dot marks the spot. The name sits above it, or below for the player.
 function marker(text, color, below) {
@@ -48,6 +49,7 @@ export function createView(world) {
   const models = createOrbitScenery(world, root, planet.relief);
   const factory = createFactory(world, root, planet.relief);
   const equipment = createEquipment(root);
+  const effects = createEffects(world, root);
   const markers = world.sites.map(site => marker(site.name, '#fff'));
   const surveys = world.sites.map(({ id }, i) =>
     i > 0 && i < 4 ? marker(BIOMES[world.biome[id]].name, '#7cc8ff', true) : null,
@@ -286,6 +288,7 @@ export function createView(world) {
       !!(input.move || input.strafe),
     );
     equipment.update(state, input, orbit || !!focus, building, feet);
+    if (!orbit && !title) effects.update(state, feet);
     parcels.update(orbit ? null : state.colony.packages, observer.p, cam);
     factory.update(state.colony, observer.p, orbit, title);
     models.update(orbit);
@@ -317,6 +320,11 @@ export function createView(world) {
       return { longitude, latitude };
     },
     flash,
+    // Show something the simulation just did.
+    react({ type, regions }) {
+      if (['place', 'demolish', 'upgrade'].includes(type)) equipment.strike();
+      effects.burst(type, regions);
+    },
     changed(id) {
       planet.changed(id);
       parcels.changed(id);
@@ -326,6 +334,7 @@ export function createView(world) {
       for (const pin of [...markers, ...surveys.filter(Boolean), you]) disposeMesh(pin);
       disposeMesh(ring);
       equipment.dispose();
+      effects.dispose();
       parcels.dispose();
       factory.dispose();
       scenery.dispose();

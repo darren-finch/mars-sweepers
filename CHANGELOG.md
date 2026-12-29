@@ -1,5 +1,27 @@
 # Changelog
 
+## 29 December 2026: Capsules, hammer as a tool and the new HUD
+
+Built from `plan/12-capsule-controls-hud.md`.
+
+- **Tanks and capsules:** each tool has its own tank. Q packs its dust into 1 kg capsules or drops the stack in hand, and F picks up. Ten of a kind fit in a slot.
+- **Backpack:** Tab opens one slot grid with the hotbar on the same screen. Drag, click to move, right-click to split, or drag outside to drop. Upgrades go from 10 to 40 slots, and the hotbar from two to nine.
+- **Build hammer:** an ordinary hotbar tool. B enters build mode with it in hand. Its faces now point up and down.
+- **Build window:** category tabs, a card grid and a details panel replace the stacked buttons. While placing, the wheel rotates, R moves, X demolishes, T changes Mk or upgrades, and middle click copies.
+- **Packager:** a new Landing building with its own model. Load it by hand and it sends capsules out on a belt. The deposit station also takes carried capsules.
+- **HUD:** hexagonal radar, survey ring, tank gauge, round hotbar with fill rings, and key hints, in Mars colours. Separate layouts for narrow windows and phones held either way.
+- **Feedback:** sounds and effects for placing, rotating, demolishing, upgrading, packing and depositing. Reduced motion skips the swing and particles.
+- **Keys:** scan moved to G and Ground pound to V. Keys the player had changed are kept.
+- **Saves:** version 7. Version 6 bags become capsules, tank dust stays with its tool, and anything that doesn't fit becomes a ground package.
+- **Checked:**
+  - 89 unit tests pass, including the version 6 upgrade and the packager running to the hub.
+  - The autopilot passes on all three planets, on desktop and in touch emulation. Desktop large averaged 4.17 ms a frame, peaked at 0.30 ms of simulation, used about 239 MB of page and worker memory and reopened in 782 ms.
+  - Used real mouse and key input for the backpack, placing, moving, belts and group demolition. Looked for overlaps at 1280 × 720, 760 × 620, 820 × 1180, 844 × 390 and 390 × 844.
+- **Left over:**
+  - The simulator's times are the same as before this change (31.89/94.75/306.79 hours) and still well over target until robots arrive.
+  - The small planet had a single frame of about 110–130 ms in both touch-emulated runs. The cause is not known.
+  - Sounds were triggered but not judged by ear. No physical phone was tested.
+
 ## 29 December 2026: Capsule controls and HUD plan
 
 - Added `plan/12-capsule-controls-hud.md`: the owner’s capsule, hammer, packager and HUD revision, with clickable Moon Sweepers screenshot URLs for the on-foot HUD, build mode, build menu, Tab backpack, capsules, deposit, packager, belts and vehicle tank.

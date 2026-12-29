@@ -6,7 +6,7 @@ import { direction, unit, cross, dot, mix } from '../world/surface.js';
 import { brush, clearRegions, drift, preparePulse, rings } from './brush.js';
 import { carrierOf, drive, equipment, radiusBonus, ready, recharge, slot, tierBonus } from './kit.js';
 import { colonyCommand, deposit, initColony, tickColony } from './colony.js';
-import { changeTool, handleGoods } from './inventory.js';
+import { handleGoods } from './inventory.js';
 import { block } from './collide.js';
 import { SAVE_VERSION } from '../save/migrate.js';
 
@@ -55,6 +55,7 @@ export function begin(world, saved) {
     samples: new Map(),
     changed: new Set(),
     completed: [],
+    events: [],
   };
   initColony(state);
   for (const player of players) {
@@ -288,7 +289,8 @@ function sweep(state, player, carrier, input, kit) {
     if (input.run) return 0;
     return brush(state, carrier, aim(world, player, kit), { ...kit, rate: Infinity });
   }
-  if (player.tool == null || !input.sweep || input.interact || player.altitude >= kit.reach - rules.eye) {
+  const idle = player.tool == null || kit.special === 'hammer';
+  if (idle || !input.sweep || input.interact || player.altitude >= kit.reach - rules.eye) {
     player.charge = 0;
     return 0;
   }
@@ -337,9 +339,6 @@ export function act(state, command) {
   switch (command.type) {
     case 'visit':
       return visit(world, player, command.label);
-    case 'equip':
-    case 'unequip':
-      return changeTool(player, command);
     case 'slot':
       return slot(state, player, command.module);
     case 'drive':

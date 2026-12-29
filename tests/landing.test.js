@@ -59,7 +59,7 @@ test('brush, storm, tier protection, automatic finish and mask eviction', () => 
     if (player.tank > 130) {
       act(state, { type: 'visit', id: player.id, label: 'landfall' });
       act(state, { type: 'step', id: player.id, ticks: 150, input: { move: 1, run: true } });
-      act(state, { type: 'step', id: player.id, ticks: 60, input: { interact:true } });
+      act(state, { type: 'step', id: player.id, ticks: 60, input: { interact: true } });
       assert.equal(player.tank, 0);
     }
     const p = points.slice(i, i + 3);

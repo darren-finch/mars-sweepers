@@ -1,0 +1,161 @@
+import * as T from 'three';
+import { calm } from '../core/util.js';
+import { RAW_DUST } from '../data/kit.js';
+import { LANDING } from '../data/landing.js';
+import { BIOMES } from '../data/planet.js';
+import { direction } from '../world/surface.js';
+import { BLUE, RUST, STEEL, WHITE, YEL } from './models.js';
+
+const POOL = 224;
+const SITES = 6; // A pasted layout or a long belt only bursts at its first few regions.
+const looks = {
+  place: { count: 26, up: 1.1, out: 3.6, size: 0.2, seconds: 0.7, from: 1.7 },
+  demolish: { count: 34, up: 5.2, out: 3.4, size: 0.24, seconds: 1.05, from: 0.7 },
+  upgrade: { count: 22, up: 5.8, out: 0.9, size: 0.12, seconds: 0.8, from: 1.4 },
+};
+const scraps = [STEEL, RUST, WHITE, YEL];
+const spread = () => Math.random() - 0.5;
+
+// Dust kicked up by the hammer, scraps from a demolition and the stream into a
+// deposit chute all share one small pool and one draw call.
+export function createEffects(world, root) {
+  const mesh = new T.InstancedMesh(
+    new T.IcosahedronGeometry(1, 0),
+    new T.MeshStandardMaterial({ roughness: 0.9 }),
+    POOL,
+  );
+  mesh.frustumCulled = false;
+  mesh.count = 0;
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  root.add(mesh);
+  const live = [];
+  const up = new T.Vector3(),
+    side = new T.Vector3(),
+    front = new T.Vector3(),
+    point = new T.Vector3(),
+    size = new T.Vector3();
+  const matrix = new T.Matrix4(),
+    turn = new T.Quaternion(),
+    axis = new T.Vector3(1, 2, 3).normalize(),
+    color = new T.Color();
+  let previous = performance.now(),
+    owed = 0;
+
+  function frame(region) {
+    up.fromArray(direction(world, region)).normalize();
+    side.set(0, Math.abs(up.y) > 0.9 ? 0 : 1, Math.abs(up.y) > 0.9 ? 1 : 0);
+    side.cross(up).normalize();
+    front.crossVectors(up, side);
+  }
+
+  function add(particle) {
+    if (live.length === POOL) live.shift();
+    live.push({ age: 0, spin: Math.random() * 6, ...particle });
+  }
+
+  function burst(type, regions = []) {
+    const look = looks[type];
+    if (calm || !look) return;
+    for (const region of regions.slice(0, SITES)) {
+      frame(region);
+      const ground = world.radius + world.height[region] + 0.15;
+      const dust = BIOMES[world.biome[region]].color;
+      for (let i = 0; i < look.count; i++) {
+        const angle = (i / look.count) * Math.PI * 2 + spread() * 0.4;
+        const out = side.clone().multiplyScalar(Math.cos(angle)).addScaledVector(front, Math.sin(angle));
+        const paint = { place: dust, demolish: scraps[i % 4], upgrade: i % 3 ? BLUE : WHITE }[type];
+        add({
+          p: up.clone().multiplyScalar(ground).addScaledVector(out, look.from),
+          v: out
+            .multiplyScalar(look.out * (0.6 + Math.random() * 0.6))
+            .addScaledVector(up, look.up * (0.5 + Math.random() * 0.7)),
+          up: up.clone(),
+          color: paint,
+          size: look.size * (0.55 + Math.random() * 0.8),
+          seconds: look.seconds * (0.7 + Math.random() * 0.5),
+        });
+      }
+    }
+  }
+
+  // Throw dust from the hands into the chute while the deposit key is held.
+  function pour(player, feet, region, item, seconds) {
+    owed += seconds * 110;
+    frame(region);
+    const chute = up.clone().multiplyScalar(world.radius + world.height[region] + 2);
+    const dust = BIOMES[RAW_DUST.indexOf(item)]?.color ?? STEEL;
+    up.fromArray(player.p);
+    for (; owed >= 1; owed--) {
+      const flight = 0.45 + Math.random() * 0.15;
+      const p = feet
+        .clone()
+        .addScaledVector(up, LANDING.eye * 0.76)
+        .addScaledVector(front.fromArray(player.forward), 0.7);
+      p.x += spread() * 0.25;
+      p.y += spread() * 0.25;
+      p.z += spread() * 0.25;
+      point.copy(chute).addScaledVector(side, spread() * 0.8);
+      add({
+        v: point
+          .sub(p)
+          .divideScalar(flight)
+          .addScaledVector(up, (LANDING.gravity * flight) / 2)
+          .clone(),
+        p,
+        up: up.clone(),
+        color: dust,
+        size: 0.014 + Math.random() * 0.026,
+        seconds: flight,
+      });
+    }
+  }
+
+  function update(state, feet) {
+    const now = performance.now();
+    const seconds = Math.min(0.05, (now - previous) / 1000);
+    previous = now;
+    const { action, hold } = state.inventory ?? {};
+    const player = state.players[0];
+    if (!calm && action && hold > 0 && hold < 1) {
+      const vehicle = state.colony.vehicles.find(v => v.id === player.vehicle);
+      const stack = [...player.hotbar, ...player.backpack].find(entry => entry?.item);
+      const item = Object.keys((vehicle ?? player).cargo)[0] ?? stack?.item;
+      pour(player, feet, action.region, item, seconds);
+    } else owed = 0;
+    if (!live.length) {
+      mesh.visible = false;
+      return;
+    }
+    for (let i = live.length - 1; i >= 0; i--) {
+      const particle = live[i];
+      particle.age += seconds;
+      if (particle.age >= particle.seconds) {
+        live.splice(i, 1);
+        continue;
+      }
+      particle.v.addScaledVector(particle.up, -LANDING.gravity * seconds);
+      particle.p.addScaledVector(particle.v, seconds);
+    }
+    live.forEach((particle, i) => {
+      const fade = 1 - (particle.age / particle.seconds) ** 3;
+      turn.setFromAxisAngle(axis, particle.spin + particle.age * 7);
+      mesh.setMatrixAt(i, matrix.compose(particle.p, turn, size.setScalar(particle.size * fade)));
+      mesh.setColorAt(i, color.setHex(particle.color));
+    });
+    mesh.visible = live.length > 0;
+    mesh.count = live.length;
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
+
+  return {
+    burst,
+    update,
+    dispose() {
+      mesh.removeFromParent();
+      mesh.dispose();
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    },
+  };
+}

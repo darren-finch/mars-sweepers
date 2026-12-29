@@ -1,4 +1,4 @@
-import { ACTIONS, QUALITY, SETTINGS } from '../data/interface.js';
+import { ACTIONS, QUALITY, RETIRED_KEYS, SETTINGS } from '../data/interface.js';
 
 // Preferences for this device. They are separate from planet saves.
 const KEY = 'mars-sweepers-settings';
@@ -43,6 +43,7 @@ function load() {
   for (const { id } of ACTIONS) {
     const code = stored.keys?.[id];
     if (old && ((id === 'sweep' && code === 'KeyE') || (id === 'stats' && code === 'KeyI'))) continue;
+    if (!stored.keys?.pack && RETIRED_KEYS[id] === code) continue;
     if (typeof code !== 'string' || used.has(code)) continue;
     settings.keys[id] = code;
     used.add(code);
@@ -127,5 +128,5 @@ export function controlText(description) {
   const safeKey = id => keyName(settings.keys[id]).replace(/[<>&]/g, '');
   return description
     .replaceAll('Hold E ', `Hold ${safeKey('interact')} `)
-    .replaceAll('Press F ', `Press ${safeKey('build')} `);
+    .replaceAll('press B ', `press ${safeKey('build')} `);
 }

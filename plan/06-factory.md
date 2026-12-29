@@ -4,7 +4,7 @@
 
 - **Storage:** every colony hub (Landfall, and Westgate, Eastreach and the Vault once online) stores an unlimited amount of every resource.
 - **One shared inventory:** all hubs share it. Anything built anywhere draws from it, and the build menu always shows what you have.
-- **Delivery:** hold E at the physical deposit station to unload the backpack, tank and current vehicle. Hold E at hoppers and crates to fill their available space. Belts, capsules, robots and the fitted Dust tether deliver automatically.
+- **Delivery:** hold E at the physical deposit station to unload every carried capsule and part, the held tool's tank and the current vehicle. Hold E at hoppers and crates to empty the tool and vehicle tanks into their available space. Hold E at a packager to turn the held tool's dust into capsules that leave on a belt. Belts, capsules, robots and the fitted Dust tether deliver automatically.
 - **Colony projects** take their goods from the hub automatically while a project is active. The project screen can pause deliveries for any item, so the factory can keep it.
 
 ## Never running out
@@ -46,7 +46,7 @@ This should only happen in exceptional cases. If it does, the player is never st
 - **Only on finished regions:** a building needs every region under it finished.
 - **Belts, pylons and transmission towers** may stand on stilts over unfinished regions. Robots and players clean underneath them, so long routes never wait for the land.
 - **Plenty of room:** red plains cover about 30% of the planet and can be finished from the start (see 02-world.md), and Landfall begins with 37 clean regions, so early building is never stuck.
-- **Removing** a building returns 100% of its materials, buffered items and connected belt cargo to the contractor’s backpack. Excess stays in a package on the ground. Hold E to collect what fits; packages persist across saves until empty. Unpaid plans never issue refunds.
+- **Removing** a building returns 100% of its materials, buffered items and connected belt cargo to the contractor’s free slots. Excess stays in a package on the ground. Press F to collect what fits; packages persist across saves until empty. Unpaid plans never issue refunds.
 
 ## Belts and logistics
 
@@ -70,6 +70,7 @@ This should only happen in exceptional cases. If it does, the player is never st
 | Building | Unlocked | What it does |
 |---|---|---|
 | Hopper | Landing | Drop-off point. Your tank and vehicles empty here. Mk.3 and up catch capsules |
+| Packager | Landing (with the hopper and belts) | Loaded by hand with a tool's dust, up to 100 kg. Sends whole 1 kg capsules out on a belt. No power, and belts can't feed it |
 | Splitter | Landing | One input, up to three outputs, split evenly |
 | Merger | Landing | Up to three inputs, one output |
 | Filter splitter | Foundry | Sends chosen items one way and everything else another |
@@ -147,11 +148,11 @@ Opened from the hub or with a key. For each item it shows:
 
 ## Build menu
 
-- **Opens** in first person: F or Build takes out the hammer. B opens the blueprint drawer. Aim at the ground to see the full-size 3D preview, then click, press Enter or tap Place. No overhead planner. The hammer is the first advancement, bought with red dust.
+- **Opens** in first person: with the build hammer in hand, B opens the Build window: category tabs, a card grid and a panel about the selected card. The on-screen Build button takes the hammer out first. Pick a card, aim at the ground to see the full-size 3D preview, then click, press Enter or tap Place. No overhead planner. The hammer is the first advancement, bought with red dust.
 - **Categories:** Logistics · Production · Storage · Power · Transport · Robots · Colony.
 - **Each entry shows:** a picture, its Mk, its cost with your current amounts beside each ingredient, its power use, and what it unlocks next.
 - **Search** box, and number keys for the last nine items used.
-- **Placing:** a ghost preview snaps to regions and colours each region green (buildable), yellow (needs finishing) or red (blocked). Belts and pylons show their route and full cost. R rotates and right-click cancels.
+- **Placing:** a ghost preview snaps to regions and colours each region green (buildable), yellow (needs finishing) or red (blocked). Belts and pylons show their route and full cost. The wheel rotates, R moves a placed building, X demolishes, T changes Mk or upgrades, middle click copies and right click cancels.
 - **Tools inside the menu:**
   - Upgrade, which works on one building or a whole selected line.
   - Copy and paste for any group of buildings, which saves layouts for reuse.

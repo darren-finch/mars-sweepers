@@ -201,7 +201,7 @@ export function createFactory(world, root, relief) {
     }
     for (const belt of belts) {
       const { path, mk } = belt;
-      const shade = preview ? 'green' : belt.planned ? 'planned' : null;
+      const shade = preview ? (belt.shade ?? 'green') : belt.planned ? 'planned' : null;
       // Intermediate regions are reserved by routing. Adjacent machines
       // can share a direct edge in both directions: give each its own lane.
       const paired = path.length === 2 && direct.has(path[1] * world.count + path[0]);

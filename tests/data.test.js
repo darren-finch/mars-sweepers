@@ -10,7 +10,7 @@ test('each planet has a complete biome distribution and a tool family per tier',
     [39692, 158762, 635042],
   );
   assert.ok(Math.abs(BIOMES.slice(1).reduce((a, b) => a + b.share, 0) - 1) < 1e-8);
-  assert.equal(new Set(TOOLS.map(t => t.name)).size, 23);
+  assert.equal(new Set(TOOLS.map(t => t.name)).size, 24);
   for (let n = 0; n < 20; n++) {
     const tool = TOOLS[n];
     assert.equal(tool.mk, 1 + Math.floor(n / 4));

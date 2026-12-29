@@ -1,11 +1,12 @@
 import { calm } from './core/util.js';
 import { PLANETS, BIOMES } from './data/planet.js';
 import { LANDING } from './data/landing.js';
+import { HAMMER } from './data/kit.js';
 import { deleteOldSaves, hasSave } from './save/save.js';
 import { createView } from './render/view.js';
 import { configure } from './render/renderer.js';
 import { createUI } from './ui/contract.js';
-import { onSettings, settings } from './ui/settings.js';
+import { keyName, onSettings, settings } from './ui/settings.js';
 import { createSound } from './ui/sound.js';
 import { regionAt } from './world/grid.js';
 
@@ -20,15 +21,21 @@ let mode = 'title',
   elapsed = 0,
   previous = 0,
   lastSave = 0;
-const ui = createUI({ choose, save, orbit, quit, erase, equip, command, view: () => view });
+const ui = createUI({ choose, save, orbit, quit, erase, command, feedback, view: () => view });
 const sound = createSound();
 onSettings(configure);
 onSettings(({ fps }) => {
   document.getElementById('fps').hidden = !fps;
 });
 
+// Everything the player does with their hands gets a sound, and the hammer gets a burst.
+function feedback(event) {
+  sound.cue(event.type);
+  view?.react(event);
+}
+
 function apply(snapshot) {
-  const { changes, completed, notice, activeBelts, ...next } = snapshot;
+  const { changes, completed, notice, activeBelts, events = [], ...next } = snapshot;
   if (next.world) {
     view?.dispose();
     state = next;
@@ -51,7 +58,23 @@ function apply(snapshot) {
     const salvage = completed.reduce((n, id) => n + state.world.biome[id], 0);
     ui.message(`Survey complete. ${salvage} salvage delivered to the hub.`);
   }
+  events.forEach(feedback);
   if (notice) ui.message(notice);
+}
+
+// Why nothing happens when the player sweeps.
+function sweepHint() {
+  const { keys } = settings;
+  const [player] = state.players;
+  const biome = state.world.biome[state.target];
+  if (player.tool === HAMMER) return `Press ${keyName(keys.build)} to build. Pick a brush to sweep.`;
+  if (!state.kit.mk) return 'Pick a tool from your hotbar to sweep.';
+  if (state.full)
+    return player.vehicle
+      ? 'Tank full. Unload at a station.'
+      : `Tank full. Press ${keyName(keys.pack)} to pack capsules, or unload at a station.`;
+  if (biome > state.kit.mk) return `${BIOMES[biome].dust} needs Mk.${biome} equipment.`;
+  if (!state.world.remaining[state.target]) return 'Already surveyed. Try the scanner.';
 }
 
 worker.onmessage = ({ data }) => {
@@ -173,11 +196,8 @@ function frame(now) {
   if (ticks || input.yaw || input.pitch)
     send('step', { ticks, input: space ? {} : input }).catch(console.error);
   if (!space && input.sweep && now - lastHint > 2500) {
-    const biome = state.world.biome[state.target];
-    if (!state.kit.mk) ui.message('Open your backpack to equip a tool.');
-    else if (state.full) ui.message('Tank full. Move dust into your backpack or unload at a station.');
-    else if (biome > state.kit.mk) ui.message(`${BIOMES[biome].dust} needs Mk.${biome} equipment.`);
-    else if (!state.world.remaining[state.target]) ui.message('Already surveyed. Try the scanner.');
+    const hint = sweepHint();
+    if (hint) ui.message(hint);
     lastHint = now;
   }
   view.draw(state, space, input);
@@ -186,6 +206,7 @@ function frame(now) {
     playing: !space,
     sweeping: input.sweep && !!state.kit.mk && !state.full,
     storm: state.storm,
+    pouring: state.inventory.action ? state.inventory.hold : 0,
     time: state.colony.time,
   });
   ui.update(state, space);

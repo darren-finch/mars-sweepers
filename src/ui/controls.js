@@ -5,13 +5,13 @@ import { settings } from './settings.js';
 const byId = id => document.getElementById(id);
 const axis = n => Math.max(-1, Math.min(1, n));
 
-export function createControls({ orbit, equip, scan, pause, lockFailed, panel }) {
+export function createControls({ orbit, select, pack, pickUp, scan, pause, lockFailed, panel }) {
   const view = byId('view');
   const stick = byId('stick');
   const held = new Set();
   const drags = new Map();
   let mode = 'off';
-  let stickId, mouseId, interactId, onUnlock;
+  let stickId, mouseId, interactId, onUnlock, onWheel;
   let liftBrushes = false;
   let mx = 0,
     my = 0;
@@ -26,9 +26,8 @@ export function createControls({ orbit, equip, scan, pause, lockFailed, panel })
   let jumpUntil = 0;
   let lastRead = performance.now();
   let lastWheel = -Infinity;
-  let tool = 0;
-  let slotted = [0],
-    shortcuts = [0];
+  let slot = 0,
+    slotCount = 1;
   let jets = false,
     pound = false,
     recall = false;
@@ -63,6 +62,7 @@ export function createControls({ orbit, equip, scan, pause, lockFailed, panel })
     reset();
     mode = next;
     onUnlock = options.onUnlock;
+    onWheel = options.onWheel;
     liftBrushes = !!options.liftBrushes;
     lastRead = performance.now();
     if (!canLock() && locked()) {
@@ -77,6 +77,11 @@ export function createControls({ orbit, equip, scan, pause, lockFailed, panel })
     const speed = scale * settings.lookSpeed;
     yaw += dx * speed;
     pitch += dy * speed * (settings.invert ? 1 : -1);
+  }
+
+  function cycle(sign) {
+    slot = (slot + sign + slotCount) % slotCount;
+    select(slot);
   }
 
   // Several UI reads can occur before the next simulation tick on fast displays.
@@ -98,8 +103,8 @@ export function createControls({ orbit, equip, scan, pause, lockFailed, panel })
     if (event.target.matches?.('input, select, textarea')) return;
     if (event.target.tagName === 'BUTTON' && (code === 'Space' || code === 'Enter')) return;
     if (mode === 'build') {
-      // Placement and leaving the hammer are handled by the builder. Don't
-      // dispatch the same keys to Recall, inventory, orbit, or the tool belt.
+      // The builder handles its own keys, the backpack and the hotbar. Don't
+      // dispatch the same keys to Recall or orbit.
       if (code === keys.jump && !event.repeat) jump();
       if (code === keys.run && settings.runMode === 'toggle' && !event.repeat) running = !running;
       if (code.startsWith('Arrow') || uses(code)) event.preventDefault();
@@ -126,11 +131,13 @@ export function createControls({ orbit, equip, scan, pause, lockFailed, panel })
       if (code === keys.inventory) return panel('inventory');
       if (code === keys.stats) return panel('stats');
       if (code === keys.build) return panel('build');
+      if (code === keys.pack) return pack();
+      if (code === keys.pickup) return pickUp();
       if (code === keys.pound) pound = true;
       if (code === keys.recall) recall = true;
       if (/^Digit[1-9]$/.test(code)) {
-        const id = shortcuts[Number(code[5]) - 1];
-        if (id != null && slotted.includes(id)) equip(id);
+        const index = Number(code[5]) - 1;
+        if (index < slotCount) select(index);
         return;
       }
       if (code === keys.jump) jump();
@@ -216,12 +223,10 @@ export function createControls({ orbit, equip, scan, pause, lockFailed, panel })
       e.preventDefault();
       const sign = Math.sign(e.deltaY);
       if (mode === 'orbit') zoom += sign * CONTROLS.zoomStep;
-      else if (mode === 'ground' && slotted.length && e.timeStamp - lastWheel >= CONTROLS.wheelDelay) {
+      else if (e.timeStamp - lastWheel >= CONTROLS.wheelDelay) {
         lastWheel = e.timeStamp;
-        const index = slotted.indexOf(tool);
-        const next =
-          index < 0 ? (sign > 0 ? 0 : slotted.length - 1) : (index + sign + slotted.length) % slotted.length;
-        equip(slotted[next]);
+        if (mode === 'build') onWheel?.(sign);
+        else cycle(sign);
       }
     },
     { passive: false },
@@ -324,10 +329,11 @@ export function createControls({ orbit, equip, scan, pause, lockFailed, panel })
     tilt(radians) {
       pitch += radians;
     },
-    setTool(index, available, quick) {
-      tool = index;
-      slotted = quick.filter(id => id != null && available.includes(id));
-      shortcuts = quick;
+    locked,
+    cycle,
+    setSlots(count, selected) {
+      slotCount = count;
+      slot = selected;
     },
   };
 }
