@@ -161,10 +161,64 @@ input[type='checkbox'] {
   margin: 0;
   color: var(--sky);
 }
+#worlds {
+  display: grid;
+  gap: 10px;
+  max-width: 760px;
+  margin: 8px 0 18px;
+}
+#worlds article {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 8px;
+  align-items: center;
+  background: #fff;
+  color: var(--ink);
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+#worlds b {
+  font:
+    700 24px/1 'Barlow Condensed',
+    sans-serif;
+}
+#worlds small {
+  display: block;
+  color: var(--soft);
+  font-weight: 500;
+}
+#newWorld {
+  display: grid;
+  gap: 10px;
+  max-width: 760px;
+}
+#newWorld h2 {
+  margin: 0;
+  font:
+    700 28px/1 'Barlow Condensed',
+    sans-serif;
+}
+.worldName,
+#creativeOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.worldName input {
+  flex: 1;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+}
 #planets {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 250px));
   gap: 12px;
+}
+#planets button[aria-pressed='true'] {
+  outline: 3px solid var(--blue);
 }
 #planets button {
   display: grid;
@@ -200,6 +254,7 @@ input[type='checkbox'] {
   color: var(--soft);
 }
 @media (max-width: 620px) {
+  #worlds article,
   #planets {
     grid-template-columns: 1fr;
     gap: 8px;

@@ -25,8 +25,9 @@ export function initColony(state) {
   initInventory(state);
 }
 
-export function deposit(state, player, carrier, maxDistance, options = {}) {
-  if (!carrier.tank) return false;
+// Same reach rules as a hand deposit, so the blower stream aims at the building
+// that will actually take the dust.
+export function depositSpot(state, player, maxDistance, options = {}) {
   let closest,
     best = maxDistance;
   for (const b of state.colony.buildings) {
@@ -40,6 +41,12 @@ export function deposit(state, player, carrier, maxDistance, options = {}) {
       closest = b;
     }
   }
+  return closest ?? null;
+}
+
+export function deposit(state, player, carrier, maxDistance, options = {}) {
+  if (!carrier.tank) return false;
+  const closest = depositSpot(state, player, maxDistance, options);
   if (!closest) return false;
   const before = carrier.tank;
   receive(state, closest, carrier.cargo);

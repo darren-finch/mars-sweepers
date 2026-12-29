@@ -1,6 +1,6 @@
 // Shared by the worker and renderer. A bit per resource preserves mixed loads
-// without copying inventories or introducing simulated item objects.
-import { FACTORY, ITEMS } from '../data/factory.js';
+// while the nearby view draws the goods that are actually on each segment.
+import { BELT_RATES, FACTORY, ITEMS } from '../data/factory.js';
 import { LANDING } from '../data/landing.js';
 import { SCENERY } from '../data/scenery.js';
 import { pathPoints } from '../world/lattice.js';
@@ -8,11 +8,29 @@ import { pathPoints } from '../world/lattice.js';
 const items = Object.keys(ITEMS);
 const bits = Object.fromEntries(items.map((id, i) => [id, 1 << i]));
 export const blocked = 0x80000000;
+export const slots = 1;
 
 export function cargoMask(stock) {
   let mask = 0;
   for (const id in stock) if (stock[id] > 0) mask |= bits[id];
   return mask;
+}
+
+function mass(stock) {
+  let sum = 0;
+  for (const id in stock) sum += stock[id];
+  return sum;
+}
+
+// Cargo freezes from a blocked end backward, once every segment ahead is full.
+// A full segment that is still sending onward must keep its goods moving.
+function jammed(belt, i, speed) {
+  if (belt.reason !== 'Blocked output') return false;
+  const capacity = (BELT_RATES[belt.mk] * speed) / FACTORY.hz;
+  for (let k = belt.segments.length - 1; k > i; k--) {
+    if (mass(belt.segments[k]) < capacity - 1e-9) return false;
+  }
+  return mass(belt.segments[i]) > 0;
 }
 
 export function cargoItem(mask, sample) {
@@ -54,51 +72,12 @@ export function beltReporter() {
     } else if (tick === previous || !nearby.length) return;
     previous = tick;
     data.length = 0;
+    const speed = 1 + (colony.research?.belt || 0) * FACTORY.beltSpeed;
     for (const { belt, i } of nearby) {
       const mask = cargoMask(belt.segments[i]);
       if (!mask) continue;
-      const stopped = belt.reason === 'Blocked output' && i === belt.segments.length - 1;
-      data.push(belt.id, i, stopped ? mask | blocked : mask);
+      data.push(belt.id, i, jammed(belt, i, speed) ? mask | blocked : mask);
     }
     return Uint32Array.from(data);
   };
-}
-
-// Flow advances one metre per tick (10 m/s). Play the actual
-// samples back at walking scale. Group a few ticks into one visual load,
-// aligning each segment by dispatch tick so an isolated load crosses a joint
-// once. Keep history only for the visible stretch, not the entire route.
-export const slots = 1;
-export const ticksPerSlot = 4;
-export const slotsPerSecond = FACTORY.hz / ticksPerSlot;
-
-export function createTrack() {
-  return { last: -Infinity };
-}
-
-export function recordCargo(track, tick, offset, mask) {
-  const batch = Math.floor((tick - offset) / ticksPerSlot);
-  const delay = offset * slots;
-  if (track.delay !== delay || tick - track.last > 1) {
-    track.delay = delay;
-    track.history = new Uint32Array(delay + slots + 2);
-    // Entering a neighbourhood or skipping ahead: seed only occupied spans.
-    if (tick > 1 && mask) track.history.fill(mask & ~blocked);
-    track.batch = batch;
-  }
-  const history = track.history;
-  const index = (batch + history.length) % history.length;
-  if (track.batch !== batch) history[index] = 0;
-  history[index] |= mask & ~blocked;
-  track.batch = batch;
-  track.last = tick;
-  track.stopped = !!(mask & blocked);
-  track.current = mask & ~blocked;
-}
-
-export function slotItem(track, whole, slot) {
-  if (track.stopped) return cargoItem(track.current, slot);
-  const batch = whole - track.delay - slot - 1;
-  const history = track.history;
-  return cargoItem(history[(batch + history.length) % history.length], Math.abs(batch));
 }

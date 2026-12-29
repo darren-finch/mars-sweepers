@@ -4,7 +4,7 @@
 
 - **Storage:** every colony hub (Landfall, and Westgate, Eastreach and the Vault once online) stores an unlimited amount of every resource.
 - **One shared inventory:** all hubs share it. Anything built anywhere draws from it, and the build menu always shows what you have.
-- **Landfall:** the hand chute stays inside. Belts meet six outdoor deposits, one per region face. Each has a rust intake and a neighbouring blue output. No belt passes through the hall.
+- **Landfall:** the hand chute stays inside. Belts meet six outdoor deposits, one per region face. Each has an orange intake and a neighbouring blue output. A hub output has no stacked slots. No belt passes through the hall.
 - **Delivery:** hold E at the physical deposit station, or at a hopper, to unload every tool tank, everything stacked in the hotbar and backpack, and the current vehicle. A hopper keeps whatever will not fit. Hold E at a storage crate to empty only the tool in hand and the current vehicle. Belts, capsules, robots and the fitted Dust tether deliver automatically.
 - **Colony projects** take their goods from the hub automatically while a project is active. The project screen can pause deliveries for any item, so the factory can keep it.
 - **Resources monitor:** an interactable screen in the shop shows hub stock and production, the same views as the old Colony Hub stock and Production tabs. A remote resource monitor can be bought on Landing for 50 kg of red dust. It is a hotbar tool like the build hammer. With it in hand, right click shows the same stock and production rates from anywhere.
@@ -63,7 +63,7 @@ This should only happen in exceptional cases. If it does, the player is never st
 | Belt Mk.5 | Frost | 600 kg/s | Frostline |
 
 - **Routing:** belts run cell to cell on the 1 m hex build grid, so a belt can leave a cell in up to six directions. Standard deck heights are 1 m, 2 m, 3 m and 4 m. Stacked belts share a gantry. A ramp tower changes deck by 1 m. See plan 13.
-- **Appearance:** treads move in the direction of travel. Nearby loads show recognizable goods or marked dust containers based on actual segment contents. Respect reduced motion.
+- **Appearance:** treads move in the direction of travel. Nearby loads show recognizable goods or marked dust containers on the metre that actually holds them, moving at belt speed. A load stays one load until a splitter or merger handles it. Respect reduced motion.
 - **Placing:** start and end on open ground, a belt end, the side of a belt or an appropriate machine port. Goods move from the first point to the second and queue at open ends. The preview shows length, deck and cost. Drop a splitter, merger, filter or priority splitter onto a compatible run to insert it without losing cargo or paying for the belt twice.
 - **Upgrading:** select a belt line and choose Upgrade. The whole line is upgraded in one action if the hub has the parts.
 
@@ -72,7 +72,7 @@ This should only happen in exceptional cases. If it does, the player is never st
 | Building | Unlocked | What it does |
 |---|---|---|
 | Hopper | Landing | Drop-off point. Hold E to empty every tool and your backpack. A belt carries the goods away. Mk.3 and up catch capsules |
-| Splitter | Landing | One input, up to three outputs, split evenly |
+| Splitter | Landing | One input, up to three outputs. Each arriving load goes to the next open belt, which stays even over time. Each free output can take its own belt |
 | Merger | Landing | Up to three inputs, one output |
 | Filter splitter | Foundry | Sends chosen items one way and everything else another |
 | Priority splitter | Foundry | Fills one output first, overflow to the others |

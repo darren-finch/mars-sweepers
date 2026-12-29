@@ -101,7 +101,7 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase }) {
       `Each tool has its own tank. When it fills up, press ${keyName(keys.pack)} to pack the dust into 1 kg capsules. Ten of a kind fit in one slot of your hotbar or backpack. Hold a stack and press ${keyName(keys.pack)} to drop it, or ${keyName(keys.pickup)} to pick one up.`;
     get('building').textContent =
       `Take the build hammer in hand. Right click or ${keyName(keys.build)} opens the blueprints. V lays a belt, R moves or rotates a building, and X demolishes. Scroll rotates while placing or moving, and otherwise changes hotbar slots. ` +
-      `Start or end a belt on the ground, another belt or a port. Goods leave blue ports and enter rust ports. Drop a splitter or merger onto a straight run. ` +
+      `Start or end a belt on the ground, another belt or a port. Goods leave blue ports and enter orange ports. Drop a splitter or merger onto a straight run. ` +
       `Hold ${keyName(keys.interact)} at a hopper to empty every tool and your backpack. Run a belt to one of the six deposits outside Landfall.`;
     const walk = ['forward', 'left', 'back', 'right'].map(cap).join('');
     for (const [key, text] of [

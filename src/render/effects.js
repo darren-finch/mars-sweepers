@@ -4,8 +4,9 @@ import { RAW_DUST } from '../data/kit.js';
 import { LANDING } from '../data/landing.js';
 import { BIOMES } from '../data/planet.js';
 import { aim } from '../sim/commands.js';
+import { depositSpot } from '../sim/colony.js';
 import { regionAt } from '../world/grid.js';
-import { cellGround, cellPoint, regionOf } from '../world/lattice.js';
+import { cellGround, cellPoint, regionOf, siteOf } from '../world/lattice.js';
 import { heightAt } from '../world/surface.js';
 import { BLUE, RUST, STEEL, WHITE, YEL } from './models.js';
 
@@ -184,10 +185,64 @@ export function createEffects(world, root) {
     }
   }
 
+  // Dust leaves the blower and drops into the hopper or hub it is aimed toward.
+  let blown = 0;
+  function blow(state, seconds) {
+    const { kit } = state;
+    const player = state.players[0];
+    if (calm || kit.special !== 'blower' || !state.swept || player.gust?.tank) {
+      blown = 0;
+      return;
+    }
+    const dest = depositSpot(state, player, kit.range, { noCrate: true, forwardOnly: true });
+    if (!dest) {
+      blown = 0;
+      return;
+    }
+    blown = Math.min(14, blown + seconds * 130);
+    if (blown < 1) return;
+    const spot = aim(world, player, kit);
+    const region = regionAt(world, ...spot);
+    const dust = BIOMES[world.biome[region]].color;
+    up.fromArray(player.p);
+    front.fromArray(player.forward);
+    const mouth = new T.Vector3().fromArray(siteOf(world, dest));
+    const rise = dest.cell == null ? 2 : cellGround(world, dest.cell) + (dest.kind === 'hub' ? 2 : 1.9);
+    mouth.multiplyScalar(world.radius + rise);
+    for (; blown >= 1; blown--) {
+      const flight = 0.48 + Math.random() * 0.28;
+      // Start at the nozzle so the stream reads in first person, even at hopper range.
+      const p = up
+        .clone()
+        .multiplyScalar(world.radius + LANDING.eye * 0.72)
+        .addScaledVector(front, 0.7);
+      p.x += spread() * 0.22;
+      p.y += spread() * 0.22;
+      p.z += spread() * 0.22;
+      add({
+        p,
+        v: mouth
+          .clone()
+          .sub(p)
+          .divideScalar(flight)
+          .addScaledVector(up, (LANDING.gravity * flight) / 2),
+        up: up.clone(),
+        color: dust,
+        size: 0.038 + Math.random() * 0.034,
+        seconds: flight,
+      });
+    }
+  }
+
   // Only when dust really came up, so a brush on bare ground stays clean.
   function flick(state, seconds) {
     const { kit } = state;
     const player = state.players[0];
+    if (kit.special === 'blower') {
+      flicked = 0;
+      blow(state, seconds);
+      return;
+    }
     if (calm || !state.swept || !kit.width) {
       flicked = 0;
       return;

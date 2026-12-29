@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LANDING } from '../src/data/landing.js';
 import {
+  createWorld,
   deleteOldSaves,
   deleteRetiredSaves,
   deleteSave,
   hasSave,
+  listWorlds,
   loadGame,
   saveGame,
 } from '../src/save/save.js';
@@ -107,7 +109,7 @@ test('saves snapshot large worlds, LRU brush marks, colony and separate players'
   const saved = performance.now();
   const loaded = await loadGame(2);
   const end = performance.now();
-  const record = slots.get(2);
+  const record = slots.get('size-2');
   assert.equal(record.version, SAVE_VERSION);
   assert.deepEqual(
     record.players.map(player => player.id),
@@ -122,7 +124,10 @@ test('saves snapshot large worlds, LRU brush marks, colony and separate players'
   world.remaining[3] = 25613;
   world.masks.get(2)[0] = 2;
   assert.deepEqual([...loaded.world.masks.keys()], [...world.masks.keys()]);
-  assert.deepEqual(loaded, game(world));
+  assert.deepEqual(
+    { version: loaded.version, world: loaded.world, colony: loaded.colony, players: loaded.players },
+    game(world),
+  );
 });
 
 test('slots are independent; overlapping saves commit in order and failed writes keep the last save', async t => {
@@ -144,7 +149,11 @@ test('slots are independent; overlapping saves commit in order and failed writes
   assert.equal((await loadGame(0)).colony.sol, 8);
   db.fail = false;
   await saveGame(state);
-  assert.deepEqual(await loadGame(0), state);
+  const again = await loadGame(0);
+  assert.deepEqual(
+    { version: again.version, world: again.world, colony: again.colony, players: again.players },
+    { version: state.version, world: state.world, colony: state.colony, players: state.players },
+  );
 });
 
 test('a medium planet resumes mid-jump; a damaged player part is not treated as an empty slot', async t => {
@@ -161,7 +170,7 @@ test('a medium planet resumes mid-jump; a damaged player part is not treated as 
   assert.deepEqual(resumed.players, state.players);
   assert.deepEqual(resumed.colony, state.colony);
 
-  const slot = slots.get(1);
+  const slot = slots.get('size-1');
   slot.players[0].data = slot.players[0].data.slice(0, -8);
   await assert.rejects(loadGame(1));
   assert.equal(await hasSave(1), true);
@@ -205,7 +214,42 @@ test('saves from before the 12 m grid are deleted when the game opens; current o
   slots.set(1, { version: SAVE_VERSION });
   slots.set(2, { version: 3 });
   await deleteRetiredSaves([0, 1, 2]);
-  assert.deepEqual([...slots.keys()], [1]);
+  assert.equal(slots.has(0), false);
+  assert.equal(slots.has(2), false);
+  assert.equal(slots.get(1)?.version ?? slots.get('size-1')?.version, SAVE_VERSION);
+});
+
+test('each world keeps one current save, and older size slots become worlds', async t => {
+  const { slots } = storage(t);
+  const first = await createWorld({ size: 0, name: 'Dusty yard' });
+  const second = await createWorld({ size: 0, name: 'Other yard', creative: true });
+  assert.notEqual(first.id, second.id);
+  const a = begin(generate(0, first.seed), null, first);
+  const b = begin(generate(0, second.seed), null, second);
+  a.colony.hub.red = 11;
+  b.colony.hub.red = 22;
+  await saveGame(a);
+  await saveGame(b);
+  a.colony.hub.red = 33;
+  await saveGame(a);
+  assert.equal((await loadGame(first.id)).colony.hub.red, 33);
+  assert.equal((await loadGame(second.id)).colony.hub.red, 22);
+  assert.equal((await listWorlds()).length, 2);
+  assert.equal(slots.has(first.id), true);
+  assert.equal([...slots.keys()].filter(key => key !== 'catalog').length, 2);
+
+  const medium = begin(generate(1, 42));
+  medium.world.masks = new Map();
+  medium.colony.hub.red = 44;
+  await saveGame(medium);
+  slots.set(1, slots.get('size-1'));
+  slots.delete('size-1');
+  const catalog = slots.get('catalog').filter(world => world.id !== 'size-1');
+  slots.set('catalog', catalog);
+  const migrated = await listWorlds();
+  assert.ok(migrated.some(world => world.id === 'size-1' && world.size === 1));
+  assert.equal(await hasSave(1), true);
+  assert.equal((await loadGame(1)).colony.hub.red, 44);
 });
 
 test('a cleared hotbar, backpack upgrades and partial ground package persist in IndexedDB', async t => {
@@ -269,7 +313,7 @@ test('starting over removes one planet; unknown versions are refused', async t =
   assert.equal(await hasSave(0), false);
   assert.equal(await hasSave(1), true);
   for (const version of [8, SAVE_VERSION + 1]) {
-    slots.set(1, { version });
+    slots.set('size-1', { version });
     await assert.rejects(loadGame(1), /version/i);
   }
 });

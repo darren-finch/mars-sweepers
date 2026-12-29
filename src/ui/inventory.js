@@ -95,13 +95,14 @@ export function createInventory({ send, close }) {
     }
     slots.forEach((entry, index) => {
       const button = box.children[index];
-      const { name, picture, count } = describeSlot(entry);
+      const { name, picture, count, help } = describeSlot(entry);
       const key = JSON.stringify(entry);
       if (button.dataset.key !== key) {
         button.dataset.key = key;
         button.innerHTML = `${place === 'hotbar' ? `<i>${index + 1}</i>` : ''}${picture}<b>${count}</b>`;
         const label = `${place === 'hotbar' ? 'Hotbar' : 'Backpack'} slot ${index + 1}: ${name}`;
         button.setAttribute('aria-label', count ? `${label}, ${count}` : label);
+        button.title = help || name;
       }
       button.setAttribute('aria-pressed', String(same(picked, { place, index })));
       button.classList.toggle('inhand', place === 'hotbar' && index === player().slot);
@@ -117,6 +118,8 @@ export function createInventory({ send, close }) {
     if (entry !== null) {
       const amount = picked?.amount ?? count;
       text = amount ? `${name} × ${amount}` : name;
+      const help = describeSlot(entry).help;
+      if (help && !picked) text = `${name}. ${help}`;
       if (picked) text += '. Choose a slot for it.';
     }
     find('.inv-detail p').textContent = text;

@@ -108,8 +108,8 @@ export function createSitePanel({ send, close, feedback }) {
   }
 
   function slotHtml(entry, attributes, label) {
-    const { name, picture, count } = describeSlot(entry);
-    return `<button ${attributes} aria-label="${label}: ${name}${count && `, ${count}`}" title="${name}" ${entry === null ? 'disabled' : ''}>${picture}<b>${count}</b></button>`;
+    const { name, picture, count, help } = describeSlot(entry);
+    return `<button ${attributes} aria-label="${label}: ${name}${count && `, ${count}`}" title="${help || name}" ${entry === null ? 'disabled' : ''}>${picture}<b>${count}</b></button>`;
   }
 
   /* Machines */

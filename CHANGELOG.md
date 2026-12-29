@@ -1,5 +1,27 @@
 # Changelog
 
+## 29 December 2026: Belt loads at splitters and mergers
+
+- Goods on a belt travel with the belt. Nearby drums sit on the metre that actually holds them.
+- A splitter or merger waits until a load reaches its input. The splitter then sends each load to the next open output, so one incoming load stays one load.
+- **Checked:** 178 Node tests, including splitter and merger arrival, one-load dispatch and cargo conservation. Desktop and touch-emulated Chrome autopilot passed all three planets. The large desktop run measured 0.30 ms maximum simulation time, about 272 MB and a 0.64 s reload. In Chrome, a creative splitter kept its output belts empty until the input loads arrived, then sent each load to one output; a merger did the same, with no console errors.
+
+## 29 December 2026: Splitters, worlds, creative mode
+
+- A splitter can send a belt from every free output, and a merger can take a belt on every free input. Aiming at one mouth uses that mouth.
+- The title screen lists every world. You can make as many as you want and choose small, medium or large for each. Each world keeps one save. Autosave every 5 minutes overwrites that save.
+- Creative worlds start with every tool, vehicle, building and research line unlocked, and a full hub.
+- Landfall outputs have one mouth each, with no stacked output slots. Orange is always an input and blue is always an output.
+- Older saves that were stored by planet size become named worlds.
+- **Checked:** 176 Node tests, including splitter and merger ports, creative unlocks, one save per world, and 5-minute overwrite autosave. Desktop and touch-emulated Chrome autopilot passed all three planets. The large desktop run measured 0.30 ms maximum simulation time, about 283 MB and a 0.78 s reload. In Chrome, a creative world listed every production building including the rocket works, a splitter sent three belts, a merger took three belts, Landfall intakes were orange and outlets were blue with one mouth each, and saving twice kept a single world record. The title screen listed extra worlds on desktop and at 390 × 844, with no console errors.
+
+## 29 December 2026: Leaf blower and jammed belts
+
+- The leaf blower icon is a handheld motor and nozzle. Hovering it, or holding it, says to face a hopper or Landfall within 60 m.
+- While the blower is delivering, dust streams into that hopper or hub. The tool has its own motor and air sound.
+- When a belt cannot send goods into the next segment or building, the cargo on that stretch stops moving.
+- **Checked:** 172 Node tests, including the blower icon and help, belt jams, and blower audio. Desktop and touch-emulated Chrome autopilot passed all three planets. The large desktop run measured 0.70 ms maximum simulation time, about 277 MB and a 0.73 s reload. In Chrome, the blower icon and tooltip showed, dust streamed into a hopper, and cargo on a belt that could not enter a crate stayed still. Medium and large planets loaded with no console errors.
+
 ## 29 December 2026: Exterior deposits, open belts and discoveries
 
 - Landfall has six exterior intake/output pairs. Rust takes goods in; blue sends them out. The hammer shows dock frames and highlights the selected connection. Hand deposits stay inside. The 1 m grid is unchanged.

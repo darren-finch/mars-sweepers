@@ -75,13 +75,19 @@ test('split evenly across open belts; keep all stock when one backs up', () => {
   connect(0, 1);
   for (const id of [2, 3, 4]) connect(1, id);
   run(state, 12);
-  for (const b of buildings.slice(2)) near(stock(b, 'red'), 5);
+  const shares = buildings.slice(2).map(b => stock(b, 'red'));
+  assert.ok(Math.max(...shares) - Math.min(...shares) <= 1.5 + 1e-7);
+  near(
+    shares.reduce((n, v) => n + v, 0),
+    15,
+  );
   buildings[2].filterIn = 'red';
-  receive(state, buildings[2], { red: 4995 });
+  const fill = 5000 - stock(buildings[2], 'red');
+  receive(state, buildings[2], { red: fill });
   run(state, 300);
   near(stock(buildings[2], 'red'), 5000);
-  near(stock(buildings[3], 'red'), stock(buildings[4], 'red'));
-  near(total(state, 'red'), 300 + 4995);
+  assert.ok(Math.abs(stock(buildings[3], 'red') - stock(buildings[4], 'red')) <= 1.5 + 1e-7);
+  near(total(state, 'red'), 300 + fill);
   assert.ok(statsView(state).flags.some(f => f.reason.toLowerCase().includes('blocked')));
 });
 
@@ -312,6 +318,43 @@ test('the live report has everything a panel and a look-at line show', () => {
   assert.deepEqual(view.input, press.input);
   receive(state, crate, { iron: 5 });
   assert.deepEqual(siteView(colony, crate).output, { iron: 5 });
+});
+
+test('a splitter waits for cargo to arrive, then sends each load to one belt', () => {
+  const { state, buildings, connect, colony } = factory('hub', 'splitter', 'crate', 'crate', 'crate');
+  colony.hub.red = 1.5;
+  const input = connect(0, 1, 1, 8);
+  const outputs = [2, 3, 4].map(id => connect(1, id, 1, 4));
+  run(state, 7);
+  assert.ok(input.segments.some(part => part.red > 0));
+  for (const line of outputs)
+    assert.equal(
+      line.segments.some(part => part.red > 0),
+      false,
+    );
+  for (const b of buildings.slice(2)) near(stock(b, 'red'), 0);
+  run(state, 8);
+  const loaded = outputs.filter(line => line.segments.some(part => part.red > 0) || false);
+  const delivered = buildings.slice(2).filter(b => stock(b, 'red') > 0);
+  assert.equal(loaded.length + delivered.length, 1);
+  near(total(state, 'red'), 1.5);
+});
+
+test('a merger waits for cargo to arrive before it feeds the output belt', () => {
+  const { state, buildings, connect, colony } = factory('hub', 'merger', 'crate');
+  colony.hub.red = 1.5;
+  const input = connect(0, 1, 1, 8);
+  const output = connect(1, 2, 1, 4);
+  run(state, 7);
+  assert.ok(input.segments.some(part => part.red > 0));
+  assert.equal(
+    output.segments.some(part => part.red > 0),
+    false,
+  );
+  near(stock(buildings[2], 'red'), 0);
+  run(state, 8);
+  assert.ok(output.segments.some(part => part.red > 0) || stock(buildings[2], 'red') > 0);
+  near(total(state, 'red'), 1.5);
 });
 
 test('a belt live report lists the goods on every segment', () => {

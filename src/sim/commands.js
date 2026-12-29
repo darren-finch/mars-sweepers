@@ -1,5 +1,8 @@
 import { LANDING as rules } from '../data/landing.js';
-import { KIT, RAW_DUST, TOOLS, VEHICLES } from '../data/kit.js';
+import { CREATIVE, KIT, RAW_DUST, TOOLS, VEHICLES } from '../data/kit.js';
+import { ITEMS } from '../data/factory.js';
+import { ADVANCEMENTS, RESEARCH } from '../data/progression.js';
+import { stash } from './slots.js';
 import { HALL, STATIONS } from '../data/scenery.js';
 import { LOOK_METRES } from '../data/interface.js';
 import { regionAt, neighbours } from '../world/grid.js';
@@ -9,7 +12,7 @@ import { carrierOf, equipment, radiusBonus, ready, recharge, slot, tierBonus } f
 import { colonyCommand, deposit, initColony, tickColony } from './colony.js';
 import { handleGoods } from './inventory.js';
 import { block, blocked } from './collide.js';
-import { drive, initFleet } from './fleet.js';
+import { drive, initFleet, park } from './fleet.js';
 import { initFinds, updateFinds } from './finds.js';
 import { colonyRandom as random, updateLocalWeather } from './local-weather.js';
 import { SAVE_VERSION } from '../save/migrate.js';
@@ -23,7 +26,39 @@ function schedule(colony) {
   colony.next = colony.time + rules.stormMin + random(colony) * (rules.stormMax - rules.stormMin);
 }
 
-export function begin(world, saved) {
+function applyCreative(state) {
+  const { colony, players } = state;
+  colony.creative = true;
+  colony.level = CREATIVE.level;
+  colony.advancements = ADVANCEMENTS.flat().map(row => row.key);
+  colony.research = Object.fromEntries(RESEARCH.map(line => [line.key, line.ranks]));
+  colony.hub = Object.fromEntries(Object.keys(ITEMS).map(item => [item, CREATIVE.stock]));
+  colony.smelterRevealed = true;
+  colony.capBonus = true;
+  colony.kilnBonus = true;
+  colony.machineBonus = true;
+  colony.solarBonus = true;
+  colony.markedBiomes = [3, 4, 5];
+  colony.project = { index: 0, active: false, delivered: {}, paused: [] };
+  colony.vehicles = Object.keys(VEHICLES).map((kind, i) => ({
+    id: i + 1,
+    kind,
+    mk: VEHICLES[kind].mk,
+    driver: null,
+    tank: 0,
+    cargo: {},
+  }));
+  for (const vehicle of colony.vehicles) park(state, vehicle);
+  for (const player of players) {
+    player.owned = TOOLS.map((_, id) => id);
+    player.abilities = [...KIT.modules];
+    player.modules = KIT.modules.slice(0, CREATIVE.level);
+    player.specialMk = { blower: 5, bomb: 5, pulse: 5 };
+    for (const id of player.owned) stash(player, id);
+  }
+}
+
+export function begin(world, saved, meta = {}) {
   world.masks ??= new Map();
   const supply = new Float64Array(RAW_DUST.length);
   let finished = 0;
@@ -56,8 +91,11 @@ export function begin(world, saved) {
     changed: new Set(),
     completed: [],
     events: [],
+    worldId: saved?.worldId ?? meta.worldId ?? meta.id ?? `size-${world.size}`,
+    worldName: saved?.worldName ?? meta.name ?? meta.worldName ?? null,
   };
   initColony(state);
+  if (!saved && (meta.creative || colony.creative)) applyCreative(state);
   // Kept as a function so the saved state stays plain data.
   Object.defineProperty(state, 'blocked', { value: p => blocked(world, p) });
   initFleet(state);
@@ -307,7 +345,7 @@ function suit(state, player, carrier, kit) {
   const { world, colony } = state;
   const { modules } = player;
   if (player.altitude || !modules.length) return 0;
-  const mk = colony.level + 1;
+  const mk = colony.creative ? 5 : colony.level + 1;
   let kg = 0;
   if (player.pounding) {
     const depth = Math.round(KIT.poundRings[colony.level] * radiusBonus(colony));

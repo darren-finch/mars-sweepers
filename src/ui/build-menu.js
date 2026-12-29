@@ -14,6 +14,7 @@ import {
   pasted,
   placement,
   route,
+  topMk,
   unlocked,
   upgradeCost,
 } from '../sim/layout.js';
@@ -52,8 +53,14 @@ const LAYOUT = {
     art: '<path d="M14 14l36 36M50 14L14 50"/>',
   },
 };
-const catalogue = Object.keys(BUILDINGS).filter(kind => kind !== 'hub' && kind !== 'rocket');
-const tabs = [...new Set(catalogue.map(kind => BUILDINGS[kind].category)), 'Layout'];
+const tabs = [
+  ...new Set(
+    Object.keys(BUILDINGS)
+      .filter(kind => kind !== 'hub')
+      .map(kind => BUILDINGS[kind].category),
+  ),
+  'Layout',
+];
 const unlocks = new Map(ADVANCEMENTS.flat().map(row => [row.key, row.name]));
 const WALKING = ['forward', 'back', 'left', 'right', 'run', 'jump'];
 
@@ -197,9 +204,13 @@ export function createBuilder(hooks) {
   let busy = false;
 
   const player = () => state.players[0];
-  const maxMk = () => state.colony.level + 1;
+  const maxMk = () => topMk(state.colony);
   const byId = id =>
     state.colony.buildings.find(b => b.id === id) ?? state.colony.belts.find(b => b.id === id);
+  const catalogue = () =>
+    Object.keys(BUILDINGS).filter(
+      kind => kind !== 'hub' && (kind !== 'rocket' || state.colony.creative),
+    );
   const canUse = kind =>
     LAYOUT[kind] ? kind !== 'paste' || !!player().blueprint : unlocked(state.colony, kind);
   // Belts, ramps and junctions can sit at any of the four heights.
@@ -232,7 +243,7 @@ export function createBuilder(hooks) {
     for (const b of panel.querySelectorAll('[data-tab]'))
       b.setAttribute('aria-pressed', String(b.dataset.tab === tab));
     const kinds =
-      tab === 'Layout' ? Object.keys(LAYOUT) : catalogue.filter(kind => BUILDINGS[kind].category === tab);
+      tab === 'Layout' ? Object.keys(LAYOUT) : catalogue().filter(kind => BUILDINGS[kind].category === tab);
     paint(
       cards,
       kinds
@@ -776,7 +787,7 @@ export function createBuilder(hooks) {
     if (nextTab) {
       tab = nextTab;
       chosen = null;
-      const first = tab === 'Layout' ? 'move' : catalogue.find(kind => BUILDINGS[kind].category === tab);
+      const first = tab === 'Layout' ? 'move' : catalogue().find(kind => BUILDINGS[kind].category === tab);
       cards.scrollTop = 0;
       return choose(first);
     }

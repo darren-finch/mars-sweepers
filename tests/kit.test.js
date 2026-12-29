@@ -186,6 +186,15 @@ test('hold jump for a single 40 m boost, then land under Mars gravity', () => {
   assert.ok(Math.abs(distance - 40) < 0.01, `boosted ${distance} m`);
 });
 
+test('the leaf blower icon and help text describe a hopper delivery', async () => {
+  const { toolIcon, describeSlot } = await import('../src/ui/icons.js');
+  const picture = toolIcon(20);
+  assert.match(picture, /#f2b632/);
+  assert.match(picture, /#b4481f/);
+  assert.doesNotMatch(picture, /M10 4h22l-8 18h-6Z/);
+  assert.match(describeSlot(20).help, /hopper or Landfall within 60 m/);
+});
+
 test('a blower delivers forward to a hopper, never to a crate or the player tank', () => {
   const { p, colony, world, visit, step, equip } = setup();
   visit('dust');

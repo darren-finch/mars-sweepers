@@ -2,7 +2,7 @@ import { calm } from './core/util.js';
 import { PLANETS, BIOMES } from './data/planet.js';
 import { LANDING } from './data/landing.js';
 import { HAMMER, MONITOR } from './data/kit.js';
-import { deleteOldSaves, deleteRetiredSaves, hasSave } from './save/save.js';
+import { createWorld, deleteOldSaves, deleteRetiredSaves, deleteWorld, listWorlds } from './save/save.js';
 import { createView } from './render/view.js';
 import { configure } from './render/renderer.js';
 import { createUI } from './ui/contract.js';
@@ -21,7 +21,17 @@ let mode = 'title',
   elapsed = 0,
   previous = 0,
   lastSave = 0;
-const ui = createUI({ choose, save, orbit, quit, erase, command, feedback, view: () => view });
+const ui = createUI({
+  choose,
+  save,
+  orbit,
+  quit,
+  erase,
+  command,
+  feedback,
+  view: () => view,
+  removeWorld: deleteWorld,
+});
 const sound = createSound();
 onSettings(configure);
 onSettings(({ fps }) => {
@@ -108,16 +118,26 @@ function send(type, payload = {}) {
 
 async function title() {
   mode = 'title';
-  ui.showTitle(await Promise.all(PLANETS.map((_, i) => hasSave(i))));
+  ui.showTitle(await listWorlds());
 }
-async function choose(size, fresh = false) {
-  if (typeof size === 'string') size = ['small', 'medium', 'large'].indexOf(size);
-  if (!PLANETS[size] || mode === 'loading') throw new Error('Invalid planet selection');
+async function choose(selection, fresh = false) {
+  if (mode === 'loading') throw new Error('Invalid planet selection');
+  let open;
+  if (typeof selection === 'string') selection = ['small', 'medium', 'large'].indexOf(selection);
+  if (typeof selection === 'number') {
+    if (!PLANETS[selection]) throw new Error('Invalid planet selection');
+    open = { size: selection, fresh };
+  } else if (selection?.world) {
+    open = { world: selection.world, fresh };
+  } else if (PLANETS[selection?.size]) {
+    const world = await createWorld(selection);
+    open = { world: world.id, fresh: true };
+  } else throw new Error('Invalid planet selection');
   mode = 'loading';
   space = false;
-  ui.loading(size);
+  ui.loading(open.size ?? state?.world.size ?? 0);
   try {
-    await send('open', { size, fresh });
+    await send('open', open);
     lastSave = state.colony.time;
     elapsed = 0;
     mode = 'play';
@@ -127,7 +147,7 @@ async function choose(size, fresh = false) {
     ui.update(state, false);
   } catch (error) {
     await title();
-    ui.message('Could not open this planet. Your save has not been replaced.');
+    ui.message('Could not open this world. Your save has not been replaced.');
     throw error;
   }
 }
@@ -143,7 +163,7 @@ async function save(silent = false) {
   }
 }
 async function erase() {
-  await choose(state.world.size, true);
+  await choose({ world: state.worldId }, true);
 }
 async function quit() {
   await save(true);
@@ -211,6 +231,7 @@ function frame(now) {
     music: true,
     state,
     sweeping: input.sweep && !!state.kit.mk && !state.full,
+    blowing: input.sweep && state.kit.special === 'blower',
     storm: state.storm,
     pouring: state.inventory.action ? state.inventory.hold : 0,
     time: state.colony.time,

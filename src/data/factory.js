@@ -144,7 +144,7 @@ export const BUILDINGS = {
     'Lift or lower one belt by 1 m. Run the belt straight through it.',
     1,
   ),
-  splitter: building('Splitter', 1, 'splitter', 'Share goods evenly across up to three belts.', 3),
+  splitter: building('Splitter', 1, 'splitter', 'Send each load to the next open belt, up to three.', 3),
   merger: building('Merger', 1, 'splitter', 'Feed up to three belts into one.', 3),
   filter: building(
     'Filter splitter',

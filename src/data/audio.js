@@ -6,6 +6,17 @@ export const BELT_START = [
   ['sine', 495, 550, 0.18, 0.15, 0.21],
 ];
 
+// Handheld blower: a small motor, a fan whine and a rush of air.
+export const BLOWER = {
+  motorHz: 124,
+  motor: 0.065,
+  whineHz: 710,
+  whine: 0.032,
+  hissHz: 2550,
+  hiss: 0.17,
+  hissQ: 0.65,
+};
+
 export const FACTORY_AUDIO = {
   limit: 4,
   range: 24, // metres

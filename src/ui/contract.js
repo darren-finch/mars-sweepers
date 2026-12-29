@@ -45,11 +45,12 @@ function showKeys({ hints }) {
 function drawBelt(player, select, openBag) {
   get('belt').replaceChildren(
     ...player.hotbar.map((entry, index) => {
-      const { name, picture, count } = describeSlot(entry);
+      const { name, picture, count, help } = describeSlot(entry);
       const button = document.createElement('button');
       button.innerHTML = `${picture}<i>${index + 1}</i><b>${count}</b>`;
       button.setAttribute('aria-pressed', String(index === player.slot));
       button.setAttribute('aria-label', `Slot ${index + 1}: ${name}${count && `, ${count}`}`);
+      if (help) button.dataset.tip = help;
       button.classList.toggle('empty', entry === null);
       button.onclick = () => (index === player.slot ? openBag() : select(index));
       return button;
@@ -57,6 +58,34 @@ function drawBelt(player, select, openBag) {
   );
   get('belt').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
+
+const tip = get('toolTip');
+function hideTip() {
+  tip.hidden = true;
+}
+function showTip(button) {
+  const text = button.dataset.tip;
+  if (!text) return hideTip();
+  tip.hidden = false;
+  tip.textContent = text;
+  const box = button.getBoundingClientRect();
+  const pad = 8;
+  const left = Math.min(
+    window.innerWidth - tip.offsetWidth - pad,
+    Math.max(pad, box.left + box.width / 2 - tip.offsetWidth / 2),
+  );
+  tip.style.left = `${left}px`;
+  tip.style.top = `${Math.max(pad, box.top - tip.offsetHeight - 8)}px`;
+}
+get('belt').addEventListener('pointerover', event => {
+  const button = event.target.closest('button');
+  if (button) showTip(button);
+});
+get('belt').addEventListener('pointerleave', hideTip);
+get('belt').addEventListener('focusin', event => {
+  if (event.target.matches('button')) showTip(event.target);
+});
+get('belt').addEventListener('focusout', hideTip);
 
 function fillBelt(player, colony) {
   player.hotbar.forEach((entry, index) => {
@@ -76,8 +105,10 @@ function targetText(world, target, mk) {
   return type > mk ? `${left} It needs a Mk.${type} tool.` : left;
 }
 
-export function createUI({ choose, save, orbit, quit, erase, command, view, feedback }) {
+export function createUI({ choose, save, orbit, quit, erase, command, view, feedback, removeWorld }) {
   const options = [...document.querySelectorAll('#planets button')];
+  let worlds = [];
+  let picked = 0;
   const survey = createSurvey();
   let overlay = '',
     latest,
@@ -277,11 +308,56 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
   function enableChoices() {
     options.forEach((button, i) => {
       button.disabled = busy || (i === 2 && !get('allowLarge').checked);
+      button.setAttribute('aria-pressed', String(i === picked));
     });
+    get('createWorld').disabled = busy || (picked === 2 && !get('allowLarge').checked);
   }
 
-  function showTitle(saves = []) {
+  function drawWorlds() {
+    const list = get('worlds');
+    list.replaceChildren(
+      ...worlds.map(world => {
+        const card = document.createElement('article');
+        const { radius, F } = PLANETS[world.size];
+        const minutes = Math.round((2 * Math.PI * radius) / LANDING.walk / 60);
+        const info = document.createElement('div');
+        info.innerHTML = `<b>${world.name}</b><small>${PLANETS[world.size].name} planet · ${count.format(10 * F * F + 2)} regions · ${minutes} min lap${world.creative ? ' · Creative' : ''}</small>`;
+        const play = document.createElement('button');
+        play.textContent = 'Continue';
+        play.disabled = busy || (world.size === 2 && !get('allowLarge').checked);
+        play.onclick = async () => {
+          loading(world.size);
+          try {
+            await choose({ world: world.id });
+          } catch {
+            busy = false;
+            enableChoices();
+            get('largeOption').hidden = false;
+            write('load', 'Couldn’t open this world. Please try again.');
+          }
+        };
+        const drop = document.createElement('button');
+        drop.className = 'danger';
+        drop.textContent = 'Delete';
+        drop.onclick = async () => {
+          if (drop.dataset.armed) {
+            await removeWorld(world.id);
+            worlds = worlds.filter(entry => entry.id !== world.id);
+            drawWorlds();
+            return;
+          }
+          drop.dataset.armed = '1';
+          drop.textContent = 'Delete it?';
+        };
+        card.append(info, play, drop);
+        return card;
+      }),
+    );
+  }
+
+  function showTitle(saved = []) {
     playing = busy = false;
+    worlds = saved;
     milestones.clear();
     close(false);
     menu.forceClose();
@@ -289,9 +365,7 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     get('title').hidden = false;
     get('load').hidden = true;
     get('largeOption').hidden = false;
-    options.forEach((button, i) => {
-      button.querySelector('span').textContent = saves[i] ? 'Continue' : 'New game';
-    });
+    drawWorlds();
     enableChoices();
   }
 
@@ -306,24 +380,33 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
   get('allowLarge').addEventListener('change', event => {
     change('allowLarge', event.target.checked);
     enableChoices();
+    drawWorlds();
   });
   options.forEach((button, i) => {
     const { radius, F } = PLANETS[i];
     const minutes = Math.round((2 * Math.PI * radius) / LANDING.walk / 60);
     button.querySelector('small').textContent =
       `${count.format(10 * F * F + 2)} regions. A lap takes ${minutes} minutes.`;
-    button.onclick = async () => {
-      loading(i);
-      try {
-        await choose(i);
-      } catch {
-        busy = false;
-        enableChoices();
-        get('largeOption').hidden = false;
-        write('load', 'Couldn’t open this planet. Please try again.');
-      }
+    button.onclick = () => {
+      picked = i;
+      enableChoices();
     };
   });
+  get('createWorld').onclick = async () => {
+    loading(picked);
+    try {
+      await choose({
+        size: picked,
+        creative: get('creativeWorld').checked,
+        name: get('worldName').value,
+      });
+    } catch {
+      busy = false;
+      enableChoices();
+      get('largeOption').hidden = false;
+      write('load', 'Couldn’t create this world. Please try again.');
+    }
+  };
 
   function play() {
     close(false);
@@ -420,7 +503,7 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
       });
       lines.push(slots.join(' '));
       if (slots.length && player().tool === HAMMER)
-        lines.push('Rust inputs are on the back. The blue output is on the front.');
+        lines.push('Orange inputs are on the back. The blue output is on the front.');
       if (problem) lines.push(`!${problem}`);
       else if (now.working) lines.push(`Making ${goods(now.item)}.`);
     } else if (b.kind === 'crate' || b.kind === 'silo') {
@@ -466,7 +549,7 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     view().highlightPorts(obj?.id);
     const lines = obj && obj.kind !== 'hub' ? lookLines(obj) : [];
     if (obj?.kind === 'hub' && look.cell !== obj.cell)
-      lines.push('The rust port takes goods in. The blue port sends them out.');
+      lines.push('The orange port takes goods in. The blue port sends them out.');
     if (look && !obj) lines.push(`{interact} ${capital(use().words)}.`);
     node.hidden = !lines.length;
     const html = lines
@@ -549,6 +632,8 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
         : 'Hold {run} to lift the brushes and drive faster.';
     if (p.tool === MONITOR) return '{rightClick} Check hub stock and production.';
     if (p.tool === HAMMER) return '{rightClick} Open the blueprints. {move} Move or rotate a building.';
+    if (kit.special === 'blower')
+      return 'Hold {leftClick} and face a hopper or Landfall within 60 m. Dust goes there.';
     if (!kit.mk && !holdsStack())
       return 'Pick a tool from your hotbar, or open your backpack with {inventory}.';
     if (full) return 'Your tank is full. {pack} Pack the dust into capsules.';

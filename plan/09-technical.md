@@ -93,7 +93,7 @@ Mars Sweepers/
 | Player, tools, vehicles | Every frame | |
 | Nearby robots | 20 Hz | One by one |
 | Far robot crews | 1 Hz | Per sector, applied in batches |
-| Factory flows | 10 Hz | Items as amounts on each belt segment; capsules only drawn near the camera |
+| Factory flows | 10 Hz | Each belt segment holds the goods actually on that metre. Nearby loads are drawn from those contents and travel with them. Capsules are drawn only near the camera |
 | Power | 2 Hz | Grids found with union-find over pylons and towers |
 | Progression and achievements | 2 Hz | |
 
@@ -123,6 +123,7 @@ Co-op is not part of this plan, but the code must not rule it out.
   - **Versions:** every save carries a version number, and loading runs migrations in order. Stage 1 starts version 3; version 4 enlarges the sweep masks. Version 5 moves red dust into hub stock and tank cargo, retains existing tools, and stores progression and factory state. Version 6 adds personal backpack stock, upgrade ranks, assigned hotbar slots and shared ground packages with stable IDs. Version 7 gives each tool its own tank, turns the backpack into slots of tools and stacks, and makes the build hammer a tool; anything that doesn't fit the new slots becomes a ground package. Version 8 turns each packager into a hopper and keeps its stock and belts. Older saves keep their current tool in slot one and all other owned tools on the rack. Version 9 belongs to the plan 13 revision: crate slots, belt decks, and vehicle parking positions outside the shop. Saves from version 2 (the build before Stage 1) cannot be converted and are deleted when the game opens. The 12 m grid in that revision also deletes earlier saves.
 
 - **Version 10:** migrate version 9 routes to the six exterior hub pairs, preserving goods and paid costs. Package stranded cargo and materials once. A belt endpoint can be an open cell, a building or a tap on another belt. Save found and exposed ids, active local weather, the sky offset and each player's coffee and catch state.
+- **Worlds:** the title screen lists every world the player has made. Each world chooses small, medium or large, and may be creative. One save belongs to one world. Autosave every 5 minutes overwrites that save. Saves that used to be keyed by planet size become named worlds.
 
 ## Testing
 

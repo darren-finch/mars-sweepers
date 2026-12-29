@@ -1,4 +1,4 @@
-import { BELT_START, FACTORY_AUDIO, MUSIC, VOICES } from '../data/audio.js';
+import { BELT_START, BLOWER, FACTORY_AUDIO, MUSIC, VOICES } from '../data/audio.js';
 import { createFactoryMix } from './factory-sound.js';
 import { onSettings } from './settings.js';
 
@@ -81,7 +81,7 @@ const CUES = {
 
 // Browsers only allow sound after the first click or key press.
 export function createSound() {
-  let audio, master, effects, wind, score, brush, gusts, pour, noise;
+  let audio, master, effects, wind, score, brush, gusts, pour, blower, noise;
   let volumes, lastMix;
   let musicOn = true,
     phrase = 0,
@@ -133,6 +133,23 @@ export function createSound() {
     pitch.exponentialRampToValueAtTime(to, end);
     source.start(start);
     source.stop(end + 0.02);
+  }
+
+  function blowerLoop() {
+    const output = channel(effects, 0);
+    const motor = audio.createOscillator();
+    motor.type = 'sawtooth';
+    motor.frequency.value = BLOWER.motorHz;
+    motor.connect(channel(output, BLOWER.motor));
+    const whine = audio.createOscillator();
+    whine.type = 'triangle';
+    whine.frequency.value = BLOWER.whineHz;
+    whine.connect(channel(output, BLOWER.whine));
+    const hiss = noiseLoop('bandpass', BLOWER.hissHz, BLOWER.hissQ, output);
+    hiss.gain.value = BLOWER.hiss;
+    motor.start();
+    whine.start();
+    return { output, motor, whine, hiss };
   }
 
   function noiseLoop(type, frequency, q, output) {
@@ -252,6 +269,7 @@ export function createSound() {
       brush = noiseLoop('bandpass', 2600, 0.8, effects);
       gusts = noiseLoop('lowpass', 260, 1, wind);
       pour = noiseLoop('bandpass', 900, 0.7, effects);
+      blower = blowerLoop();
       applyVolumes();
       updateMusic();
     }
@@ -268,7 +286,16 @@ export function createSound() {
 
   return {
     // Called every frame. Silence is also a state: the loops fade out when paused.
-    update({ playing, music = playing, state, sweeping = false, storm = false, time = 0, pouring = 0 }) {
+    update({
+      playing,
+      music = playing,
+      state,
+      sweeping = false,
+      blowing = false,
+      storm = false,
+      time = 0,
+      pouring = 0,
+    }) {
       if (musicOn !== music) {
         musicOn = music;
         applyVolumes();
@@ -280,8 +307,15 @@ export function createSound() {
       ease(pour.gain, playing && pouring ? 0.2 + 0.25 * pouring : 0);
       ease(pour.frequency, 600 + 900 * pouring);
       const stroke = 0.75 + 0.25 * Math.sin(time * 15);
-      ease(brush.gain, playing && sweeping ? 0.22 * stroke : 0);
+      ease(brush.gain, playing && sweeping && !blowing ? 0.22 * stroke : 0);
       ease(brush.frequency, 2300 + 500 * stroke);
+      if (blower) {
+        const spin = 0.92 + 0.08 * Math.sin(time * 28);
+        ease(blower.output.gain, playing && blowing ? 1 : 0);
+        blower.motor.frequency.setTargetAtTime(BLOWER.motorHz * spin, audio.currentTime, 0.05);
+        blower.whine.frequency.setTargetAtTime(BLOWER.whineHz * spin, audio.currentTime, 0.05);
+        blower.hiss.frequency.setTargetAtTime(BLOWER.hissHz * spin, audio.currentTime, 0.05);
+      }
       const gust = 0.7 + 0.3 * Math.sin(time * 0.37) * Math.sin(time * 0.83);
       ease(gusts.gain, playing ? gust * (storm ? 0.9 : 0.24) : 0);
       ease(gusts.frequency, storm ? 520 : 260);

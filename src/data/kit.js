@@ -25,7 +25,12 @@ export const TOOLS = [
   tool('Steam lance', 5, 36, 2.4, 2200, 10),
   tool('Thermal broom', 5, 50, 3.6, 3000),
   tool('Plasma vac', 5, 70, 3, 4500, 12),
-  { ...tool('Leaf blower', 1, 12, 4, 0), special: 'blower', range: 60 },
+  {
+    ...tool('Leaf blower', 1, 12, 4, 0),
+    special: 'blower',
+    range: 60,
+    help: 'Hold Sweep and face a hopper or Landfall within 60 m. Dust goes there. There is no tank.',
+  },
   { ...tool('Vacuum bomb', 2, 0, 2, 0, 25), special: 'bomb', rings: 3 },
   { ...tool('Sonic pulse', 4, Infinity, 15, 700, 15), special: 'pulse', halfAngle: Math.PI / 6 },
   { ...tool('Build hammer', 0, 0, 0, 0), special: 'hammer' },
@@ -69,4 +74,10 @@ export const KIT = {
   recallDistance: 7,
   cooldown: { bomb: 20, pound: 20, recall: 180, pulse: 6 },
   tuning: 0.1,
+};
+
+// Creative worlds start at Frostline with a full warehouse so every machine can run.
+export const CREATIVE = {
+  stock: 100000,
+  level: 4,
 };

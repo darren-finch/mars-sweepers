@@ -61,6 +61,7 @@
       </div>
       <div id="dot"></div>
       <div id="say"></div>
+      <div id="toolTip" hidden></div>
       <div id="look" hidden></div>
       <button id="tInteract" hidden><span></span><progress max="1" value="0"></progress></button>
       <div id="tank">
@@ -110,10 +111,19 @@
       <p>
         Earth stopped answering. Your contract didn’t. Clean the whole planet, starting with one toothbrush.
       </p>
-      <div id="planets">
-        <button id="pl_small" disabled><b>Small planet</b><small></small><span></span></button>
-        <button id="pl_medium" disabled><b>Medium planet</b><small></small><span></span></button>
-        <button id="pl_large" disabled><b>Large planet</b><small></small><span></span></button>
+      <div id="worlds"></div>
+      <div id="newWorld">
+        <h2>New world</h2>
+        <label class="worldName">World name <input id="worldName" maxlength="40" placeholder="Red plains" /></label>
+        <div id="planets">
+          <button id="pl_small" type="button" disabled><b>Small planet</b><small></small><span>Choose</span></button>
+          <button id="pl_medium" type="button" disabled><b>Medium planet</b><small></small><span>Choose</span></button>
+          <button id="pl_large" type="button" disabled><b>Large planet</b><small></small><span>Choose</span></button>
+        </div>
+        <label id="creativeOption"
+          ><input type="checkbox" id="creativeWorld" /> Creative: every tool and building unlocked</label
+        >
+        <button id="createWorld" disabled>Create world</button>
       </div>
       <div id="titleOptions">
         <button class="quiet" id="bSettings">Settings</button>
@@ -189,8 +199,8 @@
         on or off.
       </p>
       <h3>Start again</h3>
-      <p id="eraseNote">Erases this planet’s save and starts it from the beginning.</p>
-      <button class="danger" id="erase">Start this planet over</button>
+      <p id="eraseNote">Erases this world’s save and starts it from the beginning.</p>
+      <button class="danger" id="erase">Start this world over</button>
     </template>
 
     <script type="module" src="src/main.js"></script>

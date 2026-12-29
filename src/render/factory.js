@@ -160,7 +160,8 @@ export function createFactory(world, root, relief) {
 
   const makers = {
     gantry: gantryGeometry,
-    deposit: depositGeometry,
+    deposit: () => depositGeometry(false),
+    depositOut: () => depositGeometry(true),
     input: () => mouthGeometry(false),
     output: () => mouthGeometry(true),
     slot: slotGeometry,
@@ -248,15 +249,14 @@ export function createFactory(world, root, relief) {
     function legs(cell, heading, top, shade) {
       for (let level = 0; level < top; level++) put('gantry', 1, shade, stand(cell, heading, level));
     }
-    function port(b, dock, output, shade, near, top = 1) {
+    function port(b, dock, output, shade, near) {
       const { cell, deck, inward } = dock;
       const behind = cellRing(world, cell)[inward];
       // Fit both the mouth and its frame to the exact edge used by piece().
       const matrix = stand(behind, cellRing(world, behind).indexOf(cell));
       if (b.kind === 'hub') {
-        // A hub can feed an upper ingredient slot directly. Raise its outlet
-        // column to the highest connected deck, leaving one intake per face.
-        if (deck === 1) put('deposit', 1, null, matrix.clone().scale(new T.Vector3(1, 1 + (top - 1) / 2, 1)));
+        // One cabinet per mouth. Hub belts can still leave at any deck.
+        if (deck === 1) put(output ? 'depositOut' : 'deposit', 1, null, matrix.clone());
         matrix.scale(new T.Vector3(0.8, 1, 1));
       }
       matrix.setPosition(edge(cell, behind, deck));
@@ -275,18 +275,7 @@ export function createFactory(world, root, relief) {
         const { inputs, outputs } = docksOf(world, b);
         const near = distance <= SCENERY.beltDetail;
         for (const dock of inputs) port(b, dock, false, shade, near);
-        for (const dock of outputs) {
-          let top = 1;
-          if (b.kind === 'hub') {
-            for (const belt of belts) {
-              const deck = belt.decks[0];
-              if (deck === 1 || belt.from !== b.id || belt.path[0] !== dock.cell) continue;
-              top = Math.max(top, deck);
-              port(b, { ...dock, deck }, true, shade, near);
-            }
-          }
-          port(b, dock, true, shade, near, top);
-        }
+        for (const dock of outputs) port(b, dock, true, shade, near);
       }
       if (b.kind === 'hub') continue; // The hall itself belongs to base camp.
       const raised = (b.deck ?? 1) - 1;

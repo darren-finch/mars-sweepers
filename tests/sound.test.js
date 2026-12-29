@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BUILDINGS } from '../src/data/factory.js';
 import { SETTINGS } from '../src/data/interface.js';
-import { FACTORY_AUDIO, VOICES } from '../src/data/audio.js';
+import { BLOWER, FACTORY_AUDIO, VOICES } from '../src/data/audio.js';
 import { blocked, cargoMask } from '../src/render/belt-stream.js';
 import { flow, siteView } from '../src/sim/flow.js';
 import { createFactoryMix } from '../src/ui/factory-sound.js';
@@ -28,6 +28,12 @@ function factory(buildings) {
     ),
   };
 }
+
+test('the leaf blower has a motor, a fan and a rush of air', () => {
+  assert.ok(BLOWER.motorHz > 80 && BLOWER.whineHz > BLOWER.motorHz);
+  assert.ok(BLOWER.hissHz > BLOWER.whineHz);
+  assert.ok(BLOWER.motor > 0 && BLOWER.whine > 0 && BLOWER.hiss > 0);
+});
 
 test('music has its own quieter setting and every working building has a different voice', () => {
   const fields = SETTINGS.find(s => s.page === 'Sound').fields;

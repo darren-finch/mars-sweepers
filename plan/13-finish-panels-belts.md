@@ -285,7 +285,7 @@ The belt bridge stays as the long crossing piece for a high span. Stacked decks 
 
 ### Machine slots
 
-Every machine, crate, silo, hopper, splitter and merger has visible ports. Rust intakes and blue outlets have contrasting arrows. Frame both on approach while looking at a machine or holding the hammer, and highlight the ports selected by the preview. Landfall has six exterior pairs, leaving the hall clear for hand deposits.
+Every machine, crate, silo, hopper, splitter and merger has visible ports. Orange intakes and blue outlets have contrasting arrows, and those colours stay the same on every building and on Landfall. Frame both on approach while looking at a machine or holding the hammer, and highlight the ports selected by the preview. Landfall has six exterior pairs, leaving the hall clear for hand deposits. A hub output is one mouth: it has no stacked output slots. A belt can still leave that mouth at any deck. Splitters can send a belt from every free output, and mergers can take a belt on every free input.
 
 - Inputs sit on a feed column on the back face, stacked at the deck heights the recipe needs.
 - A 1-ingredient machine has one input at 1 m.

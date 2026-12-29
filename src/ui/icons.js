@@ -66,6 +66,19 @@ export function toolIcon(id) {
     return `<svg viewBox="0 0 42 42" aria-hidden="true" stroke="#2b1216" stroke-width="1.4" stroke-linejoin="round">
       <rect x="4" y="7" width="34" height="25" rx="4" fill="#fff"/><rect x="8" y="11" width="26" height="17" rx="2" fill="#0b6fc4"/>
       <path d="M11 24l5-6 5 3 4-7 6 8" fill="none" stroke="#fff" stroke-width="2.4"/><rect x="14" y="32" width="14" height="5" rx="2" fill="#b4481f"/></svg>`;
+  // The blower is a handheld motor and nozzle, not another broom head on a stick.
+  if (id === 20)
+    return `<svg viewBox="0 0 42 42" aria-hidden="true" stroke="#2b1216" stroke-width="1.4" stroke-linejoin="round">
+      <g transform="rotate(-18 21 22)">
+        <path fill="#f2b632" d="M3 16h15l4 5-4 5H3z"/>
+        <rect fill="#2b1216" x="3" y="18.5" width="3.2" height="5" rx="0.6"/>
+        <rect fill="#b4481f" x="18" y="12" width="15" height="16" rx="3"/>
+        <circle fill="#45515e" cx="25.5" cy="20" r="5.2"/>
+        <circle fill="#7cc8ff" cx="25.5" cy="20" r="2.1"/>
+        <path fill="#fff" d="M22 28h7v8h-7z"/>
+        <rect fill="#0b6fc4" x="21" y="34.5" width="9" height="4" rx="1.2"/>
+      </g>
+    </svg>`;
   const index = id % 4;
   const heads = [
     '<path fill="#fff" d="M18 5h5v15h-5z"/><path fill="#309ad8" d="M23 5h7v12h-7z"/>',
@@ -121,9 +134,12 @@ export const isDust = item => RAW_DUST.includes(item);
 
 // What a hotbar or backpack slot shows: its picture, its count and its full name.
 export function describeSlot(entry) {
-  if (entry == null) return { name: 'Empty', picture: '', count: '' };
-  if (typeof entry === 'number') return { name: TOOLS[entry].name, picture: toolIcon(entry), count: '' };
+  if (entry == null) return { name: 'Empty', picture: '', count: '', help: '' };
+  if (typeof entry === 'number') {
+    const tool = TOOLS[entry];
+    return { name: tool.name, picture: toolIcon(entry), count: '', help: tool.help ?? '' };
+  }
   const { item, n } = entry;
   const name = isDust(item) ? `${ITEMS[item]} capsule` : ITEMS[item];
-  return { name, picture: icon(item), count: n < 0.1 ? '<0.1' : amount.format(n) };
+  return { name, picture: icon(item), count: n < 0.1 ? '<0.1' : amount.format(n), help: '' };
 }

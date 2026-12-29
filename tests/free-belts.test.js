@@ -112,17 +112,24 @@ test('side branches tap and feed at the chosen metre without duplicating cargo',
   feed.segments.at(-1).iron = 1;
   run(1);
   assert.equal(main.segments[main.path.indexOf(at(26))].iron, 1);
+  for (let i = 0; i < 6; i++) {
+    feed.segments[0].iron = (feed.segments[0].iron || 0) + 1.5;
+    run(2);
+  }
   run(50);
   assert.ok(beltView(spur).output.iron > 0 && beltView(main).output.iron > 0);
-  assert.equal(total('iron'), 1);
+  assert.equal(total('iron'), 10);
   const merger = build('merger', 26);
   assert.equal(feed.to, merger.id);
   assert.equal(colony.belts.find(b => b.id === spur.from).path[spur.port], at(34));
-  assert.equal(total('iron'), 1);
-  feed.segments.at(-1).plate = 1;
+  assert.equal(total('iron'), 10);
+  for (let i = 0; i < 4; i++) {
+    feed.segments.at(-1).plate = (feed.segments.at(-1).plate || 0) + 1;
+    run(2);
+  }
   run(50);
   assert.ok(beltView(spur).output.plate > 0);
-  assert.equal(total('plate'), 1);
+  assert.equal(total('plate'), 4);
 });
 
 test('dropping a splitter on a working run preserves the paid cost, cargo and actual ports', () => {
@@ -154,6 +161,38 @@ test('dropping a splitter on a working run preserves the paid cost, cargo and ac
   run(200);
   assert.equal(crate.output.red, 45);
   assert.equal(branch.output.red, 45);
+});
+
+test('a splitter sends a belt from every output, and a merger takes a belt on every input', () => {
+  const { s, colony, build, line } = setup();
+  const splitter = build('splitter', 28);
+  const split = docksOf(s.world, splitter);
+  assert.equal(split.outputs.length, 3);
+  for (const [port, dock] of split.outputs.entries()) {
+    const dest = walk(world, dock.cell, dock.outward, 5).cell;
+    const belt = line({ from: splitter.id, fromCell: dock.cell, toCell: dest });
+    assert.equal(belt.path[0], dock.cell);
+    assert.equal(belt.port, port);
+  }
+  assert.equal(colony.belts.filter(b => b.from === splitter.id).length, 3);
+  assert.ok(route(s, { from: splitter.id, fromCell: splitter.cell, toCell: at(40) }).reason);
+
+  const merger = build('merger', 44);
+  const join = docksOf(s.world, merger);
+  assert.equal(join.inputs.length, 3);
+  for (const dock of join.inputs) {
+    const start = walk(world, dock.cell, dock.outward, 5).cell;
+    const belt = line({ fromCell: start, to: merger.id, toCell: dock.cell });
+    assert.equal(belt.path.at(-1), dock.cell);
+  }
+  assert.equal(colony.belts.filter(b => b.to === merger.id).length, 3);
+  assert.ok(route(s, { fromCell: at(52), to: merger.id, toCell: merger.cell }).reason);
+  const out = line({
+    from: merger.id,
+    fromCell: join.outputs[0].cell,
+    toCell: walk(world, join.outputs[0].cell, join.outputs[0].outward, 5).cell,
+  });
+  assert.equal(out.path[0], join.outputs[0].cell);
 });
 
 test('a merger dropped at a side join combines both incoming lines without losing stock', () => {

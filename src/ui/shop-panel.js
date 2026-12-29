@@ -40,7 +40,7 @@ export function createShop({ send, close }) {
     return `${heading}<div class="shop"><div class="wall" data-scroll>${cards
       .map(
         card =>
-          `<button data-pick="${card.key}" aria-pressed="${card.key === chosen.key}" class="${card.locked ? 'locked' : ''} ${card.ready ? 'ready' : ''}">
+          `<button data-pick="${card.key}" aria-pressed="${card.key === chosen.key}" class="${card.locked ? 'locked' : ''} ${card.ready ? 'ready' : ''}" title="${card.help || card.name}">
             <span class="b-tag">${card.tag}</span>${card.picture}<b>${card.name}</b></button>`,
       )
       .join('')}</div><aside data-scroll>${detail(chosen)}</aside></div>`;
@@ -84,6 +84,7 @@ export function createShop({ send, close }) {
         place,
         name: TOOLS[id].name,
         picture: toolIcon(id),
+        help: TOOLS[id].help,
         locked: !owned && !!row.waits,
         ready: affordable || (owned && !place.carried),
         tag: !owned ? price(row.cost) : place.carried ? 'Yours' : 'Take',

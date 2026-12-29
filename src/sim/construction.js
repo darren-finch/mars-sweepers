@@ -16,6 +16,7 @@ import {
   refusal,
   retarget,
   route,
+  topMk,
   unlocked,
   upgradeCost,
   without,
@@ -98,7 +99,7 @@ function rotationOf(rotation = 0) {
 
 function validate(colony, kind, mk) {
   check(unlocked(colony, kind), 'Unlock this blueprint in Advancements first.');
-  check(Number.isInteger(mk) && mk >= BUILDINGS[kind].tier && mk <= colony.level + 1, 'Unavailable Mk.');
+  check(Number.isInteger(mk) && mk >= BUILDINGS[kind].tier && mk <= topMk(colony), 'Unavailable Mk.');
 }
 
 function spot(state, kind, cell, rotation, options) {
@@ -305,7 +306,7 @@ function relocate(state, { target, cell, rotation }) {
 }
 
 function upgrade(colony, obj) {
-  check(!obj.planned && obj.mk < colony.level + 1, 'No upgrade available.');
+  check(!obj.planned && obj.mk < topMk(colony), 'No upgrade available.');
   const mk = obj.mk + 1;
   const cost = upgradeCost(obj);
   check(affordable(colony.hub, cost), 'More supplies needed for this upgrade.');

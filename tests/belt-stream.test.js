@@ -4,17 +4,7 @@ import { ITEMS } from '../src/data/factory.js';
 import { flow } from '../src/sim/flow.js';
 import { generate } from '../src/world/generate.js';
 import { cellAt } from '../src/world/lattice.js';
-import {
-  beltReporter,
-  blocked,
-  cargoItem,
-  cargoMask,
-  createTrack,
-  recordCargo,
-  slotItem,
-  slots,
-  ticksPerSlot,
-} from '../src/render/belt-stream.js';
+import { beltReporter, blocked, cargoItem, cargoMask } from '../src/render/belt-stream.js';
 
 const world = generate(0);
 const at = (...p) => cellAt(world, p);
@@ -46,21 +36,33 @@ test('each resource has its own bit and mixed loads cycle through actual goods',
   assert.equal(cargoItem(0, 0), undefined);
 });
 
-test('blocked output parks the last segment only and removing a line clears its report', () => {
+test('blocked output parks cargo that cannot move on, and removing a line clears its report', () => {
   const belt = {
     id: 9,
+    mk: 1,
     path: [here, close],
-    segments: [{ wire: 1 }, { iron: 1 }],
+    segments: [{ wire: 1.5 }, { iron: 1.5 }],
     reason: 'Blocked output',
   };
-  const colony = { ticks: 36, belts: [belt], layoutVersion: 1 };
+  const colony = { ticks: 36, belts: [belt], layoutVersion: 1, research: {} };
   const report = beltReporter();
   const active = report({ world, colony }, player);
-  assert.deepEqual([...active], [9, 0, cargoMask({ wire: 1 }), 9, 1, blocked + cargoMask({ iron: 1 })]);
-  const track = createTrack();
-  recordCargo(track, 6, 1, active[5]);
-  assert.equal(track.stopped, true);
-  assert.equal(slotItem(track, 1, 0), 'iron');
+  assert.deepEqual(
+    [...active],
+    [9, 0, blocked + cargoMask({ wire: 1 }), 9, 1, blocked + cargoMask({ iron: 1 })],
+  );
+  belt.segments[1] = { iron: 0.4 };
+  colony.ticks += 6;
+  const moving = report({ world, colony }, player);
+  assert.equal(!!(moving[2] & blocked), false);
+  assert.equal(!!(moving[5] & blocked), true);
+  belt.reason = '';
+  belt.segments[0] = { wire: 1.5 };
+  belt.segments[1] = { iron: 1.5 };
+  colony.ticks += 6;
+  const flowing = report({ world, colony }, player);
+  assert.equal(!!(flowing[2] & blocked), false);
+  assert.equal(!!(flowing[5] & blocked), false);
   colony.belts = [];
   colony.layoutVersion++;
   assert.deepEqual([...report({ world, colony }, player)], []);
@@ -77,23 +79,18 @@ test('a single real dispatch travels through both sections once, then drains', (
       { id: 2, kind: 'crate', input: [], output: {} },
     ],
   };
-  const tracks = [createTrack(), createTrack()];
-  const positions = [];
-  for (let tick = 0; tick < (2 * slots + 2) * ticksPerSlot; tick++) {
+  const seen = [];
+  for (let tick = 0; tick < 6; tick++) {
     if (tick) flow({ colony });
-    for (let i = 0; i < tracks.length; i++) {
-      const track = tracks[i];
-      recordCargo(track, tick, i, cargoMask(belt.segments[i]));
-      if (tick % ticksPerSlot) continue;
-      for (let s = 0; s < slots; s++) {
-        const item = slotItem(track, tick / ticksPerSlot, s);
-        if (item) positions.push([tick / ticksPerSlot, i * slots + s, item]);
-      }
-    }
+    seen.push(belt.segments.map(part => cargoMask(part)));
   }
-  assert.deepEqual(
-    positions,
-    Array.from({ length: 2 * slots }, (_, i) => [i + 1, i, 'brick']),
-  );
+  assert.deepEqual(seen, [
+    [0, 0],
+    [cargoMask({ brick: 1 }), 0],
+    [0, cargoMask({ brick: 1 })],
+    [0, 0],
+    [0, 0],
+    [0, 0],
+  ]);
   assert.equal(colony.buildings[1].output.brick, 1);
 });

@@ -9,7 +9,7 @@ import { goalView } from './goals.js';
 import { progressView } from './progression.js';
 import { beltView, siteView, statsView } from './flow.js';
 import { PLANETS } from '../data/planet.js';
-import { saveGame, loadGame, deleteSave } from '../save/save.js';
+import { saveGame, loadGame, deleteSave, worldMeta, defaultWorldId, ensureDefaultWorld } from '../save/save.js';
 import { begin, act, aim, walkLap } from './commands.js';
 import { dot } from '../world/surface.js';
 import { beltReporter } from '../render/belt-stream.js';
@@ -116,10 +116,20 @@ function bytes(value, seen = new Set()) {
 async function handle(command) {
   const init = command.type === 'open';
   if (init) {
-    if (!PLANETS[command.size]) throw new Error('Unknown planet');
-    if (command.fresh) await deleteSave(command.size);
-    const saved = command.preview || command.fresh ? null : await loadGame(command.size);
-    state = begin(saved?.world ?? generate(command.size), saved);
+    const id = command.world ?? defaultWorldId(command.size);
+    if (!command.preview && !command.world && PLANETS[command.size]) await ensureDefaultWorld(command.size);
+    const meta = command.preview ? { size: command.size } : ((await worldMeta(id)) ?? { size: command.size });
+    const size = meta.size ?? command.size;
+    if (!PLANETS[size]) throw new Error('Unknown planet');
+    if (command.fresh) await deleteSave(id);
+    const saved = command.preview || command.fresh ? null : await loadGame(id);
+    const seed = saved ? undefined : (meta.seed ?? PLANETS[size].seed);
+    state = begin(saved?.world ?? generate(size, seed), saved, {
+      worldId: id,
+      name: meta.name,
+      creative: meta.creative,
+    });
+    if (!saved) state.colony.creative = !!meta.creative;
   }
   const { world, players, colony, changed, completed } = state;
   if (command.type === 'save') {
@@ -151,6 +161,7 @@ async function handle(command) {
       research: colony.research,
       vehicles: colony.vehicles,
       layoutVersion: colony.layoutVersion,
+      creative: !!colony.creative,
     },
     players,
     target,
@@ -172,7 +183,11 @@ async function handle(command) {
   state.notice = null;
   report(snapshot, player, command.type !== 'step', command.watch);
   const simMs = performance.now() - start;
-  if (init) snapshot.world = world;
+  if (init) {
+    snapshot.world = world;
+    snapshot.worldId = state.worldId;
+    snapshot.worldName = state.worldName;
+  }
   return { snapshot, result, simMs, workerBytes: init ? bytes(world) : undefined };
 }
 

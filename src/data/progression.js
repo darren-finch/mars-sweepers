@@ -118,7 +118,7 @@ export const ADVANCEMENTS = [
       'blower',
       20,
       { brick: 160, salvage: 3 },
-      'Blow dust into a hopper or hub without filling your tank.',
+      'Hold Sweep and face a hopper or Landfall within 60 m. Dust goes there. There is no tank.',
       'broom',
     ),
     blueprint('crate', 'Storage crate', 'Hold E to unload here. Add a belt later.', { brick: 180 }, 'kiln'),

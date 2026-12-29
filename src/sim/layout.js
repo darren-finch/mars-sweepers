@@ -17,14 +17,16 @@ import { direction, dot, mix, unit } from '../world/surface.js';
 
 export function unlocked(colony, kind) {
   const rule = BUILDINGS[kind];
+  if (!rule || kind === 'hub') return false;
+  if (colony.creative) return true;
   return (
-    !!rule &&
-    kind !== 'hub' &&
     kind !== 'rocket' &&
     rule.tier <= colony.level + 1 &&
     (!rule.advancement || colony.advancements.includes(rule.advancement))
   );
 }
+
+export const topMk = colony => (colony.creative ? 5 : colony.level + 1);
 
 // A belt is priced by its length in metres. Prices stay whole.
 export function costOf(kind, mk, length = 1) {
@@ -396,8 +398,9 @@ const blocked = b =>
 // a specific pad if the player actually aimed at one.
 function aimed(world, b, which, cell) {
   const docks = docksOf(world, b);
-  if (b.kind !== 'hub' || ![...docks.inputs, ...docks.outputs].some(d => d.cell === cell))
-    return docks[which];
+  // A body pick is not an explicit dock choice. Only lock the route when the
+  // player actually aimed at one mouth.
+  if (![...docks.inputs, ...docks.outputs].some(d => d.cell === cell)) return docks[which];
   return docks[which].filter(d => d.cell === cell);
 }
 
@@ -426,18 +429,15 @@ export function beltStart(
   } else {
     const outputs = aimed(world, source, 'outputs', fromCell);
     if (!outputs.length) return { reason: `${name(source)} has no output here.` };
+    const mouths = docksOf(world, source).outputs;
     starts = outputs
-      .map((dock, i) => ({
+      .map(dock => ({
         ...dock,
-        port: source.kind === 'hub' ? docksOf(world, source).outputs.indexOf(dock) : i,
+        port: mouths.findIndex(other => other.cell === dock.cell && other.deck === dock.deck),
         deck: source.kind === 'hub' ? start : dock.deck,
       }))
       .filter(dock => !isTaken(colony, dock));
-    if (source.kind !== 'hub') {
-      if (port !== null) starts = starts.filter(dock => dock.port === port);
-      // The first belt gets the first output. That is what filters and priorities go by.
-      starts = starts.slice(0, 1);
-    }
+    if (port !== null) starts = starts.filter(dock => dock.port === port);
     if (!starts.length) return { reason: 'All outputs are connected.' };
   }
   starts = starts.filter(dock => ground.free(dock.cell, dock.deck));

@@ -243,26 +243,39 @@ function dispatch(colony, b, lines) {
   if (b.kind === 'silo' && b.mode === 'fill' && mass(stock) < F.siloCapacity) return;
   for (const item in stock) {
     if (!(stock[item] > 0) || (b.filterOut && b.filterOut !== item)) continue;
-    // Re-divide any remainder from slower belts among the open outputs.
-    do {
-      let share = stock[item];
-      if (b.kind === 'splitter') {
-        let count = 0;
-        for (const line of lines) if (available(b, line, item) > epsilon) count++;
-        if (!count) break;
-        share /= count;
+    // A splitter keeps each belt load intact and hands it to the next open output.
+    if (b.kind === 'splitter') {
+      while (stock[item] > epsilon) {
+        const start = b.turn || 0;
+        let sent = false;
+        for (let k = 0; k < lines.length; k++) {
+          const i = (start + k) % lines.length;
+          const line = lines[i];
+          const space = available(b, line, item);
+          if (space <= epsilon) continue;
+          const n = Math.min(space, stock[item]);
+          move(stock, line.first, item, n);
+          if (line.inbound) add(line.inbound, item, n);
+          line.free -= n;
+          if (line.free <= epsilon && !line.belt.reason) line.belt.reason = 'Belt at capacity';
+          b.turn = (i + 1) % lines.length;
+          sent = true;
+          break;
+        }
+        if (!sent) break;
       }
-      for (const line of lines) {
-        const space = available(b, line, item);
-        if (space <= epsilon) continue;
-        const n = Math.min(share, space, stock[item]);
-        move(stock, line.first, item, n);
-        if (line.inbound) add(line.inbound, item, n);
-        line.free -= n;
-        if (line.free <= epsilon && !line.belt.reason) line.belt.reason = 'Belt at capacity';
-        if (!stock[item]) break;
-      }
-    } while (b.kind === 'splitter' && stock[item] > epsilon);
+      continue;
+    }
+    for (const line of lines) {
+      const space = available(b, line, item);
+      if (space <= epsilon) continue;
+      const n = Math.min(space, stock[item]);
+      move(stock, line.first, item, n);
+      if (line.inbound) add(line.inbound, item, n);
+      line.free -= n;
+      if (line.free <= epsilon && !line.belt.reason) line.belt.reason = 'Belt at capacity';
+      if (!stock[item]) break;
+    }
   }
 }
 

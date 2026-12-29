@@ -33,7 +33,7 @@ export const LANDING = {
   dregs: 0.14,
   maskLimit: 4096,
   near: 250,
-  autosave: 45,
+  autosave: 300,
   stormMin: 900,
   stormMax: 1500,
   duration: 120,

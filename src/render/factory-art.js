@@ -86,18 +86,19 @@ export function mouthGeometry(output) {
 
 // One half of a paired exterior deposit. Its centre is half a cell behind
 // the belt edge and its flared collar stays within one cell and below 2.4 m.
-export function depositGeometry() {
+export function depositGeometry(output = false) {
   const g = new T.Group();
+  const trim = output ? BLUE : RUST;
   mk(g, box(0.98, 0.22, 0.97), DARK, 0, 0.08);
   mk(g, box(0.86, 1.5, 0.78), WHITE, 0, 0.92, -0.065);
-  mk(g, box(0.94, 0.16, 0.9), RUST, 0, 0.32);
+  mk(g, box(0.94, 0.16, 0.9), trim, 0, 0.32);
   for (const x of [-0.425, 0.425]) {
     mk(g, box(0.105, 1.47, 0.12), STEEL, x, 0.92, -0.37);
-    mk(g, box(0.105, 0.52, 0.12), RUST, x, 0.49, 0.37);
+    mk(g, box(0.105, 0.52, 0.12), trim, x, 0.49, 0.37);
   }
   for (const y of [0.5, 0.59, 0.68]) mk(g, box(0.56, 0.045, 0.05), DARK, 0, y, 0.335);
   mk(g, box(0.86, 0.22, 0.75), STEEL, 0, 1.75);
-  mk(g, cyl(0.67, 0.4, 0.44, 4), RUST, 0, 2.03).rotation.y = PI / 4;
+  mk(g, cyl(0.67, 0.4, 0.44, 4), trim, 0, 2.03).rotation.y = PI / 4;
   mk(g, box(0.98, 0.09, 0.98), WHITE, 0, 2.28);
   mk(g, box(0.8, 0.02, 0.8), DARK, 0, 2.33);
   for (const x of [-0.27, 0, 0.27]) mk(g, box(0.04, 0.04, 0.82), STEEL, x, 2.34);
@@ -130,7 +131,7 @@ function portSupports(g, kind) {
       mk(back, box(0.13, inputs + 0.86, 0.32), WHITE, x, (inputs + 0.86) / 2, lip - 0.5);
       mk(back, box(0.2, 0.12, 0.42), DARK, x, 0.06, lip - 0.5);
     }
-    mk(back, box(1.36, 0.16, 0.42), BLUE, 0, inputs + 0.9, lip - 0.5);
+    mk(back, box(1.36, 0.16, 0.42), RUST, 0, inputs + 0.9, lip - 0.5);
     mk(back, box(0.95, inputs, lip * 0.45), STEEL, 0, inputs / 2 + 0.2, lip * 0.72 - 0.4);
   }
   mk(g, box(0.95, 0.72, lip * 0.45), STEEL, 0, 0.6, lip * 0.72 - 0.4);

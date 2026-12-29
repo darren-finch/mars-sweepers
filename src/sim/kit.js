@@ -33,7 +33,7 @@ export function equipment(colony, player) {
   const base = TOOLS[player.tool];
   const kit = { ...base, tank: base.tank * capacity };
   if (base.special === 'pulse') {
-    kit.mk = colony.level + 1;
+    kit.mk = colony.creative ? 5 : colony.level + 1;
     kit.reach *= radiusBonus(colony);
     kit.width *= radiusBonus(colony);
   } else if (base.special) {
@@ -62,7 +62,8 @@ export function slot(state, player, module) {
   const index = player.modules.indexOf(module);
   if (index !== -1) player.modules.splice(index, 1);
   else {
-    if (player.modules.length >= state.colony.level) throw new Error('Remove a suit module first.');
+    const slots = state.colony.creative ? KIT.modules.length : state.colony.level;
+    if (player.modules.length >= slots) throw new Error('Remove a suit module first.');
     player.modules.push(module);
   }
 }
