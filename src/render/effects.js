@@ -18,7 +18,7 @@ const looks = {
 };
 // Dust flicked up by a working brush: particles a second for each metre of brush.
 const sweep = { rate: 46, most: 130, up: 1.15, out: 1.1, size: 0.024, seconds: 0.55 };
-const CONFETTI = { count: 420, radius: 6.5, low: 2.6, high: 4.2, spread: 1.7, seconds: 5.2 };
+const CONFETTI = { count: 1100, radius: 6, low: 2.2, high: 4, spread: 2.2, seconds: 5.2 };
 const scraps = [STEEL, RUST, WHITE, YEL];
 const spread = () => Math.random() - 0.5;
 
@@ -109,7 +109,7 @@ export function createEffects(world, root) {
     pieces = Array.from({ length: CONFETTI.count }, (_, i) => {
       const angle = Math.random() * Math.PI * 2;
       // Most of it ahead of the player, where it can be seen.
-      const away = 0.8 + Math.sqrt(Math.random()) * CONFETTI.radius;
+      const away = 1.7 + Math.sqrt(Math.random()) * CONFETTI.radius;
       const forward = Math.sin(angle) * away + CONFETTI.radius * 0.35;
       shower.setColorAt(i, color.setHex(paper[i % paper.length]));
       return {
@@ -124,7 +124,7 @@ export function createEffects(world, root) {
         fall: 0.75 + Math.random() * 0.75,
         sway: Math.random() * 6,
         spin: 2 + Math.random() * 6,
-        size: 0.055 + Math.random() * 0.06,
+        size: 0.075 + Math.random() * 0.075,
         wait: Math.random() * CONFETTI.spread,
         age: 0,
       };

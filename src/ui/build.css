@@ -408,10 +408,11 @@
   display: none;
 }
 
+/* Below the colony bar, which stays up while building. */
 @media (max-width: 1240px) {
   .b-note {
     left: 50%;
-    top: var(--edge);
+    top: calc(var(--edge) + 104px);
     bottom: auto;
     transform: translateX(-50%);
     width: min(330px, 44vw);
@@ -489,6 +490,10 @@
   }
 }
 @media (max-height: 500px) {
+  .b-note {
+    top: calc(var(--edge) + 62px);
+    padding: 4px 12px;
+  }
   .b-note i,
   .b-picture {
     display: none;

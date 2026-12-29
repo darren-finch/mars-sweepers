@@ -101,7 +101,7 @@ These are acceptance tests, not goals:
 - **Loading:** a large save opens in at most 3 s.
 
 ### Saves
-- **Format:** every save has a version number. Stage 1 started at version 3; the current version is 8.
+- **Format:** every save has a version number. Stage 1 started at version 3; the current version is 9. Version 9 rebuilt every region id, so saves older than 9 are deleted when the game opens.
 - **No breaking changes** to the save format after Stage 1 without a migration in `src/save/migrate.js` and a test for it.
 - **Storage:** IndexedDB, compressed with the browser's `CompressionStream`. Each planet size has its own save.
 
@@ -208,6 +208,7 @@ When the owner changes a design decision, record it here and update the matching
 | 29 Dec 2026 | Every goal on the HUD and in the progression trees shows current progress toward that goal | 03, 08, 10, 12, 13, AGENTS |
 | 29 Dec 2026 | The remote resource monitor is a hotbar tool like the build hammer. With it in hand, right click opens hub stock and production rates. Y no longer opens production | 00, 01, 04, 06, 10, 12, 13, AGENTS |
 | 29 Dec 2026 | Milestone feedback plays when a goal is achieved, and again when a new priority milestone or advancement is assigned to the player or colony | 08, 10, 13, AGENTS |
+| 29 Dec 2026 | Built plan 13. Details settled while building: a goal is kept until it is finished or something more important opens, so the HUD never flips between goals; gifts to take and modules to fit come first; backpack and hotbar slots can only be bought at Landfall; tools cannot be sent to the shop rack from the field; belts are priced for every 12 m; the research lab stands outside the north door and the vehicle pads outside the west door | 13 |
 | 29 Dec 2026 | The colony project is a large progress bar at the top middle of the screen. A colony level-up plays a celebration sound and rains confetti around the player. Colony project phases use the normal advancement sounds | 03, 10, 12, 13, AGENTS |
 
 ## 10. Starting prompts

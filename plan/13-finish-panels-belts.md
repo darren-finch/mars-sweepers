@@ -2,7 +2,7 @@
 
 Owner follow-up after Stage 3. Copy Moon Sweepers panel layout and belt placement feel. Keep Mars Sweepers names, Mars colours and the Stage 1 look. Do not copy Moon Sweepers names. Do not start Stage 4.
 
-**Status:** planned on 29 December 2026. Not built yet. Updated the same day with the 12 m region grid, 1 m hex build grid, gantries, stacked input slots and even factory sizes. Updated again the same day: the shop, research lab and resources monitor are separate stations. Updated again the same day: HUD text is written as sentences, control hints use key icons, upgrades happen only at the base stations, a remote resource monitor can be bought on Landing, and milestones get distinct feedback when they are achieved and when they are received. Updated again the same day: every HUD and progression-tree goal shows current progress. Updated again the same day: the remote resource monitor is a hotbar tool, and right click opens its GUI. Updated again the same day: milestone feedback plays when a goal is achieved, and again when a new priority goal is assigned. Updated again the same day: the colony project is a large progress bar at the top middle of the screen, a colony level-up plays a celebration sound and rains confetti, and colony project phases use the normal advancement sounds.
+**Status:** built on 29 December 2026. See `CHANGELOG.md`. Keep using the pictures below when changing these screens. Milestone feedback plays when a goal is achieved, and again when a new priority goal is assigned.
 
 This document is the implementation brief for that revision. Open every HUD URL below before drawing a screen. Match layout, spacing and control placement. Restyle with Mars colours. Ignore money, sell panels, flags and Moon Sweepers names.
 
@@ -109,7 +109,7 @@ Change [`LANDING.finish`](../src/data/landing.js) from `0.95` to `0.99`. [`src/s
 
 Update the glossary in [`AGENTS.md`](../AGENTS.md), [`plan/02-world.md`](02-world.md), and any other plan line that still says 95% for a finished region. [`tools/balance-sim.js`](../tools/balance-sim.js) already multiplies harvest by `LANDING.finish`.
 
-Add a test that a region at 98% remaining dust is unfinished and at 99% removed it finishes, survey lines and salvage included.
+Add a test that a region with 98% of its dust removed is unfinished and at 99% removed it finishes, survey lines and salvage included.
 
 ## 2. Rougher brush and sweep dust
 
@@ -244,8 +244,8 @@ Keep the three lap times and the three planet radii. Retune the Goldberg grid so
 | Radius | 645 m | 1,289 m | 2,578 m |
 | F | 65 | 130 | 260 |
 | Regions | 42,252 | 169,002 | 676,002 |
-| Region size | about 125 m², 12 m across | same | same |
-| Dust in a full region | about 125 kg | same | same |
+| Region size | about 124 m², 12 m across | same | same |
+| Dust in a full region | about 124 kg | same | same |
 
 F still doubles from one planet to the next. Sectors stay about 500 regions: 85, 338 and 1,352. Dust stays 1 kg per square metre, so the planet totals stay 5.2, 20.9 and 83.5 million kg.
 

@@ -703,7 +703,7 @@
 /* The placement note moves to the top here, so notices go below it. */
 @media (max-width: 1240px) {
   [data-build='aim'] #toasts {
-    top: 27%;
+    top: max(27%, 226px);
   }
 }
 @media (max-width: 900px) {
@@ -847,7 +847,7 @@
     top: 124px;
   }
   .touch[data-build] #toasts {
-    top: 104px;
+    top: 136px;
   }
   #ring {
     width: 58px;

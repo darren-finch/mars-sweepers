@@ -170,6 +170,19 @@ test('a belt preview reaches bare ground, crosses dust and goes around rocks', (
   assert.notDeepEqual(around, path);
 });
 
+test('a long belt is found, and a hopeless one gives up quickly', () => {
+  const { s, world: w } = setup();
+  const far = out(1, 150);
+  const line = route(s, { from: 1, cell: far });
+  assert.ok(line.path.length >= 145, line.reason);
+  // Ring the target with ruins, so there is no way in at all.
+  const target = regionOf(w, out(1, 60));
+  for (const id of [target, ...neighbours(w, target)]) w.flags[id] |= 4;
+  const start = performance.now();
+  assert.match(route(s, { from: 1, cell: out(1, 60) }).reason, /No clear route/);
+  assert.ok(performance.now() - start < 400, 'the search held up the game');
+});
+
 test('demolition returns the whole connected line, buffers and goods in transit exactly once', () => {
   const { s, send, build, colony } = setup();
   colony.hub = { red: 500 };

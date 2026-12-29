@@ -1,5 +1,27 @@
 # Changelog
 
+## 29 December 2026: Gantries, stations, goals and milestones
+
+Built from `plan/13-finish-panels-belts.md`. **Saves from before this version are deleted when the game opens**, because every region was rebuilt.
+
+- **Sweeping:** regions finish at 99%. Brush marks have slightly rough edges, and sweeping kicks up dust in the biome's colour.
+- **Regions and build grid:** regions are 12 m across on every planet. Buildings and belts snap to a 1 m hex grid, with whole-metre footprints. A building needs every region under it finished; belts and ramps do not.
+- **Belts:** heights of 1 to 4 m on shared gantries, ramp towers, 60° corners, and a live preview that follows your aim over open ground. V lays belts, and [ and ] choose the height.
+- **Machines:** one input slot for each ingredient, stacked by height, each with its own buffer. The rocket works has four.
+- **Panels:** tap E at a machine, crate, silo or belt. Crates have 20 slots of 250 kg and silos hold one item, both with filters in and out. A hopper shows how full it is when you look at it. Inspect is gone from the Build window.
+- **Landfall:** the Colony panel is now a shop, a research lab and a resources monitor. Tools can go back on the shop rack with their dust. Vehicles stand on pads outside, are driven with E, and can be recalled without overlapping. C and Y no longer do anything.
+- **Resource monitor:** a hotbar tool for 50 kg of red dust. Right click opens and closes it.
+- **HUD:** whole sentences and drawn keycaps that follow remapped keys. The colony project is a large bar at the top. Ledger's card names one goal, with progress that counts the hub and everything you carry.
+- **Milestones:** one banner and sound when a goal is achieved, then a different one when the next goal is given. A colony level plays a celebration and rains confetti. Reduced motion keeps the banners and sounds.
+- **Checked:**
+  - 130 unit tests. The autopilot passes on all three planets, on desktop and in touch emulation, with no console errors.
+  - A factory of 47 assemblers, 47 crates and about 2,800 m of belt held full frame rate, with a simulation peak of 3.7 ms.
+  - Used real key and mouse input for belts, heights, panels, buying, putting back, driving, recall and the handheld monitor. Looked at 1280 × 720, 844 × 390 and 390 × 780.
+- **Left over:**
+  - The simulator still finishes far over target (32.4, 96.7 and 314.4 hours), as before this change. Robots are not in the game yet.
+  - Sounds were checked to play, not judged by ear. No physical phone was tested.
+  - Belts at 1 m can still be walked through.
+
 ## 29 December 2026: Goal HUD, hub upgrades and milestone feedback
 
 - Updated the plan: HUD goals and look-at lines are written as short sentences, and control hints use keycap icons that follow remaps.

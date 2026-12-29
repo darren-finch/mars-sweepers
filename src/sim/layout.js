@@ -223,7 +223,9 @@ export function docksOf(world, b) {
 
 /* Routes */
 
-const LIMIT = 24000; // Cells looked at before giving up.
+// Steps looked at before giving up. The hammer searches again whenever the aim moves,
+// so a hopeless route has to fail quickly.
+const LIMIT = 9000;
 const TURN = 0.35; // A turn costs this much of a metre, so belts prefer to run straight.
 
 function heap() {
