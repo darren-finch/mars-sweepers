@@ -33,3 +33,15 @@
   - Variable names are still the old short ones (`G`, `P`, `M`).
   - Some tuning numbers (storm timing, dust devils, tool feel) are still written inside logic files instead of `src/data/`.
   - The medium and large planets were not put through the full autopilot after its checks were fixed.
+
+## 28 December 2026: Stage 0 restored
+
+- **Missing modules rebuilt** from `legacy/game.js` to match the surviving Stage 0 files. The six files that were still here (`util.js`, `terrain.js`, `models.js`, `player.js`, `panels.js`, `save.js`) were left as they were.
+- **Claude-only hooks stay removed.** Saving uses localStorage only.
+- **Module test** now reads `export { ... }` lists, destructured exports, and multi-line imports, which the rebuilt files use.
+- **Checked:**
+  - All 14 unit tests pass.
+  - Balance simulator: small 9.8 h, medium 31.6 h, large 69.0 h.
+  - The title screen starts a game. Small, medium and large planets load. Sweeping, the shop and the orbit map work, with no console errors besides a missing favicon.
+  - All 10 autopilot checks pass on all three planets. Simulation speed was 0.36 ms, 0.31 ms and 0.30 ms a step.
+- **Known gaps, left for later stages:** the same as the original Stage 0 notes above. README and the autopilot still mention `current-build/`; this copy keeps the old game in `legacy/`.

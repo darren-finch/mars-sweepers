@@ -1,0 +1,245 @@
+// Depot, hall, stations and the wall map.
+import { PI, T, cos, round, sin } from '../core/util.js';
+import { HALL, WALL } from '../data/index.js';
+import { FINDS } from '../data/content.js';
+import { STN } from '../world/regions.js';
+import { scene } from './renderer.js';
+import { DARK, GLOW, RUST, STEEL, YEL, sph, toolModel, tor } from './models.js';
+import { shared } from '../core/shared.js';
+
+const mc = document.createElement('canvas');
+mc.width = 256;
+mc.height = 128;
+const mcx = mc.getContext('2d');
+const beacon = [];
+const signs = [];
+function sign(g, w, h, a, b, x, y, z) {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = round((1024 * h) / w);
+  const q = c.getContext('2d'),
+    t = new T.CanvasTexture(c),
+    H2 = c.height;
+  t.colorSpace = T.SRGBColorSpace;
+  t.anisotropy = 4;
+  const ink = () => {
+    q.fillStyle = '#b4481f';
+    q.fillRect(0, 0, 1024, H2);
+    q.fillStyle = '#fff';
+    q.textAlign = 'center';
+    q.textBaseline = 'middle';
+    q.font = `700 ${H2 * (b ? 0.5 : 0.66)}px "Barlow Condensed","Arial Narrow",sans-serif`;
+    q.fillText(a, 512, H2 * (b ? 0.36 : 0.53), 960);
+    if (b) {
+      q.font = `600 ${H2 * 0.24}px "Barlow Condensed","Arial Narrow",sans-serif`;
+      q.fillText(b, 512, H2 * 0.77, 960);
+    }
+    t.needsUpdate = true;
+  };
+  ink();
+  signs.push(ink);
+  shared.mk(g, shared.box(w + 0.16, h + 0.16, 0.1), shared.WHITE, x, y, z);
+  const s = shared.mk(
+    g,
+    new T.PlaneGeometry(w, h),
+    new T.MeshStandardMaterial({ map: t, roughness: 0.7 }),
+    x,
+    y,
+    z + 0.06,
+  );
+  s.castShadow = false;
+}
+document.fonts
+  ?.load('700 40px "Barlow Condensed"')
+  .then(() => signs.forEach(f => f()))
+  .catch(() => {});
+const mapTex = new T.CanvasTexture(mc);
+mapTex.colorSpace = T.SRGBColorSpace;
+const trophies = [];
+shared.camp = new T.Group();
+{
+  const g = shared.camp;
+  scene.add(g);
+  shared.mk(g, shared.cyl(10.6, 10.9, 0.16, 64), 0x565b6b, 0, -0.02, 0, { roughness: 0.6 }).castShadow =
+    false;
+  const ring = shared.mk(g, tor(3.9, 0.06), 0xffffff, 0, 0.08, 0, GLOW);
+  ring.rotation.x = PI / 2;
+  ring.castShadow = false;
+  // depot chute
+  shared.mk(g, shared.cyl(1.3, 1.5, 1.1, 24), shared.WHITE, 0, 0.6, 0);
+  shared.mk(g, shared.cyl(1.75, 1, 0.9, 24), shared.BLUE, 0, 1.55, 0);
+  shared.mk(g, tor(1.75, 0.09), shared.WHITE, 0, 2, 0).rotation.x = PI / 2;
+  shared.mk(g, shared.cyl(1.6, 1.6, 0.03, 24), DARK, 0, 1.98, 0);
+  shared.mk(g, shared.cyl(0.35, 0.35, 9.4, 16), shared.WHITE, 0, 4.8, -1.6);
+  shared.mk(g, shared.cyl(0.42, 0.42, 0.3, 16), RUST, 0, 9.4, -1.6);
+  shared.mk(g, shared.cyl(0.42, 0.42, 0.3, 16), RUST, 0, 3, -1.6);
+  sign(g, 3.6, 0.95, 'Sell dust here', 'Stand by the chute', 0, 3.75, -1.2);
+  // the hall: 24 wall panels, three open doorways, windows, a dome you can stand on
+  const glass = new T.MeshStandardMaterial({
+    color: 0x9fd4ff,
+    transparent: true,
+    opacity: 0.22,
+    roughness: 0.05,
+    side: T.DoubleSide,
+    depthWrite: false,
+  });
+  for (let k = 0; k < 24; k++) {
+    const a = ((k + 0.5) * PI) / 12,
+      p = new T.Group();
+    p.position.set(sin(a) * HALL, 0, cos(a) * HALL);
+    p.rotation.y = a;
+    g.add(p);
+    const w = 2.5;
+    if ([23, 0, 5, 6, 17, 18].includes(k)) {
+      shared.mk(p, shared.box(w, 0.9, 0.4), shared.WHITE, 0, WALL - 0.45, 0);
+      shared.mk(p, shared.box(w, 0.14, 0.5), shared.BLUE, 0, WALL - 0.95, 0);
+      const side = [0, 6, 18].includes(k) ? 1 : -1;
+      shared.mk(p, shared.box(0.3, WALL - 0.9, 0.6), RUST, side * 1.12, (WALL - 0.9) / 2, 0);
+    } else if ([2, 3, 8, 9, 14, 15, 20, 21].includes(k)) {
+      shared.mk(p, shared.box(w, 1.3, 0.4), shared.WHITE, 0, 0.65, 0);
+      shared.mk(p, shared.box(w, 0.8, 0.4), shared.WHITE, 0, WALL - 0.4, 0);
+      shared.mk(p, shared.box(0.16, 1.95, 0.42), shared.WHITE, -1.18, 2.25, 0);
+      shared.mk(p, shared.box(0.16, 1.95, 0.42), shared.WHITE, 1.18, 2.25, 0);
+      shared.mk(p, shared.box(2.3, 1.9, 0.05), glass, 0, 2.25, 0).castShadow = false;
+    } else shared.mk(p, shared.box(w, WALL, 0.4), shared.WHITE, 0, WALL / 2, 0);
+    if (![23, 0, 5, 6, 17, 18].includes(k)) shared.mk(p, shared.box(w, 0.3, 0.46), RUST, 0, 0.35, 0);
+  }
+  const shell = new T.MeshStandardMaterial({ color: shared.WHITE, roughness: 0.6, side: T.DoubleSide }),
+    dome = shared.mk(g, sph(HALL + 0.4, 0, 6.3, 0.36, 1.211), shell, 0, WALL, 0);
+  dome.scale.y = 3.6 / (HALL + 0.4);
+  const eye = shared.mk(g, sph(HALL + 0.4, 0, 6.3, 0, 0.36), glass, 0, WALL, 0);
+  eye.scale.y = dome.scale.y;
+  eye.castShadow = false;
+  shared.mk(g, tor(HALL + 0.3, 0.16), shared.BLUE, 0, WALL, 0).rotation.x = PI / 2;
+  shared.mk(g, tor(3.3, 0.12), shared.BLUE, 0, WALL + 3.37, 0).rotation.x = PI / 2;
+  sign(
+    g,
+    6,
+    1.3,
+    'Red Planet Sanitation',
+    'Depot and staff room. Please wipe your feet.',
+    0,
+    WALL + 0.75,
+    HALL + 0.55,
+  );
+  const bulb = new T.PointLight(0xffe2c0, 34, 15, 1.2);
+  bulb.position.set(0, 5, 1);
+  g.add(bulb);
+  for (let k = 0; k < 6; k++) {
+    const a = (k * PI) / 3 + PI / 6,
+      m = shared.mk(g, shared.box(1.7, 0.08, 0.22), 0xffffff, sin(a) * 6.6, 5.9, cos(a) * 6.6, GLOW);
+    m.rotation.y = a;
+    m.castShadow = false;
+  }
+  // stations: each faces the chute
+  for (const o of STN) {
+    const p = new T.Group();
+    p.position.set(sin(o.a) * 7.5, 0.06, cos(o.a) * 7.5);
+    p.rotation.y = o.a + PI;
+    g.add(p);
+    if (o.id === 'shop') {
+      shared.mk(p, shared.box(3, 1, 0.8), RUST, 0, 0.5, 0.35);
+      shared.mk(p, shared.box(3.1, 0.09, 0.95), shared.WHITE, 0, 1.04, 0.35);
+      shared.mk(p, shared.box(0.6, 0.42, 0.05), 0x18303f, -0.9, 1.42, 0.3, {
+        emissive: 0x7cc8ff,
+        emissiveIntensity: 0.5,
+      }).rotation.x = -0.2;
+      for (const y of [1.3, 2]) shared.mk(p, shared.box(2.9, 0.07, 0.45), STEEL, 0, y, -0.65);
+      [
+        [shared.BLUE, 0.35],
+        [YEL, 0.3],
+        [shared.WHITE, 0.4],
+        [RUST, 0.32],
+        [shared.BLUE, 0.28],
+        [YEL, 0.4],
+      ].forEach(([c, h], k) =>
+        shared.mk(p, shared.box(0.36, h, 0.34), c, -1.2 + k * 0.48, (k % 2 ? 1.34 : 2.04) + h / 2, -0.65),
+      );
+      const b = toolModel(2);
+      b.scale.setScalar(0.7);
+      b.rotation.x = -PI / 2 + 0.12;
+      b.position.set(1.7, 2.2, -0.2);
+      p.add(b);
+      sign(p, 2.4, 0.5, 'Supply shop', '', 0, 2.95, -0.7);
+    }
+    if (o.id === 'map') {
+      shared.mk(p, shared.cyl(0.5, 0.7, 0.95, 20), shared.WHITE, 0, 0.48, 0.1);
+      const t = shared.mk(p, shared.box(3, 1.6, 0.1), DARK, 0, 1.75, 0);
+      t.rotation.x = -0.35;
+      const m = shared.mk(
+        p,
+        new T.PlaneGeometry(2.8, 1.4),
+        new T.MeshBasicMaterial({ map: mapTex, transparent: true }),
+        0,
+        1.77,
+        0.06,
+      );
+      m.rotation.x = -0.35;
+      m.castShadow = false;
+      sign(p, 2, 0.5, 'Planet map', '', 0, 2.95, -0.45);
+    }
+    if (o.id === 'brew') {
+      shared.mk(p, shared.box(2.4, 0.95, 0.7), shared.WHITE, 0, 0.48, 0);
+      shared.mk(p, shared.box(2.5, 0.08, 0.8), shared.BLUE, 0, 0.98, 0);
+      shared.mk(p, shared.box(0.7, 0.85, 0.5), RUST, -0.4, 1.45, 0);
+      shared.mk(p, shared.box(0.5, 0.35, 0.3), DARK, -0.4, 1.4, 0.18);
+      shared.mk(p, shared.cyl(0.09, 0.08, 0.16, 16), shared.WHITE, -0.4, 1.3, 0.26);
+      for (let k = 0; k < 4; k++) {
+        shared.mk(p, shared.cyl(0.09, 0.08, 0.17, 16), k % 2 ? YEL : shared.BLUE, 0.35 + k * 0.21, 1.1, 0.1);
+        shared.mk(p, tor(0.05, 0.015), shared.WHITE, 0.35 + k * 0.21 + 0.1, 1.1, 0.1);
+      }
+      sign(p, 1.7, 0.5, 'Coffee', '', 0, 2.6, -0.3);
+    }
+    if (o.id === 'bed') {
+      shared.mk(p, shared.box(2.5, 0.35, 1.2), shared.WHITE, 0, 0.3, 0);
+      shared.mk(p, shared.box(2.4, 0.2, 1.1), 0xf7f2ee, 0, 0.55, 0);
+      shared.mk(p, shared.box(1.6, 0.14, 1.16), shared.BLUE, 0.38, 0.65, 0);
+      shared.mk(p, shared.box(0.5, 0.16, 0.75), shared.WHITE, -0.88, 0.72, 0);
+      shared.mk(p, shared.box(0.12, 1, 1.25), RUST, -1.25, 0.6, 0);
+      sign(p, 1.7, 0.5, 'Bunk', '', 0, 2.6, -0.4);
+    }
+  }
+  // trophy shelf fills with the things you dig up
+  {
+    const p = new T.Group();
+    p.position.set(0, 0.06, -8.3);
+    g.add(p);
+    for (const y of [0.75, 1.75]) shared.mk(p, shared.box(3.9, 0.08, 0.6), STEEL, 0, y, 0);
+    for (const x of [-1.95, 1.95]) shared.mk(p, shared.box(0.1, 2, 0.6), shared.WHITE, x, 1, 0);
+    sign(p, 2.6, 0.5, 'Lost property', '', 0, 2.95, -0.1);
+    FINDS.forEach((_, i) => {
+      const m = shared.relicModel(i);
+      m.scale.setScalar(0.75);
+      m.position.set(-1.6 + (i % 6) * 0.64, i < 6 ? 0.79 : 1.79, 0.05);
+      p.add(m);
+      trophies.push(m);
+    });
+  }
+  // comms and solar
+  shared.mk(g, shared.cyl(1.9, 2.2, 0.5, 20), 0x565b6b, 9, 0.25, -10);
+  shared.mk(g, shared.cyl(0.18, 0.3, 5, 12), STEEL, 9, 2.8, -10);
+  const e = shared.mk(
+    g,
+    sph(1.9, 0, 6.3, 0, 0.95),
+    new T.MeshStandardMaterial({ color: shared.WHITE, side: T.DoubleSide }),
+    9,
+    5.1,
+    -10,
+  );
+  e.rotation.x = -2.35;
+  shared.mk(g, shared.cyl(0.05, 0.05, 1.6, 8), STEEL, 9, 5.7, -9.3).rotation.x = 0.8;
+  for (const z of [9, 13]) {
+    const p = shared.mk(g, shared.box(4.6, 0.08, 2.2), 0x1f3f78, -13, 1.5, z, {
+      roughness: 0.2,
+      metalness: 0.5,
+    });
+    p.rotation.x = 0.5;
+    shared.mk(g, shared.cyl(0.08, 0.08, 1.5, 8), STEEL, -13, 0.75, z);
+    for (let k = -2; k < 3; k++) {
+      const q = shared.mk(g, shared.box(0.04, 0.1, 2.2), shared.WHITE, -13 + k * 0.92, 1.5, z);
+      q.rotation.x = 0.5;
+    }
+  }
+}
+
+export { mapTex, mcx, trophies };

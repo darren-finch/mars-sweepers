@@ -13,8 +13,40 @@ const leaves = ['core/shared.js', 'data/balance.js'];
 const exportsOf = f => {
   const s = read(f),
     names = new Set();
-  for (const m of s.matchAll(/export (?:const|let|async function|function|class) \{?([^=(;\n]+)/g))
-    for (const n of m[1].split(',')) names.add(n.trim().split(/\s|:/)[0]);
+  const addList = list => {
+    for (const part of list.split(',')) {
+      const n = part
+        .trim()
+        .replace(/^\{/, '')
+        .replace(/\}$/, '')
+        .split(/\s+as\s+|\s|:/)[0];
+      if (n) names.add(n);
+    }
+  };
+  for (const m of s.matchAll(/export \{([^}]+)\}/g)) addList(m[1]);
+  for (const m of s.matchAll(/export (?:const|let) \{([^}]+)\}/g)) addList(m[1]);
+  for (const m of s.matchAll(/export (?:const|let) ([^;]+);/gs)) {
+    const body = m[1].trim();
+    if (body.startsWith('{')) continue;
+    let depth = 0,
+      cur = '';
+    const parts = [];
+    for (const ch of body) {
+      if (ch === '{' || ch === '[' || ch === '(') depth++;
+      else if (ch === '}' || ch === ']' || ch === ')') depth--;
+      if (ch === ',' && depth === 0) {
+        parts.push(cur);
+        cur = '';
+      } else cur += ch;
+    }
+    parts.push(cur);
+    for (const p of parts) {
+      const n = p.trim().split(/\s|=/)[0];
+      if (n) names.add(n);
+    }
+  }
+  for (const m of s.matchAll(/export (?:async )?function ([A-Za-z_$][\w$]*)/g)) names.add(m[1]);
+  for (const m of s.matchAll(/export class ([A-Za-z_$][\w$]*)/g)) names.add(m[1]);
   return names;
 };
 
@@ -33,7 +65,7 @@ test('main.js loads every module', () => {
 
 test('imports resolve, names exist, and point backwards in load order', () => {
   for (const f of order) {
-    for (const m of read(f).matchAll(/import \{([^}]+)\} from '(.+?)';/g)) {
+    for (const m of read(f).matchAll(/import \{([^}]+)\} from '(.+?)';/gs)) {
       const target = path.posix.normalize(path.posix.join(path.posix.dirname(f), m[2]));
       assert.ok(fs.existsSync(path.join(ROOT, target)), `${f} imports missing ${target}`);
       const have = exportsOf(target);
