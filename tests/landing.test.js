@@ -79,7 +79,57 @@ test('brush, storm, tier protection, automatic finish and mask eviction', () => 
   assert.ok(!world.masks.has(0));
 });
 
-test('every brush leaves a round mark with a feathered rim', () => {
+test('a region at 98% swept is unfinished; at 99% it finishes and pays salvage', () => {
+  const w = generate(0);
+  const s = begin(w);
+  const id = w.biome.findIndex((b, i) => b === 2 && !w.flags[i] && !w.features[i]);
+  const total = LANDING.maskSize ** 2;
+  const mask = touch(s, id);
+  w.remaining[id] = 60000;
+  mask.fill(0, 0, Math.floor(total * 0.98));
+  drift(s, id, 0);
+  assert.ok(w.remaining[id] > 0, 'finished too early');
+  assert.equal(s.completed.length, 0);
+  mask.fill(0, 0, Math.ceil(total * 0.99));
+  drift(s, id, 0);
+  assert.equal(w.remaining[id], 0);
+  assert.deepEqual(s.completed, [id]);
+  act(s, { type: 'step', id: 1, ticks: 1, input: {} });
+  assert.equal(s.colony.hub.salvage, 2);
+});
+
+test('the ragged rim is seeded, uneven and stays within its limit', () => {
+  const marks = [0, 1].map(() => {
+    const w = generate(0);
+    const s = begin(w);
+    const id = w.biome.findIndex(
+      (b, i) => b === 1 && !w.features[i] && w.remaining[i] === 65535 && i > 20000,
+    );
+    brush(s, { tool: 3, tank: 0 }, direction(w, id));
+    return { w, id, mask: w.masks.get(id) };
+  });
+  assert.deepEqual(marks[0].mask, marks[1].mask);
+  const { w, id, mask } = marks[0];
+  const o = direction(w, id);
+  const points = maskPoints(w, id);
+  // Sort the rim into directions and measure how far the brush got in each one.
+  const reach = Array(16).fill(0);
+  const east = unit([o[2], 0, -o[0]]);
+  const north = [
+    o[1] * east[2] - o[2] * east[1],
+    o[2] * east[0] - o[0] * east[2],
+    o[0] * east[1] - o[1] * east[0],
+  ];
+  for (let i = 0; i < mask.length; i++) {
+    if (mask[i] > 127) continue;
+    const p = unit(points.slice(3 * i, 3 * i + 3)).map((x, k) => x - o[k]);
+    const sector = Math.floor((Math.atan2(dot(p, north), dot(p, east)) / Math.PI + 1) * 8) % 16;
+    reach[sector] = Math.max(reach[sector], Math.hypot(...p) * w.radius);
+  }
+  assert.ok(Math.max(...reach) - Math.min(...reach) > 0.08, 'the rim is a perfect circle');
+});
+
+test('every brush leaves a round mark with a feathered, slightly ragged rim', () => {
   const w = generate(0);
   const s = begin(w);
   const id = w.biome.findIndex((b, i) => b === 1 && !w.features[i] && w.remaining[i] === 65535 && i > 20000);
@@ -91,12 +141,14 @@ test('every brush leaves a round mark with a feathered rim', () => {
     brush(s, { tool, tank: 0 }, o);
     const mask = w.masks.get(id);
     const radius = BRUSHES[tool].width / 2;
+    const ragged = Math.min(LANDING.ragged, radius * LANDING.raggedShare);
     let rim = 0;
     for (let i = 0; i < mask.length; i++) {
       const p = unit(points.slice(3 * i, 3 * i + 3));
       const d = Math.hypot(...p.map((x, k) => x - o[k])) * w.radius;
-      if (d < radius - LANDING.feather) assert.equal(mask[i], 0, `dust under brush ${tool}`);
-      if (d > radius + LANDING.feather + 0.01) assert.equal(mask[i], 255, `brush ${tool} reached too far`);
+      if (d < radius - LANDING.feather - ragged) assert.equal(mask[i], 0, `dust under brush ${tool}`);
+      if (d > radius + LANDING.feather + ragged + 0.01)
+        assert.equal(mask[i], 255, `brush ${tool} reached too far`);
       if (mask[i] && mask[i] < 255) rim++;
     }
     assert.ok(rim > 4, 'no soft rim');
@@ -143,7 +195,7 @@ test('one pass clears the full dust height, even at a run', () => {
   }
   const points = maskPoints(w, id);
   const mask = w.masks.get(id);
-  const radius = BRUSHES[3].width / 2 - LANDING.feather;
+  const radius = BRUSHES[3].width / 2 - LANDING.feather - LANDING.ragged;
   for (let i = 0; i < mask.length; i++) {
     const p = unit(points.slice(3 * i, 3 * i + 3));
     const along = Math.abs(dot(p, east)) * w.radius;

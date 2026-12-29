@@ -113,6 +113,8 @@ async function handle(command) {
     full: kit.tank > 0 && carrier.tank > kit.tank - 0.001,
     kit,
     notice: state.notice,
+    // Kilograms swept by this step, so the brush can kick up dust.
+    swept: command.type === 'step' ? result : 0,
     events: state.events.splice(0),
   };
   state.credited = 0;

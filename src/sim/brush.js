@@ -1,6 +1,7 @@
 import { LANDING as rules } from '../data/landing.js';
 import { RAW_DUST } from '../data/kit.js';
 import { LANDSCAPE } from '../data/planet.js';
+import { noise } from '../world/biomes.js';
 import { neighbours, regionAt } from '../world/grid.js';
 import { centre, maskPoints } from '../world/surface.js';
 import { equipment, tierBonus } from './kit.js';
@@ -156,17 +157,21 @@ function outside(world, id, p, radius, forward, cone) {
   const y = (world.centres[k + 1] - p[1]) * world.radius;
   const z = (world.centres[k + 2] - p[2]) * world.radius;
   const length2 = x * x + y * y + z * z;
-  if (length2 > (radius + bound + rules.feather) ** 2) return true;
+  if (length2 > (radius + bound + rules.feather + rules.ragged) ** 2) return true;
   if (!cone) return false;
   const along = x * forward[0] + y * forward[1] + z * forward[2];
   const across = Math.sqrt(Math.max(0, length2 - along * along));
   return along < -bound || across * cone - along * Math.sqrt(1 - cone * cone) > bound;
 }
 
-function footprint(entry, point, radius, forward, cone) {
+// The wander belongs to the ground, not the brush. A long stroke keeps its
+// uneven edge instead of being averaged straight, and it runs on across seams.
+function footprint(world, entry, point, radius, forward, cone) {
   const { points, covered } = entry;
   const indices = [];
-  const reach2 = (radius + rules.feather) ** 2;
+  const ragged = Math.min(rules.ragged, radius * rules.raggedShare);
+  const soft = rules.feather + ragged;
+  const reach2 = (radius + soft) ** 2;
   for (let i = 0; i < cells; i++) {
     const x = points[3 * i],
       y = points[3 * i + 1],
@@ -179,7 +184,12 @@ function footprint(entry, point, radius, forward, cone) {
     if (d > reach2 || covered?.[i]) continue;
     const distance = Math.sqrt(d);
     if (cone && dx * forward[0] + dy * forward[1] + dz * forward[2] < cone * distance) continue;
-    const left = Math.floor(residue(distance, radius));
+    let edge = radius;
+    if (distance > radius - soft) {
+      const k = 1 / rules.raggedWave;
+      edge += ragged * noise(world.seed, x * k, y * k, z * k);
+    }
+    const left = Math.floor(residue(distance, edge));
     indices.push(i, left <= dregs ? 0 : left);
   }
   return indices;
@@ -199,7 +209,7 @@ export function preparePulse(state, player, tool) {
     entry.p = p;
     entry.forward = forward;
     entry.radius = tool.reach;
-    entry.indices = footprint(entry, p, tool.reach, forward, cone);
+    entry.indices = footprint(world, entry, p, tool.reach, forward, cone);
     break;
   }
 }
@@ -223,7 +233,7 @@ export function brush(state, carrier, point, tool = equipment(state.colony, carr
     const level = world.remaining[other] / 257;
     const start = total;
     const cached = cone && entry.p === point && entry.forward === forward && entry.radius === radius;
-    const indices = cached ? entry.indices : footprint(entry, point, radius, forward, cone);
+    const indices = cached ? entry.indices : footprint(world, entry, point, radius, forward, cone);
     for (let n = 0; n < indices.length; n += 2) {
       const i = indices[n],
         left = indices[n + 1];

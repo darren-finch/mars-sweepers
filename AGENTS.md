@@ -61,7 +61,7 @@ Both are written to fail safely when missing. In the new build, use IndexedDB sa
 | Region | One hexagonal cell of the planet's grid, 12 m across. 12 of them are pentagons. Players never see the word "hex" |
 | Biome | A large patch of one kind of dust: red plains, rust fields, basalt flats, glass dunes, frost caps (at the poles) |
 | Dust layer | The single 22.5 cm layer covering a region, of its biome's dust |
-| Finished region | At least 95% of its dust removed; blue survey lines show. Only finished regions can be built on |
+| Finished region | At least 99% of its dust removed; blue survey lines show. Only finished regions can be built on |
 | Landfall | The starting base, on the equator in red plains |
 | Colony level | Landing, Foundry, Quarry, Glassworks, Frostline. Each one unlocks one new kind of dust |
 | Mk.1 to Mk.5 | Technology generation, equal to dust tier. A Mk.N item can sweep dust tiers 1 to N |

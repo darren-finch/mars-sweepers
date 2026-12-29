@@ -3,7 +3,9 @@ import { calm } from '../core/util.js';
 import { RAW_DUST } from '../data/kit.js';
 import { LANDING } from '../data/landing.js';
 import { BIOMES } from '../data/planet.js';
-import { direction } from '../world/surface.js';
+import { aim } from '../sim/commands.js';
+import { regionAt } from '../world/grid.js';
+import { direction, heightAt } from '../world/surface.js';
 import { BLUE, RUST, STEEL, WHITE, YEL } from './models.js';
 
 const POOL = 224;
@@ -13,6 +15,8 @@ const looks = {
   demolish: { count: 34, up: 5.2, out: 3.4, size: 0.24, seconds: 1.05, from: 0.7 },
   upgrade: { count: 22, up: 5.8, out: 0.9, size: 0.12, seconds: 0.8, from: 1.4 },
 };
+// Dust flicked up by a working brush: particles a second for each metre of brush.
+const sweep = { rate: 46, most: 130, up: 1.15, out: 1.1, size: 0.024, seconds: 0.55 };
 const scraps = [STEEL, RUST, WHITE, YEL];
 const spread = () => Math.random() - 0.5;
 
@@ -39,7 +43,8 @@ export function createEffects(world, root) {
     axis = new T.Vector3(1, 2, 3).normalize(),
     color = new T.Color();
   let previous = performance.now(),
-    owed = 0;
+    owed = 0,
+    flicked = 0;
 
   function frame(region) {
     up.fromArray(direction(world, region)).normalize();
@@ -110,6 +115,40 @@ export function createEffects(world, root) {
     }
   }
 
+  // Only when dust really came up, so a brush on bare ground stays clean.
+  function flick(state, seconds) {
+    const { kit } = state;
+    const player = state.players[0];
+    if (calm || !state.swept || !kit.width) {
+      flicked = 0;
+      return;
+    }
+    flicked = Math.min(8, flicked + seconds * Math.min(sweep.most, sweep.rate * (1 + kit.width)));
+    if (flicked < 1) return;
+    const spot = aim(world, player, kit);
+    const region = regionAt(world, ...spot);
+    const dust = BIOMES[world.biome[region]].color;
+    up.fromArray(spot).normalize();
+    front.fromArray(player.forward).addScaledVector(up, -front.dot(up)).normalize();
+    side.crossVectors(front, up);
+    const ground = world.radius + heightAt(world, region, up.toArray()) + 0.04;
+    for (; flicked >= 1; flicked--) {
+      const angle = Math.random() * Math.PI * 2;
+      const from = Math.sqrt(Math.random()) * 0.5 * kit.width;
+      const out = side.clone().multiplyScalar(Math.cos(angle)).addScaledVector(front, Math.sin(angle));
+      add({
+        p: up.clone().multiplyScalar(ground).addScaledVector(out, from),
+        v: out
+          .multiplyScalar(sweep.out * (0.3 + Math.random()))
+          .addScaledVector(up, sweep.up * (0.4 + Math.random() * 0.9)),
+        up: up.clone(),
+        color: dust,
+        size: sweep.size * (0.5 + Math.random() * 1.1),
+        seconds: sweep.seconds * (0.7 + Math.random() * 0.6),
+      });
+    }
+  }
+
   function update(state, feet) {
     const now = performance.now();
     const seconds = Math.min(0.05, (now - previous) / 1000);
@@ -122,6 +161,7 @@ export function createEffects(world, root) {
       const item = Object.keys((vehicle ?? player).cargo)[0] ?? stack?.item;
       pour(player, feet, action.region, item, seconds);
     } else owed = 0;
+    flick(state, seconds);
     if (!live.length) {
       mesh.visible = false;
       return;

@@ -18,7 +18,7 @@
 ### World
 - **Planet sizes:** small, medium and large take 15, 30 and 60 minutes to walk around. Their radii are 645 m, 1,289 m and 2,578 m.
 - **Regions** are the planet's hexagonal cells, always called "regions" in the game. They are 12 m across on every planet: 42,252, 169,002 and 676,002 of them.
-- **Dust:** each region holds one dust layer, 22.5 cm deep (1/8 of the player's height), of one kind. A region is finished at 95% clean.
+- **Dust:** each region holds one dust layer, 22.5 cm deep (1/8 of the player's height), of one kind. A region is finished at 99% clean.
 - **Biomes:**
 
   | Biome | Dust | Share |
@@ -133,7 +133,7 @@ Keep the current art style. The Stage 0 game in this folder is the look to keep:
 2. Region grid for all three planets (F = 65, 130, 260), with sectors of about 500 regions and the 12 pentagons. Regions, never hexes, in anything a player sees.
 3. Biome generation with the shares and distance rules in plan/02-world.md, seeded and deterministic. Each region is exactly one biome for gameplay. Drawing must blend biome colours across neighbouring regions so the ground still looks like continuous Mars, with ragged edges and no hard hex colour steps. Landfall sits on the equator in red plains, using the current depot, on a 37-region clean plaza. Westgate, Eastreach and the Vault placed in their biomes with ruins under the dust. The crashed supply drop opposite Landfall.
 4. Biome scenery for all five biomes, drawn near the player; large features fill their region. Scenery uses the same art style as the current rocks and depot.
-5. The 22.5 cm dust layer near the player, with 72 x 72 sweep masks and smooth, rounded brush edges, clearing to bare ground with blue survey lines. Dust must meet cleanly at every region edge, including pentagons: no gaps, cracks or floating outlines. A continuous near-ground mesh is fine. Separate slabs are fine only if they share edges or overlap so the seams stay closed. A region finishes at 95%.
+5. The 22.5 cm dust layer near the player, with 72 x 72 sweep masks and smooth, rounded brush edges, clearing to bare ground with blue survey lines. Dust must meet cleanly at every region edge, including pentagons: no gaps, cracks or floating outlines. A continuous near-ground mesh is fine. Separate slabs are fine only if they share edges or overlap so the seams stay closed. A region finishes at 99%.
 6. Sweeping with the four Mk.1 brush tools only (temporary money-free costs are fine), using the current toothbrush, hand scrubber, push broom and wide broom models. Add the survey scanner and Mars gravity (3.71 m/s2). Storm drift on unfinished regions only.
 7. Rebuild the orbit view and minimap for the new data, keeping the current orbit look. Far ground and the orbit globe blend biome colours the same way as the near ground.
 8. New save format version 3 in IndexedDB with CompressionStream, split into world, colony and per-player parts, and delete saves from before Stage 1. Follow the co-op rules in plan/09-technical.md: players as a list, changes as commands, stable ids.

@@ -33,10 +33,10 @@ Regions are the same size on every planet, so bigger planets simply have more of
 - **Amount:** a region holds 1 kg of dust per square metre, about 125 kg per region. These are game units, not real densities.
 - **Totals:** 5.2 million kg on small, 20.9 million on medium and 83.5 million on large.
 - **Sweeping:**
-  - The region being worked shows real brush marks, through a fine grid of 72 × 72 cells inside it. Brush marks have smooth, rounded edges with soft banks. The cells never show.
+  - The region being worked shows real brush marks, through a fine grid of 72 × 72 cells inside it. Brush marks are rounded, with soft banks and slightly rough edges. Sweeping kicks up dust in the biome’s colour. The cells never show.
   - A pass clears the full height of the dust. Walking fast never leaves a thin film behind. A ring on the ground shows the brush footprint.
   - Cleared cells show the bare ground underneath, with faint blue colony survey lines along the region's edges.
-  - A region is **finished** when at least 95% of its dust is gone. The last crumbs vanish with a soft chime and a ring of light.
+  - A region is **finished** when at least 99% of its dust is gone. The last crumbs vanish with a soft chime and a ring of light.
 - **Finishing a region** gives salvage (see 07-resources.md) and makes it buildable.
 
 ## Biomes

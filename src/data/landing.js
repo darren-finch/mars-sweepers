@@ -17,11 +17,17 @@ export const LANDING = {
   deposit: 12,
   depth: 0.225,
   kg: 132,
-  finish: 0.95,
+  // A region is finished once this share of its dust is gone.
+  finish: 0.99,
   // Brush marks: 72 × 72 cells a region, about 20 cm each.
   maskSize: 72,
   // The bristles thin out over this distance either side of the brush edge (m).
   feather: 0.16,
+  // The brush edge wanders in and out by up to this much (m), in waves about this
+  // long (m). Small brushes wander less: never more than this share of their radius.
+  ragged: 0.13,
+  raggedWave: 0.42,
+  raggedShare: 0.3,
   // A cell thinner than this share of a full layer comes away completely.
   dregs: 0.14,
   maskLimit: 4096,
