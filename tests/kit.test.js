@@ -289,6 +289,27 @@ test('vacuum bomb respects tier, ships directly, and cannot fire while rechargin
   assert.equal(colony.hub.red, stock);
 });
 
+test('a vacuum bomb fills the nearest hopper, then ships the rest to the hub', () => {
+  const { p, world, colony, visit, step, equip } = setup(1);
+  equip(21);
+  visit('dust');
+  const id = regionAt(world, ...aim(world, p));
+  const hopper = { kind: 'hopper', region: id, mk: 1, output: {}, input: {}, id: 99, planned: false };
+  colony.buildings.push(hopper);
+  step({ sweep: true });
+  assert.equal(world.remaining[id], 0);
+  assert.equal(hopper.output.red, 1000);
+  assert.ok(colony.hub.red > 0);
+  assert.equal(p.shipment.tank, 0);
+  step({}, 20 * hz);
+  visit('pentagon');
+  const next = regionAt(world, ...aim(world, p));
+  const before = world.remaining[next];
+  step({ sweep: true });
+  assert.ok(before > 0);
+  assert.equal(world.remaining[next], 0);
+});
+
 test('sonic pulse needs a continuous two-second charge; recall returns to Landfall once', () => {
   const { p, world, visit, step, equip } = setup(3);
   equip(22);

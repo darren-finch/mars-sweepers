@@ -1,5 +1,15 @@
 # Changelog
 
+## 29 December 2026: Tool status, belt ramps and bridges
+
+- A cooling tool keeps its recharge countdown on the HUD, even after you switch to another tool. If a tool cannot work, the reason is shown in the centre and beside the tank.
+- Notifications, look-at lines, tooltips and the build note are larger and easier to read.
+- A vacuum bomb fills the nearest hopper, then sends any leftover dust to the next hopper or hub. A full hopper no longer traps the load.
+- Belts can start and finish on a ramp tower or belt bridge. Looking at a post uses the chosen height, so a 2 m belt can sit on a bridge without looking back at the ground. A climb goes straight through a free ramp.
+- While laying a belt, a cyan ring marks the start and a gold ring marks the end. The preview names the ramp, bridge, building or belt at each end.
+- **Checked:** 182 Node tests, including recharge lines, blocked-tool reasons, bomb overflow, and belts that start or finish on a ramp or bridge. Desktop and touch-emulated Chrome autopilot passed all three planets. The large desktop run measured 0.30 ms maximum simulation time, about 275 MB and a 0.61 s reload. In Chrome, a 2 m belt started on a bridge post, a climb preview ran through a free ramp, the bomb countdown stayed visible after switching tools, a Mk.1 brush on basalt named the Mk.3 requirement, and the leaf blower tooltip was readable on desktop and at 390 × 844, with no console errors.
+- **Balance:** no data numbers changed. The simulator still reports the Stage 3 manual-cleanup times of 32.37 / 96.65 / 314.35 hours.
+
 ## 29 December 2026: Belt loads at splitters and mergers
 
 - Goods on a belt travel with the belt. Nearby drums sit on the metre that actually holds them.

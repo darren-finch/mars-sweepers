@@ -138,6 +138,36 @@ test('only a ramp tower changes a belt’s height, and removing it takes the bel
   assert.throws(() => build('ramp', spot, { deck: DECKS + 1 }));
 });
 
+test('a belt can start or finish on a ramp tower or belt bridge cell', () => {
+  const { s, send, build, colony, world: w } = setup(2);
+  w.remaining.fill(0);
+  const rampCell = out(1, 20);
+  const ramp = build('ramp', rampCell, { deck: 1, rotation: walk(w, at(home), 1, 20).heading });
+  const before = out(1, 16);
+  const after = out(1, 24);
+  const around = route(s, { from: null, fromCell: before, to: null, toCell: after, start: 1, end: 1 });
+  assert.ok(around.path, around.reason);
+  assert.ok(!around.path.includes(rampCell));
+  assert.ok(around.decks.every(deck => deck === 1));
+  const climb = route(s, { from: null, fromCell: before, to: ramp.id, toCell: rampCell, start: 1, end: 2 });
+  assert.ok(climb.path?.includes(rampCell), climb.reason);
+  assert.equal(climb.decks[climb.path.indexOf(rampCell)], 1);
+  assert.ok(climb.decks.includes(2));
+  send('route', { from: null, fromCell: before, to: null, toCell: after, start: 1, end: 2 });
+  assert.ok(colony.belts.at(-1).path.includes(rampCell));
+  const bridge = build('bridge', out(1, 32));
+  const onto = route(s, {
+    from: null,
+    fromCell: out(1, 28),
+    to: bridge.id,
+    toCell: bridge.cell,
+    start: 2,
+    end: 2,
+  });
+  assert.ok(onto.path?.includes(bridge.cell), onto.reason);
+  assert.ok(onto.decks.every(deck => deck === 2));
+});
+
 test('decks pass over each other; a bridge lets two belts cross on the same deck', () => {
   const { s, send, build, colony, world: w } = setup(2);
   // Leave several metres of belt between the bridge and the exterior dock.

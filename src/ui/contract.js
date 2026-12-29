@@ -16,6 +16,7 @@ import { createMilestones } from './milestones.js';
 import { BUILD_KEYS, DISPLAY, LOOK_METRES } from '../data/interface.js';
 import { createControls } from './controls.js';
 import { describeSlot } from './icons.js';
+import { blockReason, rechargeLines } from './tool-status.js';
 import { createPauseMenu } from './pause.js';
 import { change, onSettings, settings } from './settings.js';
 import { createSurvey, dustPercent } from './survey.js';
@@ -623,6 +624,19 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     get('tbar').style.height = `${Math.min(100, (load * 100) / (kit.tank || 1))}%`;
   }
 
+  function updateToolState(state) {
+    const lines = rechargeLines(state.players[0], state.colony.ticks);
+    const recharge = get('recharge');
+    recharge.hidden = !lines.length;
+    write('recharge', lines.join(' '));
+    const reason = blockReason(state);
+    const block = get('toolBlock');
+    // The countdown already sits above this line, so it is not repeated here.
+    const shown = reason && !lines.includes(reason) ? reason : null;
+    block.hidden = !shown;
+    write('toolBlock', shown ?? '');
+  }
+
   // What to do with your hands right now. The goal line below says what it is for.
   function hint({ colony, world, inventory: inv, kit, full }, vehicle, load) {
     const p = player();
@@ -711,6 +725,7 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     get('tPound').hidden = !p.modules.includes('pound');
     get('tRecall').hidden = !p.modules.includes('recall');
     updateTank(state, load);
+    updateToolState(state);
     updatePrompts(state, vehicle);
     write('pct', `${(100 * progress).toFixed(1)}%`);
     write('regions', regions);
@@ -718,15 +733,17 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     get('storm').hidden = !storm;
     const red = count.format(Math.floor(colony.hub.red || 0));
     write('hub', `The hub holds ${red} kg red dust and ${count.format(colony.hub.salvage || 0)} salvage.`);
+    const blocked = blockReason(state);
     let text = '';
-    if (state.full && !inv.action)
+    if (blocked) text = blocked;
+    else if (state.full && !inv.action)
       text =
         vehicle || isTouch()
           ? 'Your tank is full.'
           : 'Your tank is full. {pack} Pack the dust into capsules.';
     else if (!inv.action && state.kit.mk) text = targetText(world, target, state.kit.mk);
-    get('say').hidden = !text || looking;
-    get('say').classList.toggle('alert', state.full);
+    get('say').hidden = !text || (looking && !blocked);
+    get('say').classList.toggle('alert', !!(blocked || state.full));
     paint('say', withKeys(text));
     paint('hint', withKeys(hint(state, vehicle, load)));
     updateGoals(state);

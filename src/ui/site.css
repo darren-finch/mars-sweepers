@@ -354,15 +354,16 @@
   text-align: center;
 }
 #look > * {
-  padding: 6px 13px;
-  border-radius: 8px;
+  padding: 9px 16px;
+  border-radius: 10px;
   background: var(--visor);
 }
 #look b {
   font-weight: 600;
+  font-size: 18px;
 }
 #look small {
-  font-size: 14px;
+  font-size: 16px;
 }
 #look .bad {
   color: #ffb27d;

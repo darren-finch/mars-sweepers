@@ -56,6 +56,29 @@ export function deposit(state, player, carrier, maxDistance, options = {}) {
   return true;
 }
 
+// A bomb fires at the nearest hopper, then any leftover goes to the next hopper
+// or hub that still has room. A full hopper must never trap the load.
+export function ship(state, carrier) {
+  if (!carrier.tank) return false;
+  const spots = [];
+  for (const b of state.colony.buildings) {
+    if (b.planned || (b.kind !== 'hub' && b.kind !== 'hopper')) continue;
+    const offset = mix(siteOf(state.world, b), carrier.p, 1, -1);
+    spots.push({ b, metres: Math.hypot(...offset) * state.world.radius });
+  }
+  spots.sort((a, b) => a.metres - b.metres);
+  let moved = false;
+  for (const { b } of spots) {
+    if (!carrier.tank) break;
+    const before = carrier.tank;
+    receive(state, b, carrier.cargo);
+    carrier.tank = Object.values(carrier.cargo).reduce((sum, n) => sum + n, 0);
+    if (carrier.tank < before) moved = true;
+  }
+  if (moved) state.stockChanged = true;
+  return moved;
+}
+
 function distribute(state) {
   buildPlans(state);
   progress(state);

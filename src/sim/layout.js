@@ -347,7 +347,9 @@ function search({ world }, { ringOf, free, ramps }, starts, target, arrived, rea
     const { cell, deck, heading, g } = node;
     const ramp = ramps.get(cell);
     const climbs = !!ramp && (deck === ramp.deck || deck === ramp.deck + 1);
-    const end = climbs ? null : arrived(node);
+    const exitDeck = climbs ? 2 * ramp.deck + 1 - deck : deck;
+    // A ramp is never a dead end: arriving on it means the belt runs through.
+    let end = climbs ? arrived({ cell, deck: exitDeck, heading }) : arrived(node);
     if (end) {
       const path = [],
         decks = [];
@@ -355,8 +357,17 @@ function search({ world }, { ringOf, free, ramps }, starts, target, arrived, rea
         path.push(step.cell);
         decks.push(step.deck);
       }
+      path.reverse();
+      decks.reverse();
+      if (climbs) {
+        const next = ringOf(cell)[heading];
+        if (next != null && free(next, exitDeck) && !path.includes(next)) {
+          path.push(next);
+          decks.push(exitDeck);
+        } else decks[decks.length - 1] = exitDeck;
+      }
       if (new Set(path).size !== path.length) break;
-      return { path: path.reverse(), decks: decks.reverse(), end };
+      return { path, decks, end };
     }
     const ring = ringOf(cell);
     const level = climbs ? 2 * ramp.deck + 1 - deck : deck;
@@ -417,7 +428,7 @@ export function beltStart(
   if (!validDeck(start)) return { reason: 'Choose a height from 1 to 4 m.' };
   if (from != null ? !source : !validCell(world, fromCell)) return { reason: 'Choose a starting point.' };
   if (source?.kind === 'bridge' || source?.kind === 'ramp')
-    return { reason: 'Run the belt through it, not into it.' };
+    return beltStart(state, { from: null, fromCell: fromCell ?? source.cell, start, port }, ground);
   let starts;
   if (!source) {
     starts = [0, 1, 2, 3, 4, 5].map(outward => ({ cell: fromCell, deck: start, outward, port: 0 }));
@@ -453,15 +464,18 @@ export function route(
 ) {
   const { world, colony } = state;
   const { byId, ramps } = occupancy(colony);
-  const dest = byId.get(to);
+  let dest = byId.get(to);
   if (!validDeck(end)) return { reason: 'Choose a height from 1 to 4 m.' };
+  if (dest?.kind === 'bridge' || dest?.kind === 'ramp') {
+    toCell = toCell ?? dest.cell;
+    dest = null;
+    to = null;
+  }
   if (
     (to != null ? !dest : !validCell(world, toCell)) ||
     (from === to && (from != null || fromCell === toCell))
   )
     return { reason: 'Choose two different spots.' };
-  if (dest?.kind === 'bridge' || dest?.kind === 'ramp')
-    return { reason: 'Run the belt through it, not into it.' };
   const ground = openGround(state);
   const { starts, source, reason } = beltStart(state, { from, fromCell, start, port }, ground);
   if (reason) return { reason };
@@ -504,8 +518,17 @@ export function route(
           : Math.ceil(BUILDINGS[dest.kind].size / 2),
     );
   } else {
-    if (!ground.free(toCell, end)) return { reason: blocked(null) };
-    found = search(state, ground, starts, toCell, node => node.cell === toCell && node.deck === end, 0);
+    const ramp = ramps.get(toCell);
+    const decks = ramp ? [ramp.deck, ramp.deck + 1] : [end];
+    if (!decks.some(level => ground.free(toCell, level))) return { reason: blocked(null) };
+    found = search(
+      state,
+      ground,
+      starts,
+      toCell,
+      node => node.cell === toCell && decks.includes(node.deck),
+      0,
+    );
   }
   if (found.boxed) return { reason: blocked(source) };
   if (!found.path) {

@@ -9,7 +9,7 @@ import { regionAt, neighbours } from '../world/grid.js';
 import { direction, unit, cross, dot, mix } from '../world/surface.js';
 import { brush, clearRegions, drift, preparePulse, rings } from './brush.js';
 import { carrierOf, equipment, radiusBonus, ready, recharge, slot, tierBonus } from './kit.js';
-import { colonyCommand, deposit, initColony, tickColony } from './colony.js';
+import { colonyCommand, deposit, initColony, ship, tickColony } from './colony.js';
 import { handleGoods } from './inventory.js';
 import { block, blocked } from './collide.js';
 import { drive, initFleet, park } from './fleet.js';
@@ -311,7 +311,11 @@ function special(state, player, kit) {
     if (gust.tank) state.notice = 'Aim at a hopper or hub to deliver the dust.';
     return kg;
   }
-  if (!ready(state, player, 'bomb') || player.shipment?.tank) return 0;
+  if (!ready(state, player, 'bomb')) return 0;
+  if (player.shipment?.tank) {
+    state.notice = 'The last bomb load is still waiting for a hopper or hub.';
+    return 0;
+  }
   const ids = rings(world, regionAt(world, ...target), kit.rings);
   player.shipment = { p: target, cargo: {}, tank: 0, pending: ids, mk: kit.mk };
   recharge(colony, player, 'bomb');
@@ -367,7 +371,7 @@ function suit(state, player, carrier, kit) {
 }
 
 function unload(state, player, input) {
-  if (player.shipment?.tank) deposit(state, player.shipment, player.shipment, Infinity, { noCrate: true });
+  if (player.shipment?.tank) ship(state, player.shipment);
   handleGoods(state, player, input.interact);
   if (player.tank && player.modules.includes('tether')) {
     const range = KIT.tetherRange[state.colony.level] * radiusBonus(state.colony);

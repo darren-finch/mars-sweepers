@@ -339,6 +339,46 @@ export function createFactory(world, root, relief) {
 
   // Focus and aiming change much more often than the layout. Only rewrite the
   // nearby outlines, never the machines, belts or moving cargo beneath them.
+  const markPaint = {
+    from: new T.MeshBasicMaterial({
+      color: 0x7cc8ff,
+      toneMapped: false,
+      depthTest: false,
+      transparent: true,
+    }),
+    to: new T.MeshBasicMaterial({
+      color: 0xffda61,
+      toneMapped: false,
+      depthTest: false,
+      transparent: true,
+    }),
+  };
+  // A ring on the deck stays in view when looking down, unlike a tall post.
+  const markGeo = new T.TorusGeometry(0.58, 0.12, 8, 28);
+  markGeo.rotateX(Math.PI / 2);
+  const marks = {
+    from: new T.Mesh(markGeo, markPaint.from),
+    to: new T.Mesh(markGeo, markPaint.to),
+  };
+  marks.from.name = marks.to.name = 'belt-mark';
+  marks.from.frustumCulled = marks.to.frustumCulled = false;
+  marks.from.renderOrder = marks.to.renderOrder = 8;
+  marks.from.visible = marks.to.visible = false;
+  site.add(marks.from, marks.to);
+  function showMarks(list) {
+    marks.from.visible = marks.to.visible = false;
+    for (const mark of list) {
+      const mesh = mark.role === 'from' ? marks.from : marks.to;
+      mesh.matrixAutoUpdate = false;
+      mesh.matrix.copy(stand(mark.cell, 0, (mark.deck ?? 1) + 0.18));
+      mesh.matrixWorldNeedsUpdate = true;
+      mesh.visible = true;
+    }
+  }
+  function hideMarks() {
+    marks.from.visible = marks.to.visible = false;
+  }
+
   function showFrames(hammer, lookId) {
     const capacity = builtPorts.length + previewPorts.length;
     if (capacity && (!frames || capacity > frames.instanceMatrix.count)) {
@@ -389,9 +429,20 @@ export function createFactory(world, root, relief) {
       if (!ghost) {
         clear(previewGroup);
         previewPorts.length = 0;
+        hideMarks();
+      } else if (ghost.path) {
+        populate(
+          previewGroup,
+          colony,
+          ghost.buildings ?? [],
+          [ghost, ...(ghost.belts ?? []).filter(belt => belt.id !== ghost.id)],
+          true,
+        );
       } else if (ghost.buildings)
-        populate(previewGroup, ghost.colony ?? colony, ghost.buildings, ghost.belts, true);
-      else populate(previewGroup, colony, ghost.path ? [] : [ghost], ghost.path ? [ghost] : [], true);
+        populate(previewGroup, ghost.colony ?? colony, ghost.buildings, ghost.belts ?? [], true);
+      else populate(previewGroup, colony, [ghost], [], true);
+      if (ghost?.marks?.length) showMarks(ghost.marks);
+      else hideMarks();
     }
     const nextFocus = hammer ? 'all' : lookId;
     if (dirty || nextFocus !== focus) {
@@ -411,6 +462,9 @@ export function createFactory(world, root, relief) {
       clear(built);
       clear(previewGroup);
       frames?.dispose();
+      markGeo.dispose();
+      markPaint.from.dispose();
+      markPaint.to.dispose();
       framePaint.dispose();
       site.removeFromParent();
       map.dispose();

@@ -7,6 +7,7 @@ import { createView } from './render/view.js';
 import { configure } from './render/renderer.js';
 import { createUI } from './ui/contract.js';
 import { keyName, onSettings, settings } from './ui/settings.js';
+import { blockReason } from './ui/tool-status.js';
 import { createSound } from './ui/sound.js';
 import { regionAt } from './world/grid.js';
 
@@ -83,6 +84,8 @@ function sweepHint() {
     return `Right click or ${keyName(keys.build)} opens the blueprints. Pick a brush to sweep.`;
   if (player.tool === MONITOR) return 'Right click opens the monitor. Pick a brush to sweep.';
   if (!state.kit.mk) return 'Pick a tool from your hotbar to sweep.';
+  const blocked = blockReason(state);
+  if (blocked) return blocked;
   if (state.full)
     return player.vehicle
       ? 'The tank is full. Unload it at a hopper or at Landfall.'

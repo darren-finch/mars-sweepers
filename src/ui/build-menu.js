@@ -7,6 +7,7 @@ import {
   affordable,
   beltAt,
   beltStart,
+  buildingAt,
   costOf,
   docksOf,
   INSERTABLE,
@@ -18,7 +19,7 @@ import {
   unlocked,
   upgradeCost,
 } from '../sim/layout.js';
-import { cellPoint, sameHeading } from '../world/lattice.js';
+import { cellPoint, cellRing, sameHeading } from '../world/lattice.js';
 import { cross, dot, mix, unit } from '../world/surface.js';
 import { icon } from './icons.js';
 import { moveFocus } from './inventory.js';
@@ -208,9 +209,7 @@ export function createBuilder(hooks) {
   const byId = id =>
     state.colony.buildings.find(b => b.id === id) ?? state.colony.belts.find(b => b.id === id);
   const catalogue = () =>
-    Object.keys(BUILDINGS).filter(
-      kind => kind !== 'hub' && (kind !== 'rocket' || state.colony.creative),
-    );
+    Object.keys(BUILDINGS).filter(kind => kind !== 'hub' && (kind !== 'rocket' || state.colony.creative));
   const canUse = kind =>
     LAYOUT[kind] ? kind !== 'paste' || !!player().blueprint : unlocked(state.colony, kind);
   // Belts, ramps and junctions can sit at any of the four heights.
@@ -391,48 +390,99 @@ export function createBuilder(hooks) {
     return obj && !obj.path ? obj : null;
   };
 
+  const through = obj => obj && (obj.kind === 'ramp' || obj.kind === 'bridge');
+  // A ramp or bridge is a gantry cell. The chosen height wins, so looking at a
+  // post does not drop the belt back to the ground.
+  const beltDeck = () => (through(aimed()) ? deck : (look?.deck ?? deck));
+  const gantryAt = cell => {
+    const building = cell == null ? null : buildingAt(state.colony, cell);
+    return through(building) ? building : null;
+  };
+
   function endpoints() {
-    return { ...anchor, to: hit?.id ?? null, toCell: cursor, end: hit?.path ? (look.deck ?? deck) : deck };
+    return {
+      ...anchor,
+      to: hit?.id ?? null,
+      toCell: cursor,
+      end: hit?.path ? beltDeck() : deck,
+    };
   }
 
   const sender = () => ({
     from: hit?.id ?? null,
     fromCell: cursor,
-    start: hit?.path ? (look.deck ?? deck) : deck,
+    start: hit?.path ? beltDeck() : deck,
   });
 
+  function beltHit() {
+    const obj = aimed();
+    if (through(obj)) return beltAt(state.colony, cursor, deck);
+    return obj ?? beltAt(state.colony, cursor, look?.deck ?? deck);
+  }
+
   function aimBelt() {
-    hit = aimed() ?? beltAt(state.colony, cursor, deck);
+    hit = beltHit();
     if (anchor === null) {
       const { starts, reason } = beltStart(state, sender());
       problem = reason ?? null;
+      const docks = [];
       if (starts?.length === 1 && hit && !hit.path) {
         const dock = docksOf(state.world, hit).outputs[starts[0].port];
-        ghost = {
-          buildings: [],
-          belts: [],
-          colors: [],
-          docks: [{ ...dock, heading: dock.inward, lit: true }],
-        };
+        docks.push({ ...dock, heading: dock.inward, lit: true });
       }
+      const gantry = through(aimed()) ? aimed() : null;
+      ghost = {
+        buildings: [
+          ...(hit && !hit.path ? [{ ...hit, colors: hit.cells?.map(() => 'green') ?? [] }] : []),
+          ...(gantry ? [{ ...gantry, colors: gantry.cells.map(() => 'green') }] : []),
+        ],
+        belts: hit?.path ? [{ ...hit, shade: 'green' }] : [],
+        colors: [],
+        docks,
+        marks: cursor == null ? [] : [{ cell: cursor, deck: sender().start, role: 'from' }],
+      };
       return;
     }
     const spec = endpoints();
-    if (spec.from === spec.to && (spec.from != null || spec.fromCell === spec.toCell)) return;
+    if (spec.from === spec.to && (spec.from != null || spec.fromCell === spec.toCell)) {
+      ghost = {
+        buildings: [],
+        belts: hit?.path ? [{ ...hit, shade: 'green' }] : [],
+        colors: [],
+        docks: [],
+        marks: [{ cell: spec.fromCell ?? cursor, deck: spec.start, role: 'from' }].filter(
+          mark => mark.cell != null,
+        ),
+      };
+      return;
+    }
     const plan = route(state, spec);
     problem = plan.reason ?? null;
-    if (!plan.path) return;
+    const source = byId(spec.from);
     const docks = [];
     function light(b, which, index) {
       if (!b || b.path) return;
       const dock = docksOf(state.world, b)[which].find(
-        d => d.cell === plan.path.at(index) && (d.deck === plan.decks.at(index) || b.kind === 'hub'),
+        d => d.cell === plan.path?.at(index) && (d.deck === plan.decks?.at(index) || b.kind === 'hub'),
       );
       if (dock) docks.push({ ...dock, heading: dock.inward, lit: true });
     }
-    light(byId(spec.from), 'outputs', 0);
+    light(source, 'outputs', 0);
     light(hit, 'inputs', -1);
-    ghost = { kind: 'belt', ...spec, mk, ...plan, colors: [], docks };
+    const buildings = [source, hit, gantryAt(spec.fromCell), gantryAt(spec.toCell)]
+      .filter(obj => obj && !obj.path && obj.kind !== 'hub')
+      .filter((obj, index, list) => list.findIndex(other => other.id === obj.id) === index)
+      .map(obj => ({ ...obj, colors: obj.cells.map(() => 'green') }));
+    const belts = [source, hit].filter(obj => obj?.path).map(obj => ({ ...obj, shade: 'green' }));
+    const marks = [
+      { cell: spec.fromCell ?? plan.path?.[0], deck: spec.start, role: 'from' },
+      { cell: spec.toCell ?? plan.path?.at(-1), deck: spec.end, role: 'to' },
+    ].filter(mark => mark.cell != null);
+    if (!plan.path) {
+      ghost = { buildings, belts, colors: [], docks, marks };
+      return;
+    }
+    ghost = { kind: 'belt', ...spec, mk, ...plan, colors: [], docks, buildings, belts, marks };
   }
 
   function refresh(next = pick()) {
@@ -452,6 +502,12 @@ export function createBuilder(hooks) {
         if (obj.kind === 'trap' && state.world.biome[ghost.region] > obj.mk) ghost.colors.fill('red');
       } else if (BUILDINGS[tool]) {
         const height = INSERTABLE.includes(tool) ? (next.deck ?? deck) : deck;
+        if (tool === 'ramp') {
+          const line = beltAt(state.colony, id, deck) ?? beltAt(state.colony, id, deck + 1);
+          const i = line?.path.indexOf(id) ?? -1;
+          const nextCell = i >= 0 ? (line.path[i + 1] ?? line.path[i - 1]) : null;
+          if (nextCell != null) rotation = cellRing(state.world, id).indexOf(nextCell);
+        }
         ghost = { ...placement(state, tool, id, rotation, { deck: height }), mk };
         if (tool === 'trap' && state.world.biome[ghost.region] > mk) ghost.colors.fill('red');
       } else if (tool === 'paste') {
@@ -531,24 +587,36 @@ export function createBuilder(hooks) {
 
   function describeBelt() {
     if (problem) return status(problem, 'red');
+    const fromName = hit ? nameOf(hit).toLowerCase() : 'the ground';
     if (anchor === null)
       return status(
         hit
-          ? `Send goods from the ${nameOf(hit).toLowerCase()}.`
-          : 'Start on the ground, a building or a belt.',
+          ? `Send goods from the ${fromName}.`
+          : through(aimed())
+            ? `Start on the ${nameOf(aimed()).toLowerCase()} at ${deck} m.`
+            : 'Start on the ground, a building or a belt.',
       );
     const source = byId(anchor.from);
-    if (!ghost?.path) return status('Aim at the ground, a building or another belt.');
+    const startGantry = gantryAt(anchor.fromCell);
+    const startName = source
+      ? nameOf(source).toLowerCase()
+      : startGantry
+        ? nameOf(startGantry).toLowerCase()
+        : 'the ground';
+    if (!ghost?.path) return status(`From ${startName}. Aim at the ground, a building or another belt.`);
     const length = ghost.path.length;
     const cost = costOf('belt', mk, length);
     const planned = source?.planned || hit?.planned || !affordable(state.colony.hub, cost);
+    const endGantry = gantryAt(cursor);
     const target = !hit
-      ? 'with an open end'
+      ? endGantry
+        ? `to the ${nameOf(endGantry).toLowerCase()}`
+        : 'to an open end'
       : hit.path
         ? 'to the belt'
         : `to the ${nameOf(hit).toLowerCase()}, slot at ${ghost.decks.at(-1)} m`;
     status(
-      `${length} m ${target}.${planned ? ' It gets built when supplies arrive.' : ''}`,
+      `${length} m from ${startName} ${target}.${planned ? ' It gets built when supplies arrive.' : ''}`,
       'green',
       amounts(cost),
     );

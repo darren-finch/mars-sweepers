@@ -220,16 +220,26 @@ export function createView(world) {
       if (other) return other;
       const height = altitude - cellGround(world, cell);
       if (height > PICK.tallest) return null;
+      const beltDeck = Math.round(height - 0.15);
+      // Belts on a bridge or ramp win over the frame, so a look at the deck
+      // can start or finish a run without dropping the aim back to the ground.
+      const belt = beltDeck > 0 && Math.abs(height - 0.15 - beltDeck) < 0.4 && beltAt(colony, cell, beltDeck);
+      if (belt) return { cell, id: belt.id, deck: beltDeck };
       const b = buildingAt(colony, cell, Math.min(DECKS, Math.max(1, Math.floor(height + 0.3))));
       if (
         b &&
         b.kind !== 'hub' &&
         height < (PICK.height[b.kind] ?? BUILDINGS[b.kind].size) + (b.deck ?? 1) - 1
       )
-        return { cell, id: b.id };
-      const level = Math.round(height - 0.15);
-      const belt = level > 0 && Math.abs(height - 0.15 - level) < 0.4 && beltAt(colony, cell, level);
-      return belt ? { cell, id: belt.id, deck: level } : null;
+        return {
+          cell,
+          id: b.id,
+          deck:
+            b.kind === 'ramp' || b.kind === 'bridge'
+              ? Math.min(DECKS, Math.max(1, beltDeck || 1))
+              : undefined,
+        };
+      return null;
     }
     const close = Math.min(PICK.detail, reach);
     let clear = 0;
