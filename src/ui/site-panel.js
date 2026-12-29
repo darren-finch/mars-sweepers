@@ -1,8 +1,12 @@
 import { BUILDINGS, DUST, FACTORY, goods, ITEMS, RECIPES } from '../data/factory.js';
 import { STACK } from '../data/inventory.js';
+import { drawOf, LAUNCHER, SOLAR } from '../data/power.js';
 import { ROBOT } from '../data/robots.js';
 import { crateSlots, isMachine } from '../sim/flow.js';
-import { affordable, upgradeCost } from '../sim/layout.js';
+import { rateOf, targetsFor } from '../sim/launchers.js';
+import { affordable, topMk, upgradeCost } from '../sim/layout.js';
+import { capacityOf, gridsOf, isConnector, peakOf, sunlight } from '../sim/power.js';
+import { siteOf } from '../world/lattice.js';
 import { describeSlot, icon } from './icons.js';
 import { moveFocus } from './inventory.js';
 import { cap } from './keycap.js';
@@ -13,14 +17,25 @@ const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const num = n => format.format(n || 0);
 const total = stock => Object.values(stock).reduce((n, v) => n + v, 0);
 const unitOf = item => (DUST.includes(item) ? ' kg' : '');
-const POWER = { No: 'None', Small: 'Small', Medium: 'Medium', Large: 'Large', 'Very large': 'Very large' };
+// Rated draw, and what share of it the grid can give right now.
+export function powerText(kind, mk, share) {
+  const kw = drawOf(kind, mk);
+  if (!kw) return 'None';
+  if (share === undefined || share >= 0.995) return `${num(kw)} kW`;
+  return share > 0 ? `${num(kw)} kW, getting ${Math.round(100 * share)}%` : `${num(kw)} kW, not connected`;
+}
 const REASONS = {
   'Starved of input': 'Waiting for ingredients.',
   'Blocked output': 'The output is full. Connect a belt to carry it away.',
   'Catcher full': 'This is full. Connect a belt to carry the goods away.',
   'Belt at capacity': 'This belt is carrying all it can.',
+  'No power': 'There is no power here. Build a pylon within 40 m of this and of a powered building.',
+  'Not linked': 'Choose where this launcher sends its capsules.',
+  'Receiver full': 'The receiver is full. Connect a belt there to carry the goods away.',
+  'Out of range': 'The receiver is out of range. Move one of them closer or upgrade this launcher.',
 };
 export const problemOf = reason => REASONS[reason] ?? (reason ? `${reason}.` : '');
+const isPower = kind => SOLAR.includes(kind) || kind === 'battery' || isConnector(kind);
 const isStorage = kind => kind === 'crate' || kind === 'silo';
 export const siteName = b => (b.kind === 'hub' ? 'Landfall' : BUILDINGS[b.kind].name);
 
@@ -89,8 +104,17 @@ export function createSitePanel({ send, close, feedback }) {
 
   function upgradeHtml(b) {
     const mk = `<b>Mk.${b.mk}</b>`;
-    if (b.mk > state.colony.level)
-      return `<div class="s-mk">${mk}<p>Raise the colony level to upgrade this.</p></div>`;
+    if (b.mk >= topMk(state.colony, b.kind)) {
+      const { max = 5 } = BUILDINGS[b.kind];
+      const long = b.kind === 'launcher' && b.mk <= state.colony.level;
+      const why =
+        b.mk >= max
+          ? 'This is as good as it gets.'
+          : long
+            ? 'Unlock the long-range launcher at the research lab to upgrade this.'
+            : 'Raise the colony level to upgrade this.';
+      return `<div class="s-mk">${mk}<p>${why}</p></div>`;
+    }
     const cost = upgradeCost(b);
     const ready = affordable(state.colony.hub, cost);
     return `<div class="s-mk">${mk}<div class="s-cost">${costRow(cost)}</div>
@@ -151,7 +175,7 @@ export function createSitePanel({ send, close, feedback }) {
       <dl class="s-facts">
         <div><dt>Output rate</dt><dd data-live="rate"></dd></div>
         <div><dt>One batch</dt><dd data-live="batch"></dd></div>
-        <div><dt>Power</dt><dd>${POWER[BUILDINGS[b.kind].power]}</dd></div>
+        <div><dt>Power</dt><dd data-live="power"></dd></div>
       </dl>
       <div class="s-flow">
         <section><h3>Takes</h3><ul>${takes}</ul></section>
@@ -162,7 +186,7 @@ export function createSitePanel({ send, close, feedback }) {
       </div>`;
   }
 
-  function machineLive() {
+  function machineLive(b) {
     const now = live();
     const unit = unitOf(now.item);
     fill(
@@ -171,6 +195,7 @@ export function createSitePanel({ send, close, feedback }) {
     );
     body.querySelector('.s-status')?.classList.toggle('bad', !!now.reason);
     fill('work', undefined, now.progress || 0);
+    fill('power', powerText(b.kind, b.mk, now.power));
     fill('rate', now.perMinute ? `${num(now.perMinute)}${unit} a minute` : 'Not running');
     fill('batch', now.seconds ? `${num(now.seconds)} s` : 'Not chosen');
     (now.input ?? []).forEach((slot, k) => {
@@ -236,7 +261,7 @@ export function createSitePanel({ send, close, feedback }) {
         <div><dt>Waiting for work</dt><dd data-live="idle"></dd></div>
         <div><dt>Regions left</dt><dd data-live="open"></dd></div>
         <div><dt>Works within</dt><dd>${ROBOT.radius[b.mk]} m</dd></div>
-        <div><dt>Power</dt><dd>${POWER[BUILDINGS.dock.power]}</dd></div>
+        <div><dt>Power</dt><dd data-live="power"></dd></div>
         <div><dt>Crumbs are built at</dt><dd>Mk.${state.fleet?.kinds.crumb.top ?? 1}</dd></div>
       </dl>
       <p>Buy Crumbs at the shop, on the Robots tab. New ones go to the nearest dock with a free slot.</p>
@@ -259,6 +284,141 @@ export function createSitePanel({ send, close, feedback }) {
     fill('crew', `${dock.crew} of ${dock.slots}`);
     fill('idle', String(dock.idle));
     fill('open', whole.format(dock.open));
+    fill('power', powerText(b.kind, b.mk, live().power));
+  }
+
+  /* Power */
+
+  // The grid this building is on, as the last report had it.
+  function gridOf(b) {
+    const root = gridsOf(state.world, state.colony).of.get(b.id);
+    return state.stats?.power.grids.find(grid => grid.id === root);
+  }
+  const minutes = seconds =>
+    seconds < 90 ? `${Math.max(1, Math.round(seconds))} seconds` : `${Math.round(seconds / 60)} minutes`;
+
+  function powerHtml(b) {
+    const facts = [
+      ['Grid makes', 'made'],
+      ['Grid needs', 'wanted'],
+      ['Stored', 'stored'],
+    ];
+    if (SOLAR.includes(b.kind)) facts.unshift(['At full sun', 'peak']);
+    return `<div class="s-status"><p data-live="status"></p><progress data-live="full" max="1"></progress></div>
+      <dl class="s-facts">${facts.map(([name, key]) => `<div><dt>${name}</dt><dd data-live="${key}"></dd></div>`).join('')}</dl>
+      <p>${controlText(BUILDINGS[b.kind].description)}</p>`;
+  }
+
+  function powerLive(b) {
+    const { colony, world } = state;
+    const grid = gridOf(b);
+    const now = live();
+    fill('made', `${num(grid?.made)} kW`);
+    fill('wanted', `${num(grid?.wanted)} kW`);
+    fill('stored', grid?.capacity ? `${num(grid.stored)} of ${num(grid.capacity)} kWh` : 'No batteries');
+    const short = grid && grid.share < 0.995;
+    let text, share;
+    if (SOLAR.includes(b.kind)) {
+      const peak = peakOf(colony, b.mk);
+      fill('peak', `${num(peak)} kW`);
+      share = (now.made || 0) / peak;
+      const storm =
+        sunlight({ ...colony, weather: null }, siteOf(world, b)) > sunlight(colony, siteOf(world, b));
+      text = !now.made
+        ? 'The sun is down here. It makes nothing until morning.'
+        : `Making ${num(now.made)} kW.${storm ? ' A storm is blocking most of the sun.' : ''}`;
+    } else if (b.kind === 'battery') {
+      const most = capacityOf(colony, b.mk);
+      share = (now.charge || 0) / most;
+      const drain = (grid?.wanted ?? 0) - (grid?.made ?? 0);
+      const left = grid?.stored > 0 && drain > 0.05 ? (3600 * grid.stored) / drain : 0;
+      text = `Holds ${num(now.charge)} of ${num(most)} kWh. ${
+        left
+          ? `The grid can run for ${minutes(left)} on its batteries.`
+          : share >= 0.995
+            ? 'It is full.'
+            : drain < -0.05
+              ? 'It is charging.'
+              : ''
+      }`;
+    } else {
+      share = grid ? grid.share : 0;
+      text = !grid
+        ? 'Nothing here makes power. Connect Landfall, a panel or a battery.'
+        : !grid.users
+          ? 'No machine is connected yet.'
+          : short
+            ? `Every machine on this grid is running at ${Math.round(100 * grid.share)}%. Build more panels or batteries.`
+            : `Powering ${grid.users} ${grid.users === 1 ? 'building' : 'buildings'} in full.`;
+    }
+    body.querySelector('.s-status')?.classList.toggle('bad', !!short);
+    fill('status', text.trim());
+    fill('full', undefined, share);
+  }
+
+  /* Launchers and receivers */
+
+  const siteId = row => `${row.name} ${row.id}`;
+  const farText = metres => (metres < 1000 ? `${whole.format(metres)} m` : `${num(metres / 1000)} km`);
+
+  function launcherHtml(b) {
+    const targets = targetsFor(state.world, state.colony, b);
+    const range = LAUNCHER.range[b.mk];
+    return `<div class="s-status"><p data-live="status"></p><progress data-live="full" max="1"></progress></div>
+      <dl class="s-facts">
+        <div><dt>Reaches</dt><dd>${range === Infinity ? 'Anywhere' : farText(range)}</dd></div>
+        <div><dt>One capsule</dt><dd>${LAUNCHER.payload[b.mk]} kg</dd></div>
+        <div><dt>Fires</dt><dd data-live="rate"></dd></div>
+        <div><dt>Power</dt><dd data-live="power"></dd></div>
+      </dl>
+      <h3>Sends capsules to</h3>
+      ${
+        targets.length
+          ? `<div class="s-recipes s-links" role="group" aria-label="Sends capsules to">${targets
+              .slice(0, 40)
+              .map(
+                row =>
+                  `<button data-link="${row.id}" aria-pressed="${b.link === row.id}">${siteId(row)}<small>${farText(row.metres)} away</small></button>`,
+              )
+              .join('')}</div>`
+          : '<p>Nothing in range can catch a capsule. Build a receiver, or a hopper Mk.3 or better.</p>'
+      }`;
+  }
+
+  function launcherLive(b) {
+    const { output, reason, power } = live();
+    const held = total(output);
+    const payload = LAUNCHER.payload[b.mk];
+    fill('rate', `${num(rateOf(state.colony, b, power ?? 1))} a minute`);
+    fill('power', powerText(b.kind, b.mk, power));
+    fill('full', undefined, Math.min(1, held / payload));
+    const bad = !!reason && reason !== 'Starved of input';
+    body.querySelector('.s-status')?.classList.toggle('bad', bad);
+    fill(
+      'status',
+      reason
+        ? bad
+          ? problemOf(reason)
+          : 'Waiting for goods. Connect a belt to the orange input.'
+        : `Holds ${whole.format(held)} kg.`,
+    );
+  }
+
+  function receiverHtml(b) {
+    const from = state.colony.buildings.filter(other => other.link === b.id && !other.planned);
+    return `<div class="s-status"><p data-live="status"></p><progress data-live="full" max="1"></progress></div>
+      <p>${from.length ? `${from.length} ${from.length === 1 ? 'launcher sends' : 'launchers send'} capsules here.` : 'No launcher sends capsules here yet. Open a launcher to choose this receiver.'}</p>`;
+  }
+
+  function receiverLive() {
+    const { output, reason } = live();
+    const held = total(output);
+    body.querySelector('.s-status')?.classList.toggle('bad', !!reason);
+    fill(
+      'status',
+      `Holds ${whole.format(held)} of ${whole.format(FACTORY.receiverCapacity)} kg. ${problemOf(reason)}`.trim(),
+    );
+    fill('full', undefined, held / FACTORY.receiverCapacity);
   }
 
   function smallHtml(b) {
@@ -286,6 +446,12 @@ export function createSitePanel({ send, close, feedback }) {
     fill('status', `This belt is carrying ${cargo}.${full}`);
   }
 
+  const PAGES = {
+    dock: [dockHtml, dockLive],
+    launcher: [launcherHtml, launcherLive],
+    receiver: [receiverHtml, receiverLive],
+  };
+
   function renderBag() {
     const p = state.players[0];
     const storage = isStorage(byId(id).kind);
@@ -309,12 +475,14 @@ export function createSitePanel({ send, close, feedback }) {
   // replacement, or on Close, so the keys keep working.
   function keepFocus(draw) {
     const last = document.activeElement;
-    const { act, field, value } = last?.dataset ?? {};
+    const { act, field, value, link } = last?.dataset ?? {};
     draw();
     if (!dialog.open || dialog.contains(document.activeElement)) return;
     const again = field
       ? `[data-field="${field}"][data-value="${value}"]`
-      : act && `[data-act="${act}"]:enabled`;
+      : link
+        ? `[data-link="${link}"]`
+        : act && `[data-act="${act}"]:enabled`;
     ((again && find(again)) || find('[data-act="close"]')).focus({ preventScroll: true });
   }
   const render = () => keepFocus(draw);
@@ -333,14 +501,13 @@ export function createSitePanel({ send, close, feedback }) {
       ? machineHtml
       : isStorage(b.kind)
         ? storageHtml
-        : b.kind === 'dock'
-          ? dockHtml
-          : smallHtml;
+        : (PAGES[b.kind]?.[0] ?? (isPower(b.kind) ? powerHtml : smallHtml));
     const main = page(b);
     paint(body, main + upgradeHtml(b));
-    if (machine) machineLive();
+    if (machine) machineLive(b);
     else if (isStorage(b.kind)) storageLive(b);
-    else if (b.kind === 'dock') dockLive(b);
+    else if (PAGES[b.kind]) PAGES[b.kind][1](b);
+    else if (isPower(b.kind)) powerLive(b);
     else if (b.path) beltLive();
   }
 
@@ -362,12 +529,15 @@ export function createSitePanel({ send, close, feedback }) {
   dialog.onclick = event => {
     const button = event.target.closest('button');
     if (!button || button.disabled) return;
-    const { act, field, value, store, take } = button.dataset;
+    const { act, field, value, store, take, link } = button.dataset;
     if (act === 'close') return close();
     if (act === 'upgrade') return run({ type: 'upgrade', target: id });
     if (act === 'store') return run({ type: 'store', target: id });
     if (act === 'moveCrew') return run({ type: 'moveCrew', dock: id });
     if (act === 'take') return run({ type: 'take', target: id });
+    // Choosing the current target again breaks the link.
+    if (link)
+      return run({ type: 'link', target: id, to: byId(id).link === Number(link) ? null : Number(link) });
     if (field) return run({ type: 'configure', target: id, [field]: value || null });
     if (store) return run({ type: 'store', target: id, item: store });
     if (take) return run({ type: 'take', target: id, item: take, amount: STACK });

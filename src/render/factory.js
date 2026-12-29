@@ -17,6 +17,8 @@ import {
 import { beltView } from './belt-view.js';
 import { createFactoryMap } from './factory-map.js';
 import { machineMotion } from './machine-motion.js';
+import { powerLines } from './power-lines.js';
+import { slerp } from '../world/surface.js';
 import { ren } from './renderer.js';
 
 const pictures = new Map();
@@ -154,6 +156,7 @@ export function createFactory(world, root, relief) {
   });
   const conveyor = beltView(site, paint);
   const motion = machineMotion(site, paint);
+  const lines = powerLines(site);
   const last = new T.Vector3(),
     point = new T.Vector3();
   let version,
@@ -202,6 +205,17 @@ export function createFactory(world, root, relief) {
     return new T.Matrix4()
       .makeBasis(side.multiplyScalar(size), up, front.multiplyScalar(size))
       .setPosition(at);
+  }
+
+  // How far a launcher must turn from its front to face its target.
+  function aimOf(colony, { cell, link }, matrix) {
+    const target = link != null && colony.buildings.find(b => b.id === link);
+    if (!target) return 0;
+    const from = cellPoint(world, cell);
+    const p = new T.Vector3(...slerp(from, cellPoint(world, target.cell), 0.01)).sub(new T.Vector3(...from));
+    const side = new T.Vector3().setFromMatrixColumn(matrix, 0),
+      front = new T.Vector3().setFromMatrixColumn(matrix, 2);
+    return Math.atan2(p.dot(side), p.dot(front));
   }
 
   // The middle of the edge between two cells, at belt height.
@@ -288,7 +302,7 @@ export function createFactory(world, root, relief) {
       const matrix = stand(b.cell, b.rotation, raised);
       const live = !shade && distance <= SCENERY.beltDetail;
       put(b.kind, b.mk, shade, matrix, live ? '' : shade ? 'still' : 'far');
-      if (live) nearby.push({ id: b.id, kind: b.kind, matrix });
+      if (live) nearby.push({ id: b.id, kind: b.kind, matrix, aim: aimOf(colony, b, matrix) });
       if (raised) legs(b.cell, b.rotation, raised, shade);
       if (!preview) continue;
       group.add(new T.Mesh(footprint(world, b.cells, b.colors), overlay));
@@ -432,6 +446,7 @@ export function createFactory(world, root, relief) {
       last.copy(point);
       version = colony.layoutVersion;
       conveyor.rebuild();
+      lines.rebuild(world, colony, awayFrom);
       populate(built, colony, colony.buildings, colony.belts, false);
       dirty = true;
     }
@@ -465,6 +480,7 @@ export function createFactory(world, root, relief) {
   }
   return {
     update,
+    fired: motion.fired,
     preview(value) {
       ghost = value;
       dirty = true;
@@ -481,6 +497,7 @@ export function createFactory(world, root, relief) {
       map.dispose();
       conveyor.dispose();
       motion.dispose();
+      lines.dispose();
       for (const resource of [paint, ...Object.values(ghosts), overlay, ...cache.values()])
         resource.dispose();
     },

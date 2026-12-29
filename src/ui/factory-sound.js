@@ -44,6 +44,8 @@ export function createFactoryMix() {
       if (!b || b.planned || !VOICES[b.kind]) continue;
       if (b.kind === 'trap') {
         if (site.reason || world.biome[b.region] > b.mk) continue;
+      } else if (MIX.hum[b.kind]) {
+        if (site.made === 0 || site.charge === 0) continue;
       } else if (site.working !== undefined) {
         if (!site.working) continue;
       } else {
@@ -61,7 +63,7 @@ export function createFactoryMix() {
       const p = siteOf(world, b);
       const distance = Math.hypot(p[0] - x, p[1] - y, p[2] - z) * world.radius;
       if (distance < MIX.range) {
-        mix.push({ id: b.id, kind: b.kind, level: (1 - distance / MIX.range) ** 2 });
+        mix.push({ id: b.id, kind: b.kind, level: (MIX.hum[b.kind] ?? 1) * (1 - distance / MIX.range) ** 2 });
       }
     }
     mix.sort((a, b) => b.level - a.level);

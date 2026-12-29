@@ -23,6 +23,8 @@ export const FACTORY_AUDIO = {
   hold: 0.65, // seconds the rollers coast after the last load
   fade: 0.065,
   hissQ: 1.2,
+  // Cables and panels are everywhere, so machines are always picked before them.
+  hum: { solar: 0.3, array: 0.35, battery: 0.45, pylon: 0.25, tower: 0.4 },
 };
 
 // A motor, band-limited noise and a mechanical cycle. Depth controls how
@@ -57,6 +59,14 @@ export const VOICES = {
   dock: voice('triangle', 148, 0.044, 1250, 0.16, 2.7, 0.52, 7),
   beacon: voice('sine', 620, 0.018, 2600, 0.05, 0.8, 0.97, 5),
   fence: voice('sawtooth', 100, 0.021, 900, 0.09, 14, 0.24, 3),
+  // Power hums, launchers tick over and a receiver's net creaks.
+  solar: voice('sine', 100, 0.012, 1800, 0.012, 0.3, 0.2, 1),
+  array: voice('sine', 100, 0.017, 2100, 0.018, 0.22, 0.26, 1),
+  battery: voice('triangle', 50, 0.04, 600, 0.05, 0.5, 0.3, 1),
+  pylon: voice('sawtooth', 100, 0.009, 2900, 0.035, 25, 0.18, 0),
+  tower: voice('sawtooth', 50, 0.016, 2400, 0.055, 25, 0.22, 0),
+  launcher: voice('triangle', 88, 0.05, 1450, 0.12, 1.1, 0.6, 26),
+  receiver: voice('triangle', 126, 0.035, 700, 0.17, 1.9, 0.85, 12),
   unloader: voice('triangle', 192, 0.037, 1600, 0.14, 4.3, 0.75, 28),
 };
 
@@ -173,6 +183,15 @@ export const RECORDED = {
   chirp: { keep: 0, play: [['chirp', 0.3, 0, 1.25]] },
   chug: { keep: 0, play: [['chirp', 0.4, 0, 0.6]] },
   fire: { keep: 0.8, play: [['popper', 0.35, 0, 0.7]] },
+  // A coil discharging, then the capsule cutting the air.
+  launch: {
+    keep: 0.5,
+    play: [
+      ['pulse', 0.4, 0, 1.35],
+      ['cut', 0.45, 0.05, 0.9],
+    ],
+  },
+  link: { keep: 0.4, play: [['servo', 0.45]] },
 };
 
 const sweep = (loop, volume, rate, hit, every, hitVolume = 1) => ({

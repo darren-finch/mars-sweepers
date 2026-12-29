@@ -4,6 +4,7 @@ import { cargoModel } from './belt-goods.js';
 import { slots } from './belt-stream.js';
 import { hasKit, kit, kitFigure, paintedMaterial } from './kit.js';
 import { DETAILS, MOVING } from './machine-parts.js';
+import { POWER_CORES } from './power-art.js';
 import { BUILDINGS, RECIPES, SLOTS } from '../data/factory.js';
 import { JUNCTIONS, mouthsOf } from '../sim/layout.js';
 
@@ -13,7 +14,7 @@ const paint = [DARK, RUST, BLUE, YEL, 0x57c9d3, 0xb4daff];
 const windowBlue = 0x183949;
 const LAMP = { emissive: 0xffb03c, emissiveIntensity: 1.6 };
 // Complete as they are: no slab, control box or belt mouths.
-const STANDALONE = new Set(['bridge', 'ramp', 'beacon', 'fence']);
+const STANDALONE = new Set(['bridge', 'ramp', 'beacon', 'fence', 'solar', 'array', 'pylon', 'tower']);
 
 function band(g, radius, y, color, x = 0, z = 0) {
   mk(g, tor(radius, 0.065), color, x, y, z).rotation.x = PI / 2;
@@ -390,7 +391,13 @@ export function slotGeometry() {
 
 // Machines that make something carry a lamp on their control box. Green means
 // working, yellow short of goods and red blocked. The panels say it in words.
-export const LAMPS = new Set(['trap', 'reclaimer', 'dock', ...Object.values(RECIPES).map(r => r.machine)]);
+export const LAMPS = new Set([
+  'trap',
+  'reclaimer',
+  'dock',
+  'launcher',
+  ...Object.values(RECIPES).map(r => r.machine),
+]);
 export function lampSpot(kind, up = 0) {
   return [BUILDINGS[kind].size / 2 - 0.47, 1.44 + up, -0.32];
 }
@@ -438,6 +445,7 @@ function works(g, core, kind) {
 }
 
 const cores = {
+  ...POWER_CORES,
   smelter(g) {
     mk(g, cyl(1.95, 2.1, 0.24, 28), 0x565b6b, 0, 0.1);
     mk(g, cyl(1.3, 0.95, 1.5, 24), DARK, 0, 1.5);
@@ -515,7 +523,7 @@ const cores = {
 function model(kind, tier, plain) {
   const g = new T.Group();
   let core;
-  if (cores[kind]) cores[kind]((core = new T.Group()));
+  if (cores[kind]) cores[kind]((core = new T.Group()), tier);
   else core = Object.hasOwn(original, kind) ? machModel(original[kind]) : extraModel(kind);
   if (STANDALONE.has(kind)) return core;
   if (JUNCTIONS.includes(kind)) {

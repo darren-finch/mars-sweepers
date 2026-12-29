@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { CELLS, pathPoints, siteOf } from '../world/lattice.js';
-import { direction } from '../world/surface.js';
+import { gridsOf } from '../sim/power.js';
+import { direction, slerp } from '../world/surface.js';
+import { arcPoints, linksOf } from './power-lines.js';
 
 // Fixed pixel sizes keep the symbols legible at either end of the zoom range.
 function symbol(regrown) {
@@ -42,6 +44,13 @@ export function createFactoryMap(world, root, relief) {
   const buildings = symbol(false),
     patches = symbol(true);
   const line = new T.LineBasicMaterial({ color: 0xb5e4ff, toneMapped: false });
+  const wire = new T.LineBasicMaterial({ color: 0xffce60, toneMapped: false });
+  const arc = new T.LineBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.75,
+    toneMapped: false,
+  });
   root.add(group);
   let version;
 
@@ -57,7 +66,7 @@ export function createFactoryMap(world, root, relief) {
     if (!vertices.length) return;
     const geometry = new T.BufferGeometry();
     geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
-    const Draw = material === line ? T.LineSegments : T.Points;
+    const Draw = material.isLineBasicMaterial ? T.LineSegments : T.Points;
     group.add(new Draw(geometry, material));
   }
   return {
@@ -84,6 +93,27 @@ export function createFactoryMap(world, root, relief) {
           last = next;
         }
       }
+      // Tower links in yellow, and launcher arcs in white well above the ground.
+      const wires = [],
+        arcs = [];
+      function trace(list, points) {
+        points.reduce((last, next) => (list.push(...last, ...next), next));
+      }
+      for (const { a, b, metres } of gridsOf(world, colony).cables) {
+        if (metres < 60) continue;
+        const from = siteOf(world, a),
+          to = siteOf(world, b);
+        const steps = Math.ceil(metres / 60);
+        trace(
+          wires,
+          Array.from({ length: steps + 1 }, (_, i) => position(slerp(from, to, i / steps), 0.02)),
+        );
+      }
+      for (const [a, b] of linksOf(colony))
+        trace(
+          arcs,
+          arcPoints(world, a, b).map(([p, up]) => position(p, 0.02 + up / world.radius)),
+        );
       // A shortage can refill tens of thousands of regions in contiguous patches.
       const sectors = new Set();
       for (const id of colony.regrown) {
@@ -92,13 +122,16 @@ export function createFactoryMap(world, root, relief) {
         regrown.push(...position(direction(world, id), 0.024));
       }
       add(routes, line);
+      add(wires, wire);
+      add(arcs, arc);
       add(regrown, patches);
       add(pins, buildings);
     },
     dispose() {
       clear();
       group.removeFromParent();
-      for (const resource of [buildings.map, patches.map, buildings, patches, line]) resource.dispose();
+      for (const resource of [buildings.map, patches.map, buildings, patches, line, wire, arc])
+        resource.dispose();
     },
   };
 }

@@ -59,13 +59,44 @@ function production({ state, button }) {
   return html;
 }
 
+const kw = n => (n >= 1000 ? `${one.format(n / 1000)} MW` : `${one.format(n || 0)} kW`);
+
+function powerPage({ state, button }) {
+  const { grids, made, wanted, stored, capacity, dark } = state.stats.power;
+  let html = `<p>${withKeys('Panels work while the sun is up. Batteries carry a grid through the night.')}</p>
+    <div class="stock">
+      <div><span>Making now</span><b>${kw(made)}</b></div>
+      <div><span>Needed now</span><b>${kw(wanted)}</b></div>
+      <div><span>Stored</span><b>${one.format(stored)} of ${one.format(capacity)} kWh</b></div>
+    </div>${dark ? `<p>${dark === 1 ? '1 building has' : `${dark} buildings have`} no power at all. The Production tab lists them.</p>` : ''}
+    <h3 class="heading">Power grids</h3>`;
+  const { buildings } = state.colony;
+  for (const grid of grids) {
+    const b = buildings.find(row => row.id === grid.id);
+    if (!b) continue;
+    const place =
+      b.kind === 'hub' ? 'Landfall grid' : `Grid at ${BUILDINGS[b.kind].name.toLowerCase()} ${b.id}`;
+    const night = grid.stored > 0 && grid.wanted > grid.made;
+    const text = !grid.users
+      ? 'No machine is connected.'
+      : grid.share < 0.995
+        ? `Short of power. ${grid.users === 1 ? 'Its machine runs' : `All ${grid.users} buildings run`} at ${Math.round(100 * grid.share)}%.`
+        : night
+          ? 'Running on batteries.'
+          : 'Every building has full power.';
+    html += `<article><div><h3>${place}</h3><p>${text}</p>
+      <p><b>${kw(grid.made)} made</b> and <b>${kw(grid.wanted)} needed</b>${grid.capacity ? `, with ${one.format(grid.stored)} of ${one.format(grid.capacity)} kWh stored` : ''}.</p></div>${button('View site', { view: b.region }, { style: 'quiet' })}</article>`;
+  }
+  return html;
+}
+
 // The same screen hangs in the shop and sits in the contractor's hand.
 export function createMonitor({ close, focus }) {
   const station = createStation({
     id: 'monitorPanel',
     title: 'Resources monitor',
-    tabs: { stock: 'Hub stock', production: 'Production' },
-    pages: { stock, production },
+    tabs: { stock: 'Hub stock', production: 'Production', power: 'Power' },
+    pages: { stock, production, power: powerPage },
     close,
     async onCommand({ view }) {
       focus(view);

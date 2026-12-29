@@ -1,5 +1,17 @@
 # Changelog
 
+## 29 December 2026: Stage 6, power and launchers
+
+- **Solar panels, solar arrays and battery banks** run the factory. Panels follow the sun at their own spot on the planet and storms dim them. Landfall gives 40 kW to anything within 60 m, so the first machines work without solar.
+- **Pylons and transmission towers** join buildings into grids, with cables drawn between them. When a grid runs short, every machine on it slows by the same share.
+- **Capsule launchers** fire goods to a receiver or a catching hopper, up to anywhere on the planet at Mk.5. Their arcs show in the world and from orbit, and the barrel turns, kicks and fires each capsule.
+- Every machine now uses power. Its panel, the ghost in build mode, the look-at line and the lamp say so. The resources monitor has a **Power** tab with every grid.
+- Static fences need power to hold back storm dust.
+- Saves move to version 12. Older factories get the solar plans and enough parts to keep running. The co-op protocol moves to 3.
+- Kilns and robot docks need no power at Mk.1.
+- **Checked:** 241 Node tests, 16 of them new: a planet-wide grid runs at full power through a whole sol, a Mk.5 launcher reaches the far side of the planet, brownouts share the shortage, and full receivers lose nothing. Desktop and touch-emulated autopilot passed all three planets. The four-window co-op check passed with a restart. Pictures of every new building, a working launcher pair, the orbit map and the new panels were looked at.
+- **Not checked:** nobody has listened to the new sounds, and no real phone was used. The balance simulator does not know about power or launchers yet; Stage 9 adds them.
+
 ## 29 December 2026: Stage 5, robots
 
 - **Crumbs** live in robot docks, sweep the regions around them and bring the dust back. **Mother Mops** sweep wide strips and fire capsules at hoppers Mk.3 or better. Orbital sweepers are ready for the satellites in Stage 7.

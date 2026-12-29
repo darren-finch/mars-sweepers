@@ -1,3 +1,4 @@
+import { drawOf, POWER } from '../data/power.js';
 import { DEPOT } from '../data/scenery.js';
 import { costOf, route } from '../sim/layout.js';
 import { initRobots } from '../sim/robots.js';
@@ -7,7 +8,7 @@ import { cellPoint } from '../world/lattice.js';
 // Version 9 rebuilt every region and put buildings on a 1 m grid. Nothing from
 // before it can be converted, so older saves are deleted when the game opens.
 // Later versions must convert from here instead.
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 const OLDEST = 9;
 
 export const isRetired = ({ version }) => !(version >= OLDEST);
@@ -107,12 +108,32 @@ function moveHubBelts(state) {
   colony.layoutVersion++;
 }
 
+// Machines ran for free before version 12. A colony that already has some is given the
+// plans, and enough parts at the hub to connect and power every one of them.
+function givePower({ colony }) {
+  const needy = (colony.buildings ?? []).filter(b => !b.planned && drawOf(b.kind, b.mk));
+  if (!needy.length) return;
+  if (!colony.advancements.includes('solar')) colony.advancements.push('solar');
+  const kw = needy.reduce((n, b) => n + drawOf(b.kind, b.mk), 0);
+  const panels = Math.ceil((3 * kw) / POWER.panel[2]);
+  const pylons = needy.length + 4;
+  const batteries = Math.ceil(kw / 40);
+  const parts = {
+    panel2: 2 * panels,
+    iron: 12 * (panels + pylons),
+    wire: 4 * pylons + 16 * batteries,
+    plate: 10 * batteries,
+  };
+  for (const [item, n] of Object.entries(parts)) colony.hub[item] = (colony.hub[item] || 0) + n;
+}
+
 export function upgrade(state) {
   if (state.version === 9) fitDeposits(state);
   if (state.colony.depotOffsets) state.world.depotOffsets = state.colony.depotOffsets;
   if (state.version === 9) moveHubBelts(state);
   // Version 11 added robots. A world without any starts with an empty fleet.
   if (state.version < 11) initRobots(state);
+  if (state.version < 12) givePower(state);
   state.version = SAVE_VERSION;
   return state;
 }

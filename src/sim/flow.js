@@ -1,5 +1,6 @@
 import { BELT_RATES, BUILDINGS, DUST, FACTORY as F, ITEMS, RECIPES, SLOTS } from '../data/factory.js';
 import { LANDING } from '../data/landing.js';
+import { drawOf, LAUNCHER } from '../data/power.js';
 import { ROBOT } from '../data/robots.js';
 import { siteOf } from '../world/lattice.js';
 import { dot } from '../world/surface.js';
@@ -54,8 +55,9 @@ for (const options of Object.values(machines)) options.sort((a, b) => b.value - 
 export const isMachine = kind => Object.hasOwn(machines, kind);
 export const emptySlots = kind => Array.from({ length: SLOTS[kind] ?? 0 }, () => ({}));
 
+const senders = ['trap', 'dock', 'receiver'];
 function accepts(b, item, slot) {
-  if (b.kind === 'trap' || b.kind === 'dock') return false;
+  if (senders.includes(b.kind)) return false;
   if (b.kind === 'crate' || b.kind === 'silo') return !b.filterIn || b.filterIn === item;
   if (b.kind === 'unloader') return !b.filter || b.filter === item;
   const rules = machines[b.kind];
@@ -92,6 +94,11 @@ export function room(b, item, slot = 0) {
       return F.siloCapacity - mass(stock);
     case 'hopper':
       return F.hopperCapacity - mass(stock);
+    case 'receiver':
+      return F.receiverCapacity - mass(stock);
+    // Room for two capsules of each kind of goods, so mixed belts never jam it.
+    case 'launcher':
+      return 2 * LAUNCHER.payload[b.mk] - (stock[item] || 0);
     default:
       return F.junctionCapacity - mass(stock);
   }
@@ -308,8 +315,12 @@ export function speedOf(colony, b) {
   let speed = (1 + (b.mk - baseMk) * F.mkSpeed) * (1 + (colony.research.machine || 0) * F.machineSpeed);
   if (colony.machineBonus) speed *= 1 + F.machineBonus;
   if (colony.kilnBonus && b.kind === 'kiln' && b.mk === 1) speed *= 1 + F.kilnBonus;
-  return speed;
+  return speed * powerOf(b);
 }
+
+// The share of its power a building is getting. New ones wait for the next reading.
+export const powerOf = b => (drawOf(b.kind, b.mk) ? (b.power ?? 1) : 1);
+export const unpowered = b => !(powerOf(b) > 0);
 
 function craft(b, colony, stats) {
   const research = colony.research;
@@ -339,6 +350,10 @@ function craft(b, colony, stats) {
   }
   if ((b.working || b.lastRecipe) !== chosen.item) b.progress = 0;
   b.working = chosen.item;
+  if (unpowered(b)) {
+    b.reason = 'No power';
+    return;
+  }
   b.progress += speedOf(colony, b) / F.hz;
   if (b.progress + epsilon < chosen.seconds) return;
   // Commit the entire batch together. Demolition during a craft simply
@@ -384,6 +399,9 @@ export function beltView(belt) {
 // What a panel or a look-at line needs to know about one building right now.
 export function siteView(colony, b) {
   const view = { id: b.id, output: b.output, reason: b.reason || '' };
+  if (drawOf(b.kind, b.mk)) view.power = b.power ?? 1;
+  if (b.made !== undefined) view.made = b.made;
+  if (b.charge !== undefined) view.charge = b.charge;
   if (!isMachine(b.kind)) return view;
   const item = b.recipe && b.recipe !== 'auto' ? b.recipe : b.working || b.lastRecipe || null;
   const rule = machines[b.kind].find(r => r.item === item);
@@ -395,7 +413,7 @@ export function siteView(colony, b) {
     working: !!b.working && !b.reason,
     progress: rule && b.working ? Math.min(1, (b.progress || 0) / rule.seconds) : 0,
     perMinute: rule ? (60 * speed * rule.amount) / rule.seconds : 0,
-    seconds: rule ? rule.seconds / speed : 0,
+    seconds: rule && speed ? rule.seconds / speed : 0,
   };
 }
 
@@ -425,6 +443,8 @@ export function flow(state) {
     else if (b.kind === 'hopper' && mass(b.output) >= F.hopperCapacity) {
       b.reason = b.mk >= 3 ? 'Catcher full' : 'Blocked output';
     } else if (b.kind === 'dock' && mass(b.output) > ROBOT.buffer[b.mk] - 1) b.reason = 'Blocked output';
+    else if (b.kind === 'receiver' && mass(b.output) > F.receiverCapacity - 1) b.reason = 'Blocked output';
+    else if ((b.kind === 'dock' || b.kind === 'fence') && unpowered(b)) b.reason = 'No power';
     dispatch(colony, b, lines);
   }
   clock(stats);

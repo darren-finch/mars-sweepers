@@ -75,6 +75,7 @@ export const SCENERY = {
 
 // Working machines near the player.
 export const MACHINE_LOOK = {
+  swing: 1.1, // Radians a second a launcher turns.
   lamp: { working: 0x5effac, waiting: 0xffcf44, blocked: 0xff483e, blockedDim: 0x6b2622, unknown: 0x6b6670 },
   puffs: 5,
   rise: 0.34, // Puffs a second, as a share of their life.

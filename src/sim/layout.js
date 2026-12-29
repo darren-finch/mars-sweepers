@@ -1,6 +1,7 @@
 // Pure queries shared by the hammer's preview and the authoritative worker.
 import { BELT_SECTION, BUILDINGS, buildCost, DECKS, SLOTS } from '../data/factory.js';
 import { DEPOT, PROPS } from '../data/scenery.js';
+import { LAUNCHER } from '../data/power.js';
 import { depotDocks } from '../world/depot.js';
 import { FLAGS } from '../world/generate.js';
 import {
@@ -26,7 +27,13 @@ export function unlocked(colony, kind) {
   );
 }
 
-export const topMk = colony => (colony.creative ? 5 : colony.level + 1);
+// The best Mk this colony can build, of one kind or in general.
+export function topMk(colony, kind) {
+  let mk = colony.creative ? 5 : colony.level + 1;
+  if (kind === 'launcher' && !colony.creative && !colony.advancements.includes('longRange'))
+    mk = Math.min(mk, LAUNCHER.longRange - 1);
+  return Math.min(mk, BUILDINGS[kind]?.max ?? 5);
+}
 
 // A belt is priced by its length in metres. Prices stay whole.
 export function costOf(kind, mk, length = 1) {
@@ -54,6 +61,8 @@ export const joins = (belt, id) => belt.from === id || belt.to === id;
 // Junctions sit on one deck, so they can be stacked. A ramp joins two decks.
 // Everything else fills its cells from the ground up.
 export const JUNCTIONS = ['splitter', 'merger', 'filter', 'priority', 'unloader'];
+// These stand on legs, so there may be dust or rock underneath.
+export const STILTS = ['ramp', 'pylon', 'tower'];
 export const INSERTABLE = JUNCTIONS.filter(kind => kind !== 'unloader');
 function decksOf({ kind, deck = 1 }) {
   if (JUNCTIONS.includes(kind)) return [deck];
@@ -179,12 +188,12 @@ export function placement(
   const colors = cells.map(id => {
     const region = regionOf(world, id);
     regions.set(region, true);
-    if (bridges.has(id) || rough(world, id, kind !== 'ramp', true)) return 'red';
+    if (bridges.has(id) || rough(world, id, !STILTS.includes(kind), true)) return 'red';
     for (const d of kind === 'bridge' ? decksOf({}) : decks) {
       const key = keyOf(id, d);
       if (solid.has(key) || (kind !== 'bridge' && !onRun && lines.has(key))) return 'red';
     }
-    return kind !== 'ramp' && world.remaining[region] ? 'yellow' : 'green';
+    return !STILTS.includes(kind) && world.remaining[region] ? 'yellow' : 'green';
   });
   const place = { ...base, cells, regions: [...regions.keys()], colors };
   if (onRun && !colors.includes('red')) {
@@ -222,6 +231,13 @@ const sides = {
   belt: [[], []],
   ramp: [[], []],
   bridge: [[], []],
+  solar: [[], []],
+  array: [[], []],
+  battery: [[], []],
+  pylon: [[], []],
+  tower: [[], []],
+  launcher: [[3], []],
+  receiver: [[], [0]],
 };
 // Which sides take goods in and which send them out.
 export const mouthsOf = kind => sides[kind] ?? [[3], [0]];

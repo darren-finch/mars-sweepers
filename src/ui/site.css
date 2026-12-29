@@ -138,6 +138,10 @@
   overflow: hidden;
   background: var(--line);
 }
+/* Four facts make two even rows. */
+.s-facts:has(> :nth-child(4):last-child) {
+  grid-template-columns: repeat(2, 1fr);
+}
 .s-facts div {
   padding: 7px 11px;
   background: #fff;

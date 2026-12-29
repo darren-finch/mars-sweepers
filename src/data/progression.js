@@ -162,6 +162,13 @@ export const ADVANCEMENTS = [
       'smelter',
     ),
     blueprint(
+      'solar',
+      'Solar power',
+      'Build panels, batteries and pylons. Landfall can only power a few machines.',
+      { photocell: 12, plate: 30, wire: 30 },
+      'smelter',
+    ),
+    blueprint(
       'recovery',
       'Reclaimer and dust trap',
       'Get raw materials back from spare parts or collect dust from the air.',
@@ -182,6 +189,13 @@ export const ADVANCEMENTS = [
       { plate: 100, gear: 40 },
       'Blast dust from several regions into a hopper or hub.',
       'rake',
+    ),
+    blueprint(
+      'launcher',
+      'Capsule launcher',
+      'Fire goods over the horizon to a receiver, with no belt in between.',
+      { plate: 90, wire: 120, gear: 40 },
+      'solar',
     ),
     blueprint(
       'filter',
@@ -301,6 +315,20 @@ export const ADVANCEMENTS = [
       'Carry 14,000 kg of dust on six wheels.',
       { circuit: 110, frame: 100 },
       'refinery',
+    ),
+    blueprint(
+      'tower',
+      'Transmission tower',
+      'Join power grids up to 1 km apart. Somewhere on Mars, it is always day.',
+      { circuit: 70, frame: 60 },
+      'refinery',
+    ),
+    blueprint(
+      'longRange',
+      'Long-range launcher',
+      'Launchers can go past Mk.3, to reach 2 km and later the whole planet.',
+      { circuit: 90, motor: 60 },
+      'tower',
     ),
     suit(
       'recall',

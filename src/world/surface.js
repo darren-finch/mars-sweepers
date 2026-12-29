@@ -16,6 +16,15 @@ export const cross = (a, b) => [
   a[0] * b[1] - a[1] * b[0],
 ];
 export const mix = (a, b, u, v) => [a[0] * u + b[0] * v, a[1] * u + b[1] * v, a[2] * u + b[2] * v];
+// Part of the way along the ground from one direction to another. Opposite points have
+// no single shortest way, so go over a side that is always the same.
+export function slerp(a, b, t) {
+  const angle = Math.acos(Math.max(-1, Math.min(1, dot(a, b))));
+  if (angle < 1e-6) return unit(mix(a, b, 1 - t, t));
+  let side = mix(b, a, 1, -Math.cos(angle));
+  if (Math.hypot(...side) < 1e-6) side = cross(a, Math.abs(a[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
+  return mix(a, unit(side), Math.cos(angle * t), Math.sin(angle * t));
+}
 export const midpoint = (a, b) => a.map((x, i) => (x + b[i]) / 2);
 
 export function centre(world, id) {

@@ -56,6 +56,16 @@ const CUES = {
     ['sine', 150, 52, 0.26, 0.5],
     ['noise', 1300, 3200, 0.5, 0.07, 0.05],
   ],
+  // A launcher: a coil dumping its charge, much bigger than a robot's barrel.
+  launch: [
+    ['sawtooth', 880, 90, 0.2, 0.16],
+    ['sine', 170, 40, 0.42, 0.6],
+    ['noise', 900, 4200, 0.7, 0.16, 0.04],
+  ],
+  link: [
+    ['triangle', 220, 330, 0.3, 0.2],
+    ['sine', 660, 662, 0.16, 0.16, 0.3],
+  ],
   // Goal reached: a rising chord that lands.
   achieved: [
     ['triangle', 523, 525, 0.2, 0.26],
@@ -395,10 +405,13 @@ export function createSound() {
     // Capsules fired nearby. A busy fleet plays the two closest, not all of them.
     shots(shots, { world, players: [{ p }] }) {
       shots
-        .map(({ from }) => Math.hypot(p[0] - from[0], p[1] - from[1], p[2] - from[2]) * world.radius)
-        .sort((a, b) => a - b)
+        .map(({ from, by }) => ({
+          name: by == null ? 'fire' : 'launch',
+          metres: Math.hypot(p[0] - from[0], p[1] - from[1], p[2] - from[2]) * world.radius,
+        }))
+        .sort((a, b) => a.metres - b.metres)
         .slice(0, 2)
-        .forEach(metres => cue('fire', 0.8 * Math.max(0, 1 - metres / SOUNDSCAPE.fireRange) ** 2));
+        .forEach(({ name, metres }) => cue(name, 0.8 * Math.max(0, 1 - metres / SOUNDSCAPE.fireRange) ** 2));
     },
     chime() {
       if (!audio) return;

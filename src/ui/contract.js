@@ -531,6 +531,20 @@ export function createUI({
           `${dock.crew} of ${dock.slots} slots have a Crumb. It holds ${whole(dock.held)} of ${count.format(dock.buffer)} kg.`,
         );
       if (problem) lines.push(`!${problem}`);
+    } else if (now.made !== undefined) {
+      lines.push(
+        now.made > 0
+          ? `Making ${count.format(+now.made.toFixed(1))} kW from the sun.`
+          : 'The sun is down here.',
+      );
+    } else if (now.charge !== undefined) {
+      lines.push(`It holds ${count.format(+now.charge.toFixed(1))} kWh.`);
+    } else if (b.kind === 'launcher' || b.kind === 'receiver') {
+      lines.push(`It holds ${whole(sum(now.output))} kg.`);
+      if (now.reason === 'Starved of input') lines.push('It is waiting for goods.');
+      else if (problem) lines.push(`!${problem}`);
+    } else if (b.kind === 'fence' && problem) {
+      lines.push(`!${problem}`);
     } else if (b.kind === 'crate' || b.kind === 'silo') {
       const limit = b.kind === 'crate' ? FACTORY.crateSlots * FACTORY.crateSlot : FACTORY.siloCapacity;
       lines.push(`It holds ${whole(sum(now.output))} of ${count.format(limit)} kg.`);

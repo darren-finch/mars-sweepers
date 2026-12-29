@@ -1,5 +1,6 @@
 import { LANDING } from '../data/landing.js';
 import { FACTORY } from '../data/factory.js';
+import { POWER } from '../data/power.js';
 import { siteOf } from '../world/lattice.js';
 import { dot, mix } from '../world/surface.js';
 import { initProgress, progress, progressCommand, required } from './progression.js';
@@ -10,6 +11,8 @@ import { updateGoals } from './goals.js';
 import { atHub } from './kit.js';
 import { checkSupply } from './recovery.js';
 import { initInventory, inventoryCommand } from './inventory.js';
+import { tickLaunchers } from './launchers.js';
+import { tickPower } from './power.js';
 import { initRobots, robotCommand, tickRobots } from './robots.js';
 
 export function initColony(state) {
@@ -134,12 +137,14 @@ export function tickColony(state) {
   }
   // Robots finish regions too, without the fanfare a contractor gets.
   for (const id of state.tidied?.splice(0) ?? []) credit(state, id);
+  if (colony.ticks % (LANDING.hz / POWER.hz) === 0 && tickPower(state)) settle(state);
   // A belt can carry cargo between open ends with no machines built yet.
   if (
     colony.ticks % (LANDING.hz / FACTORY.hz) === 0 &&
     (colony.buildings.length > 1 || colony.belts.length)
   ) {
     flow(state);
+    tickLaunchers(state);
     state.stockChanged = true;
   }
   if (state.stockChanged) distribute(state);

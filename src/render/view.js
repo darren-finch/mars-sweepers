@@ -45,6 +45,13 @@ const PICK = {
     dock: 2.9,
     beacon: 2.8,
     fence: 4,
+    solar: 1.5,
+    array: 2,
+    battery: 2.5,
+    pylon: 6.1,
+    tower: 12.8,
+    launcher: 3.6,
+    receiver: 3.1,
     rocket: 12,
   },
 };
@@ -386,7 +393,10 @@ export function createView(world) {
       return { longitude, latitude };
     },
     flash,
-    launch: robots.launch,
+    launch(shot, time) {
+      robots.launch(shot, time);
+      if (shot.by != null) factory.fired(shot.by);
+    },
     // Show something the simulation just did.
     react({ type, cells }) {
       if (type === 'celebrate') return effects.celebrate(lastPlayer, feet);

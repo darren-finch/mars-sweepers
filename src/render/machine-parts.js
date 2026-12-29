@@ -3,6 +3,7 @@
 // control box, so parts keep to the corners and the left side.
 import { DARK, GLOW, RUST, STEEL, WHITE, YEL, box, cyl, mk } from './models.js';
 import { hasKit, kit } from './kit.js';
+import { POWER_MOVING } from './power-art.js';
 
 const { PI, abs, cos, sin } = Math;
 
@@ -236,6 +237,7 @@ const arm = (figure, x, z, facing, scale = 1) => ({
 
 // Cycles a second, or one for each craft when left out.
 export const MOVING = {
+  ...POWER_MOVING,
   press: { parts: [platen] },
   recycler: { rate: 0.35, parts: [gears(-1.2, 1.75, 1), gears(1.2, 1.75, 1)] },
   smelter: { rate: 0.3, parts: [hoist] },

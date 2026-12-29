@@ -19,12 +19,15 @@ import {
   unlocked,
   upgradeCost,
 } from '../sim/layout.js';
+import { catches, linkMetres, linkProblem } from '../sim/launchers.js';
+import { connectorAt, usesPower } from '../sim/power.js';
 import { cellPoint, cellRing, sameHeading } from '../world/lattice.js';
 import { cross, dot, mix, unit } from '../world/surface.js';
 import { icon } from './icons.js';
 import { moveFocus } from './inventory.js';
 import { cap } from './keycap.js';
 import { controlText, settings } from './settings.js';
+import { powerText } from './site-panel.js';
 
 // Tools for what is already on the ground. They share the window with the blueprints.
 const LAYOUT = {
@@ -34,6 +37,13 @@ const LAYOUT = {
     description:
       'Pick up a building, move it to where you aim, and scroll to rotate it. It keeps its goods, and its belts follow.',
     art: '<path d="M32 8v48M8 32h48M24 16l8-8 8 8M24 48l8 8 8-8M16 24l-8 8 8 8M48 24l8 8-8 8"/>',
+  },
+  link: {
+    name: 'Link launcher',
+    verb: 'Choose',
+    description:
+      'Click a launcher, then click the receiver or catcher hopper it should fire at. You can walk between the two.',
+    art: '<path d="M8 50C16 12 48 12 56 50M46 42l10 8 4-12"/>',
   },
   copy: {
     name: 'Copy',
@@ -200,23 +210,28 @@ export function createBuilder(hooks) {
     deck = 1; // The height belts are laid at, in metres.
   let cursor, look, hit, ghost, press, sheet, problem;
   let anchor = null, // The first click fixes a cell, an optional sender and a deck.
-    moving = null; // The building being carried to a new spot.
+    moving = null, // The building being carried to a new spot.
+    linking = null; // The launcher waiting for something to fire at.
   let selected = [];
   let busy = false;
 
   const player = () => state.players[0];
-  const maxMk = () => topMk(state.colony);
+  const maxMk = (kind = tool ?? chosen) => topMk(state.colony, kind);
   const byId = id =>
     state.colony.buildings.find(b => b.id === id) ?? state.colony.belts.find(b => b.id === id);
   const catalogue = () =>
     Object.keys(BUILDINGS).filter(kind => kind !== 'hub' && (kind !== 'rocket' || state.colony.creative));
   const canUse = kind =>
-    LAYOUT[kind] ? kind !== 'paste' || !!player().blueprint : unlocked(state.colony, kind);
+    kind === 'link'
+      ? unlocked(state.colony, 'launcher')
+      : LAYOUT[kind]
+        ? kind !== 'paste' || !!player().blueprint
+        : unlocked(state.colony, kind);
   // Belts, ramps and junctions can sit at any of the four heights.
   const canRaise = () => moving === null && (tool === 'belt' || tool === 'ramp' || JUNCTIONS.includes(tool));
   const canRotate = () =>
     !ghost?.splice && (tool === 'paste' || moving !== null || (!!BUILDINGS[tool] && tool !== 'belt'));
-  const canUpgrade = obj => !!obj && obj.kind !== 'hub' && !obj.planned && obj.mk < maxMk();
+  const canUpgrade = obj => !!obj && obj.kind !== 'hub' && !obj.planned && obj.mk < maxMk(obj.kind);
   const isTouch = () => document.body.classList.contains('touch');
   const mouse = () => matchMedia('(pointer: fine)').matches && !isTouch();
   const pick = () => view().pick(state.colony);
@@ -267,20 +282,21 @@ export function createBuilder(hooks) {
     const ready = canUse(chosen);
     let html = `<div class="b-picture">${picture(chosen)}</div><h3>${(rule ?? LAYOUT[chosen]).name}</h3>`;
     if (rule) {
-      if (maxMk() > rule.tier)
+      if (maxMk(chosen) > rule.tier)
         html += `<div class="b-mk">${button('−', 'lower', 'quiet')}<b>Mk.${mk}</b>${button('+', 'higher', 'quiet')}</div>`;
       html += `<p>${controlText(rule.description)}</p><dl>
         <dt>Size</dt><dd>${rule.size} m across</dd>
-        <dt>Power</dt><dd>${rule.power}</dd></dl>`;
+        <dt>Power</dt><dd>${powerText(chosen, mk)}</dd></dl>`;
       if (!ready)
         html += `<p class="b-locked">${
-          rule.tier > maxMk()
+          rule.tier > topMk(state.colony)
             ? 'Raise your colony level'
             : `Unlock ${unlocks.get(rule.advancement).toLowerCase()} at the research lab`
         } to build this.</p>`;
     } else {
       html += `<p>${LAYOUT[chosen].description}</p>`;
-      if (!ready) html += '<p class="b-locked">Copy something first.</p>';
+      if (!ready)
+        html += `<p class="b-locked">${chosen === 'link' ? 'Unlock the capsule launcher at the research lab first.' : 'Copy something first.'}</p>`;
     }
     paint(about, html);
     const cost = rule ? costOf(chosen, mk, chosen === 'belt' ? BELT_SECTION : 1) : {};
@@ -334,7 +350,7 @@ export function createBuilder(hooks) {
   /* Placing */
 
   function drop() {
-    anchor = moving = null;
+    anchor = moving = linking = null;
     selected = [];
     press = undefined;
   }
@@ -379,7 +395,7 @@ export function createBuilder(hooks) {
   }
 
   function cancel() {
-    if (anchor === null && moving === null && !press) return openMenu();
+    if (anchor === null && moving === null && linking === null && !press) return openMenu();
     drop();
     refresh();
   }
@@ -513,7 +529,7 @@ export function createBuilder(hooks) {
       } else if (tool === 'paste') {
         ghost = previewLayout(state, player().blueprint, id, rotation);
       } else {
-        if (tool !== 'move' && tool !== 'copy') hit ??= aimed();
+        if (!['move', 'copy', 'link'].includes(tool)) hit ??= aimed();
         if (hit?.kind === 'hub') hit = null;
         selected =
           press?.start != null && press.start !== id
@@ -564,7 +580,8 @@ export function createBuilder(hooks) {
         return status(`This ${nameOf(hit).toLowerCase()} is waiting for supplies.`, 'red');
       if (ghost.colors.includes('red')) return status('Something is in the way. Choose another spot.', 'red');
       if (ghost.colors.includes('yellow')) return status('Finish every region under it first.', 'yellow');
-      if (carried) return status('Ready to put down. Scroll to rotate.', 'green');
+      const supply = powerNote(kind, carried?.mk ?? mk);
+      if (carried) return status(`Ready to put down. ${supply || 'Scroll to rotate.'}`, 'green');
       if (tool === 'paste')
         return status(`Ready to place ${player().blueprint.buildings.length} buildings.`, 'green');
       const cost = costOf(tool, mk);
@@ -572,7 +589,7 @@ export function createBuilder(hooks) {
         affordable(state.colony.hub, cost)
           ? ghost.splice
             ? 'Ready to join the belt.'
-            : 'Ready to build.'
+            : `Ready to build. ${supply}`.trim()
           : 'Plan it now. It gets built when supplies arrive.',
         'green',
         amounts(cost),
@@ -580,9 +597,36 @@ export function createBuilder(hooks) {
     }
     if (press?.start != null && selected.length > 1)
       return status(`${selected.length} selected. Let go to finish.`, tool === 'remove' ? 'red' : 'green');
+    if (tool === 'link') return describeLink();
     if (!hit)
       return status(tool === 'move' || tool === 'copy' ? 'Aim at a building.' : 'Aim at a building or belt.');
     status(`${LAYOUT[tool].verb} the ${nameOf(hit).toLowerCase()}.`, tool === 'remove' ? 'red' : 'green');
+  }
+
+  // Whether the ghost would be on a grid, said before it is paid for.
+  function powerNote(kind, grade) {
+    if (!usesPower({ kind, mk: grade })) return '';
+    const near = connectorAt(state.world, state.colony, kind, cellPoint(state.world, cursor));
+    if (!near) return 'No power reaches here yet. Add a pylon within 40 m.';
+    return near.kind === 'hub'
+      ? 'Landfall powers this spot.'
+      : `Joins the ${nameOf(near).toLowerCase()}’s grid.`;
+  }
+
+  function describeLink() {
+    const launcher = byId(linking);
+    if (!launcher)
+      return status(
+        hit?.kind === 'launcher' ? 'Choose this launcher.' : 'Aim at a launcher.',
+        hit?.kind === 'launcher' ? 'green' : '',
+      );
+    if (!hit || hit === launcher) return status('Now aim at a receiver, or a hopper Mk.3 or better.');
+    const problem = linkProblem(state.world, launcher, hit);
+    if (problem) return status(problem, 'red');
+    status(
+      `Send capsules ${Math.round(linkMetres(state.world, launcher, hit))} m to this ${nameOf(hit).toLowerCase()}.`,
+      'green',
+    );
   }
 
   function describeBelt() {
@@ -630,7 +674,9 @@ export function createBuilder(hooks) {
           : 'Connect'
         : moving !== null
           ? 'Put down'
-          : (LAYOUT[tool]?.verb ?? 'Place');
+          : linking !== null
+            ? 'Link'
+            : (LAYOUT[tool]?.verb ?? 'Place');
     const rows = [[cap('leftClick'), verb, 'main']];
     if (canRotate()) rows.push([cap('scroll'), 'Rotate', 'rotate']);
     if (canRaise()) rows.push([cap('lower') + cap('higher'), `Height ${deck} m`, 'raise']);
@@ -640,7 +686,8 @@ export function createBuilder(hooks) {
       rows.push([cap('grade'), `Mk.${mk}`, 'grade']);
     if (moving === null) rows.push([cap('move'), 'Move/Rotate', 'move']);
     rows.push([cap('demolish'), tool === 'remove' ? 'Stop demolishing' : 'Demolish', 'remove']);
-    if (anchor !== null || moving !== null) rows.push([cap('rightClick'), 'Cancel', 'cancel']);
+    if (anchor !== null || moving !== null || linking !== null)
+      rows.push([cap('rightClick'), 'Cancel', 'cancel']);
     rows.push([cap('build'), 'Blueprints', 'toggle'], [cap('esc'), 'Done', 'close']);
     paint(prompts, rows.map(([key, text, action]) => button(`${key}${text}`, action)).join(''));
     find('.b-place').textContent = verb;
@@ -732,6 +779,7 @@ export function createBuilder(hooks) {
     if (moving !== null || BUILDINGS[tool] || tool === 'paste') return place();
     if (!selected.length) return refresh();
     if (tool === 'move') return pickUp(hit);
+    if (tool === 'link') return pickLink();
     const ids = selected.map(obj => obj.id);
     if (tool === 'copy') return run({ type: 'copy', ids });
     if (group) return openSheet({ kind: 'confirm', cmd: { type: 'remove', ids } });
@@ -746,6 +794,21 @@ export function createBuilder(hooks) {
     const cmd = { type: 'route', ...endpoints(), mk, filter: null };
     if (byId(anchor.from)?.kind === 'hub') return openSheet({ kind: 'cargo', cmd });
     run(cmd);
+  }
+
+  function pickLink() {
+    if (linking === null && hit?.kind === 'launcher') {
+      linking = hit.id;
+      feedback({ type: 'beltStart' });
+      return refresh();
+    }
+    if (linking === null || !catches(hit)) {
+      feedback({ type: 'deny' });
+      return message(
+        linking === null ? 'Aim at a launcher.' : 'Aim at a receiver, or a hopper Mk.3 or better.',
+      );
+    }
+    run({ type: 'link', target: linking, to: hit.id });
   }
 
   function place() {
@@ -844,7 +907,7 @@ export function createBuilder(hooks) {
     },
   };
   function changeMk(by) {
-    mk = Math.max(BUILDINGS[chosen].tier, Math.min(maxMk(), mk + by));
+    mk = Math.max(BUILDINGS[chosen].tier, Math.min(maxMk(chosen), mk + by));
     renderAbout();
   }
 
@@ -1011,6 +1074,7 @@ export function createBuilder(hooks) {
       if (changed) {
         if (anchor?.from != null && !byId(anchor.from)) anchor = null;
         if (moving !== null && !byId(moving)) moving = null;
+        if (linking !== null && !byId(linking)) linking = null;
         return refresh();
       }
       // A brush or a storm may have changed the dust under the ghost.

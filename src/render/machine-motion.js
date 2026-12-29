@@ -104,7 +104,7 @@ export function machineMotion(site, paint) {
     const before = new Map(machines);
     machines.clear();
     for (const b of batches.values()) b.begin();
-    for (const { id, kind, matrix } of list) {
+    for (const { id, kind, matrix, aim = 0 } of list) {
       const pieces = piecesOf(kind);
       if (!pieces.length && !LAMPS.has(kind)) continue;
       const old = before.get(id);
@@ -115,6 +115,10 @@ export function machineMotion(site, paint) {
         turn: old?.kind === kind ? old.turn : ((id * 0.37) % 1) * (MOVING[kind]?.rate ? 1 : 0),
         speed: old?.speed ?? 0,
         report: old?.report,
+        // Launchers swing round to face what they fire at.
+        aim,
+        yaw: old?.yaw ?? aim,
+        kick: old?.kick ?? 0,
         slots: pieces.map(piece => piece.batches.map(b => b.next())),
         fresh: true,
       });
@@ -153,7 +157,7 @@ export function machineMotion(site, paint) {
       pose.rotation.set(0, 0, 0);
       pose.scale.setScalar(part.scale ?? 1);
       if (!names) {
-        part.move(pose, machine.turn);
+        part.move(pose, machine.turn, machine);
         pose.updateMatrix();
         batches[0].set(slots[0], matrix.multiplyMatrices(machine.matrix, pose.matrix));
         return;
@@ -174,7 +178,8 @@ export function machineMotion(site, paint) {
 
   function lampColor({ report }, blink) {
     if (!report) return LOOK.lamp.unknown;
-    if (/^Blocked/.test(report.reason)) return blink ? LOOK.lamp.blocked : LOOK.lamp.blockedDim;
+    if (/^(Blocked|No power|Receiver full|Out of range)/.test(report.reason))
+      return blink ? LOOK.lamp.blocked : LOOK.lamp.blockedDim;
     return report.reason ? LOOK.lamp.waiting : LOOK.lamp.working;
   }
 
@@ -247,7 +252,13 @@ export function machineMotion(site, paint) {
       const working = report && (report.working ?? !report.reason);
       const target = working && !calm ? 1 : 0;
       machine.speed += (target - machine.speed) * Math.min(1, seconds * LOOK.ease);
-      if (machine.speed > 0.01) {
+      const off = Math.atan2(Math.sin(machine.aim - machine.yaw), Math.cos(machine.aim - machine.yaw));
+      if (Math.abs(off) > 0.002 || machine.kick > 0.01) {
+        const most = seconds * LOOK.swing;
+        machine.yaw += calm ? off : Math.max(-most, Math.min(most, off));
+        machine.kick *= Math.exp(-seconds * 7);
+        place(machine);
+      } else if (machine.speed > 0.01) {
         const rate = MOVING[kind]?.rate ?? 1 / Math.max(LOOK.fastest, report?.seconds || LOOK.fastest);
         machine.turn += seconds * rate * machine.speed;
         place(machine);
@@ -265,6 +276,11 @@ export function machineMotion(site, paint) {
   }
 
   return {
+    // A launcher has just fired.
+    fired(id) {
+      const machine = machines.get(id);
+      if (machine && !calm) machine.kick = 1;
+    },
     rebuild,
     update,
     dispose() {

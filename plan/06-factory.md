@@ -92,7 +92,8 @@ This should only happen in exceptional cases. If it does, the player is never st
 | Launcher Mk.5 | Anywhere on the planet | 60 a minute | Frostline |
 
 - **Payload:** a capsule holds 100 kg (Mk.2) to 800 kg (Mk.5).
-- **Pairing:** each launcher is linked to one receiver, or to a catcher hopper, by clicking the pair.
+- **Pairing:** each launcher is linked to one receiver, or to a catcher hopper. Pick it from the list on the launcher's panel, or use the hammer's **Link** tool and click the pair. Many launchers can share one receiver.
+- **Loading:** a launcher waits for a full capsule, or fires what it has after 10 seconds. It holds fire when the receiver has no room, so nothing is ever lost.
 - **Power:** launchers need it.
 - **Visible:** the arc of each link is shown in the world and on the orbit map.
 
@@ -131,15 +132,17 @@ Every machine has visible input slots stacked on a feed column, one slot per ing
 
 ## Power
 
+- **Draw:** small 5 kW, medium 12, large 40 and very large 200 at a building's first Mk, plus a quarter for each Mk above it. A waiting machine draws a tenth. Kilns and robot docks need nothing at Mk.1, because Landing has no solar.
 - **Solar panels:**
-  - Mk.2 is made from salvage and iron.
-  - Mk.4 and Mk.5 use glass and silicon, and give much more power.
+  - The Mk.2 panel is made from salvage and iron, and makes 15 kW in full sun.
+  - Mk.4 and Mk.5 are a separate, larger building, the solar array. They use glass and silicon, and make 80 and 160 kW.
   - Output follows the sun at each panel's own position, so panels on the night side make nothing and storms cut output by 70%.
-- **Battery banks:** store power for the night.
-- **Pylons:** connect buildings within 40 m into one grid.
+- **Battery banks:** store 3 to 24 kWh for the night, by Mk.
+- **Pylons:** connect buildings within 40 m into one grid. Cables appear by themselves. Pylons and towers stand on stilts, so they can be placed on dusty ground.
 - **Transmission towers** (Eastreach online): link grids up to 1 km apart. A grid that circles the planet always has a day side, which is the reward for building a planet-wide network.
-- **Brownouts:** when demand is higher than supply, every machine on that grid slows down by the same share. Nothing stops dead, and nothing breaks.
-- **Hub baseline:** the hub supplies a small fixed amount of power to buildings within 60 m, so the first powered machines work before you build solar.
+- **Brownouts:** when demand is higher than supply, every machine on that grid slows down by the same share. Nothing stops dead, and nothing breaks: a grid with any source never falls below a tenth of full speed. A building with no source at all says "No power".
+- **Hub baseline:** the hub supplies 40 kW to buildings within 60 m, so the first powered machines work before you build solar.
+- **Older factories:** worlds saved before power existed get the solar plans, panels, pylons and battery parts for nothing when they load.
 
 ## Production stats screen
 

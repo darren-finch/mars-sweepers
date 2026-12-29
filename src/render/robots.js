@@ -6,7 +6,8 @@ import { LANDING } from '../data/landing.js';
 import { ROBOTS } from '../data/robots.js';
 import { robotSpot } from '../sim/robot-motion.js';
 import { siteOf } from '../world/lattice.js';
-import { direction } from '../world/surface.js';
+import { regionAt } from '../world/grid.js';
+import { direction, slerp } from '../world/surface.js';
 import { cargoGeometry, factoryPaint } from './factory-art.js';
 import { robotBrush, robotGeometry } from './robot-art.js';
 import { walkingHeight } from './scenery.js';
@@ -202,12 +203,13 @@ export function createRobots(world, root, relief) {
         flying.splice(i, 1);
         continue;
       }
-      up.copy(shot.from).lerp(shot.to, t).normalize();
+      up.fromArray(slerp(shot.start3, shot.end3, t));
       const metres = shot.metres;
-      const height = 2 + 4 * t * (1 - t) * Math.min(shot.high || metres * 0.24, 900);
+      const height = shot.base + 4 * t * (1 - t) * Math.min(shot.high || metres * 0.24, 900);
       up.multiplyScalar(world.radius + height);
       goal.copy(up).normalize();
-      ahead.subVectors(shot.to, shot.from).normalize();
+      ahead.fromArray(slerp(shot.start3, shot.end3, Math.min(1, t + 0.02))).sub(goal);
+      if (ahead.lengthSq() < 1e-12) ahead.subVectors(shot.to, shot.from);
       side.crossVectors(goal, ahead).normalize();
       ahead.crossVectors(side, goal);
       const size = 2.2;
@@ -267,9 +269,14 @@ export function createRobots(world, root, relief) {
   return {
     update,
     // A capsule left a robot or a launcher.
-    launch({ from, to, item, high, slow = 1 }, time) {
-      const shot = { from: new T.Vector3(...from), to: new T.Vector3(...to), item, high, slow };
+    launch({ from, to, item, high, by }, time) {
+      const shot = { from: new T.Vector3(...from), to: new T.Vector3(...to), item, high };
+      shot.start3 = from;
+      shot.end3 = to;
       shot.metres = shot.from.distanceTo(shot.to) * world.radius;
+      // A launcher's barrel is taller than a robot's, and its capsules go much further.
+      shot.base = by == null ? 2 : 3.4 + world.height[regionAt(world, ...from)];
+      shot.slow = by == null ? 1 : Math.max(1, Math.min(5, shot.metres / 260));
       shot.start = time * LANDING.hz;
       flying.push(shot);
       if (flying.length > 160) flying.shift();

@@ -72,6 +72,8 @@ export const SOUNDS = {
   slam: { from: 'EffectiveTrailer_Booms_Vol2_075', length: 1.3, level: -17 },
   blast: { from: 'EXPLDsgn_Explosion Small Blast', level: -18 },
   pulse: { from: 'ELECMisc_Impact Electric Tonal', length: 2.2, level: -18 },
+  // The air behind a capsule as it leaves a launcher.
+  cut: { from: 'Impact Cut Sweep', length: 0.9, low: 120, level: -21 },
   recall: { from: 'magic, energy flow, astonishment', start: 1.4, length: 2.4, level: -20 },
 
   // Machines. Each kind keeps its own code-made voice with one of these beneath it.

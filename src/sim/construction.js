@@ -18,11 +18,13 @@ import {
   refusal,
   retarget,
   route,
+  STILTS,
   topMk,
   unlocked,
   upgradeCost,
   without,
 } from './layout.js';
+import { linkProblem } from './launchers.js';
 import { nearest } from './paths.js';
 
 function check(condition, reason) {
@@ -47,12 +49,12 @@ export function settle({ world, colony }) {
   for (const region of marked.get(world) ?? []) world.flags[region] &= ~(FLAGS.building | FLAGS.fenced);
   const regions = new Set();
   const standing = colony.buildings.filter(b => !b.planned && b.kind !== 'hub');
-  for (const b of standing) for (const region of b.regions) regions.add(region);
+  for (const b of standing) if (!STILTS.includes(b.kind)) for (const region of b.regions) regions.add(region);
   for (const region of regions) world.flags[region] |= FLAGS.building;
   // Storm dust never settles near a static fence.
   const metres = ROBOT.fence * (1 + ROBOT.fenceBonus * (colony.research?.fence || 0));
   for (const b of standing) {
-    if (b.kind !== 'fence') continue;
+    if (b.kind !== 'fence' || b.power === 0) continue;
     const p = siteOf(world, b);
     const shelter = id => {
       world.flags[id] |= FLAGS.fenced;
@@ -97,7 +99,7 @@ function activate(state, obj) {
   if (obj.path) {
     if (colony.buildings.some(b => (b.id === obj.from || b.id === obj.to) && b.planned)) return;
     obj.segments = obj.path.map(() => ({}));
-  } else if (obj.kind !== 'ramp' && obj.regions.some(id => world.remaining[id])) return;
+  } else if (!STILTS.includes(obj.kind) && obj.regions.some(id => world.remaining[id])) return;
   transfer(colony.hub, obj.cost, -1);
   obj.planned = false;
   colony.layoutVersion++;
@@ -116,7 +118,7 @@ function rotationOf(rotation = 0) {
 
 function validate(colony, kind, mk) {
   check(unlocked(colony, kind), 'Unlock this blueprint in Advancements first.');
-  check(Number.isInteger(mk) && mk >= BUILDINGS[kind].tier && mk <= topMk(colony), 'Unavailable Mk.');
+  check(Number.isInteger(mk) && mk >= BUILDINGS[kind].tier && mk <= topMk(colony, kind), 'Unavailable Mk.');
 }
 
 function spot(state, kind, cell, rotation, options) {
@@ -272,6 +274,7 @@ function remove(state, ids, stock) {
     if (remove.has(belt.from)) belt.from = null;
     if (remove.has(belt.to)) belt.to = null;
   }
+  for (const b of colony.buildings) if (remove.has(b.link)) b.link = null;
   settle(state);
 }
 
@@ -323,7 +326,7 @@ function relocate(state, { target, cell, rotation }) {
 }
 
 function upgrade(colony, obj) {
-  check(!obj.planned && obj.mk < topMk(colony), 'No upgrade available.');
+  check(!obj.planned && obj.mk < topMk(colony, obj.kind), 'No upgrade available.');
   const mk = obj.mk + 1;
   const cost = upgradeCost(obj);
   check(affordable(colony.hub, cost), 'More supplies needed for this upgrade.');
@@ -351,17 +354,40 @@ function configure(obj, { recipe, filter, filterIn, filterOut, mode }) {
   if (mode !== undefined) obj.mode = mode;
 }
 
+// Point a launcher at whatever will catch its capsules, or at nothing.
+function link({ world, colony }, { target, to = null }) {
+  const find = id => colony.buildings.find(b => b.id === id && !b.planned);
+  const launcher = find(target);
+  const problem =
+    to === null && launcher?.kind === 'launcher' ? null : linkProblem(world, launcher, find(to));
+  check(!problem, problem);
+  launcher.link = to;
+}
+
 function copy({ world, colony }, ids) {
   const group = colony.buildings.filter(b => b.kind !== 'hub' && ids.includes(b.id));
   check(group.length, 'Select at least one building.');
   const [first] = group;
   const buildings = group.map(
-    ({ id, kind, mk, rotation, cell, deck, recipe, filter, filterIn, filterOut, mode }) => {
+    ({ id, kind, mk, rotation, cell, deck, recipe, filter, filterIn, filterOut, mode, link }) => {
       const offset = offsetTo(world, first.cell, cell);
       check(offset, 'That group is too spread out to copy.');
       // Store which way it faces as seen from the first building.
       const facing = (rotation - offsetSpot(world, first.cell, offset).shift + 6) % 6;
-      return { id, kind, mk, rotation: facing, offset, deck, recipe, filter, filterIn, filterOut, mode };
+      return {
+        id,
+        kind,
+        mk,
+        rotation: facing,
+        offset,
+        deck,
+        recipe,
+        filter,
+        filterIn,
+        filterOut,
+        mode,
+        link,
+      };
     },
   );
   const picked = new Set(group.map(b => b.id));
@@ -397,6 +423,14 @@ function paste(state, player, { cell, rotation = 0 }) {
       ids.set(b.id, obj.id);
       configure(obj, b);
     }
+    // A pair copied together stays a pair. Otherwise both launchers share the target,
+    // if the new one can reach it.
+    for (const b of player.blueprint.buildings) {
+      if (b.link == null) continue;
+      const obj = colony.buildings.find(other => other.id === ids.get(b.id));
+      const target = colony.buildings.find(other => other.id === (ids.get(b.link) ?? b.link));
+      if (!linkProblem(state.world, obj, target)) obj.link = target.id;
+    }
     for (const line of player.blueprint.belts)
       connect(state, { ...line, from: ids.get(line.from), to: ids.get(line.to) });
   } catch (error) {
@@ -418,7 +452,7 @@ export function construct(state, player, command) {
   const { type, ids, target } = command;
   const site = [...colony.buildings, ...colony.belts].find(b => b.id === target);
   // A panel opened with E changes settings and Mk without the hammer, from close by.
-  const panel = ['configure', 'upgrade'].includes(type) && site && withinReach(state, player, site);
+  const panel = ['configure', 'upgrade', 'link'].includes(type) && site && withinReach(state, player, site);
   check(panel || TOOLS[player.tool]?.special === 'hammer', 'Take the build hammer in hand first.');
   // Tell the renderer and sound where something happened. Never saved.
   const report = (event, cells) => state.events.push({ type: event, cells });
@@ -448,6 +482,10 @@ export function construct(state, player, command) {
     case 'paste':
       paste(state, player, command);
       report('place', [command.cell]);
+      break;
+    case 'link':
+      link(state, command);
+      report('link', site.cells);
       break;
     case 'configure':
     case 'upgrade': {

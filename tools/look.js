@@ -32,7 +32,7 @@ const browser = await chromium.launch({ channel: 'chrome', args }).catch(() => c
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
 page.on('pageerror', e => errors.push(e.stack || e.message));
-page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+page.on('console', m => m.type() === 'error' && errors.push(`${m.text()} ${m.location().url}`));
 await page.route('https://cdn.jsdelivr.net/**', route =>
   route.fulfill({
     path: three,
@@ -269,8 +269,9 @@ try {
       const rows = [
         [rest.slice(0, 6), -9, 7],
         [rest.slice(6, 12), -1, 7],
-        [rest.slice(12), 7, 7],
-        [wide, 19, 11],
+        [rest.slice(12, 18), 7, 7],
+        [rest.slice(18), 15, 7],
+        [wide, 27, 11],
       ];
       for (const [list, ahead, gap] of rows)
         list.forEach((kind, i) =>
@@ -430,6 +431,116 @@ try {
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(out, 'panel-robots-phone.png') });
     await page.setViewportSize({ width: 1280, height: 720 });
+    await page.keyboard.press('Escape');
+  }
+
+  if (wanted('power')) {
+    // A small powered works: panels, a battery, masts, and a launcher pair at work.
+    await setup(async ({ saved, lattice, surface: { unit, mix, dot } }) => {
+      const { world, colony, players } = saved;
+      const r = world.radius;
+      const centre = id => unit(Array.from(world.centres.subarray(3 * id, 3 * id + 3)));
+      const far = (a, b) => r * Math.acos(Math.min(1, dot(a, b)));
+      const home = centre(world.sites[0].id);
+      let best = -1,
+        rocks = Infinity;
+      for (let id = 12; id < world.count; id += 5) {
+        const away = far(centre(id), home);
+        if (away < 100 || away > 300 || world.biome[id] !== 1) continue;
+        let n = 0;
+        for (let k = 0; k < world.count; k++)
+          if (world.features[k] === 2 && far(centre(k), centre(id)) < 40) n++;
+        if (n < rocks) (rocks = n), (best = id);
+      }
+      const middle = centre(best);
+      for (let id = 0; id < world.count; id++)
+        if (world.remaining[id] && far(centre(id), middle) < 40) (world.remaining[id] = 0), colony.finished++;
+      const front = lattice.facing(world, lattice.cellOf(world, best), 0);
+      const side = [0, 1, 2].map(
+        k => front[(k + 1) % 3] * middle[(k + 2) % 3] - front[(k + 2) % 3] * middle[(k + 1) % 3],
+      );
+      const put = (kind, mk, ahead, across, extra) => {
+        const p = unit(mix(mix(middle, front, r, ahead), side, 1, across));
+        const cell = lattice.cellAt(world, p);
+        const region = lattice.regionOf(world, cell);
+        const b = {
+          id: colony.nextId++,
+          kind,
+          mk,
+          region,
+          regions: [region],
+          cell,
+          cells: [cell],
+          rotation: 3,
+        };
+        colony.buildings.push(Object.assign(b, { input: [], output: {}, cost: {}, planned: false }, extra));
+        return b;
+      };
+      for (let i = 0; i < 5; i++) put('solar', 2, 1, -9 + 2.4 * i);
+      put('array', 4, 6, -9);
+      put('array', 5, 6, -4);
+      put('battery', 4, 6, 1, { charge: 6 });
+      put('smelter', 2, 7, 13, { input: [{ iron: 60 }] });
+      put('pylon', 2, 2.5, 4);
+      put('pylon', 2, 24, 9);
+      put('tower', 4, 24, -12);
+      put('tower', 4, 330, -30);
+      const near = put('receiver', 2, 14, -13);
+      const distant = put('receiver', 2, 420, 60);
+      put('launcher', 5, 12, 6, { output: { plate: 1600 }, link: distant.id, rotation: 3 });
+      put('launcher', 2, 32, 4, { output: { gear: 200 }, link: near.id });
+      colony.layoutVersion++;
+      Object.assign(players[0], { p: unit(mix(middle, front, r, -12)), pitch: -0.02 });
+      players[0].forward = unit(mix(front, players[0].p, 1, -dot(front, players[0].p)));
+      colony.time = colony.skyOffset = 0;
+    });
+    await page.evaluate(() => new Promise(done => setTimeout(done, 2500)));
+    await shoot('power');
+    await photo('power-high', [-24, 15, 2], [-2, 2, 24], 58);
+    await photo('launcher-close', [11, 3.4, 17], [6, 1.8, 24], 48);
+    await page.evaluate(() => window.marsSweepers.orbit());
+    await page.evaluate(() => new Promise(done => setTimeout(done, 5000)));
+    await shoot('power-orbit');
+    await page.evaluate(() => window.marsSweepers.orbit());
+    await page.addStyleTag({
+      content: 'body > dialog[open]:not(#none) { visibility: visible !important; }',
+    });
+    for (const [kind, n] of [
+      ['launcher', 0],
+      ['battery', 0],
+      ['array', 0],
+      ['receiver', 0],
+    ]) {
+      await setup(
+        ({ saved, lattice, surface: { unit, mix, dot }, value: [kind, n] }) => {
+          const { world, colony, players } = saved;
+          const b = colony.buildings.filter(row => row.kind === kind)[n];
+          const at = lattice.siteOf(world, b);
+          const front = lattice.facing(world, b.cell, b.rotation);
+          const p = unit(mix(at, front, world.radius, 3.9));
+          Object.assign(players[0], { p, forward: unit(mix(at, p, 1, -dot(at, p))), pitch: -0.12 });
+        },
+        [kind, n],
+      );
+      await page.waitForTimeout(1500);
+      await page.keyboard.press('e');
+      await page.waitForTimeout(700);
+      await page.screenshot({ path: path.join(out, `panel-${kind}.png`) });
+      await page.keyboard.press('Escape');
+    }
+    await setup(({ saved }) => {
+      const [player] = saved.players;
+      player.owned = [0, 24];
+      player.hotbar = [24, 0];
+      player.slot = 0;
+      player.tool = 24;
+    });
+    await page.waitForTimeout(1200);
+    await page.mouse.click(640, 360, { button: 'right' });
+    await page.waitForTimeout(500);
+    await page.click('#monitorPanel [data-tab="power"]').catch(() => console.log('No Power tab'));
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(out, 'panel-power.png') });
     await page.keyboard.press('Escape');
   }
 

@@ -10,6 +10,7 @@ import { aim } from './commands.js';
 import { beltView, siteView, statsView } from './flow.js';
 import { goalView } from './goals.js';
 import { inventoryView } from './inventory.js';
+import { powerView } from './power.js';
 import { equipment } from './kit.js';
 import { progressView } from './progression.js';
 import { fleetView, robotDots, robotReporter } from './robots.js';
@@ -30,6 +31,7 @@ const BUILDING_KEYS = [
   'filterIn',
   'filterOut',
   'mode',
+  'link',
   'planned',
   'cost',
 ];
@@ -88,6 +90,7 @@ export function createObserver() {
         finished: colony.finished,
         level: colony.level,
         research: colony.research,
+        solarBonus: colony.solarBonus,
         vehicles: colony.vehicles,
         layoutVersion: colony.layoutVersion,
         creative: !!colony.creative,
@@ -109,7 +112,7 @@ export function createObserver() {
     lastReport = colony.ticks;
     lastLayout = colony.layoutVersion;
     snapshot.progress = { ...progressView(state, player), goal: goalView(state, player) };
-    snapshot.stats = statsView(state);
+    snapshot.stats = { ...statsView(state), power: powerView(state) };
     snapshot.sites = nearbySites(state, player, watch);
     snapshot.fleet = fleetView(state);
     // Dots on the orbit map only need to be roughly right.

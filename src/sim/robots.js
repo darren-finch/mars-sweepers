@@ -274,7 +274,7 @@ function isNear({ world, players }, region, metres) {
 /* Firing capsules */
 
 // A hopper catches so many capsules a minute, saved up for a few seconds at most.
-function refill(colony, b) {
+export function refill(colony, b) {
   const perTick = ROBOT.catches[b.mk] / (60 * hz);
   const most = Math.max(2, ROBOT.catches[b.mk] / 12);
   b.catch ??= { n: most, at: colony.ticks };
@@ -326,10 +326,10 @@ function fire(state, robot, all = false) {
 }
 
 // Remember recent shots so nearby screens can draw them. Never saved.
-export function launch(state, from, to, item, high = 0) {
+export function launch(state, from, to, item, high = 0, by = null) {
   const shots = (state.shots ??= []);
   state.shotCount = (state.shotCount ?? 0) + 1;
-  shots.push({ n: state.shotCount, from, to, item, high, tick: state.colony.ticks });
+  shots.push({ n: state.shotCount, from, to, item, high, by, tick: state.colony.ticks });
   if (shots.length > 80) shots.shift();
 }
 
