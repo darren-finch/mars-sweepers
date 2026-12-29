@@ -18,6 +18,7 @@ import {
   GLOW,
 } from './models.js';
 import { cam } from './renderer.js';
+import { walkingHeight } from './scenery.js';
 
 // The Scuttle has an open seat. Keep the contractor in the same white suit
 // and striped cuffs seen on the hand tools.
@@ -35,9 +36,9 @@ function rider(model) {
   }
 }
 
-function vehicle(kind) {
+function vehicle(kind, driven = true) {
   const model = carModel({ scuttle: 0, roller: 3, hauler: 4 }[kind]);
-  if (kind === 'scuttle') rider(model);
+  if (kind === 'scuttle' && driven) rider(model);
   for (const brush of model.spin) {
     brush.removeFromParent();
     if (brush.roll) brush.rotation.order = 'ZXY';
@@ -96,11 +97,13 @@ const STRIKE = 300; // Milliseconds from lifting the hammer to resting again.
 
 // Stage 1 continues to pose the original four brushes in scenery.js. Everything
 // else is created lazily, so an unopened tool never consumes a GPU buffer.
-export function createEquipment(root) {
+export function createEquipment(root, world) {
   const hand = new T.Group(),
-    convoy = new T.Group();
+    convoy = new T.Group(),
+    lot = new T.Group();
   cam.add(hand);
-  root.add(convoy);
+  root.add(convoy, lot);
+  const parked = new Map();
   const tools = new Map(),
     cars = new Map();
   const axis = new T.Vector3(0, 0, 1),
@@ -161,7 +164,36 @@ export function createEquipment(root) {
     if (tool.disc && !calm) tool.disc.rotation.y = time * 8;
   }
 
+  // Vehicles nobody is driving stand where they were left, brushes raised.
+  function updateParked(vehicles, hidden) {
+    lot.visible = !hidden;
+    if (hidden) return;
+    for (const [id, entry] of parked) {
+      const v = vehicles.find(v => v.id === id);
+      entry.model.visible = !!v?.p && v.driver == null;
+    }
+    for (const v of vehicles) {
+      if (!v.p || v.driver != null) continue;
+      if (!parked.has(v.id)) {
+        const model = vehicle(v.kind, false);
+        for (const brush of model.spin) brush.position.y = brush.userData.height + 0.45;
+        parked.set(v.id, { model });
+        lot.add(model);
+      }
+      const entry = parked.get(v.id);
+      const key = v.p.join();
+      if (entry.key === key) continue;
+      entry.key = key;
+      const up = new T.Vector3().fromArray(v.p);
+      const back = new T.Vector3().fromArray(v.forward).negate();
+      const side = new T.Vector3().crossVectors(up, back).normalize();
+      entry.model.position.copy(up).multiplyScalar(world.radius + walkingHeight(world, v.p));
+      entry.model.quaternion.setFromRotationMatrix(frame.makeBasis(side, up, back));
+    }
+  }
+
   function update(state, input, hidden, building, feet) {
+    updateParked(state.colony.vehicles, hidden);
     const { colony, kit } = state,
       player = state.players[0];
     const kind = building ? null : kit.kind;
@@ -211,7 +243,7 @@ export function createEquipment(root) {
     },
     dispose() {
       paint.dispose();
-      for (const group of [hand, convoy]) {
+      for (const group of [hand, convoy, lot]) {
         group.removeFromParent();
         group.traverse(part => part.geometry?.dispose());
       }

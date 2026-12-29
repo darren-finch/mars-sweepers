@@ -175,13 +175,13 @@ test('version 9 keeps belt heights, machine slots, crate stock and filters throu
   colony.advancements.push('hammer', 'logistics', 'kiln', 'crate');
   s.players[0].owned.push(HAMMER);
   const send = (type, args) => act(s, { id: 1, type, ...args });
-  const spot = i => walk(world, cellOf(world, world.sites[0].id), i, 18).cell;
+  const spot = i => walk(world, cellOf(world, world.sites[0].id), i, 18);
   send('equip', { tool: HAMMER });
-  send('build', { kind: 'kiln', cell: spot(4), rotation: 2 });
+  send('build', { kind: 'kiln', cell: spot(1).cell, rotation: (spot(1).heading + 4) % 6 });
   const kiln = colony.buildings.at(-1);
   send('route', { from: 1, to: kiln.id, filter: 'red' });
   send('route', { from: kiln.id, to: 1, filter: 'brick' });
-  send('build', { kind: 'crate', cell: spot(1) });
+  send('build', { kind: 'crate', cell: spot(2).cell });
   const crate = colony.buildings.at(-1);
   crate.output = { red: 260 };
   send('configure', { target: crate.id, filterIn: 'red', filterOut: 'red' });

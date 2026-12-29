@@ -2,7 +2,8 @@ import * as T from 'three';
 import { calm } from '../core/util.js';
 import { LANDING } from '../data/landing.js';
 import { BIOMES } from '../data/planet.js';
-import { DUST, ORBIT } from '../data/scenery.js';
+import { DEPOT, DUST, HALL, ORBIT, STATIONS, WALL } from '../data/scenery.js';
+import { VEHICLES } from '../data/kit.js';
 import { aim } from '../sim/commands.js';
 import { BUILDINGS, DECKS } from '../data/factory.js';
 import { beltAt, buildingAt } from '../sim/layout.js';
@@ -73,7 +74,7 @@ export function createView(world) {
   const parcels = createParcels(world, root);
   const models = createOrbitScenery(world, root, planet.relief);
   const factory = createFactory(world, root, planet.relief);
-  const equipment = createEquipment(root);
+  const equipment = createEquipment(root, world);
   const effects = createEffects(world, root);
   const markers = world.sites.map(site => marker(site.name, '#fff'));
   const surveys = world.sites.map(({ id }, i) =>
@@ -233,8 +234,30 @@ export function createView(world) {
       look(distance);
       return altitude > walkingHeight(world, p);
     }
+    // The depot's stations, in its own axes. Its walls stop the eye.
+    function inDepot(cell) {
+      if (p[2] < 0.99) return null;
+      const x = -p[0] * radius,
+        z = p[1] * radius,
+        height = altitude - world.height[world.sites[0].id];
+      const station = STATIONS.find(s => height < s.h && Math.hypot(x - s.x, z - s.z) < s.r);
+      if (station) return { cell, id: null, station: station.id };
+      const door = (z > 0 && Math.abs(x) < DEPOT.door + 0.5) || Math.abs(z) < DEPOT.door + 0.5;
+      if (!door && height < WALL && Math.abs(Math.hypot(x, z) - HALL) < 0.35) return { cell, id: null };
+      return null;
+    }
+    function parked(cell) {
+      for (const v of colony.vehicles) {
+        if (!v.p || v.driver != null) continue;
+        const away = Math.hypot(p[0] - v.p[0], p[1] - v.p[1], p[2] - v.p[2]) * radius;
+        if (away < VEHICLES[v.kind].size) return { cell, id: null, vehicle: v.id };
+      }
+      return null;
+    }
     function standing() {
       const cell = cellAt(world, p);
+      const other = inDepot(cell) ?? (altitude - cellGround(world, cell) < 2.8 ? parked(cell) : null);
+      if (other) return other;
       const height = altitude - cellGround(world, cell);
       if (height > PICK.tallest) return null;
       const b = buildingAt(colony, cell, Math.min(DECKS, Math.max(1, Math.floor(height + 0.3))));

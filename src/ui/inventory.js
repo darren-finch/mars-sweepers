@@ -155,7 +155,7 @@ export function createInventory({ send, close }) {
     renderUpgrade('slots', state.inventory.slotUpgrade);
     const racked = rackOf(p).length;
     find('.inv-rack').textContent = racked
-      ? `${racked} more ${racked === 1 ? 'tool is' : 'tools are'} on the rack. Open Colony, then Suit and fleet, to take one.`
+      ? `${racked} more ${racked === 1 ? 'tool is' : 'tools are'} on the shop rack at Landfall.`
       : '';
   }
 

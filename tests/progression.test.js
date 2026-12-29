@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ITEMS } from '../src/data/factory.js';
-import { HAMMER } from '../src/data/kit.js';
+import { HAMMER, MONITOR } from '../src/data/kit.js';
 import { initProgress, progress, progressCommand, progressView, required } from '../src/sim/progression.js';
 
 function setup(size = 0) {
@@ -162,7 +162,7 @@ test('all kit and blueprints unlock in order; Mk upgrades are separate purchases
   }
   assert.deepEqual(
     player.owned.toSorted((a, b) => a - b),
-    Array.from({ length: 24 }, (_, i) => i),
+    Array.from({ length: 25 }, (_, i) => i),
   );
   assert.deepEqual(player.abilities.toSorted(), ['aura', 'drone', 'jets', 'pound', 'recall', 'tether']);
   assert.ok(player.modules.length <= colony.level);
@@ -185,4 +185,63 @@ test('only project deliveries scale with planet size', () => {
     [20000, 80000, 280000],
   );
   assert.equal(planets[2].advancements[0].cost.red, planets[0].advancements[0].cost.red);
+});
+
+test('the lab keeps blueprints and research; tools, modules and vehicles belong to the shop', () => {
+  const { colony, view } = setup();
+  colony.level = 4;
+  const { advancements, research } = view();
+  const lab = [...advancements, ...research].filter(r => !r.kit).map(r => r.key);
+  const shop = [...advancements, ...research].filter(r => r.kit).map(r => r.key);
+  for (const key of ['logistics', 'kiln', 'smelter', 'assembler', 'speed', 'belt'])
+    assert.ok(lab.includes(key), key);
+  for (const key of ['hammer', 'monitor', 'scrubber', 'tether', 'scuttle', 'magSweeper', 'plasma'])
+    assert.ok(shop.includes(key), key);
+  // Jump jets are both a suit module and a research line. Nothing else is in both.
+  assert.deepEqual(
+    shop.filter(key => lab.includes(key)),
+    ['jets'],
+  );
+});
+
+test('the resource monitor costs 50 kg of red dust on Landing and goes on the hotbar', () => {
+  const { player, colony, view, send } = setup();
+  Object.assign(player, {
+    hotbar: [0, null, null],
+    backpack: [null],
+    tanks: {},
+    slot: 0,
+    tool: 0,
+    cargo: {},
+    tank: 0,
+  });
+  const row = () => view().advancements.find(r => r.key === 'monitor');
+  assert.deepEqual(row().cost, { red: 50 });
+  assert.equal(row().command, null);
+  assert.deepEqual(row().waits, { name: 'Build hammer', cost: { red: 20 }, kit: true });
+  colony.hub.red = 70;
+  send({ type: 'advance', key: 'hammer' });
+  send(row().command);
+  assert.equal(colony.hub.red, 0);
+  assert.deepEqual(player.hotbar, [0, HAMMER, MONITOR]);
+});
+
+test('a level gift waits on the shop rack instead of landing on the hotbar', () => {
+  const { player, colony, view, send } = setup();
+  Object.assign(player, {
+    hotbar: [0, null],
+    backpack: [null],
+    tanks: {},
+    slot: 0,
+    tool: 0,
+    cargo: {},
+    tank: 0,
+  });
+  for (let i = 0; i < 3; i++) {
+    Object.assign(colony.hub, view().phase.cost);
+    send({ type: 'project', active: true });
+  }
+  assert.equal(colony.level, 1);
+  assert.ok(player.owned.includes(4));
+  assert.deepEqual(player.hotbar, [0, null]);
 });

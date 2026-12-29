@@ -29,13 +29,16 @@ export const TOOLS = [
   { ...tool('Vacuum bomb', 2, 0, 2, 0, 25), special: 'bomb', rings: 3 },
   { ...tool('Sonic pulse', 4, Infinity, 15, 700, 15), special: 'pulse', halfAngle: Math.PI / 6 },
   { ...tool('Build hammer', 0, 0, 0, 0), special: 'hammer' },
+  { ...tool('Resource monitor', 0, 0, 0, 0), special: 'monitor' },
 ];
 export const HAMMER = 23;
+export const MONITOR = 24;
 
 export const VEHICLES = {
-  scuttle: { ...tool('Scuttle ride-on', 1, 17, 2.6, 600, 1.7), speed: 9 },
-  roller: { ...tool('Dune roller', 3, 48, 5.5, 5000, 3.4), speed: 11 },
-  hauler: { ...tool('Olympus hauler', 4, 72, 6.5, 14000, 3.9), speed: 13 },
+  // Size is the space a parked vehicle takes up, in metres from its middle.
+  scuttle: { ...tool('Scuttle ride-on', 1, 17, 2.6, 600, 1.7), speed: 9, size: 1.3 },
+  roller: { ...tool('Dune roller', 3, 48, 5.5, 5000, 3.4), speed: 11, size: 2.8 },
+  hauler: { ...tool('Olympus hauler', 4, 72, 6.5, 14000, 3.9), speed: 13, size: 3.6 },
 };
 
 export const KIT = {
@@ -50,6 +53,8 @@ export const KIT = {
   vehicleMkRate: 0.25,
   vehicleMkTank: 0.5,
   hubRange: 25,
+  // How close the player must be to climb into a vehicle, from its edge.
+  boardRange: 5.5,
   modules: ['tether', 'jets', 'pound', 'drone', 'recall', 'aura'],
   tetherRange: [0, 60, 80, 100, 120],
   jetRange: 40,

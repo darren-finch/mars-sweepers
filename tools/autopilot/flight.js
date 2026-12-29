@@ -163,10 +163,9 @@ async function checkLanding(page, planet) {
     return game.P.tool === 23;
   });
   assert.ok(hammer, 'First advancement did not grant a build hammer');
-  await page.keyboard.press('c');
-  await page.locator('#hud').waitFor({ state: 'hidden' });
-  await page.keyboard.press('Escape');
-  await page.locator('#hud').waitFor({ state: 'visible' });
+  // Nothing in the field opens upgrades any more.
+  for (const key of ['c', 'y']) await page.keyboard.press(key);
+  assert.equal(await page.locator('dialog[open]').count(), 0, 'C or Y opened a panel');
   await page.keyboard.press('b');
   await page.locator('#builder .b-window').waitFor({ state: 'visible' });
   await page.locator('#builder .b-window [data-action="close"]').click();
@@ -227,7 +226,7 @@ async function checkFactory(page, size, sheetPath) {
     await game.save();
     const saved = await loadGame(size);
     saved.colony.hub.red = 1000;
-    saved.players[0].owned = Array.from({ length: 24 }, (_, i) => i);
+    saved.players[0].owned = Array.from({ length: 25 }, (_, i) => i);
     saved.colony.vehicles = ['scuttle', 'roller', 'hauler'].map((kind, i) => ({
       kind,
       id: i + 1,
@@ -235,6 +234,9 @@ async function checkFactory(page, size, sheetPath) {
       driver: null,
       tank: 0,
       cargo: {},
+      // Where the visit to Landfall puts the player, so each can be boarded in turn.
+      p: [0, Math.sin(21 / saved.world.radius), Math.cos(21 / saved.world.radius)],
+      forward: [0, -Math.cos(21 / saved.world.radius), Math.sin(21 / saved.world.radius)],
     }));
     saved.players[0].modules = ['drone'];
     await saveGame(saved);
@@ -243,9 +245,9 @@ async function checkFactory(page, size, sheetPath) {
     for (const key of ['logistics', 'kiln']) await game.command({ type: 'advance', key });
     const { cellOf, walk } = await import('/src/world/lattice.js');
     const { world } = game.state;
-    const { cell } = walk(world, cellOf(world, world.sites[0].id), 4, 18);
+    const { cell, heading } = walk(world, cellOf(world, world.sites[0].id), 1, 18);
     await game.equip(23);
-    await game.command({ type: 'build', kind: 'kiln', cell, rotation: 2 });
+    await game.command({ type: 'build', kind: 'kiln', cell, rotation: (heading + 4) % 6 });
     const id = game.state.colony.buildings.at(-1).id;
     await game.command({ type: 'route', from: 1, to: id, filter: 'red' });
     await game.command({ type: 'route', from: id, to: 1, filter: 'brick' });
@@ -254,14 +256,17 @@ async function checkFactory(page, size, sheetPath) {
     return id;
   }, size);
   assert.ok(kiln > 1);
-  await page.keyboard.press('y');
-  await page.locator('#colonyPanel[open] svg').first().waitFor();
+  // Right click with the resource monitor in hand opens stock and rates.
+  await page.evaluate(() => window.marsSweepers.equip(24));
+  await page.mouse.click(640, 200, { button: 'right' });
+  await page.locator('#monitorPanel[open] [data-tab="production"]').click();
+  await page.locator('#monitorPanel[open] article svg').first().waitFor();
   await page.keyboard.press('Escape');
   await page.locator('#hud').waitFor({ state: 'visible' });
   await page.evaluate(async () => {
     const game = window.marsSweepers;
     const frame = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
-    for (let i = 4; i < 24; i++) {
+    for (let i = 4; i < 25; i++) {
       await game.equip(i);
       await frame();
     }

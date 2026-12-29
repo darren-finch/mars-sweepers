@@ -4,10 +4,11 @@ import { HALL } from '../data/scenery.js';
 import { regionAt, neighbours } from '../world/grid.js';
 import { direction, unit, cross, dot, mix } from '../world/surface.js';
 import { brush, clearRegions, drift, preparePulse, rings } from './brush.js';
-import { carrierOf, drive, equipment, radiusBonus, ready, recharge, slot, tierBonus } from './kit.js';
+import { carrierOf, equipment, radiusBonus, ready, recharge, slot, tierBonus } from './kit.js';
 import { colonyCommand, deposit, initColony, tickColony } from './colony.js';
 import { handleGoods } from './inventory.js';
-import { block } from './collide.js';
+import { block, blocked } from './collide.js';
+import { drive, initFleet } from './fleet.js';
 import { SAVE_VERSION } from '../save/migrate.js';
 
 const dt = 1 / rules.hz;
@@ -58,6 +59,9 @@ export function begin(world, saved) {
     events: [],
   };
   initColony(state);
+  // Kept as a function so the saved state stays plain data.
+  Object.defineProperty(state, 'blocked', { value: p => blocked(world, p) });
+  initFleet(state);
   for (const player of players) {
     player.charge ??= 0;
     player.vehicleKind = carrierOf(colony, player).kind ?? null;
@@ -289,7 +293,7 @@ function sweep(state, player, carrier, input, kit) {
     if (input.run) return 0;
     return brush(state, carrier, aim(world, player, kit), { ...kit, rate: Infinity });
   }
-  const idle = player.tool == null || kit.special === 'hammer';
+  const idle = player.tool == null || kit.special === 'hammer' || kit.special === 'monitor';
   if (idle || !input.sweep || input.interact || player.altitude >= kit.reach - rules.eye) {
     player.charge = 0;
     return 0;
@@ -357,6 +361,7 @@ export function act(state, command) {
     const carrier = carrierOf(colony, player);
     const kit = equipment(colony, player);
     move(state, player, input, kit, i === 0);
+    if (kit.kind) Object.assign(carrier, { p: player.p, forward: player.forward });
     colony.time = ++colony.ticks * dt;
     weather(state);
     kg += sweep(state, player, carrier, input, kit);

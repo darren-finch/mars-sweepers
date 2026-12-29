@@ -261,7 +261,7 @@ export function createBuilder(hooks) {
         html += `<p class="b-locked">${
           rule.tier > maxMk()
             ? 'Raise your colony level'
-            : `Unlock ${unlocks.get(rule.advancement)} in Colony`
+            : `Unlock ${unlocks.get(rule.advancement).toLowerCase()} at the research lab`
         } to build this.</p>`;
     } else {
       html += `<p>${LAYOUT[chosen].description}</p>`;

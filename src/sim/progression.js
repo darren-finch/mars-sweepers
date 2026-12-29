@@ -16,6 +16,7 @@ import {
   TOOLS_ONLY,
   UPGRADE_COST,
 } from '../data/progression.js';
+import { park } from './fleet.js';
 import { stash } from './slots.js';
 
 const freshProject = () => ({ index: 0, active: false, delivered: {}, paused: [] });
@@ -29,6 +30,8 @@ function own(player, tool) {
   player.owned.push(tool);
   stash(player, tool);
 }
+// Kit is sold at the shop. Everything else is unlocked at the research lab.
+export const isKit = row => row.tool != null || !!row.ability || !!row.vehicle;
 
 function owns(colony, player, row) {
   if (row.tool != null) return player.owned.includes(row.tool);
@@ -119,7 +122,8 @@ export function progress(state) {
     else if (effect) colony[effect] = true;
     if (++colony.project.index === PROJECTS[colony.level].length) {
       const starter = STARTERS[++colony.level];
-      for (const p of players) own(p, starter);
+      // A gift from the colony. It hangs on the shop's rack until someone takes it.
+      for (const p of players) if (!p.owned.includes(starter)) p.owned.push(starter);
       colony.project = freshProject();
     } else {
       colony.project.delivered = {};
@@ -140,7 +144,9 @@ function choice(state, player, row, level, type) {
     ...row,
     cost,
     done,
-    description: !done && locked ? `Requires ${prior.name}. ${row.description}` : row.description,
+    kit: isKit(row),
+    // What this is waiting for, with its own price, so the card can show progress.
+    waits: !done && locked ? { name: prior.name, cost: prior.cost, kit: isKit(prior) } : null,
     command: done || locked ? null : { type, key: row.key },
   };
 }
@@ -172,6 +178,7 @@ function upgradeRows({ colony }, player) {
       name: `${name} Mk.${mk + 1}`,
       description: 'Work on the next kind of dust.',
       cost: UPGRADE_COST[mk],
+      mk,
       command: { type: 'upgradeKit', key, mk: mk + 1, target },
     });
   }
@@ -224,7 +231,7 @@ export function progressView(state, player) {
   }
   if (!toolsOnly && level === 0 && colony.smelterRevealed) {
     const preview = kits.get('smelter');
-    advancements.push({ ...preview, description: `Requires Foundry. ${preview.description}`, command: null });
+    advancements.push({ ...preview, waits: { name: LEVELS[1], phase: true }, command: null });
   }
   const research = [];
   for (const row of TOOL_RESEARCH) {
@@ -249,7 +256,8 @@ export function progressView(state, player) {
   };
 }
 
-function grant(colony, player, row) {
+function grant(state, player, row) {
+  const { colony } = state;
   if (row.ranks) colony.research[row.key]++;
   else if (row.command.type === 'upgradeKit') {
     const { mk, target } = row.command;
@@ -263,7 +271,9 @@ function grant(colony, player, row) {
     if (row.vehicle) {
       const kind = row.vehicle;
       const id = 1 + Math.max(0, ...colony.vehicles.map(v => v.id));
-      colony.vehicles.push({ id, kind, mk: VEHICLES[kind].mk, driver: null, tank: 0, cargo: {} });
+      const vehicle = { id, kind, mk: VEHICLES[kind].mk, driver: null, tank: 0, cargo: {} };
+      colony.vehicles.push(vehicle);
+      if (state.world.radius) park(state, vehicle);
     }
   }
 }
@@ -297,7 +307,11 @@ export function progressCommand(state, player, command) {
   if (cost.some(([key, n]) => (colony.hub[key] || 0) < n))
     throw new Error('More supplies needed at the hub.');
   for (const [key, n] of cost) colony.hub[key] -= n;
-  grant(colony, player, row);
-  state.notice = `${row.name} ready.`;
+  grant(state, player, row);
+  state.notice = row.vehicle
+    ? `The ${row.name} is on a pad outside the shop.`
+    : row.ability
+      ? `${row.name} is yours. Fit it at the shop.`
+      : `${row.name} is ready.`;
   return true;
 }

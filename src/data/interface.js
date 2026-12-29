@@ -38,8 +38,6 @@ export const ACTIONS = [
   { id: 'build', label: 'Build, with the hammer in hand', key: 'KeyB' },
   { id: 'scan', label: 'Scan for dust', key: 'KeyG' },
   { id: 'map', label: 'Map', key: 'KeyM' },
-  { id: 'colony', label: 'Colony', key: 'KeyC' },
-  { id: 'stats', label: 'Production', key: 'KeyY' },
   { id: 'pound', label: 'Ground pound', key: 'ControlLeft' },
   { id: 'recall', label: 'Recall', key: 'KeyR' },
 ];

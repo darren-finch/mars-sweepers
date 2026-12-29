@@ -1,4 +1,4 @@
-import { HAMMER, RAW_DUST, TOOLS } from './kit.js';
+import { HAMMER, MONITOR, RAW_DUST, TOOLS } from './kit.js';
 
 export const LEVELS = ['Landing', 'Foundry', 'Quarry', 'Glassworks', 'Frostline'];
 export const STARTERS = [0, 4, 8, 12, 16];
@@ -79,7 +79,7 @@ export const ADVANCEMENTS = [
       ...blueprint(
         'hammer',
         'Build hammer',
-        'Put it on your hotbar, take it in hand and press B to build.',
+        'Take it in hand and press B to build.',
         { red: 20 },
         null,
         true,
@@ -90,6 +90,13 @@ export const ADVANCEMENTS = [
       ...tool('scrubber', 1, { red: 50 }, 'Twice the tank space. The toothbrush is now a spare.', 'hammer'),
       required: true,
     },
+    tool(
+      'monitor',
+      MONITOR,
+      { red: 50 },
+      'Hold it and right click to check hub stock and production from anywhere.',
+      'hammer',
+    ),
     blueprint(
       'logistics',
       'Hopper and belts',

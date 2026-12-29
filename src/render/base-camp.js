@@ -1,7 +1,7 @@
 // Depot, hall, stations and the wall map.
 import * as T from 'three';
 import { BIOMES } from '../data/planet.js';
-import { HALL, WALL, STN } from '../data/scenery.js';
+import { HALL, padAt, PADS, STATIONS, STN, WALL } from '../data/scenery.js';
 import { regionAt } from '../world/grid.js';
 import * as shared from './models.js';
 const { BLUE, DARK, GLOW, RUST, STEEL, WHITE, YEL, box, cyl, mk, sph, toolModel, tor } = shared;
@@ -160,6 +160,128 @@ function depositStation(g) {
   }
 }
 
+// Ground away from the middle of the depot falls away with the planet.
+function onGround(g, world, x, z) {
+  const p = new T.Group();
+  const up = new T.Vector3(x / world.radius, 1, z / world.radius).normalize();
+  p.position.set(x, -(x * x + z * z) / (2 * world.radius), z);
+  p.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), up);
+  g.add(p);
+  return p;
+}
+
+function chart(ctx, x, y, w, h, color, values) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  values.forEach((v, i) => ctx.lineTo(x + (w * i) / (values.length - 1), y + h * (1 - v)));
+  ctx.stroke();
+}
+
+// Hub stock on a wall screen beside the shop.
+function monitorStand(g) {
+  const { x, z } = STATIONS.find(s => s.id === 'monitor');
+  const p = new T.Group();
+  p.position.set(x, 0.06, z);
+  p.rotation.y = Math.atan2(x, z) + PI;
+  g.add(p);
+  const canvas = new OffscreenCanvas(512, 320);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#12304a';
+  ctx.fillRect(0, 0, 512, 320);
+  ctx.fillStyle = '#f4efe9';
+  ctx.font = '700 44px "Barlow Condensed","Arial Narrow",sans-serif';
+  ctx.fillText('Hub stock', 26, 56);
+  ['#eb6a3a', '#df6c41', '#abbac6', '#7cc8ff'].forEach((color, i) => {
+    ctx.fillStyle = '#ffffff22';
+    ctx.fillRect(26, 84 + i * 30, 210, 16);
+    ctx.fillStyle = color;
+    ctx.fillRect(26, 84 + i * 30, [180, 120, 74, 150][i], 16);
+  });
+  chart(ctx, 266, 90, 220, 110, '#7cc8ff', [0.1, 0.3, 0.26, 0.55, 0.5, 0.82, 0.9]);
+  chart(ctx, 266, 90, 220, 110, '#ff8a55', [0.05, 0.12, 0.3, 0.28, 0.46, 0.44, 0.6]);
+  ctx.fillStyle = '#ffffff33';
+  for (let i = 0; i < 4; i++) ctx.fillRect(266, 224 + i * 20, 220 - i * 34, 9);
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  mk(p, cyl(0.42, 0.55, 0.12, 20), DARK, 0, 0.06);
+  mk(p, cyl(0.09, 0.11, 1.35, 12), STEEL, 0, 0.7);
+  mk(p, box(1.55, 1.06, 0.13), WHITE, 0, 1.75, 0);
+  mk(p, box(1.62, 0.1, 0.17), RUST, 0, 2.31, 0);
+  mk(p, box(0.5, 0.06, 0.06), BLUE, 0, 1.18, 0.08, GLOW);
+  mk(p, box(1.1, 0.07, 0.42), STEEL, 0, 1.08, 0.2).rotation.x = 0.3;
+  const face = mk(
+    p,
+    new T.PlaneGeometry(1.38, 0.87),
+    new T.MeshBasicMaterial({ map, toneMapped: false }),
+    0,
+    1.76,
+    0.072,
+  );
+  face.castShadow = false;
+}
+
+// The lab stands by the north door: a glass chamber, a console and its tanks.
+function researchLab(g, world) {
+  const { x, z } = STATIONS.find(s => s.id === 'lab');
+  const p = onGround(g, world, x, z);
+  mk(p, cyl(2.9, 3.05, 0.5, 8), 0x565b6b, 0, 0, 0).rotation.y = PI / 8;
+  mk(p, cyl(2.72, 2.8, 0.1, 8), WHITE, 0, 0.28, 0).rotation.y = PI / 8;
+  mk(p, box(4.2, 0.95, 1.5), WHITE, 0, 0.78, -0.75);
+  mk(p, box(4.3, 0.14, 1.6), RUST, 0, 1.28, -0.75);
+  const chamber = new T.MeshStandardMaterial({
+    color: 0x9fd4ff,
+    transparent: true,
+    opacity: 0.32,
+    roughness: 0.05,
+    depthWrite: false,
+  });
+  mk(p, cyl(1.02, 1.02, 1.75, 24), chamber, 0, 2.2, -0.75).castShadow = false;
+  mk(p, cyl(1.18, 1.18, 0.16, 24), DARK, 0, 1.4, -0.75);
+  mk(p, cyl(1.12, 1.24, 0.42, 24), WHITE, 0, 3.24, -0.75);
+  mk(p, tor(1.16, 0.07), BLUE, 0, 3.07, -0.75, GLOW).rotation.x = PI / 2;
+  mk(p, sph(1.05, 0, 6.3, 0, 1.57), STEEL, 0, 3.42, -0.75).scale.y = 0.42;
+  // Something small and blue is always being looked at.
+  mk(p, cyl(0.3, 0.36, 0.14, 16), STEEL, 0, 1.54, -0.75);
+  mk(p, new T.IcosahedronGeometry(0.27, 0), BLUE, 0, 2.02, -0.75, GLOW);
+  for (const s of [-1, 1]) {
+    mk(p, cyl(0.07, 0.07, 0.5, 8), STEEL, s * 0.4, 2.82, -0.75).rotation.z = s * 0.5;
+    mk(p, cyl(0.4, 0.4, 1.5, 18), s < 0 ? BLUE : WHITE, s * 1.72, 2.05, -0.95);
+    mk(p, sph(0.4, 0, 6.3, 0, 1.57), STEEL, s * 1.72, 2.8, -0.95);
+    for (const y of [1.6, 2.4]) mk(p, tor(0.41, 0.04), RUST, s * 1.72, y, -0.95).rotation.x = PI / 2;
+    mk(p, cyl(0.06, 0.06, 0.8, 8), STEEL, s * 1.24, 2.95, -0.85).rotation.z = PI / 2;
+    mk(p, box(0.5, 0.5, 0.08), DARK, s * 1.35, 0.82, 0.02);
+    mk(p, box(0.3, 0.06, 0.06), YEL, s * 1.35, 0.98, 0.07);
+  }
+  mk(p, box(1.1, 0.75, 0.42), DARK, 0, 0.7, 0.55);
+  const desk = mk(p, box(1.5, 0.09, 0.72), WHITE, 0, 1.12, 0.68);
+  desk.rotation.x = 0.42;
+  const screen = mk(p, box(1.2, 0.03, 0.5), 0x18303f, 0, 1.18, 0.7, {
+    emissive: 0x7cc8ff,
+    emissiveIntensity: 0.65,
+  });
+  screen.rotation.x = 0.42;
+  sign(p, 2.6, 0.54, 'Research lab', '', 0, 4.35, -0.75);
+  for (const s of [-1, 1]) mk(p, cyl(0.05, 0.05, 0.75, 8), STEEL, s * 1.1, 3.9, -0.82);
+}
+
+// Painted bays in a row outside the west door.
+function pads(g, world) {
+  for (let n = 0; n < 4; n++) {
+    const p = onGround(g, world, PADS.x, padAt(n));
+    mk(p, cyl(PADS.radius - 0.15, PADS.radius, 0.12, 40), 0x565b6b, 0, 0, 0).castShadow = false;
+    const ring = mk(p, tor(PADS.radius - 0.45, 0.07), BLUE, 0, 0.06, 0, GLOW);
+    ring.rotation.x = PI / 2;
+    for (const s of [-1, 1]) {
+      mk(p, box(4.6, 0.03, 0.18), YEL, 0, 0.07, s * 2.15);
+      for (let i = 0; i < 3; i++)
+        mk(p, box(0.85, 0.03, 0.17), WHITE, 1.7 + i * 0.45, 0.07, s * 0.29).rotation.y = s * 0.62;
+    }
+    mk(p, box(0.18, 0.5, 0.18), RUST, -PADS.radius + 0.35, 0.3, 0);
+    mk(p, box(0.2, 0.12, 0.2), BLUE, -PADS.radius + 0.35, 0.6, 0, GLOW);
+  }
+}
+
 export function baseCamp(world) {
   const g = new T.Group();
   g.name = 'Landfall';
@@ -255,7 +377,7 @@ export function baseCamp(world) {
       b.rotation.x = -PI / 2 + 0.12;
       b.position.set(1.7, 2.2, -0.2);
       p.add(b);
-      sign(p, 2.4, 0.5, 'Tool supplies', '', 0, 2.95, -0.7);
+      sign(p, 2.4, 0.5, 'Shop', '', 0, 2.95, -0.7);
     }
     if (o.id === 'map') {
       shared.mk(p, shared.cyl(0.5, 0.7, 0.95, 20), shared.WHITE, 0, 0.48, 0.1);
@@ -294,6 +416,9 @@ export function baseCamp(world) {
       sign(p, 1.7, 0.5, 'Bunk', '', 0, 2.6, -0.4);
     }
   }
+  monitorStand(g);
+  researchLab(g, world);
+  pads(g, world);
   // trophy shelf fills with the things you dig up
   {
     const p = new T.Group();

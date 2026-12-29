@@ -118,9 +118,8 @@ function quickMove(p, from, list, entry) {
     return;
   }
   const free = dest.indexOf(null);
-  // A tool that won't fit in the backpack goes back on the rack.
-  check(free >= 0 || !toHotbar, full);
-  if (free >= 0) dest[free] = entry;
+  check(free >= 0, full);
+  dest[free] = entry;
   if (list) list[from.index] = null;
 }
 
@@ -128,7 +127,7 @@ export function moveItem(p, { from, to, amount }) {
   const racked = from?.place === 'rack';
   const list = racked ? null : cell(p, from);
   const entry = racked ? from.tool : list[from.index];
-  if (racked) check(isTool(entry) && rackOf(p).includes(entry), 'Unlock this tool first.');
+  if (racked) check(isTool(entry) && rackOf(p).includes(entry), 'Buy this tool at the shop first.');
   check(entry !== null, 'That slot is empty.');
   if (!to) quickMove(p, from, list, entry);
   else if (to.place === 'rack') {
@@ -172,7 +171,7 @@ function find(p, tool) {
 
 // Put a tool in the player's hand, wherever it is now.
 export function equip(p, tool, slot) {
-  check(Number.isInteger(tool) && p.owned.includes(tool) && TOOLS[tool], 'Unlock this tool first.');
+  check(Number.isInteger(tool) && p.owned.includes(tool) && TOOLS[tool], 'Buy this tool at the shop first.');
   const from = find(p, tool);
   if (slot === undefined) {
     slot = from.place === 'hotbar' ? from.index : p.hotbar.indexOf(null);

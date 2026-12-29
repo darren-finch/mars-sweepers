@@ -236,6 +236,24 @@ export function toolModel(id) {
     for (const z of [0.33, 0.43, 1.83]) mk(g, tor(0.048, 0.018), trim, 0, 0.05, z);
     glove(2.13);
   }
+  if (id === 24) {
+    // A slate with its screen turned back toward the contractor.
+    const slate = new T.Group();
+    slate.position.set(0, 0.16, 0.02);
+    slate.rotation.x = -0.32;
+    h.add(slate);
+    mk(slate, box(0.5, 0.34, 0.035), WHITE);
+    for (const x of [-0.25, 0.25]) mk(slate, box(0.035, 0.36, 0.055), RUST, x);
+    mk(slate, box(0.43, 0.27, 0.012), 0x12304a, 0, 0, 0.02);
+    for (let k = 0; k < 4; k++)
+      mk(slate, box(0.05, 0.05 + k * 0.032, 0.008), BLUE, -0.15 + k * 0.07, -0.09 + k * 0.016, 0.03, GLOW);
+    mk(slate, box(0.11, 0.022, 0.008), YEL, 0.13, 0.08, 0.03);
+    mk(slate, box(0.11, 0.022, 0.008), WHITE, 0.13, 0.04, 0.03);
+    mk(slate, cyl(0.012, 0.012, 0.16, 6), STEEL, 0.2, 0.24, 0);
+    mk(slate, sph(0.022), RUST, 0.2, 0.32, 0);
+    rod(0.035, 0.26, DARK);
+    glove(0.2);
+  }
   if (id === 8 || id === 'hammer') {
     const hammer = id === 'hammer';
     rod(0.04, 0.81, hammer ? YEL : RUST);

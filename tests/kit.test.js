@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LANDING } from '../src/data/landing.js';
-import { TOOLS } from '../src/data/kit.js';
+import { TOOLS, VEHICLES } from '../src/data/kit.js';
+import { park } from '../src/sim/fleet.js';
 import { generate } from '../src/world/generate.js';
 import { neighbours, regionAt } from '../src/world/grid.js';
-import { direction, dot } from '../src/world/surface.js';
+import { direction, dot, unit } from '../src/world/surface.js';
 import { begin, act, aim } from '../src/sim/commands.js';
 import { equipment } from '../src/sim/kit.js';
 import { brush } from '../src/sim/brush.js';
@@ -22,9 +23,11 @@ function setup(level = 0) {
   const command = (type, args) => act(state, { id: p.id, type, ...args });
   const step = (input, ticks = 1) => command('step', { input, ticks });
   const visit = label => command('visit', { label });
+  // Hand the player a tool directly. Taking one from the rack is tested on its own.
   const equip = tool => {
     p.owned.push(tool);
-    command('equip', { tool });
+    p.hotbar[p.slot] = tool;
+    command('select', { slot: p.slot });
   };
   return { state, p, world, colony, command, step, visit, equip };
 }
@@ -80,11 +83,72 @@ test('module swaps require a hub and spare slot; tether drains while working in 
   assert.ok(colony.hub.red > 0);
 });
 
-test('vehicles use their own tank, one driver, automatic brushes and travel mode', () => {
-  const { p, colony, command, visit, step, world } = setup();
-  const car = { id: 32, kind: 'scuttle', mk: 1, driver: 2, tank: 0, cargo: {} };
-  colony.vehicles.push(car);
+const gap = (world, a, b) => Math.hypot(...a.map((v, i) => v - b[i])) * world.radius;
+function fleet(kinds) {
+  const game = setup(4);
+  const { colony, world } = game;
+  kinds.forEach((kind, i) => {
+    const vehicle = { id: i + 1, kind, mk: 4, driver: null, tank: 0, cargo: {} };
+    colony.vehicles.push(vehicle);
+    park(game.state, vehicle);
+  });
+  const stand = v => {
+    game.p.p = unit(v.p.map((n, i) => n + (i === 1 ? (VEHICLES[v.kind].size + 1.5) / world.radius : 0)));
+  };
+  return { ...game, stand, cars: colony.vehicles };
+}
+
+test('bought vehicles take their own pads and never overlap', () => {
+  const { p, world, colony, command, cars, visit } = fleet(['hauler', 'roller', 'scuttle']);
+  visit('landfall');
+  Object.assign(colony.hub, { brick: 450, salvage: 10 });
+  colony.vehicles.length = 2;
+  p.owned.push(3);
+  command('advance', { key: 'scuttle' });
+  assert.equal(cars.length, 3);
+  for (const a of cars)
+    for (const b of cars)
+      if (a !== b)
+        assert.ok(
+          gap(world, a.p, b.p) >= VEHICLES[a.kind].size + VEHICLES[b.kind].size,
+          `${a.kind} on ${b.kind}`,
+        );
+});
+
+test('recall brings a vehicle back with its dust, uses a free pad and refuses one with a driver', () => {
+  const { p, world, command, visit, step, stand, cars } = fleet(['hauler', 'roller']);
+  const [hauler, roller] = cars;
   const drive = vehicle => command('drive', { vehicle });
+  assert.throws(() => drive(hauler.id), /Walk up/);
+  stand(hauler);
+  drive(hauler.id);
+  assert.throws(() => command('recallVehicle', { vehicle: hauler.id }), /driving/);
+  visit('dust');
+  step({ move: 1 }, 30);
+  assert.ok(hauler.tank > 0);
+  const { tank } = hauler;
+  drive(null);
+  assert.ok(gap(world, hauler.p, p.p) > VEHICLES.hauler.size, 'the driver is standing inside the vehicle');
+  assert.throws(() => command('recallVehicle', { vehicle: hauler.id }), /Landfall/);
+  // Leave the roller across the hauler's old pad.
+  visit('landfall');
+  stand(roller);
+  drive(roller.id);
+  drive(null);
+  visit('landfall');
+  command('recallVehicle', { vehicle: hauler.id });
+  assert.equal(hauler.tank, tank);
+  assert.ok(gap(world, hauler.p, roller.p) >= VEHICLES.hauler.size + VEHICLES.roller.size);
+  assert.throws(() => command('recallVehicle', { vehicle: 99 }));
+});
+
+test('vehicles use their own tank, one driver, automatic brushes and travel mode', () => {
+  const { p, colony, command, visit, step, world, stand, cars } = fleet(['scuttle']);
+  const [car] = cars;
+  car.mk = 1;
+  const drive = vehicle => command('drive', { vehicle });
+  stand(car);
+  car.driver = 2;
   assert.throws(() => drive(car.id));
   car.driver = null;
   drive(car.id);
@@ -100,6 +164,15 @@ test('vehicles use their own tank, one driver, automatic brushes and travel mode
   drive(null);
   assert.equal(car.driver, null);
   assert.equal(p.vehicle, null);
+});
+
+test('a parked vehicle is solid', () => {
+  const { p, step, world, cars } = fleet(['roller']);
+  const [car] = cars;
+  p.p = unit(car.p.map((n, i) => n + (i === 1 ? 7 / world.radius : 0)));
+  p.forward = [0, -1, 0];
+  step({ move: 1 }, 3 * hz);
+  assert.ok(gap(world, p.p, car.p) > VEHICLES.roller.size * 0.85);
 });
 
 test('hold jump for a single 40 m boost, then land under Mars gravity', () => {
@@ -149,7 +222,7 @@ test('tidy drone cleans the last fifth; heat aura works on foot and with brushes
   visit('dust');
   assert.ok(step({ move: 1 }) > 0);
   visit('landfall');
-  const car = { id: 12, kind: 'roller', mk: 3, driver: null, tank: 0, cargo: {} };
+  const car = { id: 12, kind: 'roller', mk: 3, driver: null, tank: 0, cargo: {}, p: p.p, forward: p.forward };
   colony.vehicles.push(car);
   command('drive', { vehicle: car.id });
   visit('dust');

@@ -371,6 +371,7 @@
   #sitePanel.wide[open] {
     overflow-y: auto;
     flex-direction: column;
+    justify-content: flex-start;
     align-items: stretch;
   }
   #sitePanel.wide > .s-site {

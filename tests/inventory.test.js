@@ -4,7 +4,6 @@ import { act, begin } from '../src/sim/commands.js';
 import { inventoryView } from '../src/sim/inventory.js';
 import { carried, rackOf } from '../src/sim/slots.js';
 import { generate } from '../src/world/generate.js';
-import { neighbours } from '../src/world/grid.js';
 import { cellOf, cellPoint, walk } from '../src/world/lattice.js';
 import { FACTORY } from '../src/data/factory.js';
 import { PACKS, STACK } from '../src/data/inventory.js';
@@ -14,7 +13,9 @@ import { LANDING } from '../src/data/landing.js';
 const world = generate(0);
 const home = world.sites[0].id;
 // Building spots around the depot, clear of its dish and solar panels.
-const [a, b, c] = [4, 1, 5].map(i => cellOf(world, neighbours(world, home)[i]));
+const spot = (heading, metres) => walk(world, cellOf(world, home), heading, metres);
+const [a, b, c] = [spot(1, 18), spot(2, 18), spot(0, 24)].map(s => s.cell);
+const sideways = (spot(1, 18).heading + 4) % 6;
 const total = bag => Object.values(bag).reduce((n, v) => n + v, 0);
 const near = (x, y) => assert.ok(Math.abs(x - y) < 1e-6, `${x} is not ${y}`);
 
@@ -74,16 +75,33 @@ test('empty hands and the hammer cannot sweep; clearing a slot never loses a too
   assert.equal(step({ sweep: true }), 0);
   assert.throws(() => send('equip', { tool: 2, slot: 0 }));
   assert.throws(() => send('equip', { tool: 1, slot: 9 }));
-  send('equip', { tool: HAMMER, slot: 0 });
+  p.hotbar[0] = HAMMER;
+  send('select', { slot: 0 });
   assert.equal(step({ sweep: true }), 0);
   p.backpack.fill({ item: 'gear', n: 1 });
-  send('unequip', { slot: 0 });
-  assert.deepEqual(rackOf(p), [0, 1, HAMMER]);
-  send('equip', { tool: 1, slot: 0 });
-  send('equip', { tool: 0, slot: 1 });
-  send('equip', { tool: 1, slot: 1 });
-  assert.deepEqual(p.hotbar, [0, 1]);
-  assert.ok(step({ sweep: true }) > 0);
+  assert.throws(() => send('unequip', { slot: 0 }), /full/);
+  assert.equal(p.tool, HAMMER);
+});
+
+test('the shop rack takes a tool back with its dust, and only works at a hub', () => {
+  const { p, send, station, load } = setup();
+  p.owned.push(1);
+  assert.deepEqual(rackOf(p), [1]);
+  send('visit', { label: 'dust' });
+  assert.throws(() => send('equip', { tool: 1 }), /shop/);
+  assert.throws(
+    () => send('moveItem', { from: { place: 'hotbar', index: 0 }, to: { place: 'rack' } }),
+    /shop/,
+  );
+  station();
+  load({ red: 7 });
+  send('moveItem', { from: { place: 'hotbar', index: 0 }, to: { place: 'rack' } });
+  assert.equal(p.tool, null);
+  assert.deepEqual(rackOf(p), [0, 1]);
+  send('equip', { tool: 1 });
+  send('equip', { tool: 0 });
+  assert.equal(p.tank, 7);
+  assert.deepEqual(rackOf(p), []);
 });
 
 test('every tool keeps its own tank, wherever it is stored', () => {
@@ -234,7 +252,7 @@ test('building needs the hammer in hand, not just on the rack', () => {
 
 test('a hopper empties every tool tank and the backpack, and keeps what will not fit', () => {
   const { state, p, colony, send, step, load } = builder();
-  send('build', { kind: 'hopper', cell: a, rotation: 1 });
+  send('build', { kind: 'hopper', cell: a, rotation: sideways });
   const hopper = colony.buildings.at(-1);
   send('route', { from: hopper.id, to: 1 });
   send('equip', { tool: 0 });
@@ -305,7 +323,7 @@ test('the hub station empties every tool tank as well as the backpack', () => {
 
 test('moving a building keeps its id, stock, settings and belts, or changes nothing', () => {
   const { state, colony, send } = builder();
-  send('build', { kind: 'kiln', cell: a, rotation: 2 });
+  send('build', { kind: 'kiln', cell: a, rotation: sideways });
   const kiln = colony.buildings.at(-1);
   send('route', { from: 1, to: kiln.id, filter: 'red' });
   send('configure', { target: kiln.id, recipe: 'brick' });
@@ -314,7 +332,7 @@ test('moving a building keeps its id, stock, settings and belts, or changes noth
   belt.segments[0].red = 1;
   const red = () => colony.hub.red + belt.cost.red;
   const before = red();
-  const move = (cell, rotation = 2) => send('move', { target: kiln.id, cell, rotation });
+  const move = (cell, rotation = sideways) => send('move', { target: kiln.id, cell, rotation });
   const old = structuredClone(colony);
   assert.throws(() => move(cellOf(world, home)));
   assert.throws(() => send('move', { target: 1, cell: c, rotation: 0 }));
@@ -322,7 +340,7 @@ test('moving a building keeps its id, stock, settings and belts, or changes noth
 
   // Further out needs a longer belt. An empty hub cannot pay for it.
   const { path } = belt;
-  const far = cellOf(world, world.sites[0].regions.at(-1));
+  const far = spot(1, 32).cell;
   const stock = colony.hub.red;
   colony.hub.red = 0;
   assert.throws(() => move(far), /supplies/);

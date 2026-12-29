@@ -5,7 +5,18 @@ import { settings } from './settings.js';
 const byId = id => document.getElementById(id);
 const axis = n => Math.max(-1, Math.min(1, n));
 
-export function createControls({ orbit, select, pack, pickUp, scan, pause, lockFailed, panel, tap }) {
+export function createControls({
+  orbit,
+  select,
+  pack,
+  pickUp,
+  scan,
+  pause,
+  lockFailed,
+  panel,
+  tap,
+  rightClick,
+}) {
   const view = byId('view');
   const stick = byId('stick');
   const held = new Set();
@@ -133,9 +144,7 @@ export function createControls({ orbit, select, pack, pickUp, scan, pause, lockF
       if (code === 'Minus' || code === 'NumpadSubtract') zoom += CONTROLS.zoomStep;
     } else {
       if (code === keys.scan) return scan();
-      if (code === keys.colony) return panel('advancements');
       if (code === keys.inventory) return panel('inventory');
-      if (code === keys.stats) return panel('stats');
       if (code === keys.build) return panel('build');
       if (code === keys.pack) return pack();
       if (code === keys.pickup) return pickUp();
@@ -201,6 +210,7 @@ export function createControls({ orbit, select, pack, pickUp, scan, pause, lockF
         mouseId = e.pointerId;
         if (settings.sweepMode === 'toggle' && locked()) sweeping = !sweeping;
       }
+      if (e.button === 2 && rightClick()) return;
       if (!locked()) lock();
     }
   });

@@ -1,5 +1,5 @@
 import { ITEMS } from '../data/factory.js';
-import { RAW_DUST, TOOLS } from '../data/kit.js';
+import { MONITOR, RAW_DUST, TOOLS } from '../data/kit.js';
 
 // Enamel illustrations: silhouette, then the seams and fittings on the front.
 const slab = 'M3 17l21-9 13 6v10l-21 9-13-6Zm0 0 13 6 21-9m-21 9v10';
@@ -62,6 +62,10 @@ export function icon(id) {
 
 // Small belt illustrations; the equipped tool itself is drawn in the 3D view.
 export function toolIcon(id) {
+  if (id === MONITOR)
+    return `<svg viewBox="0 0 42 42" aria-hidden="true" stroke="#2b1216" stroke-width="1.4" stroke-linejoin="round">
+      <rect x="4" y="7" width="34" height="25" rx="4" fill="#fff"/><rect x="8" y="11" width="26" height="17" rx="2" fill="#0b6fc4"/>
+      <path d="M11 24l5-6 5 3 4-7 6 8" fill="none" stroke="#fff" stroke-width="2.4"/><rect x="14" y="32" width="14" height="5" rx="2" fill="#b4481f"/></svg>`;
   const index = id % 4;
   const heads = [
     '<path fill="#fff" d="M18 5h5v15h-5z"/><path fill="#309ad8" d="M23 5h7v12h-7z"/>',
@@ -90,6 +94,27 @@ export function toolIcon(id) {
     </g>
   </svg>`;
 }
+
+// Suit modules and vehicles, for the shop.
+const kitArt = {
+  tether:
+    '<path fill="none" stroke="#0b6fc4" stroke-width="5" d="M8 33C6 14 22 30 24 16"/><path fill="#b4481f" d="M17 6h16v11H17z"/>',
+  jets: '<path fill="#fff" d="M9 6h9v19H9zm15 0h9v19h-9z"/><path fill="#f2b632" d="M9 25h9l-4.5 12zm15 0h9l-4.5 12z"/>',
+  pound:
+    '<path fill="#b4481f" d="M15 4h12v14h7L21 31 8 18h7z"/><path fill="none" stroke="#0b6fc4" stroke-width="3" d="M5 36h32"/>',
+  drone:
+    '<ellipse fill="#fff" cx="21" cy="22" rx="12" ry="8"/><circle fill="#0b6fc4" cx="21" cy="22" r="4"/><path fill="#b4481f" d="M3 10h13v4H3zm23 0h13v4H26z"/>',
+  recall: '<path fill="#fff" d="M5 20 21 6l16 14v16H5z"/><path fill="#0b6fc4" d="M16 23h10v13H16z"/>',
+  aura: '<circle fill="#ffb35c" cx="21" cy="21" r="16"/><circle fill="#b4481f" cx="21" cy="21" r="10"/><circle fill="#fff" cx="21" cy="21" r="4"/>',
+  scuttle:
+    '<path fill="#0b6fc4" d="M8 17h22l5 9H6z"/><path fill="#fff" d="M14 8h8l3 9H12z"/><circle fill="#33272e" cx="13" cy="30" r="6"/><circle fill="#33272e" cx="29" cy="30" r="6"/>',
+  roller:
+    '<path fill="#b4481f" d="M16 9h20v17H16z"/><path fill="#7cc8ff" d="M20 12h9v7h-9z"/><circle fill="#9aa0ab" cx="12" cy="27" r="10"/><circle fill="#33272e" cx="32" cy="31" r="6"/>',
+  hauler:
+    '<path fill="#fff" d="M3 11h22v15H3z"/><path fill="#b4481f" d="M25 14h10l4 7v5H25z"/><circle fill="#33272e" cx="9" cy="30" r="5"/><circle fill="#33272e" cx="20" cy="30" r="5"/><circle fill="#33272e" cx="33" cy="30" r="5"/>',
+};
+export const kitIcon = key =>
+  `<svg viewBox="0 0 42 42" aria-hidden="true" stroke="#2b1216" stroke-width="1.4" stroke-linejoin="round">${kitArt[key]}</svg>`;
 
 const amount = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 export const isDust = item => RAW_DUST.includes(item);

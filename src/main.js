@@ -1,7 +1,7 @@
 import { calm } from './core/util.js';
 import { PLANETS, BIOMES } from './data/planet.js';
 import { LANDING } from './data/landing.js';
-import { HAMMER } from './data/kit.js';
+import { HAMMER, MONITOR } from './data/kit.js';
 import { deleteOldSaves, deleteRetiredSaves, hasSave } from './save/save.js';
 import { createView } from './render/view.js';
 import { configure } from './render/renderer.js';
@@ -68,6 +68,7 @@ function sweepHint() {
   const [player] = state.players;
   const biome = state.world.biome[state.target];
   if (player.tool === HAMMER) return `Press ${keyName(keys.build)} to build. Pick a brush to sweep.`;
+  if (player.tool === MONITOR) return 'Right click opens the monitor. Pick a brush to sweep.';
   if (!state.kit.mk) return 'Pick a tool from your hotbar to sweep.';
   if (state.full)
     return player.vehicle

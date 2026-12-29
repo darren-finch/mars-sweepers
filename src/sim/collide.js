@@ -1,5 +1,6 @@
 import { LANDING } from '../data/landing.js';
 import { BUILDINGS } from '../data/factory.js';
+import { VEHICLES } from '../data/kit.js';
 import { PROPS } from '../data/scenery.js';
 import { neighbours, regionAt } from '../world/grid.js';
 import { cellPoint } from '../world/lattice.js';
@@ -27,6 +28,17 @@ export function setSolids(world, buildings) {
   standing.set(world, byRegion);
 }
 
+// Parked vehicles. One being driven never blocks its own driver.
+const parked = new WeakMap();
+export function setParked(world, vehicles) {
+  parked.set(
+    world,
+    vehicles
+      .filter(v => v.p && v.driver == null)
+      .map(v => ({ centre: v.p, radius: VEHICLES[v.kind].size * 0.85 })),
+  );
+}
+
 function solids(world, p) {
   const found = [];
   const id = regionAt(world, ...p);
@@ -36,6 +48,7 @@ function solids(world, p) {
     if (world.features[other] === 2)
       found.push({ centre: direction(world, other), radius: PROPS.large[world.biome[other]] });
   }
+  for (const v of parked.get(world) ?? []) if (gap(p, v.centre, world.radius) < v.radius + 8) found.push(v);
   for (const prop of world.solids ?? (world.solids = landmarks(world))) {
     if (prop.buried && world.remaining[prop.id] === 65535) continue;
     const centre = direction(world, prop.id);

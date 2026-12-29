@@ -111,13 +111,21 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase }) {
       [keyName(keys.inventory), 'open your backpack and move things to or from your hotbar'],
       [keyName(keys.pack), 'pack dust into capsules, or drop the stack in your hand'],
       [keyName(keys.pickup), 'pick up capsules and packages'],
-      [keyName(keys.colony), 'open projects, advancements, research and vehicles'],
-      [keyName(keys.stats), 'check production'],
+      [
+        keyName(keys.interact),
+        'open the shop, the research lab, a machine or a crate, or climb into a vehicle',
+      ],
+      ['Right click', 'with the resource monitor in hand: check hub stock and production'],
       [keyName(keys.build), 'build, with the hammer in hand'],
       ['Scroll', 'while building: rotate'],
       [
         `${keyName(BUILD_KEYS.demolish)} / ${keyName(BUILD_KEYS.move)} / ${keyName(BUILD_KEYS.grade)}`,
         'while building: demolish, move, change Mk or upgrade',
+      ],
+      [keyName(BUILD_KEYS.belt), 'while building: lay a belt'],
+      [
+        `${keyName(BUILD_KEYS.lower)} / ${keyName(BUILD_KEYS.higher)}`,
+        'while laying belts: go lower or higher, from 1 to 4 m',
       ],
       ['Middle click', 'while building: copy what you’re aiming at'],
       ['Right click', 'while building: cancel, or go back to the blueprints'],

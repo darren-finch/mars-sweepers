@@ -47,7 +47,7 @@ export function equipment(colony, player) {
   return kit;
 }
 
-function atHub({ world, colony }, player) {
+export function atHub({ world, colony }, player) {
   return colony.buildings.some(b => {
     if (b.kind !== 'hub' || b.planned) return false;
     const delta = mix(siteOf(world, b), player.p, 1, -1);
@@ -57,31 +57,14 @@ function atHub({ world, colony }, player) {
 
 export function slot(state, player, module) {
   if (!KIT.modules.includes(module) || !player.abilities.includes(module))
-    throw new Error('Unlock this suit module first.');
-  if (!atHub(state, player)) throw new Error('Return to a hub to change suit modules.');
+    throw new Error('Buy this suit module first.');
+  if (!atHub(state, player)) throw new Error('Go to the shop to change suit modules.');
   const index = player.modules.indexOf(module);
   if (index !== -1) player.modules.splice(index, 1);
   else {
     if (player.modules.length >= state.colony.level) throw new Error('Remove a suit module first.');
     player.modules.push(module);
   }
-}
-
-export function drive(state, player, id) {
-  const current = carrierOf(state.colony, player);
-  const vehicle = state.colony.vehicles.find(v => v.id === id);
-  if (id !== null) {
-    if (!vehicle) throw new Error('Choose a vehicle from the colony fleet.');
-    if (vehicle === current) return;
-    if (vehicle.driver != null) throw new Error('This vehicle already has a driver.');
-    if (player.altitude) throw new Error('Land before boarding.');
-    if (!atHub(state, player)) throw new Error('Return to a hub to collect a vehicle.');
-  }
-  if (current !== player) current.driver = null;
-  if (vehicle) vehicle.driver = player.id;
-  player.vehicle = id;
-  player.vehicleKind = vehicle?.kind ?? null;
-  player.charge = 0;
 }
 
 // Absolute expiry ticks survive saves and do not depend on the frame rate.

@@ -8,6 +8,19 @@ export const STN = [
   { id: 'bed', a: -Math.PI * 0.25 },
 ];
 
+// Stations the player opens with E. Metres in the depot model's axes: z is north, x
+// is west. The shop and its monitor are in the hall; the lab stands outside, by the
+// north door.
+export const STATIONS = [
+  { id: 'shop', name: 'shop', x: 7.5 * Math.sin(STN[0].a), z: 7.5 * Math.cos(STN[0].a), r: 1.9, h: 3.4 },
+  { id: 'monitor', name: 'resources monitor', x: 7.3, z: -2.75, r: 0.95, h: 2.7 },
+  { id: 'lab', name: 'research lab', x: 6.8, z: 14.2, r: 2.7, h: 4.2 },
+];
+// A row of parking pads outside the west door. Vehicles face away from the hall.
+// The row can grow at either end, so there is always a next pad.
+export const PADS = { x: 18, first: 4.6, step: 8.6, radius: 4 };
+export const padAt = n => (n % 2 ? -1 : 1) * (PADS.first + PADS.step * Math.floor(n / 2));
+
 // Ground the depot stands on, which belts and buildings must go around. Metres
 // from the middle of the hall, in the depot model's own axes: z is north, x is west.
 export const DEPOT = {
@@ -16,6 +29,9 @@ export const DEPOT = {
   indoors: 10.2,
   solids: [
     ...STN.map(({ a }) => ({ x: 7.5 * Math.sin(a), z: 7.5 * Math.cos(a), r: 1.9 })),
+    { x: STATIONS[1].x, z: STATIONS[1].z, r: 1 },
+    { x: STATIONS[2].x, z: STATIONS[2].z, r: 3.3 },
+    ...[0, 1, 2, 3].map(n => ({ x: PADS.x, z: padAt(n), r: PADS.radius })),
     { x: 0, z: -8.3, r: 2 },
     { x: 9, z: -10, r: 2.7 },
     { x: -13, z: 9, r: 2.9 },

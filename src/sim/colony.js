@@ -5,6 +5,8 @@ import { dot, mix } from '../world/surface.js';
 import { initProgress, progress, progressCommand, required } from './progression.js';
 import { buildPlans, construct, initLayout } from './construction.js';
 import { flow, receive } from './flow.js';
+import { recallVehicle } from './fleet.js';
+import { atHub } from './kit.js';
 import { checkSupply } from './recovery.js';
 import { initInventory, inventoryCommand } from './inventory.js';
 
@@ -53,8 +55,15 @@ function distribute(state) {
   state.stockChanged = false;
 }
 
+// Upgrades happen at the shop or the research lab. The panels only open there,
+// and the worker checks too, so no other screen or stale click can buy remotely.
+const atStation = ['advance', 'research', 'upgradeKit', 'project', 'pauseItem', 'recallVehicle'];
+
 export function colonyCommand(state, player, command) {
-  if (!inventoryCommand(state, player, command) && !progressCommand(state, player, command))
+  if (atStation.includes(command.type) && !atHub(state, player))
+    throw new Error('Go back to Landfall. Upgrades happen at the shop and the research lab.');
+  if (command.type === 'recallVehicle') recallVehicle(state, command.vehicle);
+  else if (!inventoryCommand(state, player, command) && !progressCommand(state, player, command))
     construct(state, player, command);
   distribute(state);
 }

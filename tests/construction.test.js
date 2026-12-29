@@ -20,8 +20,10 @@ const home = world.sites[0].id;
 const [, , a, , , c] = neighbours(world, home);
 const at = region => cellOf(world, region);
 // Clear ground straight out from the depot, this many metres from its middle.
-// Headings 1, 4 and 5 miss the dish and the solar panels.
+// Headings 1 and 2 miss the dish, the solar panels, the lab and the vehicle pads.
 const out = (heading, metres) => walk(world, at(home), heading, metres).cell;
+// Which way a building there should face: 0 is away from the depot, 3 is toward it.
+const facing = (heading, metres, turn) => (walk(world, at(home), heading, metres).heading + turn) % 6;
 
 function setup(level = 0) {
   const s = begin(structuredClone(world));
@@ -77,7 +79,7 @@ test('two machines share a region, and it stays marked until both are gone', () 
 
 test('a belt is one cell wide, docks front and back, and turns 60 degrees at a time', () => {
   const { s, send, build, colony, world: w } = setup();
-  const kiln = build('kiln', out(4, 18), { rotation: 2 });
+  const kiln = build('kiln', out(1, 18), { rotation: facing(1, 18, 4) });
   send('route', { from: 1, to: kiln.id, filter: 'red' });
   send('route', { from: kiln.id, to: 1 });
   const [feed, back] = colony.belts;
@@ -104,7 +106,7 @@ test('a belt is one cell wide, docks front and back, and turns 60 degrees at a t
 
 test('three stacked belts fill three slots; a belt only docks at its own height', () => {
   const { s, send, build, colony } = setup(2);
-  const machine = build('assembler', out(4, 22), { rotation: 2 });
+  const machine = build('assembler', out(1, 22), { rotation: facing(1, 22, 4) });
   assert.equal(machine.cells.length, 55);
   for (const deck of [1, 2, 3]) send('route', { from: 1, to: machine.id, deck });
   assert.deepEqual(
@@ -118,8 +120,8 @@ test('three stacked belts fill three slots; a belt only docks at its own height'
 
 test('only a ramp tower changes a belt’s height, and removing it takes the belt', () => {
   const { s, send, build, colony, world: w } = setup(2);
-  const kiln = build('kiln', out(4, 16), { rotation: 4 });
-  const press = build('assembler', out(4, 32), { rotation: 4 });
+  const kiln = build('kiln', out(1, 16), { rotation: facing(1, 16, 0) });
+  const press = build('assembler', out(1, 32), { rotation: facing(1, 32, 0) });
   const spec = { from: kiln.id, to: press.id, deck: 2 };
   assert.match(route(s, spec).reason, /ramp tower/);
   const [front] = docksOf(w, kiln).outputs;
@@ -138,7 +140,7 @@ test('only a ramp tower changes a belt’s height, and removing it takes the bel
 
 test('decks pass over each other; a bridge lets two belts cross on the same deck', () => {
   const { s, send, build, colony, world: w } = setup(2);
-  const crate = build('crate', out(4, 20), { rotation: 1 });
+  const crate = build('crate', out(1, 20), { rotation: facing(1, 20, 3) });
   send('route', { from: crate.id, to: 1 });
   const [line] = colony.belts;
   const cell = line.path[4];
@@ -171,7 +173,7 @@ test('a belt preview reaches bare ground, crosses dust and goes around rocks', (
 test('demolition returns the whole connected line, buffers and goods in transit exactly once', () => {
   const { s, send, build, colony } = setup();
   colony.hub = { red: 500 };
-  const machine = build('kiln', out(4, 18), { rotation: 2 });
+  const machine = build('kiln', out(1, 18), { rotation: facing(1, 18, 4) });
   send('route', { from: 1, to: machine.id, filter: 'red' });
   const [line] = colony.belts;
   line.segments[0].red = 1;
@@ -189,19 +191,19 @@ test('demolition returns the whole connected line, buffers and goods in transit 
 
 test('copy keeps settings, belts and heights without the stock; a bad paste changes nothing', () => {
   const { send, build, colony, world: w } = setup();
-  const crate = build('crate', out(4, 18), { rotation: 4 });
-  const kiln = build('kiln', out(4, 27), { rotation: 4 });
+  const crate = build('crate', out(1, 18), { rotation: facing(1, 18, 0) });
+  const kiln = build('kiln', out(1, 27), { rotation: facing(1, 27, 0) });
   send('route', { from: crate.id, to: kiln.id });
   send('configure', { target: kiln.id, recipe: 'brick' });
   send('configure', { target: crate.id, filterOut: 'red' });
   kiln.output.brick = 9;
   send('copy', { ids: [crate.id, kiln.id] });
-  send('paste', { cell: out(1, 18), rotation: 3 });
+  send('paste', { cell: out(2, 18), rotation: 1 });
   const [crate2, kiln2] = colony.buildings.slice(-2);
-  assert.equal(crate2.cell, out(1, 18));
+  assert.equal(crate2.cell, out(2, 18));
   assert.equal(crate2.filterOut, 'red');
   assert.equal(kiln2.recipe, 'brick');
-  assert.equal(kiln2.rotation, 1);
+  assert.equal(kiln2.rotation, facing(2, 27, 0));
   assert.deepEqual(kiln2.output, {});
   const [line, copy] = colony.belts;
   assert.equal(copy.path.length, line.path.length);
@@ -213,7 +215,7 @@ test('copy keeps settings, belts and heights without the stock; a bad paste chan
 
 test('upgrading a belt pays for the entire run at once', () => {
   const { s, send, build, colony } = setup(1);
-  const hopper = build('hopper', out(4, 18));
+  const hopper = build('hopper', out(1, 18));
   send('route', { from: hopper.id, to: 1 });
   const [belt] = colony.belts;
   const price = Math.ceil(belt.path.length / 12);

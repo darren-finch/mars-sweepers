@@ -4,9 +4,9 @@ import { LANDING } from '../data/landing.js';
 import { TOOLS } from '../data/kit.js';
 import { pathPoints, siteOf } from '../world/lattice.js';
 import { mix, unit } from '../world/surface.js';
-import { carrierOf } from './kit.js';
+import { atHub, carrierOf } from './kit.js';
 import { receive, room } from './flow.js';
-import { carried, equip, isStack, moveItem, put, roomFor, select, takeAll } from './slots.js';
+import { carried, equip, isStack, rackOf, moveItem, put, roomFor, select, takeAll } from './slots.js';
 
 const mass = bag => Object.values(bag).reduce((n, v) => n + v, 0);
 const distance = (world, p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) * world.radius;
@@ -195,7 +195,12 @@ function upgradeBag(state, p, { part, rank }) {
   while (list.length < next.slots) list.push(null);
 }
 
-// Clear one hotbar slot. Its tool goes to the backpack, or the rack if that's full.
+// Tools on the rack are in the shop. Reaching for one, or hanging one up, means being there.
+function atRack(state, p, using) {
+  if (using && !atHub(state, p)) throw new Error('That tool is at the shop. Go back to Landfall for it.');
+}
+
+// Clear one hotbar slot. Its tool goes to the backpack.
 function unequip(p, slot) {
   if (!Number.isInteger(slot) || slot < 0 || slot >= p.hotbar.length)
     throw new Error('Choose an unlocked slot.');
@@ -252,9 +257,15 @@ const commands = {
   store,
   take,
   select: (state, p, { slot }) => select(p, slot),
-  equip: (state, p, { tool, slot }) => equip(p, tool, slot),
+  equip(state, p, { tool, slot }) {
+    atRack(state, p, rackOf(p).includes(tool));
+    equip(p, tool, slot);
+  },
   unequip: (state, p, { slot }) => unequip(p, slot),
-  moveItem: (state, p, command) => moveItem(p, command),
+  moveItem(state, p, command) {
+    atRack(state, p, command.from?.place === 'rack' || command.to?.place === 'rack');
+    moveItem(p, command);
+  },
   pack,
   drop,
   pickUp,
