@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDINGS, buildCost, ITEMS, RECIPES } from '../src/data/factory.js';
+import { BUILDINGS, buildCost, goods, ITEMS, RECIPES } from '../src/data/factory.js';
 import { TOOLS, VEHICLES } from '../src/data/kit.js';
 import { ACTIONS } from '../src/data/interface.js';
 import { BIOMES, PLANETS } from '../src/data/planet.js';
@@ -8,6 +8,16 @@ import { ORBIT, SCENERY } from '../src/data/scenery.js';
 
 test('ground pound defaults to Ctrl', () => {
   assert.equal(ACTIONS.find(action => action.id === 'pound').key, 'ControlLeft');
+});
+
+test('goods read naturally in a sentence', () => {
+  assert.deepEqual(['motor', 'wire', 'red', 'panel2', 'satellite'].map(goods), [
+    'motors',
+    'wire',
+    'red dust',
+    'solar panels Mk.2',
+    'Halo satellites',
+  ]);
 });
 
 test('the far planet models land exactly on region centres', () => {

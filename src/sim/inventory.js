@@ -1,11 +1,11 @@
-import { BUILDINGS, DUST, FACTORY } from '../data/factory.js';
+import { BUILDINGS, DUST } from '../data/factory.js';
 import { CAPSULE, HANDLING, PACKS, TOOL_BELTS } from '../data/inventory.js';
 import { LANDING } from '../data/landing.js';
 import { TOOLS } from '../data/kit.js';
-import { siteOf } from '../world/lattice.js';
+import { pathPoints, siteOf } from '../world/lattice.js';
 import { mix, unit } from '../world/surface.js';
 import { carrierOf } from './kit.js';
-import { receive } from './flow.js';
+import { receive, room } from './flow.js';
 import { carried, equip, isStack, moveItem, put, roomFor, select, takeAll } from './slots.js';
 
 const mass = bag => Object.values(bag).reduce((n, v) => n + v, 0);
@@ -65,20 +65,20 @@ function target(state, p, station) {
   const loaded =
     p.tank > 0 || vehicle.tank > 0 || (kind !== 'crate' && (stored(p) > 0 || mass(carried(p)) > 0));
   if (!loaded) return null;
-  return { kind, id, cell: station.cell, label: `Deposit at ${BUILDINGS[kind].name.toLowerCase()}` };
+  return { kind, id, cell: station.cell, label: `Deposit at the ${BUILDINGS[kind].name.toLowerCase()}` };
 }
 
 // Move whole capsules and parts. A part-filled kilogram of room stays unused,
 // so a stack never ends up holding a fraction of a capsule.
-function pourStacks(state, station, p) {
+function pourStacks(state, station, p, only = null) {
   let moved = 0;
   for (const list of [p.hotbar, p.backpack]) {
     for (let i = 0; i < list.length; i++) {
       const entry = list[i];
       if (!isStack(entry)) continue;
-      const room =
-        station.kind === 'hub' ? entry.n : Math.floor(FACTORY.hopperCapacity - mass(station.output) + 1e-9);
-      const n = Math.min(entry.n, Math.max(0, room));
+      if (only && entry.item !== only) continue;
+      const space = station.kind === 'hub' ? entry.n : Math.floor(room(station, entry.item) + 1e-9);
+      const n = Math.min(entry.n, Math.max(0, space));
       if (n < 1) continue;
       const bag = { [entry.item]: n };
       receive(state, station, bag);
@@ -202,7 +202,55 @@ function unequip(p, slot) {
   if (p.hotbar[slot] !== null) moveItem(p, { from: { place: 'hotbar', index: slot } });
 }
 
+// Close enough to work a building's panel. The edge counts, not the middle.
+export function withinReach({ world }, p, obj) {
+  if (obj.path) {
+    const points = pathPoints(world, obj.path);
+    for (let i = 0; i < points.length; i += 3)
+      if (distance(world, p.p, points.subarray(i, i + 3)) <= HANDLING.panelRange) return true;
+    return false;
+  }
+  return distance(world, p.p, siteOf(world, obj)) <= HANDLING.panelRange + BUILDINGS[obj.kind].size / 2;
+}
+
+function storage(state, p, target) {
+  const b = state.colony.buildings.find(b => b.id === target);
+  if (!b || b.planned || !['crate', 'silo'].includes(b.kind))
+    throw new Error('Choose a storage crate or silo.');
+  if (!withinReach(state, p, b)) throw new Error('Walk closer first.');
+  return b;
+}
+
+// Whole capsules and parts only, in both directions.
+function store(state, p, { target, item = null }) {
+  const b = storage(state, p, target);
+  if (!mass(carried(p))) throw new Error('You have no capsules or parts to put in.');
+  if (!pourStacks(state, b, p, item)) throw new Error('None of that fits here.');
+  state.stockChanged = true;
+  state.events.push({ type: 'deposit', cells: [b.cell] });
+}
+
+function take(state, p, { target, item = null, amount = Infinity }) {
+  const b = storage(state, p, target);
+  let moved = 0;
+  for (const key of item ? [item] : Object.keys(b.output)) {
+    const n = Math.min(amount, Math.floor((b.output[key] || 0) + 1e-9), roomFor(p, key));
+    if (!(n > 0)) continue;
+    put(p, { [key]: n });
+    b.output[key] -= n;
+    if (b.output[key] <= 1e-9) delete b.output[key];
+    moved += n;
+  }
+  if (!moved)
+    throw new Error(
+      mass(b.output) >= 1 ? 'Your backpack is full. Make some room first.' : 'Nothing to take yet.',
+    );
+  state.events.push({ type: 'pickup' });
+}
+
 const commands = {
+  store,
+  take,
   select: (state, p, { slot }) => select(p, slot),
   equip: (state, p, { tool, slot }) => equip(p, tool, slot),
   unequip: (state, p, { slot }) => unequip(p, slot),

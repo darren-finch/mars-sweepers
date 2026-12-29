@@ -246,7 +246,7 @@ test('a hopper empties every tool tank and the backpack, and keeps what will not
   p.hotbar[1] = { item: 'brick', n: 3 };
   load({ red: 5.5 });
   const stock = { ...colony.hub };
-  assert.equal(inventoryView(state, p).action.label, 'Deposit at hopper');
+  assert.equal(inventoryView(state, p).action.label, 'Deposit at the hopper');
   step({ interact: true });
   assert.equal(p.tank, 0);
   assert.deepEqual(p.tanks, {});
@@ -348,4 +348,42 @@ test('moving a building keeps its id, stock, settings and belts, or changes noth
   near(red(), before);
   send('build', { kind: 'crate', cell: b });
   assert.throws(() => move(b), /taken/);
+});
+
+test('a crate trades whole stacks with the backpack, follows its filter and needs you close by', () => {
+  const { state, p, colony, send } = builder();
+  send('build', { kind: 'crate', cell: a });
+  const crate = colony.buildings.at(-1);
+  p.p = cellPoint(state.world, a);
+  p.backpack[0] = { item: 'red', n: 6 };
+  p.backpack[1] = { item: 'gear', n: 4 };
+  send('configure', { target: crate.id, filterIn: 'red' });
+  send('store', { target: crate.id });
+  assert.deepEqual(crate.output, { red: 6 });
+  assert.deepEqual(carried(p), { gear: 4 });
+  assert.throws(() => send('store', { target: crate.id }), /fits/);
+  crate.output.red = 300.5;
+  send('take', { target: crate.id, item: 'red', amount: STACK });
+  assert.equal(crate.output.red, 290.5);
+  send('take', { target: crate.id });
+  // Two tools and the gears keep their slots. The half kilogram stays behind.
+  assert.equal(carried(p).red, (PACKS[0].slots + p.hotbar.length - 3) * STACK);
+  assert.equal(crate.output.red % 1, 0.5);
+  assert.throws(() => send('take', { target: crate.id }), /full/);
+  p.p = cellPoint(state.world, b);
+  assert.throws(() => send('take', { target: crate.id }), /closer/);
+  assert.throws(() => send('store', { target: 1 }), /crate or silo/);
+});
+
+test('a panel changes settings without the hammer, but only from close by', () => {
+  const { state, p, colony, send } = builder();
+  send('build', { kind: 'kiln', cell: a });
+  const kiln = colony.buildings.at(-1);
+  send('equip', { tool: 0 });
+  p.p = cellPoint(state.world, b);
+  assert.throws(() => send('configure', { target: kiln.id, recipe: 'brick' }), /hammer/);
+  p.p = cellPoint(state.world, a);
+  send('configure', { target: kiln.id, recipe: 'brick' });
+  assert.equal(kiln.recipe, 'brick');
+  assert.throws(() => send('remove', { ids: [kiln.id] }), /hammer/);
 });

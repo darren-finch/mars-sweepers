@@ -22,12 +22,6 @@ import { controlText, keyName, settings } from './settings.js';
 
 // Tools for what is already on the ground. They share the window with the blueprints.
 const LAYOUT = {
-  inspect: {
-    name: 'Inspect',
-    verb: 'Inspect',
-    description: 'Check a building, choose what it makes or see where its belts go.',
-    art: '<circle cx="27" cy="27" r="15"/><path d="M38 38l15 15"/>',
-  },
   move: {
     name: 'Move',
     verb: 'Pick up',
@@ -213,7 +207,7 @@ export function createBuilder(hooks) {
   const pick = () => view().pick(state.colony);
   const amounts = cost =>
     Object.entries(cost)
-      .map(([item, n]) => `${ITEMS[item]}: ${Math.floor(state.colony.hub[item] || 0)} of ${n}`)
+      .map(([item, n]) => `${ITEMS[item]}: ${Math.min(n, Math.floor(state.colony.hub[item] || 0))} of ${n}`)
       .join(', ');
   const costRows = cost =>
     Object.entries(cost)
@@ -422,7 +416,7 @@ export function createBuilder(hooks) {
         ghost = previewLayout(state, player().blueprint, id, rotation);
       } else {
         if (tool !== 'move' && tool !== 'copy') hit ??= aimed();
-        if (tool !== 'inspect' && hit?.kind === 'hub') hit = null;
+        if (hit?.kind === 'hub') hit = null;
         selected =
           press?.start != null && press.start !== id
             ? inBox(state, press.start, id, press.forward, tool === 'remove')
@@ -614,7 +608,6 @@ export function createBuilder(hooks) {
     if (tool === 'belt') return connect();
     if (moving !== null || BUILDINGS[tool] || tool === 'paste') return place();
     if (!selected.length) return refresh();
-    if (tool === 'inspect') return openSheet({ kind: 'site', id: hit.id });
     if (tool === 'move') return pickUp(hit);
     const ids = selected.map(obj => obj.id);
     if (tool === 'copy') return run({ type: 'copy', ids });
@@ -649,7 +642,6 @@ export function createBuilder(hooks) {
     try {
       await send(cmd);
       if (panel.hidden) return;
-      if (page === 'sheet' && (cmd.type === 'configure' || cmd.type === 'upgrade')) return renderSheet();
       if (cmd.type === 'copy') return start('paste');
       drop();
       if (page === 'sheet') aim();
@@ -662,7 +654,7 @@ export function createBuilder(hooks) {
     }
   }
 
-  /* Sheets: a belt's cargo, a large demolition, or a building's settings */
+  /* Sheets: a belt's cargo, or a large demolition */
 
   function openSheet(next) {
     sheet = next;
@@ -694,63 +686,7 @@ export function createBuilder(hooks) {
           Anything that won’t fit in your backpack stays here in a package.</p>${button('Demolish', 'confirm', 'danger')}`,
       );
     }
-    const obj = byId(sheet.id);
-    if (!obj) return closeSheet();
-    title.textContent = `${nameOf(obj)}${obj.kind === 'hub' ? '' : ` Mk.${obj.mk}`}`;
-    paint(sheetBody, siteHtml(obj));
   }
-
-  function siteHtml(obj) {
-    const { kind, recipe, id } = obj;
-    const belt = !!obj.path;
-    let html = `<p>${controlText(BUILDINGS[kind].description)}</p>`;
-    if (obj.planned) html += `<p>This is waiting for supplies. ${amounts(obj.cost)}.</p>`;
-    const recipes = Object.entries(RECIPES)
-      .filter(([, r]) => kind === 'reclaimer' || (r.machine === kind && r.tier <= obj.mk))
-      .map(([key]) => [key, ITEMS[key]]);
-    if (recipes.length) {
-      html += `<label>Recipe<select data-field="recipe">${options([['auto', 'Auto'], ...recipes], recipe)}</select></label>`;
-      if (kind !== 'reclaimer')
-        for (const [item, name] of recipes) {
-          const rule = RECIPES[item];
-          const inputs = Object.entries(rule.inputs).map(([key, n]) => `${n} ${ITEMS[key]}`);
-          html += `<p>${inputs.join(' + ')} → ${rule.amount} ${name}</p>`;
-        }
-    }
-    if (belt || ['filter', 'unloader'].includes(kind))
-      html += `<label>Item<select data-field="filter">${cargo(obj.filter, belt)}</select></label>`;
-    if (kind === 'silo') {
-      const modes = [
-        ['pass', 'Pass through'],
-        ['fill', 'Fill first'],
-      ];
-      html += `<label>Storage<select data-field="mode">${options(modes, obj.mode)}</select></label>`;
-    }
-    if (kind !== 'hub') {
-      if (canUpgrade(obj))
-        html += `<p>${amounts(upgradeCost(obj))}</p>${button(belt ? 'Upgrade whole line' : 'Upgrade', 'upgrade')}`;
-      html += '<div class="b-row">';
-      if (!belt) html += button('Move', 'moveSite', 'quiet') + button('Copy', 'copySite', 'quiet');
-      html += `${button('Demolish', 'removeSite', 'quiet')}</div>`;
-    }
-    const lines = belt ? [] : state.colony.belts.filter(line => line.from === id || line.to === id);
-    if (lines.length) html += '<h3>Connected belts</h3>';
-    for (const line of lines) {
-      const out = line.from === id;
-      const other = byId(out ? line.to : line.from);
-      html += button(
-        `${out ? 'To' : 'From'} ${nameOf(other)}: ${ITEMS[line.filter] || 'any item'}`,
-        `line:${line.id}`,
-        'quiet',
-      );
-    }
-    return html;
-  }
-
-  sheetBody.onchange = ({ target }) => {
-    if (target.dataset.field)
-      run({ type: 'configure', target: sheet.id, [target.dataset.field]: target.value || null });
-  };
 
   /* Input */
 
@@ -777,14 +713,6 @@ export function createBuilder(hooks) {
       if (cmd.type === 'route') cmd.filter = find('[data-cargo]').value || null;
       run(cmd);
     },
-    upgrade: () => run({ type: 'upgrade', target: sheet.id }),
-    removeSite: () => run({ type: 'remove', ids: [sheet.id] }),
-    copySite: () => run({ type: 'copy', ids: [sheet.id] }),
-    moveSite() {
-      const obj = byId(sheet.id);
-      start('move');
-      pickUp(obj);
-    },
   };
   function changeMk(by) {
     mk = Math.max(BUILDINGS[chosen].tier, Math.min(maxMk(), mk + by));
@@ -798,7 +726,7 @@ export function createBuilder(hooks) {
     if (nextTab) {
       tab = nextTab;
       chosen = null;
-      const first = tab === 'Layout' ? 'inspect' : catalogue.find(kind => BUILDINGS[kind].category === tab);
+      const first = tab === 'Layout' ? 'move' : catalogue.find(kind => BUILDINGS[kind].category === tab);
       cards.scrollTop = 0;
       return choose(first);
     }
@@ -807,7 +735,6 @@ export function createBuilder(hooks) {
       if (event.detail === 2) start();
       return;
     }
-    if (action?.startsWith('line:')) return openSheet({ kind: 'site', id: Number(action.slice(5)) });
     if (action === 'main') {
       // Pointers use press and release below. This is Enter or a screen reader.
       if (event.detail) return;
@@ -938,10 +865,7 @@ export function createBuilder(hooks) {
       if (page === 'menu') return renderAbout();
       const changed = version !== state.colony.layoutVersion;
       version = state.colony.layoutVersion;
-      if (page === 'sheet') {
-        if (changed && sheet.kind === 'site' && !busy) renderSheet();
-        return;
-      }
+      if (page === 'sheet') return;
       if (changed) {
         if (anchor !== null && !byId(anchor)) anchor = null;
         if (moving !== null && !byId(moving)) moving = null;

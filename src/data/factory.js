@@ -61,6 +61,28 @@ export const ITEMS = {
   satellite: 'Halo satellite',
 };
 
+// How goods read in the middle of a sentence: "Making gears." but "Making wire."
+const counted = [
+  'brick',
+  'ingot',
+  'plate',
+  'gear',
+  'photocell',
+  'tile',
+  'motor',
+  'frame',
+  'circuit',
+  'core',
+  'habitat',
+  'satellite',
+];
+export function goods(item) {
+  const name = ITEMS[item];
+  if (item === 'panel2' || item === 'panel4') return name.replace('Solar panel', 'solar panels');
+  const text = name.startsWith('Halo') ? name : name.charAt(0).toLowerCase() + name.slice(1);
+  return counted.includes(item) ? `${text}s` : text;
+}
+
 function recipe(machine, tier, inputs, seconds, amount = 1) {
   return { machine, tier, inputs, amount, seconds };
 }

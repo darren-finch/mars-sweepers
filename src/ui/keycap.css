@@ -1,0 +1,47 @@
+/* A drawn keycap: ink face, white letter, rust edge. */
+.cap {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px 1px;
+  margin: 0 5px 0 0;
+  vertical-align: middle;
+  border: 1.5px solid #c9532a;
+  border-bottom-width: 4px;
+  border-radius: 7px;
+  background: linear-gradient(#4a262c, #2b1216);
+  color: #fff;
+  font:
+    700 14px/1 Barlow,
+    sans-serif;
+  text-shadow: none;
+  white-space: nowrap;
+}
+svg.cap {
+  min-width: 0;
+  width: 24px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.mouse rect {
+  fill: #2b1216;
+  stroke: #c9532a;
+  stroke-width: 1.8;
+}
+.mouse .on {
+  fill: #fff;
+  stroke: none;
+}
+.mouse .wheel {
+  fill: #ffffff66;
+  stroke: none;
+}
+.hold {
+  margin-right: 5px;
+  font-style: normal;
+  font-weight: 700;
+}

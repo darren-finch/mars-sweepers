@@ -76,7 +76,7 @@ export function crateSlots(stock) {
   return slots;
 }
 
-function room(b, item, slot = 0) {
+export function room(b, item, slot = 0) {
   if (b.kind === 'hub') return Infinity;
   if (machines[b.kind]) return F.inputPerItem - (b.input[slot]?.[item] || 0);
   const stock = b.output;
@@ -296,6 +296,24 @@ function collect({ world, colony }, b, stats) {
     add(b.output, item, n);
     record(stats, item, n, 0);
   } else b.reason = 'Blocked output';
+}
+
+// What a panel or a look-at line needs to know about one building right now.
+export function siteView(colony, b) {
+  const view = { id: b.id, output: b.output, reason: b.reason || '' };
+  if (!isMachine(b.kind)) return view;
+  const item = b.recipe && b.recipe !== 'auto' ? b.recipe : b.working || b.lastRecipe || null;
+  const rule = machines[b.kind].find(r => r.item === item);
+  const speed = speedOf(colony, b);
+  return {
+    ...view,
+    input: b.input,
+    item,
+    working: !!b.working && !b.reason,
+    progress: rule && b.working ? Math.min(1, (b.progress || 0) / rule.seconds) : 0,
+    perMinute: rule ? (60 * speed * rule.amount) / rule.seconds : 0,
+    seconds: rule ? rule.seconds / speed : 0,
+  };
 }
 
 export function flow(state) {

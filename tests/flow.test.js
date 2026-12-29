@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { crateSlots, emptySlots, flow, receive, statsView } from '../src/sim/flow.js';
+import { crateSlots, emptySlots, flow, receive, siteView, statsView } from '../src/sim/flow.js';
 import { RECIPES, SLOTS } from '../src/data/factory.js';
 
 function factory(...kinds) {
@@ -290,4 +290,26 @@ test('exact minute boundaries include the whole minute, keeping only ten complet
     near(made, 18);
     near(used, 0);
   }
+});
+
+test('the live report has everything a panel and a look-at line show', () => {
+  const { state, buildings, colony } = factory('hopper', 'press', 'crate');
+  const [hopper, press, crate] = buildings;
+  receive(state, hopper, { red: 420 });
+  assert.equal(siteView(colony, hopper).output.red, 420);
+  assert.equal(siteView(colony, hopper).input, undefined);
+  Object.assign(press, { mk: 2, recipe: 'panel2' });
+  press.input[0].plate = 6;
+  run(state, 1);
+  assert.equal(siteView(colony, press).reason, 'Starved of input');
+  press.input[1].photocell = 3;
+  run(state, 30);
+  const view = siteView(colony, press);
+  assert.equal(view.item, 'panel2');
+  assert.equal(view.working, true);
+  assert.ok(view.progress > 0 && view.progress < 1);
+  near(view.perMinute, 60 / (8 / 1.5));
+  assert.deepEqual(view.input, press.input);
+  receive(state, crate, { iron: 5 });
+  assert.deepEqual(siteView(colony, crate).output, { iron: 5 });
 });

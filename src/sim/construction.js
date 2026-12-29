@@ -1,5 +1,5 @@
 import { BUILDINGS, DECKS, ITEMS, RECIPES } from '../data/factory.js';
-import { refund } from './inventory.js';
+import { refund, withinReach } from './inventory.js';
 import { FLAGS } from '../world/generate.js';
 import { TOOLS } from '../data/kit.js';
 import { cellOf, footprint, offsetSpot, offsetTo } from '../world/lattice.js';
@@ -337,8 +337,11 @@ function paste(state, player, { cell, rotation = 0 }) {
 
 export function construct(state, player, command) {
   const { colony } = state;
-  check(TOOLS[player.tool]?.special === 'hammer', 'Take the build hammer in hand first.');
   const { type, ids, target } = command;
+  const site = [...colony.buildings, ...colony.belts].find(b => b.id === target);
+  // A panel opened with E changes settings and Mk without the hammer, from close by.
+  const panel = ['configure', 'upgrade'].includes(type) && site && withinReach(state, player, site);
+  check(panel || TOOLS[player.tool]?.special === 'hammer', 'Take the build hammer in hand first.');
   // Tell the renderer and sound where something happened. Never saved.
   const report = (event, cells) => state.events.push({ type: event, cells });
   switch (type) {

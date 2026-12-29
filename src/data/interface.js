@@ -8,6 +8,11 @@ export const CONTROLS = {
   deadZone: 0.12,
 };
 
+// A press shorter than this opens a panel. Longer ones deposit.
+export const TAP_MS = 320;
+// How far away the player can look at a building and still get a line about it.
+export const LOOK_METRES = 6.5;
+
 export const DISPLAY = {
   refreshMs: 100,
   noticeMs: 3500,
@@ -26,7 +31,7 @@ export const ACTIONS = [
   { id: 'run', label: 'Run', key: 'ShiftLeft' },
   { id: 'jump', label: 'Jump', key: 'Space' },
   { id: 'sweep', label: 'Sweep (or left click)', key: 'KeyX' },
-  { id: 'interact', label: 'Hold to deposit or collect', key: 'KeyE' },
+  { id: 'interact', label: 'Open what you look at, or hold to deposit', key: 'KeyE' },
   { id: 'inventory', label: 'Backpack', key: 'Tab' },
   { id: 'pack', label: 'Pack or drop capsules', key: 'KeyQ' },
   { id: 'pickup', label: 'Pick up', key: 'KeyF' },

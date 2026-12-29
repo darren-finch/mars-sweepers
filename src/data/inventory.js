@@ -27,4 +27,7 @@ export const HANDLING = {
   parcelRange: 3,
   dropDistance: 1.5,
   holdSeconds: 0.6,
+  // How far from a building's edge its panel works, and how far live reports reach.
+  panelRange: 6,
+  reportRange: 45,
 };

@@ -194,7 +194,7 @@ function frame(now) {
   const input = ui.read(ticks);
   elapsed -= ticks;
   if (ticks || input.yaw || input.pitch)
-    send('step', { ticks, input: space ? {} : input }).catch(console.error);
+    send('step', { ticks, input: space ? {} : input, watch: ui.watching }).catch(console.error);
   if (!space && input.sweep && now - lastHint > 2500) {
     const hint = sweepHint();
     if (hint) ui.message(hint);

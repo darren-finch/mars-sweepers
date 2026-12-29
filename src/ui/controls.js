@@ -1,17 +1,18 @@
-import { CONTROLS } from '../data/interface.js';
+import { CONTROLS, TAP_MS } from '../data/interface.js';
 import { LANDING } from '../data/landing.js';
 import { settings } from './settings.js';
 
 const byId = id => document.getElementById(id);
 const axis = n => Math.max(-1, Math.min(1, n));
 
-export function createControls({ orbit, select, pack, pickUp, scan, pause, lockFailed, panel }) {
+export function createControls({ orbit, select, pack, pickUp, scan, pause, lockFailed, panel, tap }) {
   const view = byId('view');
   const stick = byId('stick');
   const held = new Set();
   const drags = new Map();
   let mode = 'off';
   let stickId, mouseId, interactId, onUnlock, onWheel;
+  let pressed = -Infinity; // When the interact key or button last went down.
   let liftBrushes = false;
   let mx = 0,
     my = 0;
@@ -117,6 +118,7 @@ export function createControls({ orbit, select, pack, pickUp, scan, pause, lockF
     }
     if (uses(code) || poundCode(code) || code.startsWith('Arrow')) event.preventDefault();
     if (event.repeat) return;
+    if (code === keys.interact && mode === 'ground') pressed = performance.now();
     if (code === 'Escape') {
       // While the mouse is captured the browser uses Escape to release it, and
       // pointerlockchange pauses. preventDefault stops this same key press from
@@ -151,7 +153,15 @@ export function createControls({ orbit, select, pack, pickUp, scan, pause, lockF
     }
     held.add(code);
   });
-  window.addEventListener('keyup', e => held.delete(e.code));
+  function letGo() {
+    const quick = performance.now() - pressed < TAP_MS;
+    pressed = -Infinity;
+    if (quick && mode === 'ground') tap();
+  }
+  window.addEventListener('keyup', e => {
+    held.delete(e.code);
+    if (e.code === settings.keys.interact) letGo();
+  });
   window.addEventListener('blur', reset);
   document.addEventListener('visibilitychange', reset);
   document.addEventListener('pointerlockchange', () => {
@@ -261,10 +271,13 @@ export function createControls({ orbit, select, pack, pickUp, scan, pause, lockF
     if (mode !== 'ground' || interactId !== undefined) return;
     interactId = e.pointerId;
     interact.setPointerCapture(interactId);
+    pressed = performance.now();
   });
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
     interact?.addEventListener(event, e => {
-      if (e.pointerId === interactId) interactId = undefined;
+      if (e.pointerId !== interactId) return;
+      interactId = undefined;
+      if (event === 'pointerup') letGo();
     });
   byId('tSweep').onclick = () => toggle('tSweep');
   byId('tRun').onclick = () => toggle('tRun');

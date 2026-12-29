@@ -3,8 +3,10 @@ import { regionAt } from '../world/grid.js';
 import { LANDING } from '../data/landing.js';
 import { equipment } from './kit.js';
 import { inventoryView } from './inventory.js';
+import { HANDLING } from '../data/inventory.js';
+import { siteOf } from '../world/lattice.js';
 import { progressView } from './progression.js';
-import { statsView } from './flow.js';
+import { siteView, statsView } from './flow.js';
 import { PLANETS } from '../data/planet.js';
 import { saveGame, loadGame, deleteSave } from '../save/save.js';
 import { begin, act, aim, walkLap } from './commands.js';
@@ -17,7 +19,7 @@ const reportBelts = beltReporter();
 
 // Keep belts' individual buffers and production history in the worker. Send
 // static geometry on edits and lightweight activity reports between edits.
-function report(snapshot, player, force) {
+function report(snapshot, player, force, watch) {
   const { colony } = state;
   const active = reportBelts(state, player);
   if (active) snapshot.activeBelts = active;
@@ -27,6 +29,17 @@ function report(snapshot, player, force) {
   lastLayout = colony.layoutVersion;
   snapshot.progress = progressView(state, player);
   snapshot.stats = statsView(state);
+  // Contents change constantly, so only nearby buildings and the one being
+  // watched are sent. The rest stay in the worker.
+  snapshot.sites = colony.buildings
+    .filter(b => b.kind !== 'hub' && !b.planned)
+    .filter(b => {
+      if (b.id === watch) return true;
+      const p = siteOf(state.world, b);
+      const metres = Math.hypot(p[0] - player.p[0], p[1] - player.p[1], p[2] - player.p[2]);
+      return metres * state.world.radius <= HANDLING.reportRange;
+    })
+    .map(b => siteView(colony, b));
   snapshot.colony.hub = colony.hub;
   snapshot.colony.advancements = colony.advancements;
   if (edited) {
@@ -150,7 +163,7 @@ async function handle(command) {
     state.packagesChanged = false;
   }
   state.notice = null;
-  report(snapshot, player, command.type !== 'step');
+  report(snapshot, player, command.type !== 'step', command.watch);
   const simMs = performance.now() - start;
   if (init) snapshot.world = world;
   return { snapshot, result, simMs, workerBytes: init ? bytes(world) : undefined };

@@ -1,12 +1,14 @@
 import { PLANETS, BIOMES } from '../data/planet.js';
 import { LANDING } from '../data/landing.js';
-import { ITEMS } from '../data/factory.js';
+import { FACTORY, goods, ITEMS } from '../data/factory.js';
 import { HAMMER, TOOLS } from '../data/kit.js';
 import { equipment } from '../sim/kit.js';
 import { createHub } from './hub-panel.js';
 import { createInventory } from './inventory.js';
 import { createBuilder } from './build-menu.js';
-import { DISPLAY } from '../data/interface.js';
+import { createSitePanel, problemOf, siteName } from './site-panel.js';
+import { withKeys } from './keycap.js';
+import { DISPLAY, LOOK_METRES } from '../data/interface.js';
 import { createControls } from './controls.js';
 import { describeSlot } from './icons.js';
 import { createPauseMenu } from './pause.js';
@@ -101,6 +103,8 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
 
   const hub = createHub({ send: command, close, focus });
   const inventory = createInventory({ send: command, close });
+  const site = createSitePanel({ send: command, close, feedback });
+  let lookId = null; // The building or belt in front of the player.
   const builder = createBuilder({
     send: command,
     close,
@@ -131,6 +135,7 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     if (!overlay) return;
     if (overlay === 'build') builder.hide();
     else if (overlay === 'inventory') inventory.hide();
+    else if (overlay === 'site') site.hide();
     else if (overlay === 'focus') {
       get('returnView').hidden = true;
       view().focus(null);
@@ -174,6 +179,7 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     controls.setMode('off');
     get('hud').hidden = true;
     if (tab === 'inventory') inventory.show(latest);
+    else if (tab === 'site') site.show(latest, lookId);
     else {
       hub.update(latest);
       hub.show(tab);
@@ -198,6 +204,11 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     pickUp,
     panel,
     scan: toggleScan,
+    // Tapping E opens whatever is in front of the player. A hopper only has a line.
+    tap() {
+      const obj = lookId == null ? null : siteById(lookId);
+      if (obj && obj.kind !== 'hub' && obj.kind !== 'hopper') panel('site');
+    },
     pause: () => menu.open(true),
     lockFailed: () => message('Click to look around.'),
   });
@@ -323,13 +334,77 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     if (!overlay && !menu.isOpen && !inOrbit) get('view').focus({ preventScroll: true });
   });
 
+  const siteById = id =>
+    latest.colony.buildings.find(b => b.id === id) ?? latest.colony.belts.find(b => b.id === id) ?? null;
+  const whole = n => count.format(Math.floor(n || 0));
+  const sum = stock => Object.values(stock ?? {}).reduce((n, v) => n + v, 0);
+
+  // One or two short sentences about what is in front of the player.
+  function lookLines(b) {
+    const name = b.path ? 'belt' : siteName(b).toLowerCase();
+    if (b.planned) return [`This ${name} is waiting for supplies.`];
+    const now = latest.sites?.find(s => s.id === b.id) ?? {};
+    const problem = problemOf(now.reason);
+    const lines = [];
+    if (b.kind === 'hopper')
+      return [`The hopper holds ${whole(sum(now.output))} of ${count.format(FACTORY.hopperCapacity)} kg.`];
+    lines.push(`{interact} Open the ${name}.`);
+    if (now.input) {
+      const slots = now.input.map((slot, k) => {
+        const [item, n] = Object.entries(slot)[0] ?? [];
+        return item
+          ? `${ITEMS[item]}: ${whole(n)} of ${FACTORY.inputPerItem}.`
+          : now.input.length > 1
+            ? `The slot at ${k + 1} m is empty.`
+            : 'The input is empty.';
+      });
+      lines.push(slots.join(' '));
+      if (problem) lines.push(`!${problem}`);
+      else if (now.working) lines.push(`Making ${goods(now.item)}.`);
+    } else if (b.kind === 'crate' || b.kind === 'silo') {
+      const limit = b.kind === 'crate' ? FACTORY.crateSlots * FACTORY.crateSlot : FACTORY.siloCapacity;
+      lines.push(`It holds ${whole(sum(now.output))} of ${count.format(limit)} kg.`);
+    }
+    return lines;
+  }
+
+  function updateLook(vehicle) {
+    const node = get('look');
+    lookId = overlay || inOrbit || vehicle ? null : (view().pick(latest.colony, LOOK_METRES)?.id ?? null);
+    const obj = lookId == null ? null : siteById(lookId);
+    const lines = obj && obj.kind !== 'hub' ? lookLines(obj) : [];
+    node.hidden = !lines.length;
+    const html = lines
+      .map((text, i) => {
+        const bad = text.startsWith('!');
+        const tag = i ? 'small' : 'b';
+        return `<${tag}${bad ? ' class="bad"' : ''}>${withKeys(bad ? text.slice(1) : text)}</${tag}>`;
+      })
+      .join('');
+    if (node.dataset.html !== html) node.innerHTML = node.dataset.html = html;
+    return lines.length > 0;
+  }
+
+  // On a touch screen this is also the button that opens what is in front of you.
   function updateInteract({ action, hold }) {
     const prompt = get('tInteract');
-    prompt.hidden = !action || overlay === 'build';
+    const obj = lookId == null ? null : siteById(lookId);
+    const opens = isTouch() && obj && !['hub', 'hopper'].includes(obj.kind);
+    prompt.hidden = (!action && !opens) || overlay === 'build';
     if (prompt.hidden) return;
-    const key = isTouch() ? 'Hold' : `Hold ${keyName(settings.keys.interact)}`;
-    const text = `${key} · ${action.label}`;
-    if (prompt.firstElementChild.textContent !== text) prompt.firstElementChild.textContent = text;
+    const place = action && `${action.label}.`;
+    const text = isTouch()
+      ? [
+          opens && `Tap to open the ${obj.path ? 'belt' : siteName(obj).toLowerCase()}.`,
+          action && `Hold to ${place.charAt(0).toLowerCase()}${place.slice(1)}`,
+        ]
+          .filter(Boolean)
+          .join(' ')
+      : `{hold interact}${place}`;
+    const html = withKeys(text);
+    const label = prompt.firstElementChild;
+    if (label.dataset.html !== html) label.innerHTML = label.dataset.html = html;
+    prompt.lastElementChild.hidden = !action;
     prompt.lastElementChild.value = hold;
   }
 
@@ -410,6 +485,7 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     refresh = now + DISPLAY.refreshMs;
     if (overlay === 'build') builder.update(state);
     else if (overlay === 'inventory') inventory.update(state);
+    else if (overlay === 'site') site.update(state);
     else if (overlay && overlay !== 'focus') hub.update(state);
     const progress = colony.finished / world.count;
     const regions = `${count.format(colony.finished)} / ${count.format(world.count)} regions`;
@@ -418,6 +494,7 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
       return;
     }
     const vehicle = colony.vehicles.find(v => v.id === p.vehicle);
+    const looking = updateLook(vehicle);
     const load = (vehicle ?? p).tank;
     if (key !== beltKey) {
       beltKey = key;
@@ -446,7 +523,7 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     if (state.full && !inv.action)
       text = vehicle || isTouch() ? 'Tank full' : `Full · ${keyName(settings.keys.pack)} to pack capsules`;
     else if (!inv.action && state.kit.mk) text = targetText(world, target, state.kit.mk);
-    get('say').hidden = !text;
+    get('say').hidden = !text || looking;
     get('say').classList.toggle('alert', state.full);
     write('say', text);
     write('hint', hint(state, vehicle, load));
@@ -462,6 +539,9 @@ export function createUI({ choose, save, orbit, quit, erase, command, view, feed
     afterDraw: builder.frame,
     update,
     setOrbit,
+    get watching() {
+      return site.target ?? lookId;
+    },
     get paused() {
       return playing && menu.isOpen;
     },
