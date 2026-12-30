@@ -1,6 +1,7 @@
 // Parts baked from the model packs and the Blender scripts. See tools/import-kit.js.
 // Everything here has a plainer stand-in, so the game still runs without the files.
 import * as T from 'three';
+import { surface, tone } from './look.js';
 import { dyeSuit } from './suits.js';
 
 const STRIDE = 20;
@@ -9,6 +10,7 @@ let parts = null;
 let corners, order;
 
 // Bytes hold sRGB. Lighting needs linear colour.
+const toned = new Map();
 const linear = Float32Array.from({ length: 256 }, (_, i) => {
   const c = i / 255;
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
@@ -50,10 +52,14 @@ export function kitGeometry(name) {
   for (let i = 0; i < count; i++) {
     const at = (start + i) * STRIDE;
     const lit = corners.getUint8(at + 19) ? GLOW : 0;
+    const written =
+      (corners.getUint8(at + 16) << 16) | (corners.getUint8(at + 17) << 8) | corners.getUint8(at + 18);
+    if (!toned.has(written)) toned.set(written, tone(written));
+    const paint = toned.get(written);
     for (let k = 0; k < 3; k++) {
       position[3 * i + k] = corners.getFloat32(at + 4 * k, true);
       normal[3 * i + k] = corners.getInt8(at + 12 + k) / 127;
-      const c = linear[corners.getUint8(at + 16 + k)];
+      const c = linear[(paint >> (16 - 8 * k)) & 255];
       color[3 * i + k] = c;
       glow[3 * i + k] = c * lit;
     }
@@ -69,21 +75,11 @@ export function kitGeometry(name) {
 
 // Vertex colours, plus lamps that shine by themselves. One material serves every
 // machine and every kit part.
-export function paintedMaterial() {
-  const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
-  material.onBeforeCompile = shader => {
-    shader.vertexShader =
-      'attribute vec3 glow; varying vec3 lamps;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nlamps = glow;');
-    shader.fragmentShader =
-      'varying vec3 lamps;\n' +
-      shader.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += lamps;');
-  };
-  return material;
-}
+export const paintedMaterial = (dust = 0.9) =>
+  surface(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }), { dust, painted: true });
 
 let paint;
-export const kitPaint = () => (paint ??= paintedMaterial());
+export const kitPaint = () => (paint ??= paintedMaterial(0));
 
 // Add a part to a model. Returns null when the kit is missing, so callers can say
 // `kit(g, 'pipe', …)` for extra detail and never check.

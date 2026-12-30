@@ -272,6 +272,7 @@ When the owner changes a design decision, record it here and update the matching
 | 30 Dec 2026 | Region survey lines show only while scanning, similar to Moon Sweepers. Scan stays on G | 01, 02, 04, 10, 25, 26, AGENTS |
 | 30 Dec 2026 | Scan is a toggle. G turns survey lines on, and G again turns them off. The phone scan button also toggles | 01, 02, 04, 10, 25, AGENTS |
 | 30 Dec 2026 | Every cinematic is first person, from the player's own eyes. The player wears a work shirt and yellow rubber gloves on Earth, and puts the suit on in the rocket. The plan 25 storyboards and the Earth office picture were remade as Blender scenes in `tools/storyboards/`. The owner likes the look of `contractor-side`, `jump-jets`, `ledger-side`, `landfall-ramp` and `rockets-side` so much that it might become the final art direction; that is not decided yet | 25, AGENTS |
+| 30 Dec 2026 | Plan 25 redoes every model in the game, in the low-poly look of the plan 25 concept art, good enough to ship. Only the lost-property finds keep their shapes. Footprints, ports and collision sizes stay the same. This replaces the rule that plan 25 keeps today's models as its base | 25, AGENTS |
 
 ## 10. Starting prompts
 

@@ -38,6 +38,8 @@ export function groundMaterials(world) {
   texture.needsUpdate = true;
   // 0 until the end is near, then the brightness of whatever is still dusty.
   const last = { value: 0 };
+  // Survey lines fade in while the contractor scans.
+  const scan = { value: 0 };
   const atlas = `
     uniform sampler2D regions;
     varying vec2 lattice;
@@ -52,9 +54,9 @@ export function groundMaterials(world) {
       globe = kind === 'globe';
     const grain = globe ? world.radius / 74 : 1;
     const scale = n => (n * grain).toFixed(3);
-    const mat = new T.MeshStandardMaterial({ roughness: 0.95, side: T.DoubleSide });
+    const mat = new T.MeshStandardMaterial({ roughness: 0.95, side: T.DoubleSide, envMapIntensity: 0 });
     mat.onBeforeCompile = shader => {
-      Object.assign(shader.uniforms, { regions: { value: texture }, grain: { value: ntex }, last }, extra);
+      Object.assign(shader.uniforms, { regions: { value: texture }, grain: { value: ntex }, last, scan }, extra);
       shader.vertexShader = shader.vertexShader
         .replace(
           '#include <common>',
@@ -104,7 +106,22 @@ export function groundMaterials(world) {
         varying vec4 soil;
         varying float line;
         uniform sampler2D grain;
-        uniform float last;
+        uniform float last,scan;
+        // Flat, uneven facets, as if the ground had been folded from paper. Returns a
+        // tilt along the ground and a shade. They stay put on the planet.
+        vec2 pick(vec2 p) { return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453); }
+        vec3 facet(vec3 p,float size) {
+          vec3 a=abs(p);
+          vec2 q=(a.x>a.y&&a.x>a.z ? p.yz : a.y>a.z ? p.zx+91. : p.xy+53.)/size;
+          vec2 cell=floor(q),f=q-cell,home=vec2(0.);
+          float near=9.;
+          for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++) {
+            vec2 o=vec2(float(i),float(j)),d=o+pick(cell+o)*.92-f;
+            float r=dot(d,d);
+            if(r<near) { near=r; home=cell+o; }
+          }
+          return vec3(pick(home+17.)*2.-1.,pick(home+5.).x);
+        }
         ${far ? atlas : ''}
         ${globe ? 'varying float lie;' : ''}
         ${field ? dustGLSL + 'uniform vec3 dustEast,dustNorth; uniform float dustHalf; varying vec2 dustUv;' : ''}
@@ -149,10 +166,14 @@ export function groundMaterials(world) {
         `
             : `float present=smoothstep(.0,${far ? '.75' : '.09'},surface.a);`
         }
-        vec3 dusty=surface.rgb*(.7+.5*n1+.22*n2)*mix(.72,1.06,smoothstep(.1,.85,surface.a));
-        float vein=1.-smoothstep(.0,.035,abs(n1-.5));
-        vec3 clean=mix(vec3(.075,.085,.125),vec3(.15,.165,.22),n3*.6+n2*.4)+vein*vec3(.13,.2,.27);
         float range=length(vViewPosition);
+        float crisp=${globe ? '0.' : '1.-smoothstep(45.,130.,range)'};
+        vec3 fold=crisp>0. ? facet(groundPos,1.9) : vec3(0.,0.,.5);
+        vec3 broad=${globe ? 'vec3(0.,0.,.5)' : 'facet(groundPos+31.,6.5)'};
+        float shade=.9+.2*(fold.z-.5)*crisp+.16*(broad.z-.5);
+        vec3 dusty=surface.rgb*(shade-.04+.16*n1+.04*n2)*mix(.74,1.04,smoothstep(.1,.85,surface.a));
+        float vein=1.-smoothstep(.0,.035,abs(n1-.5));
+        vec3 clean=mix(vec3(.105,.095,.1),vec3(.17,.155,.16),n3*.6+n2*.4)*(shade+.12)+vein*vec3(.09,.115,.13);
         ${
           field
             ? `
@@ -167,22 +188,27 @@ export function groundMaterials(world) {
             : ''
         }
         float band=smoothstep(.97-fwidth(line),.99,line)*(1.-smoothstep(22.,65.,range));
-        clean=mix(clean,vec3(.12,.42,.75),band*.8);
+        clean=mix(clean,vec3(.1,.34,.6),band*.85*scan);
+        dusty=mix(dusty,vec3(.16,.42,.66),band*.7*scan);
         ${field ? 'clean*=1.-.45*smoothstep(-.02,.13,spread);' : ''}
         ${globe ? 'float low=smoothstep(-1.,.9,lie); dusty*=mix(.5,1.22,low); clean*=mix(.6,1.5,low);' : ''}
         diffuseColor.rgb=mix(clean,dusty,present);
-        float bump=n2*${scale(globe ? 0.12 : 0.055)}*present${field ? '/(1.+9.*dot(slope,slope))' : ''};
+        vec3 east=normalize(cross(abs(gd.y)>.99 ? vec3(0.,0.,1.) : vec3(0.,1.,0.),gd)),up2=cross(gd,east);
+        vec3 lean=(east*(fold.x*.15*crisp+broad.x*.09)+up2*(fold.y*.15*crisp+broad.y*.09))*mix(.55,1.,present);
+        float bump=n2*${scale(globe ? 0.12 : 0.02)}*present${field ? '/(1.+9.*dot(slope,slope))' : ''};
       `,
         )
         .replace(
           '#include <emissivemap_fragment>',
-          `totalEmissiveRadiance+=vec3(1.,.52,.14)*last*present*${field ? '.16' : globe ? '.75' : '.3'};`,
+          `totalEmissiveRadiance+=vec3(.12,.42,.8)*band*scan*.55;
+          totalEmissiveRadiance+=vec3(1.,.52,.14)*last*present*${field ? '.16' : globe ? '.75' : '.3'};`,
         )
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.3+n2*.15,.97,present);')
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.66+n2*.2,.97,present);')
         .replace(
           '#include <normal_fragment_maps>',
           `
           ${field ? 'normal=normalize(normal-mat3(viewMatrix)*(dustEast*slope.x+dustNorth*slope.y)*present);' : ''}
+          normal=normalize(normal+mat3(viewMatrix)*lean);
           vec3 sx=dFdx(vViewPosition),sy=dFdy(vViewPosition);
           vec3 r1=cross(sy,normal),r2=cross(normal,sx);
           float det=dot(sx,r1);
@@ -205,6 +231,7 @@ export function groundMaterials(world) {
     field: uniforms => (field ??= material('field', uniforms)),
     palette: colors,
     last,
+    scan,
     refresh(ids) {
       for (const id of ids) {
         const amount = Math.ceil(world.remaining[id] / 257);

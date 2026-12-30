@@ -17,7 +17,7 @@ import { beltAt, buildingAt } from '../sim/layout.js';
 import { regionAt } from '../world/grid.js';
 import { cellAt, cellGround, cellOf } from '../world/lattice.js';
 import { direction, heightAt, corners, centre, unit } from '../world/surface.js';
-import { scene, ren, cam, halo } from './renderer.js';
+import { scene, present, cam, halo } from './renderer.js';
 import { createPlanet } from './planet-lod.js';
 import { globePins } from './globe.js';
 import { createScenery, walkingHeight } from './scenery.js';
@@ -384,7 +384,7 @@ export function createView(world) {
     if (!covered.length) covered = cam.children.filter(c => !c.isLight && c.visible && c !== ride.group);
     for (const child of covered) child.visible = false;
     floor = undefined;
-    ren.render(scene, cam);
+    present();
     return true;
   }
   function draw(state, orbit, input = {}, title = false) {
@@ -459,7 +459,7 @@ export function createView(world) {
         flashes.splice(i, 1);
       }
     }
-    ren.render(scene, cam);
+    present();
   }
   return {
     draw,

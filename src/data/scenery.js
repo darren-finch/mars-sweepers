@@ -139,7 +139,7 @@ export const ORBIT = {
   sites: 0.0042,
   monuments: 0.009,
   sun: [-0.72, 0.42, 0.62],
-  sunlight: 3.9,
+  sunlight: 3.3,
   skylight: 0.55,
   zoomMin: 0.3,
   zoomMax: 2.4,

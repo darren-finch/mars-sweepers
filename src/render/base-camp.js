@@ -5,6 +5,7 @@ import { HALL, padAt, PADS, STATIONS, STN, WALL } from '../data/scenery.js';
 import { regionAt } from '../world/grid.js';
 import { hasKit, kit } from './kit.js';
 import * as shared from './models.js';
+import { M_ } from './renderer.js';
 import { DEPOT_PAINT } from './suits.js';
 const { BLUE, DARK, GLOW, RUST, STEEL, WHITE, YEL, box, cyl, mk, sph, toolModel, tor } = shared;
 const { PI, cos, round, sin } = Math;
@@ -107,7 +108,7 @@ function depositStation(g) {
   mk(g, cyl(1.35, 1.38, 0.11, 24), RUST, 0, 1.06);
   mk(g, new T.CylinderGeometry(1.75, 1, 0.9, 24, 1, true), BLUE, 0, 1.55);
   const throat = new T.CylinderGeometry(1.73, 0.68, 0.76, 24, 1, true);
-  mk(g, throat, new T.MeshStandardMaterial({ color: STEEL, side: T.BackSide }), 0, 1.61);
+  mk(g, throat, M_(STEEL, { side: T.BackSide }), 0, 1.61);
   mk(g, cyl(0.7, 0.7, 0.12), DARK, 0, 1.17);
   mk(g, tor(1.75, 0.09), WHITE, 0, 2).rotation.x = PI / 2;
   mk(g, tor(1.68, 0.045), BLUE, 0, 1.9, 0, GLOW).rotation.x = PI / 2;
@@ -290,7 +291,7 @@ function oldDish(g) {
   const e = shared.mk(
     g,
     sph(1.9, 0, 6.3, 0, 0.95),
-    new T.MeshStandardMaterial({ color: shared.WHITE, side: T.DoubleSide }),
+    M_(shared.WHITE, { side: T.DoubleSide }),
     9,
     5.1,
     -10,
@@ -339,7 +340,7 @@ export function baseCamp(world) {
     if (![23, 0, 5, 6, 17, 18].includes(k))
       shared.mk(p, shared.box(w, 0.3, 0.46), DEPOT_PAINT.base, 0, 0.35, 0);
   }
-  const shell = new T.MeshStandardMaterial({ color: shared.WHITE, roughness: 0.6, side: T.DoubleSide }),
+  const shell = M_(shared.WHITE, { roughness: 0.6, side: T.DoubleSide }),
     dome = shared.mk(g, sph(HALL + 0.4, 0, 6.3, 0.36, 1.211), shell, 0, WALL, 0);
   dome.scale.y = 3.6 / (HALL + 0.4);
   const eye = shared.mk(g, sph(HALL + 0.4, 0, 6.3, 0, 0.36), glass, 0, WALL, 0);
@@ -357,8 +358,8 @@ export function baseCamp(world) {
     WALL + 0.75,
     HALL + 0.55,
   );
-  const bulb = new T.PointLight(0xffe2c0, 34, 15, 1.2);
-  bulb.position.set(0, 5, 1);
+  const bulb = new T.PointLight(0xffdcb4, 30, 17, 1.1);
+  bulb.position.set(0, 4.6, 4.4);
   g.add(bulb);
   for (let k = 0; k < 6; k++) {
     const a = (k * PI) / 3 + PI / 6,

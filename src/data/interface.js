@@ -61,9 +61,9 @@ export const BUILD_KEYS = {
 };
 
 export const QUALITY = {
-  low: { resolution: 60, shadows: 'off' },
-  medium: { resolution: 85, shadows: 'low' },
-  high: { resolution: 100, shadows: 'high' },
+  low: { resolution: 60, shadows: 'off', glow: false },
+  medium: { resolution: 85, shadows: 'low', glow: false },
+  high: { resolution: 100, shadows: 'high', glow: true },
 };
 
 const percent = v => `${v}%`;
@@ -119,6 +119,7 @@ export const SETTINGS = [
           ['high', 'Sharp'],
         ],
       },
+      { id: 'glow', label: 'Glowing lamps', value: true, touch: false },
       {
         id: 'frameLimit',
         label: 'Frame rate limit',

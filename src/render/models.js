@@ -14,9 +14,14 @@ const mk = (g, geo, c, x = 0, y = 0, z = 0, o) => {
   return m;
 };
 const box = softBox;
-const cyl = softDrum;
-export const sph = (r, ...q) => new T.SphereGeometry(r, 24, 16, ...q);
-export const tor = (r, t) => new T.TorusGeometry(r, t, 10, 28);
+// Low poly on purpose: a round thing gets only as many sides as its size deserves.
+const sidesFor = r => (r < 0.09 ? 6 : r < 0.3 ? 8 : r < 1 ? 10 : r < 2.4 ? 12 : r < 5 ? 18 : 24);
+const cyl = (top, bottom, height, sides = 20) =>
+  softDrum(top, bottom, height, sides <= 8 ? sides : sidesFor(Math.max(top, bottom)));
+export const sph = (r, ...q) =>
+  new T.SphereGeometry(r, ...(r < 0.1 ? [6, 4] : r < 0.5 ? [8, 6] : r < 2.5 ? [12, 7] : [24, 9]), ...q);
+export const tor = (r, t) =>
+  new T.TorusGeometry(r, t, r < 0.2 ? 5 : 6, r < 0.2 ? 10 : r < 1 ? 14 : r < 3 ? 20 : 36);
 const WHITE = 0xf4efe9;
 const BLUE = 0x2f8fe0;
 export { mk, box, cyl, WHITE, BLUE };
@@ -26,7 +31,7 @@ export const STEEL = 0x9aa0ab;
 export const YEL = 0xf2b632;
 export const GLOW = {
   emissive: 0x7cc8ff,
-  emissiveIntensity: 1.6,
+  emissiveIntensity: 1.3,
 };
 
 // Bake the kit's fixed pieces into one draw per material, retaining glass, lights

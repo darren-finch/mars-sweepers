@@ -5,6 +5,7 @@ import { BASE, BASE_STATIONS } from '../data/colonies.js';
 import { sign } from './base-camp.js';
 import { colonist } from './colonists.js';
 import { hasKit, kit } from './kit.js';
+import { M_ } from './renderer.js';
 import { BLUE, DARK, GLOW, RUST, STEEL, WHITE, YEL, batchModel, box, cyl, mk, sph, tor } from './models.js';
 
 const { PI, cos, sin, tan } = Math;
@@ -57,7 +58,7 @@ function walls(g, trim, windows) {
 function roof(g, trim) {
   const { hall, height } = BASE;
   const r = hall + 0.25;
-  const shell = new T.MeshStandardMaterial({ color: WHITE, roughness: 0.6, side: T.DoubleSide });
+  const shell = M_(WHITE, { roughness: 0.6, side: T.DoubleSide });
   const dome = mk(g, sph(r, 0, 2 * PI, 0.4, 1.171), shell, 0, height + 0.15);
   dome.scale.y = 2.4 / r;
   const eye = glass(0x9fd4ff, 0.24);

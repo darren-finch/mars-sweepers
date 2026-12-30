@@ -1,5 +1,7 @@
 // Camera-relative scene. The planet, not the camera, moves as the contractor walks.
 import * as T from 'three';
+import { finish, setGrain, skyReflection, surface, tone } from './look.js';
+import { createPost } from './post.js';
 
 export const ren = new T.WebGLRenderer({
   canvas: document.getElementById('view'),
@@ -8,20 +10,26 @@ export const ren = new T.WebGLRenderer({
 });
 ren.shadowMap.enabled = true;
 ren.shadowMap.type = T.PCFSoftShadowMap;
-ren.toneMapping = T.ACESFilmicToneMapping;
-ren.toneMappingExposure = 1.05;
+ren.toneMapping = T.CustomToneMapping;
+const EXPOSURE = 0.92;
+ren.toneMappingExposure = EXPOSURE;
 export const scene = new T.Scene();
 export const cam = new T.PerspectiveCamera(72, 1, 0.08, 16000);
 cam.rotation.order = 'YXZ';
 scene.add(cam);
+scene.environment = skyReflection(ren);
 scene.fog = new T.FogExp2(0xd9a37a, 0.0045);
 
 // Set from the pause menu. See SETTINGS in src/data/interface.js.
-const display = { resolution: 100, shadows: 'high' };
-export function configure({ fov, brightness, resolution, shadows }) {
-  Object.assign(display, { resolution, shadows });
+const display = { resolution: 100, shadows: 'high', glow: true };
+const post = createPost(ren);
+// Every picture of the game goes through here.
+export const present = (what = scene, eye = cam) => post.render(what, eye, display.glow);
+
+export function configure({ fov, brightness, resolution, shadows, glow = true }) {
+  Object.assign(display, { resolution, shadows, glow });
   cam.fov = fov;
-  ren.toneMappingExposure = (1.05 * brightness) / 100;
+  ren.toneMappingExposure = (EXPOSURE * brightness) / 100;
   sun.castShadow = shadows !== 'off';
   const size = shadows === 'high' ? 2048 : 1024;
   if (sun.shadow.mapSize.x !== size) {
@@ -87,10 +95,22 @@ export const sky = new T.Mesh(
       float h(vec3 p) {
         return fract(sin(dot(p, vec3(12.9, 78.2, 37.7))) * 43758.5);
       }
+      float puff(vec3 p) {
+        vec3 i = floor(p), f = fract(p);
+        f = f * f * (3. - 2. * f);
+        return mix(mix(mix(h(i), h(i + vec3(1, 0, 0)), f.x), mix(h(i + vec3(0, 1, 0)), h(i + vec3(1, 1, 0)), f.x), f.y),
+          mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x),
+            mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+      }
       void main() {
         vec3 n = normalize(d);
         float e = dot(n, up);
         vec3 c = mix(hz, zn, pow(max(e, 0.), .55));
+        // High dust, drawn out by the wind and lit from the sun's side.
+        vec3 along = n / (.35 + max(e, 0.));
+        float veil = puff(along * vec3(1.7, 5.1, 1.7)) * .6 + puff(along * vec3(4.3, 11., 4.3) + 7.) * .4;
+        veil = smoothstep(.38, .78, veil) * smoothstep(-.02, .3, e) * (1. - st);
+        c *= 1. + (veil - .35) * .3 * step(.5, 1. - sp);
         float a = max(dot(n, sd), 0.);
         c += gl * (pow(a, 8.) * .35 + pow(a, 60.) * .6);
         c += vec3(1., .97, .92) * smoothstep(.99955, .9998, a) * 3.;
@@ -149,7 +169,11 @@ scene.add(halo);
 const mats = new Map();
 export function M_(color, options) {
   const key = color + ':' + JSON.stringify(options || 0);
-  if (!mats.has(key)) mats.set(key, new T.MeshStandardMaterial({ color, roughness: 0.75, ...options }));
+  if (!mats.has(key))
+    mats.set(
+      key,
+      surface(new T.MeshStandardMaterial({ color: tone(color), ...finish(color), ...options })),
+    );
   return mats.get(key);
 }
 
@@ -191,6 +215,7 @@ export const ntex = (() => {
   t.generateMipmaps = true;
   t.anisotropy = 4;
   t.needsUpdate = true;
+  setGrain(t);
   return t;
 })();
 

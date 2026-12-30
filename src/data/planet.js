@@ -7,11 +7,11 @@ export const PLANETS = [
 // Stage 0 ground shader's linear RGB colours encoded as sRGB for THREE.Color.
 export const BIOMES = [
   null,
-  { name: 'Red plains', dust: 'Red dust', color: 0xe28957, share: 0.3 },
-  { name: 'Rust fields', dust: 'Iron sand', color: 0xbf6550, share: 0.22 },
-  { name: 'Basalt flats', dust: 'Basalt grit', color: 0xa27369, share: 0.19 },
-  { name: 'Glass dunes', dust: 'Glass sand', color: 0xefbc86, share: 0.15 },
-  { name: 'Frost caps', dust: 'Deep frost', color: 0xddbcb5, share: 0.14 },
+  { name: 'Red plains', dust: 'Red dust', color: 0xc4785a, share: 0.3 },
+  { name: 'Rust fields', dust: 'Iron sand', color: 0x94503f, share: 0.22 },
+  { name: 'Basalt flats', dust: 'Basalt grit', color: 0x6a6063, share: 0.19 },
+  { name: 'Glass dunes', dust: 'Glass sand', color: 0xb9bfae, share: 0.15 },
+  { name: 'Frost caps', dust: 'Deep frost', color: 0xcfdbe6, share: 0.14 },
 ];
 
 export const SITES = [

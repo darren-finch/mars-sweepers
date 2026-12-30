@@ -10,6 +10,8 @@ The current opening, memos, Ledger card and Founding Day stay as they are until 
 
 ## Prompt for the implementing agent
 
+**Owner decision, 30 December 2026: redo every model.** Rebuild all models by hand in the low-poly look of `plan/style-refs/plan-25/`, with deliberate facets, separate materials, lamps and worn paint, to a standard that could ship. Only the lost-property finds keep their shapes. Keep every footprint, port and collision size, so existing factories still fit. Where this file says to keep today's models as the base, this decision wins.
+
 Make the cinematics, animations, and existing art feel as good as possible. Do not start the plan 23 production model pass. The owner needs to judge how gameplay feels after this pass, with today’s models still the base, and with the feel already there.
 
 Stay on three.js. Keep the Stage 1 look: Mars light, cream, rust, ink, blue, current materials. Enrich what is already in the game. Do not replace those models with simpler stand-ins, and do not swap in a new production mesh set.

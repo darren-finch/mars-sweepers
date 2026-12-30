@@ -4,8 +4,8 @@
 import * as T from 'three';
 
 const { PI, cos, max, min, sin } = Math;
-const SHARE = 0.17; // Of the thinnest side.
-const WIDEST = 0.055; // Metres.
+const SHARE = 0.2; // Of the thinnest side.
+const WIDEST = 0.085; // Metres.
 const THIN = 0.1; // Anything finer stays sharp: nobody would see it.
 
 function solid(position, normal, faces) {
@@ -62,7 +62,7 @@ export function softBox(width, height, depth) {
 }
 
 export function softDrum(top, bottom, height, sides = 20) {
-  if (sides < 12 || height < THIN || max(top, bottom) < THIN)
+  if (sides < 7 || height < THIN || max(top, bottom) < THIN)
     return new T.CylinderGeometry(top, bottom, height, sides);
   const position = [],
     normal = [];

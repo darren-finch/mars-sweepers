@@ -24,6 +24,7 @@ import {
   toolModel,
   tor,
 } from './models.js';
+import { dimReflections } from './look.js';
 import { cam, halo, hemi, lamp, rockGeo, scene, skyU, sun } from './renderer.js';
 
 const { PI, cos, sin } = Math;
@@ -513,7 +514,7 @@ function biomeFeatures(world, group) {
 
 function lighting(world, root) {
   const [dayH, dayZ, duskH, duskZ, nightH, nightZ, dust, space, warm, blue] = [
-    0xe0a47c, 0xa8623f, 0x9a6f68, 0x40303f, 0x2a1c2a, 0x0b0812, 0x9a4a26, 0x0a060c, 0xffc48f, 0x5fb0ff,
+    0xd9a581, 0x9d6545, 0xb07a64, 0x57424c, 0x2c2230, 0x0d0b16, 0xa3603c, 0x0a060c, 0xffc48f, 0x5fb0ff,
   ].map(c => new T.Color(c));
   const temp = new T.Color();
   const shadowOrigin = new T.Vector3();
@@ -566,12 +567,13 @@ function lighting(world, root) {
     scene.fog.density = orbit ? 0 : 0.0042 + haze * 0.05;
     halo.visible = orbit;
     halo.position.copy(root.position);
-    sun.color.set(0xa9cfff).lerp(temp.set(0xffead0), day);
+    sun.color.set(0xa9cfff).lerp(temp.set(0xffe0bd), day);
+    dimReflections(orbit ? 0.8 : 0.16 + 0.84 * day);
     sun.intensity = orbit
       ? ORBIT.sunlight
-      : (1 - night) * (1.3 + 2.4 * day) * (1 - haze * 0.75) + night * 0.35;
+      : (1 - night) * (1.5 + 2.7 * day) * (1 - haze * 0.75) + night * 0.35;
     hemi.position.copy(up);
-    hemi.intensity = orbit ? ORBIT.skylight : 0.75 + 0.6 * day;
+    hemi.intensity = orbit ? ORBIT.skylight : 0.95 + 0.75 * day;
     hemi.color.set(0x9fb6e8).lerp(temp.set(0xffdcc0), day);
     lamp.intensity = orbit ? 0 : 26 * Math.max(night, haze * 0.4, 1 - day);
 

@@ -70,7 +70,7 @@ async function photo(name, eye, target, fov = 45) {
   const png = await page.evaluate(
     async ([eye, target, fov]) => {
       const T = await import('three');
-      const { ren, scene } = await import('/src/render/renderer.js');
+      const { ren, scene, present } = await import('/src/render/renderer.js');
       const { state } = window.marsSweepers;
       await new Promise(done => requestAnimationFrame(done));
       const up = new T.Vector3().fromArray(state.P?.p ?? state.players[0].p);
@@ -89,7 +89,7 @@ async function photo(name, eye, target, fov = 45) {
       camera.position.copy(spot(eye));
       camera.lookAt(spot(target));
       scene.add(camera);
-      ren.render(scene, camera);
+      present(scene, camera);
       const url = ren.domElement.toDataURL('image/png');
       camera.removeFromParent();
       return url.split(',')[1];

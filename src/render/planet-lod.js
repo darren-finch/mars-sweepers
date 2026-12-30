@@ -152,6 +152,10 @@ export function createPlanet(world, root) {
     glow(value) {
       materials.last.value = value;
     },
+    // Show or hide the survey lines, as a share.
+    scan(value) {
+      materials.scan.value = value;
+    },
     changed(id) {
       dirty.add(id);
       atlasChanges.add(id);
