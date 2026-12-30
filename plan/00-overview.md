@@ -64,6 +64,7 @@ The game ends when every region on Mars is clean.
 | 18-kit-models.md | Stage 4A: repainted Kenney kit parts, moving machines and the contractor, and which parts later stages use |
 | 19-recorded-sound.md | Stage 4B: mix recorded sounds with the current code-made ones |
 | 20-coop-polish.md | After co-op: bugs from play, belt tools, menus, chat, voice, vehicles, dust and weather |
+| 21-main-menu.md | Main menu layout and flow, with Moon Sweepers references and Mars mockups. Keeps the live globe. Large is always available |
 
 ## Stages at a glance
 

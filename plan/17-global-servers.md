@@ -151,11 +151,11 @@ GET /servers
 ```
 
 - The title screen shows every live server. A closed or silent server cannot be chosen.
-- If only one server is healthy, Play together can use it without a long picker.
+- If only one server is healthy, Multiplayer can use it without a long picker.
 - **Find a server** pings each healthy address and highlights the fastest.
 - Creating a world sends the chosen server id. The server returns an invite code that starts with that id.
 - Joining a code looks up the server, then connects there only.
-- Play together still requires a signed-in account.
+- Multiplayer still requires a signed-in account.
 
 The directory does not run the game and does not store saves. It can live as a tiny Cloudflare Worker that reads a published server list.
 

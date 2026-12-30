@@ -8,7 +8,7 @@ const fields = new Map(SETTINGS.flatMap(({ fields }) => fields).map(field => [fi
 const initial = field => (touch && field.touch !== undefined ? field.touch : field.value);
 const listeners = [];
 
-export const settings = { allowLarge: false, keys: {} };
+export const settings = { keys: {} };
 for (const field of fields.values()) settings[field.id] = initial(field);
 for (const { id, key } of ACTIONS) settings.keys[id] = key;
 
@@ -30,12 +30,11 @@ function load() {
   let stored = read(KEY);
   const earlier = read(EARLIER_KEY);
   if (!stored && earlier) {
-    const { sens, tips, invert, allowLarge } = earlier;
-    stored = { lookSpeed: Number(sens), hints: tips, invert, allowLarge };
+    const { sens, tips, invert } = earlier;
+    stored = { lookSpeed: Number(sens), hints: tips, invert };
   }
   if (!stored) return;
   for (const [id, field] of fields) if (!field.session && valid(field, stored[id])) settings[id] = stored[id];
-  settings.allowLarge = stored.allowLarge === true;
   // Migrate the old E / I defaults without resetting customized controls.
   const old = stored.keys && !stored.keys.interact;
   const used = new Set();

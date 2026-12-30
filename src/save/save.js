@@ -126,6 +126,16 @@ export async function ensureDefaultWorld(size) {
   return meta;
 }
 
+export async function renameWorld(id, name) {
+  const worlds = await listWorlds();
+  const world = worlds.find(entry => entry.id === id);
+  if (!world) return null;
+  const next = (name ?? '').trim();
+  if (next) world.name = next;
+  await writeCatalog(worlds);
+  return world;
+}
+
 export async function createWorld({ size, creative = false, name, seed } = {}) {
   if (!PLANETS[size]) throw new Error('Choose a planet size.');
   const worlds = await listWorlds();

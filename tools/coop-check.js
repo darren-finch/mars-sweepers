@@ -83,9 +83,11 @@ async function openPage(name) {
   });
   await page.goto(base);
   await page.waitForFunction(() => window.marsSweepers);
-  await page.click('#pickTogether');
+  await page.click('#bFriends');
+  await page.waitForSelector('#together [name=name]', { state: 'visible' });
   await page.fill('#together [name=name]', name);
   await page.click('#together button[type=submit]');
+  await page.waitForSelector('#bNewCoop', { state: 'visible' });
   await page.waitForSelector('#together [name=code]');
   return page;
 }
@@ -104,10 +106,11 @@ try {
   const pages = [];
   for (const name of names) pages.push(await openPage(name));
   const [ada, bo] = pages;
-  await ada.fill('#together [name=name]', 'Red plains');
-  await ada.click(`#together .sizes button:nth-child(${+options.planet + 1})`);
+  await ada.click('#bNewCoop');
+  await ada.fill('#worldName', 'Red plains');
+  await ada.click(`#planets button:nth-child(${+options.planet + 1})`);
   await ada.screenshot({ path: path.join(out, 'coop-title.png') });
-  await ada.click('#together form:last-of-type button[type=submit]');
+  await ada.click('#createWorld');
   await playing(ada);
   const code = await ada.evaluate(() => window.marsSweepers.coop.code);
   for (const page of pages.slice(1)) {
@@ -246,7 +249,10 @@ try {
   await bo.click('#quit');
   await bo.waitForSelector('#together article');
   await coop.stop();
-  await bo.click('#pickAlone');
+  await bo.click('#bBackMulti');
+  await bo.click('#bNew');
+  await bo.click('#modeContract');
+  await bo.waitForSelector('#createWorld', { state: 'visible' });
   await bo.click('#createWorld');
   await bo.waitForFunction(() => !window.marsSweepers.coop && !document.querySelector('#hud').hidden);
   assert.equal((await look(bo)).players.length, 1);

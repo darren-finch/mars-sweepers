@@ -100,23 +100,39 @@ button.quiet:hover {
 #title {
   position: fixed;
   inset: 0;
+  color: #fff;
+  pointer-events: none;
+}
+#title .titlePanel,
+#planetReadout {
+  pointer-events: auto;
+}
+.titlePanel {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
-  padding: 20px max(5vw, 20px) max(5vh, 16px);
-  color: #fff;
-  background: linear-gradient(90deg, #2b12165c, transparent 68%), linear-gradient(#2b121600 30%, #2b1216e6);
+  width: min(520px, 42vw);
+  height: 100%;
+  padding: 36px 36px 28px;
+  background: #2b1216eb;
+  box-shadow: 10px 0 0 var(--rust);
 }
-#title > * {
-  flex: none;
+.titleScreen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.titleScreen[hidden] {
+  display: none;
 }
 .agency {
   display: flex;
   align-items: center;
   gap: 9px;
-  margin: auto 0 16px;
+  margin: 0 0 14px;
   font-weight: 600;
-  text-shadow: 0 1px 5px #2b1216;
 }
 .agency i {
   width: 32px;
@@ -125,31 +141,151 @@ button.quiet:hover {
   transform: skew(-18deg);
 }
 #title h1 {
-  font-size: clamp(60px, min(12vw, 17vh), 150px);
+  margin: 0;
+  font-size: clamp(56px, 7vw, 84px);
   font-weight: 700;
   line-height: 0.86;
-  text-shadow: 0 4px 24px #2b121666;
 }
-#title p {
-  max-width: 46ch;
-  margin: 14px 0 18px;
+#title h2 {
+  margin: 0 0 8px;
+  font:
+    700 42px/1 'Barlow Condensed',
+    sans-serif;
+}
+#title .lead {
+  max-width: 34ch;
+  margin: 14px 0 28px;
+  color: #f4efe9;
   font-size: 18px;
 }
-#titleOptions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 18px;
-  margin-top: 12px;
+#title .hint,
+#coopNote {
+  margin: 0 0 18px;
+  color: #c9b0aa;
 }
-#largeOption {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.hintLink {
   width: fit-content;
+  margin: 0 0 14px;
+  padding: 0;
+  background: none;
+  color: #c9b0aa;
+  font-weight: 500;
+  text-align: left;
+}
+.titleMenu,
+.titleActs,
+.titleList,
+#worlds,
+#planets {
+  display: grid;
+  gap: 6px;
+}
+.titleMenu {
+  margin-top: auto;
+}
+.titleActs {
+  margin-top: auto;
+  padding-top: 18px;
+}
+#title button {
+  border-radius: 0;
+  background: transparent;
+  color: #f4efe9;
+  font-weight: 700;
+}
+#title button:hover {
+  background: #3a1c22;
+}
+.titleMenu button,
+.titleActs button {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 18px;
+  text-align: left;
+  font:
+    700 28px/1 'Barlow Condensed',
+    sans-serif;
+}
+.titleMenu button.on,
+.titleActs button.on,
+#worlds button.on,
+#planets button[aria-pressed='true'],
+.titleList .card.on {
+  background: #3a1c22;
+  box-shadow: inset 6px 0 0 var(--rust);
+  color: #fff;
+}
+.titleActs button.danger {
+  color: #ffd0c4;
+}
+.foot {
+  margin-top: auto;
+  padding-top: 18px;
+  color: var(--sky);
+  font-size: 13px;
+}
+#worlds,
+.titleList,
+#planets,
+.titleSettings {
+  overflow: auto;
+}
+#worlds,
+#planets {
+  flex: 1 1 auto;
+  min-height: 0;
+  align-content: start;
+  grid-auto-rows: max-content;
+}
+#worlds button,
+.titleList .card,
+#planets button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 52px;
+  height: auto;
+  padding: 12px 14px;
+  background: #3a1c22;
+  text-align: left;
+}
+.titleList .card {
+  min-height: 88px;
+  align-content: center;
+}
+#worlds b,
+.titleList b,
+#planets b {
+  font:
+    700 24px/1 'Barlow Condensed',
+    sans-serif;
+}
+#worlds small,
+.titleList small,
+#planets small {
+  color: #c9b0aa;
+  font-weight: 500;
+}
+#worlds input {
+  width: 100%;
+}
+.worldName {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 14px;
+  font-weight: 600;
+}
+.worldName input,
+#title input[type='text'],
+#title input:not([type]),
+#title input[type='email'],
+#title input[type='password'] {
   min-height: 44px;
-  cursor: pointer;
-  font-size: 14px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  color: var(--ink);
 }
 input[type='checkbox'] {
   margin: 0;
@@ -158,123 +294,80 @@ input[type='checkbox'] {
   accent-color: var(--blue);
 }
 #title #load {
-  margin: 0;
+  margin: 12px 0 0;
   color: var(--sky);
 }
-#worlds {
-  display: grid;
-  gap: 10px;
-  max-width: 760px;
+#planetReadout {
+  position: absolute;
+  right: 48px;
+  bottom: 48px;
+  z-index: 1;
+  text-align: right;
+  text-shadow: 0 2px 12px #000;
+}
+#planetReadout b {
+  display: block;
+  font:
+    700 42px/1 'Barlow Condensed',
+    sans-serif;
+}
+.titleTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
   margin: 8px 0 18px;
 }
-#worlds article {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: 8px;
-  align-items: center;
-  background: #fff;
-  color: var(--ink);
-  padding: 12px 14px;
-  border-radius: 12px;
-}
-#worlds b {
-  font:
-    700 24px/1 'Barlow Condensed',
-    sans-serif;
-}
-#worlds small {
-  display: block;
-  color: var(--soft);
-  font-weight: 500;
-}
-#newWorld {
-  display: grid;
-  gap: 10px;
-  max-width: 760px;
-}
-#newWorld h2 {
-  margin: 0;
-  font:
-    700 28px/1 'Barlow Condensed',
-    sans-serif;
-}
-.worldName,
-#creativeOption {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.titleTabs button {
+  width: auto;
   min-height: 44px;
+  padding: 0;
+  background: none;
+  color: #c9b0aa;
+  font-weight: 600;
 }
-.worldName input {
-  flex: 1;
-  min-height: 44px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 8px;
+.titleTabs button[aria-selected='true'] {
+  color: #fff;
+  box-shadow: inset 0 -3px 0 var(--rust);
 }
-#planets {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 250px));
-  gap: 12px;
+.titleSettings .set {
+  border-bottom-color: #ffffff22;
+  color: #fff;
 }
-#planets button[aria-pressed='true'] {
-  outline: 3px solid var(--blue);
+.titleSettings .options {
+  background: #3a1c22;
 }
-#planets button {
-  display: grid;
-  gap: 3px;
-  text-align: left;
-  background: #fff;
-  color: var(--ink);
-  padding: 14px 16px;
-  border-radius: 12px;
-  align-content: start;
+.titleSettings .options button {
+  color: #f4efe9;
 }
-#planets button:enabled:hover {
-  background: #ffe3d3;
+.titleSettings .set .key,
+.titleSettings .reset {
+  background: #3a1c22;
+  color: #fff;
 }
-#planets button:disabled {
-  background: #e9dedbe6;
-}
-#planets b {
-  font:
-    700 26px/1 'Barlow Condensed',
-    sans-serif;
-}
-#planets small {
-  font-size: 14px;
-  color: var(--soft);
-  font-weight: 500;
-}
-#planets span {
-  color: var(--blue);
-  margin-top: 4px;
-}
-#planets :disabled span {
-  color: var(--soft);
-}
-@media (max-width: 620px) {
-  #worlds article,
-  #planets {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-  #planets button {
-    padding: 10px 14px;
-    grid-template-columns: 1fr auto;
-  }
-  #planets span {
-    grid-area: 1 / 2;
-  }
-  #planets small {
-    grid-column: 1 / -1;
+@media (max-width: 700px) {
+  .titlePanel {
+    width: 100%;
+    margin-top: 28vh;
+    height: 72vh;
+    padding: 18px 18px 16px;
+    box-shadow: 0 -8px 0 var(--rust);
   }
   #title h1 {
-    font-size: 56px;
+    font-size: 48px;
   }
-  #title p {
+  #title h2 {
+    font-size: 34px;
+  }
+  #title .lead {
+    margin: 8px 0 14px;
     font-size: 16px;
-    margin: 10px 0 12px;
+  }
+  .titleMenu button,
+  .titleActs button {
+    font-size: 24px;
+  }
+  #planetReadout {
+    display: none;
   }
 }
 #menu {

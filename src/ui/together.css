@@ -1,48 +1,33 @@
-/* Play together on the title screen: the same white cards as the world list. */
-#playMode {
-  display: flex;
-  gap: 3px;
-  width: fit-content;
-  margin-bottom: 14px;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--visor);
-}
-#playMode button {
-  background: none;
-}
-#playMode button[aria-pressed='true'] {
-  background: #fff;
-  color: var(--ink);
-}
+/* Multiplayer on the title panel: the same square menu rows as Home. */
 #together {
   display: grid;
   gap: 12px;
-  max-width: 760px;
+  min-height: 0;
+  overflow: auto;
 }
-#together form {
+#together form,
+#together .who {
   display: grid;
-  gap: 10px;
-  padding: 16px;
-  border-radius: 12px;
-  background: #fff;
-  color: var(--ink);
+  gap: 8px;
 }
 #together h2 {
-  font-size: 28px;
-  font-weight: 700;
+  margin: 0;
+  font:
+    700 28px/1 'Barlow Condensed',
+    sans-serif;
 }
 #together .field {
   display: grid;
-  gap: 4px;
-  font-size: 14px;
+  gap: 6px;
   font-weight: 600;
 }
 #together .field input {
   min-height: 44px;
   padding: 8px 10px;
-  border: 1px solid #b9a5a2;
-  border-radius: 8px;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  color: var(--ink);
   font-size: 16px;
   font-weight: 500;
   user-select: text;
@@ -52,50 +37,50 @@
   text-transform: uppercase;
   letter-spacing: 0.12em;
 }
-#together .tick {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-}
 #together .links,
-#together .who,
-#together .sizes {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+#together .who {
+  display: grid;
+  gap: 6px;
 }
-#together .who span {
-  flex: 1;
+#together button {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 18px;
+  border-radius: 0;
+  background: transparent;
+  color: #f4efe9;
+  text-align: left;
+  font:
+    700 28px/1 'Barlow Condensed',
+    sans-serif;
 }
-#together .sizes button {
-  background: #f3e8e5;
-  color: var(--ink);
+#together button:hover {
+  background: #3a1c22;
 }
-#together .sizes button[aria-pressed='true'] {
-  background: var(--blue);
+#together button[type='submit'],
+#together .worldList button.on {
+  background: #3a1c22;
+  box-shadow: inset 6px 0 0 var(--rust);
   color: #fff;
 }
 #together .worldList {
   display: grid;
-  gap: 10px;
+  gap: 6px;
 }
 #together .worldList:empty {
   display: none;
 }
 #together article {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #fff;
-  color: var(--ink);
+  display: grid;
+  gap: 6px;
 }
-#together article div {
-  flex: 1 1 240px;
+#together article > button.pick {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  background: #3a1c22;
+  font: inherit;
+  font-weight: 500;
 }
 #together article b {
   font:
@@ -104,7 +89,7 @@
 }
 #together article small {
   display: block;
-  color: var(--soft);
+  color: #c9b0aa;
 }
 #together .status {
   margin: 0;

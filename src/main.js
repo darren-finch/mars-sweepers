@@ -2,7 +2,14 @@ import { calm } from './core/util.js';
 import { PLANETS, BIOMES } from './data/planet.js';
 import { LANDING } from './data/landing.js';
 import { HAMMER, MONITOR } from './data/kit.js';
-import { createWorld, deleteOldSaves, deleteRetiredSaves, deleteWorld, listWorlds } from './save/save.js';
+import {
+  createWorld,
+  deleteOldSaves,
+  deleteRetiredSaves,
+  deleteWorld,
+  listWorlds,
+  renameWorld,
+} from './save/save.js';
 import { createView } from './render/view.js';
 import { configure } from './render/renderer.js';
 import { loadKit } from './render/kit.js';
@@ -41,6 +48,8 @@ const ui = createUI({
   feedback,
   view: () => view,
   removeWorld: deleteWorld,
+  renameWorld,
+  together: () => together,
   shared: () => coop && `This world saves itself.`,
   coop: () => coopPage(),
 });
@@ -307,6 +316,7 @@ async function leaveCoop(reason) {
   coop = null;
   if (space) orbit();
   await title();
+  ui.showPlay();
   together.back(reason);
 }
 function orbit() {
@@ -431,7 +441,16 @@ const config = await loadConfig();
 if (config) {
   const account = createAccount(config);
   const servers = createServers(config.servers, account);
-  together = createTogether({ account, servers, join: code => joinCoop(account, servers, code) });
+  together = createTogether({
+    account,
+    servers,
+    join: code => joinCoop(account, servers, code),
+    showPlay: () => ui.showPlay(),
+    onNewWorld: () => ui.showCreate({ coop: true }),
+  });
+} else {
+  document.getElementById('coopNote').textContent =
+    'Multiplayer needs this page to be served by npm start, and the co-op server running.';
 }
 window.marsSweepers = {
   choose,

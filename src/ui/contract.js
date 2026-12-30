@@ -25,7 +25,8 @@ import { createControls } from './controls.js';
 import { describeSlot } from './icons.js';
 import { blockReason, rechargeLines } from './tool-status.js';
 import { createPauseMenu } from './pause.js';
-import { change, onSettings, settings } from './settings.js';
+import { onSettings } from './settings.js';
+import { createTitleSettings } from './title-settings.js';
 import { createSurvey, dustPercent } from './survey.js';
 
 const get = id => document.getElementById(id);
@@ -123,12 +124,21 @@ export function createUI({
   view,
   feedback,
   removeWorld,
+  renameWorld,
   shared = () => null,
   coop,
+  together = () => null,
 }) {
   const options = [...document.querySelectorAll('#planets button')];
   let worlds = [];
   let picked = 0;
+  let selected = null;
+  let creative = false;
+  let coopCreate = false;
+  let newFrom = 'home';
+  let titlePage = 'home';
+  let homeIndex = 0;
+  const titleSettings = createTitleSettings();
   const survey = createSurvey();
   let overlay = '',
     latest,
@@ -344,7 +354,6 @@ export function createUI({
     lockFailed: () => message('Click to look around.'),
   });
   onSettings(showKeys);
-  get('allowLarge').checked = settings.allowLarge;
   let playing = false;
   let inOrbit = false;
   let scanning = false;
@@ -366,54 +375,118 @@ export function createUI({
       }, DISPLAY.noticeMs);
   }
 
+  const SIZE_LINES = ['Best for a first clean.', 'A longer contract.', 'The whole planet.'];
+  const homeButtons = () => [...get('homeScreen').querySelectorAll('.titleMenu button')];
+
+  function planetFacts(size) {
+    const { radius, F, name } = PLANETS[size];
+    const minutes = Math.round((2 * Math.PI * radius) / LANDING.walk / 60);
+    return {
+      name: `${name} planet`,
+      regions: count.format(10 * F * F + 2),
+      minutes,
+    };
+  }
+  function lastPlayed(updated) {
+    if (!updated) return '';
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    if (updated >= start.getTime()) return 'Last played today';
+    if (updated >= start.getTime() - 86400000) return 'Last played yesterday';
+    return `Last played ${new Date(updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
+  }
+  function paintHome() {
+    homeButtons().forEach((button, i) => button.classList.toggle('on', i === homeIndex));
+  }
+  function paintCreate() {
+    const facts = planetFacts(picked);
+    options.forEach((button, i) => button.setAttribute('aria-pressed', String(i === picked)));
+    get('createKind').textContent = coopCreate
+      ? 'Co-op · Invite friends with a code. Change'
+      : creative
+        ? 'Creative · No achievements. Change'
+        : 'Contract · Achievements count. Change';
+    get('planetReadout').hidden = titlePage !== 'create';
+    get('planetReadout').querySelector('b').textContent = facts.name;
+    get('planetReadout').querySelector('span').textContent =
+      `${facts.regions} regions · ${facts.minutes} min lap`;
+    get('createWorld').disabled = busy;
+  }
   function enableChoices() {
-    options.forEach((button, i) => {
-      button.disabled = busy || (i === 2 && !get('allowLarge').checked);
-      button.setAttribute('aria-pressed', String(i === picked));
+    options.forEach(button => {
+      button.disabled = busy;
     });
-    get('createWorld').disabled = busy || (picked === 2 && !get('allowLarge').checked);
+    get('createWorld').disabled = busy;
+    get('bContinue').disabled = busy || !selected;
+    paintCreate();
   }
 
   function drawWorlds() {
     const list = get('worlds');
+    const ordered = [...worlds].sort((a, b) => (b.updated || 0) - (a.updated || 0));
+    if (!ordered.some(world => world.id === selected)) selected = ordered[0]?.id ?? null;
+    get('worldsHint').textContent = ordered.length
+      ? 'Pick a world, then continue.'
+      : 'No saved worlds yet. Make one to start.';
+    get('bContinue').disabled = busy || !selected;
+    get('bRename').disabled = !selected;
+    get('bDelete').disabled = !selected;
+    get('bDelete').textContent = 'Delete';
+    delete get('bDelete').dataset.armed;
     list.replaceChildren(
-      ...worlds.map(world => {
-        const card = document.createElement('article');
-        const { radius, F } = PLANETS[world.size];
-        const minutes = Math.round((2 * Math.PI * radius) / LANDING.walk / 60);
-        const info = document.createElement('div');
-        info.innerHTML = `<b>${world.name}</b><small>${PLANETS[world.size].name} planet · ${count.format(10 * F * F + 2)} regions · ${minutes} min lap${world.creative ? ' · Creative' : ''}</small>`;
-        const play = document.createElement('button');
-        play.textContent = 'Continue';
-        play.disabled = busy || (world.size === 2 && !get('allowLarge').checked);
-        play.onclick = async () => {
-          loading(world.size);
-          try {
-            await choose({ world: world.id });
-          } catch {
-            busy = false;
-            enableChoices();
-            get('largeOption').hidden = false;
-            write('load', 'Couldn’t open this world. Please try again.');
-          }
+      ...ordered.map(world => {
+        const facts = planetFacts(world.size);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.classList.toggle('on', world.id === selected);
+        button.setAttribute('aria-pressed', String(world.id === selected));
+        const title = document.createElement('b');
+        title.textContent = world.name;
+        const detail = document.createElement('small');
+        detail.textContent = `${facts.name} · ${facts.regions} regions · ${facts.minutes} min lap${world.creative ? ' · Creative' : ''}${world.updated ? ` · ${lastPlayed(world.updated)}` : ''}`;
+        button.append(title, detail);
+        button.onclick = () => {
+          selected = world.id;
+          drawWorlds();
         };
-        const drop = document.createElement('button');
-        drop.className = 'danger';
-        drop.textContent = 'Delete';
-        drop.onclick = async () => {
-          if (drop.dataset.armed) {
-            await removeWorld(world.id);
-            worlds = worlds.filter(entry => entry.id !== world.id);
-            drawWorlds();
-            return;
-          }
-          drop.dataset.armed = '1';
-          drop.textContent = 'Delete it?';
-        };
-        card.append(info, play, drop);
-        return card;
+        return button;
       }),
     );
+  }
+
+  function showScreen(name) {
+    const previous = titlePage;
+    titlePage = name;
+    titleSettings.hide();
+    get('homeScreen').hidden = name !== 'home';
+    get('worldsScreen').hidden = name !== 'worlds';
+    get('newScreen').hidden = name !== 'new';
+    get('createScreen').hidden = name !== 'create';
+    get('multiScreen').hidden = name !== 'multi';
+    get('settingsScreen').hidden = name !== 'settings';
+    get('planetReadout').hidden = name !== 'create';
+    if (name === 'home') paintHome();
+    if (name === 'worlds') {
+      // Newest first, and Continue should load the world that was just played.
+      if (previous !== 'worlds')
+        selected = [...worlds].sort((a, b) => (b.updated || 0) - (a.updated || 0))[0]?.id ?? null;
+      drawWorlds();
+    }
+    if (name === 'create') paintCreate();
+    if (name === 'settings') titleSettings.show();
+    if (name === 'multi') together()?.open();
+  }
+  function goBack() {
+    if (titlePage === 'home') return;
+    if (titlePage === 'create') {
+      showScreen(coopCreate ? 'multi' : 'new');
+      return;
+    }
+    if (titlePage === 'new') {
+      showScreen(newFrom);
+      return;
+    }
+    showScreen('home');
   }
 
   function showTitle(saved = []) {
@@ -427,47 +500,75 @@ export function createUI({
     setOrbit(false);
     get('title').hidden = false;
     get('load').hidden = true;
-    get('largeOption').hidden = false;
+    showScreen('home');
     drawWorlds();
     enableChoices();
+  }
+
+  function showPlay() {
+    get('title').hidden = false;
+    get('load').hidden = true;
+    showScreen('multi');
+  }
+  function showCreate({ coop = false } = {}) {
+    coopCreate = coop;
+    showScreen('create');
   }
 
   function loading(size) {
     busy = true;
     enableChoices();
-    get('largeOption').hidden = true;
+    for (const screen of document.querySelectorAll('.titleScreen')) screen.hidden = true;
+    get('planetReadout').hidden = true;
     write('load', `Preparing the ${PLANETS[size].name.toLowerCase()} planet…`);
     get('load').hidden = false;
   }
 
-  get('allowLarge').addEventListener('change', event => {
-    change('allowLarge', event.target.checked);
-    enableChoices();
-    drawWorlds();
-  });
+  function setInvite() {}
+
   options.forEach((button, i) => {
-    const { radius, F } = PLANETS[i];
-    const minutes = Math.round((2 * Math.PI * radius) / LANDING.walk / 60);
+    const facts = planetFacts(i);
     button.querySelector('small').textContent =
-      `${count.format(10 * F * F + 2)} regions. A lap takes ${minutes} minutes.`;
+      `${facts.regions} regions. A lap takes ${facts.minutes} minutes. ${SIZE_LINES[i]}`;
     button.onclick = () => {
       picked = i;
       enableChoices();
     };
   });
+  async function startWorld(world) {
+    loading(world.size);
+    try {
+      await choose({ world: world.id });
+    } catch {
+      busy = false;
+      enableChoices();
+      showScreen('worlds');
+      write('load', 'Couldn’t open this world. Please try again.');
+      get('load').hidden = false;
+    }
+  }
   get('createWorld').onclick = async () => {
     loading(picked);
     try {
+      if (coopCreate) {
+        await together()?.create({
+          size: picked,
+          creative,
+          name: get('worldName').value,
+        });
+        return;
+      }
       await choose({
         size: picked,
-        creative: get('creativeWorld').checked,
+        creative,
         name: get('worldName').value,
       });
     } catch {
       busy = false;
       enableChoices();
-      get('largeOption').hidden = false;
+      showScreen('create');
       write('load', 'Couldn’t create this world. Please try again.');
+      get('load').hidden = false;
     }
   };
 
@@ -506,7 +607,107 @@ export function createUI({
   }
 
   get('bMenu').onclick = () => menu.open(true, shared());
-  get('bSettings').onclick = () => menu.open(false);
+  get('bSettings').onclick = () => showScreen('settings');
+  get('bPlay').onclick = () => showScreen('worlds');
+  get('bNew').onclick = () => {
+    newFrom = 'home';
+    coopCreate = false;
+    showScreen('new');
+  };
+  get('bNewFromWorlds').onclick = () => {
+    newFrom = 'worlds';
+    coopCreate = false;
+    showScreen('new');
+  };
+  get('bFriends').onclick = () => showScreen('multi');
+  get('bBackWorlds').onclick =
+    get('bBackNew').onclick =
+    get('bBackCreate').onclick =
+    get('bBackMulti').onclick =
+    get('bBackSettings').onclick =
+      goBack;
+  get('modeContract').onclick = () => {
+    creative = false;
+    coopCreate = false;
+    showScreen('create');
+  };
+  get('modeCreative').onclick = () => {
+    creative = true;
+    coopCreate = false;
+    showScreen('create');
+  };
+  get('createKind').onclick = () => showScreen(coopCreate ? 'multi' : 'new');
+  get('bContinue').onclick = () => {
+    const world = worlds.find(entry => entry.id === selected);
+    if (world) startWorld(world);
+  };
+  get('bRename').onclick = async () => {
+    const world = worlds.find(entry => entry.id === selected);
+    if (!world) return;
+    const row = get('worlds').querySelector('button.on');
+    if (!row) return;
+    const input = document.createElement('input');
+    input.value = world.name;
+    input.maxLength = 40;
+    input.setAttribute('aria-label', 'World name');
+    row.replaceChildren(input);
+    input.focus();
+    input.select();
+    const finish = async () => {
+      const renamed = await renameWorld(world.id, input.value);
+      if (renamed) world.name = renamed.name;
+      drawWorlds();
+    };
+    input.onkeydown = event => {
+      if (event.key === 'Enter') input.blur();
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        drawWorlds();
+      }
+    };
+    input.onblur = finish;
+  };
+  get('bDelete').onclick = async () => {
+    const world = worlds.find(entry => entry.id === selected);
+    if (!world) return;
+    if (get('bDelete').dataset.armed) {
+      await removeWorld(world.id);
+      worlds = worlds.filter(entry => entry.id !== world.id);
+      selected = null;
+      drawWorlds();
+      return;
+    }
+    get('bDelete').dataset.armed = '1';
+    get('bDelete').textContent = 'Delete it?';
+  };
+  get('bQuit').onclick = () => {
+    window.close();
+    write('load', 'This browser keeps the tab open. You can close it.');
+    get('load').hidden = false;
+  };
+  homeButtons().forEach((button, i) => {
+    button.onfocus = () => {
+      homeIndex = i;
+      paintHome();
+    };
+  });
+  document.addEventListener('keydown', event => {
+    if (playing || get('title').hidden) return;
+    if (event.target.matches?.('input, select, textarea')) return;
+    if (event.code === 'Escape') {
+      event.preventDefault();
+      goBack();
+      return;
+    }
+    if (titlePage !== 'home') return;
+    const move = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (move) {
+      event.preventDefault();
+      homeIndex = (homeIndex + move + homeButtons().length) % homeButtons().length;
+      paintHome();
+      homeButtons()[homeIndex].focus();
+    }
+  });
   get('bMap').onclick = get('back').onclick = () => orbit();
   get('mapRegions').onclick = ({ currentTarget }) => {
     const enabled = currentTarget.getAttribute('aria-pressed') !== 'true';
@@ -891,8 +1092,11 @@ export function createUI({
 
   return {
     showTitle,
+    showPlay,
+    showCreate,
     loading,
     play,
+    setInvite,
     message,
     milestones: milestones.add,
     memo: cards.add,

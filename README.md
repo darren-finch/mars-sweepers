@@ -15,7 +15,7 @@ Then open http://localhost:8000. Any static server works too, for example `npx s
 
 ## Surveying Mars and building a factory
 
-Choose a planet. For large, first check **Enable large planet**. You start looking at Landfall from its clean plaza. Turn around or walk backwards past the blue survey lines, look down and hold the mouse button or X while moving the brush over red dust. Return to the marked deposit station inside Landfall and hold E to unload.
+Choose a small, medium or large planet. You start looking at Landfall from its clean plaza. Turn around or walk backwards past the blue survey lines, look down and hold the mouse button or X while moving the brush over red dust. Return to the marked deposit station inside Landfall and hold E to unload.
 
 - WASD moves, Shift runs, Space jumps. Use the mouse or arrow keys to look.
 - Tab opens your backpack. Drag tools and stacks between it and your hotbar, right-click a stack to take half, or drag it outside to drop it. Number keys and scrolling choose a hotbar slot. Upgrade both here while you’re at Landfall.
@@ -46,7 +46,7 @@ npm run server -- --guests
 npm start
 ```
 
-Open http://localhost:8000 in two windows, choose **Play together** and give each a different name. One makes a world, and the other joins with its invite code. `--guests` skips real accounts and is only for testing here.
+Open http://localhost:8000 in two windows, choose **Multiplayer**, and give each a different name. One makes a co-op world, and the invite code appears on the HUD. The other joins with that code. `--guests` skips real accounts and is only for testing here.
 
 ### Friends on another computer
 

@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mars Sweepers menu mock</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ink: #2b1216;
+        --soft: #c9b0aa;
+        --paper: #fff;
+        --blue: #0b6fc4;
+        --sky: #7cc8ff;
+        --rust: #b4481f;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+        color: #fff;
+        font:
+          500 16px/1.4 Barlow,
+          sans-serif;
+      }
+      .globe {
+        position: fixed;
+        inset: 0;
+        background: #000 center / cover no-repeat;
+      }
+      .panel {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        width: min(520px, 42vw);
+        height: 100%;
+        padding: 36px 36px 28px;
+        background: #2b1216eb;
+        box-shadow: 10px 0 0 var(--rust);
+      }
+      .agency {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin: 0 0 14px;
+        font-weight: 600;
+      }
+      .agency i {
+        width: 32px;
+        height: 24px;
+        background: repeating-linear-gradient(90deg, #fff 0 7px, transparent 7px 10px);
+        transform: skew(-18deg);
+      }
+      h1 {
+        margin: 0;
+        font:
+          700 clamp(56px, 7vw, 84px) / 0.86 'Barlow Condensed',
+          sans-serif;
+      }
+      h2 {
+        margin: 0 0 8px;
+        font:
+          700 42px/1 'Barlow Condensed',
+          sans-serif;
+      }
+      .lead {
+        max-width: 34ch;
+        margin: 14px 0 28px;
+        color: #f4efe9;
+        font-size: 18px;
+      }
+      .hint {
+        margin: 0 0 18px;
+        color: var(--soft);
+      }
+      .menu {
+        display: grid;
+        gap: 6px;
+        margin-top: auto;
+      }
+      .menu button,
+      .act,
+      .row,
+      .card,
+      .size,
+      .tab {
+        width: 100%;
+        min-height: 52px;
+        border: 0;
+        border-radius: 0;
+        text-align: left;
+        font: inherit;
+        cursor: pointer;
+      }
+      .menu button,
+      .act {
+        padding: 12px 18px;
+        background: transparent;
+        color: #f4efe9;
+        font:
+          700 28px/1 'Barlow Condensed',
+          sans-serif;
+      }
+      .menu button.on,
+      .act.on {
+        background: #3a1c22;
+        box-shadow: inset 6px 0 0 var(--rust);
+        color: #fff;
+      }
+      .act.danger {
+        color: #ffd0c4;
+      }
+      .foot {
+        margin-top: auto;
+        padding-top: 18px;
+        color: var(--sky);
+        font-size: 13px;
+      }
+      .list {
+        display: grid;
+        gap: 8px;
+        overflow: auto;
+      }
+      .row {
+        display: grid;
+        gap: 2px;
+        padding: 12px 14px;
+        background: #3a1c22;
+        color: #fff;
+      }
+      .row.on {
+        background: #4a242c;
+        box-shadow: inset 6px 0 0 var(--rust);
+      }
+      .row b,
+      .card b,
+      .size b {
+        font:
+          700 24px/1 'Barlow Condensed',
+          sans-serif;
+      }
+      .row small,
+      .card small,
+      .size small {
+        color: var(--soft);
+        font-weight: 500;
+      }
+      .acts {
+        display: grid;
+        gap: 6px;
+      }
+      .who {
+        display: grid;
+        gap: 6px;
+        margin: 0 0 18px;
+      }
+      .card,
+      .size {
+        display: grid;
+        gap: 4px;
+        padding: 14px 16px;
+        background: #3a1c22;
+        color: #fff;
+      }
+      .card {
+        min-height: 88px;
+        align-content: center;
+      }
+      .bottom {
+        margin-top: auto;
+        padding-top: 18px;
+      }
+      .card.on,
+      .size.on {
+        background: #4a242c;
+        box-shadow: inset 6px 0 0 var(--rust);
+      }
+      label {
+        display: grid;
+        gap: 6px;
+        margin: 8px 0 14px;
+        font-weight: 600;
+      }
+      input {
+        min-height: 44px;
+        padding: 8px 10px;
+        border: 0;
+        border-radius: 0;
+        background: #fff;
+        color: var(--ink);
+        font: inherit;
+      }
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        margin: 8px 0 18px;
+      }
+      .tab {
+        width: auto;
+        min-height: 44px;
+        padding: 0;
+        background: none;
+        color: var(--soft);
+        font-weight: 600;
+      }
+      .tab.on {
+        color: #fff;
+        box-shadow: inset 0 -3px 0 var(--rust);
+      }
+      .setting {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        min-height: 44px;
+        border-bottom: 1px solid #ffffff22;
+      }
+      .readout {
+        position: absolute;
+        right: 48px;
+        bottom: 48px;
+        z-index: 1;
+        text-align: right;
+        text-shadow: 0 2px 12px #000;
+      }
+      .readout b {
+        display: block;
+        font:
+          700 42px/1 'Barlow Condensed',
+          sans-serif;
+      }
+      .screen {
+        display: none;
+        flex: 1;
+        flex-direction: column;
+        min-height: 0;
+        overflow: auto;
+      }
+      .screen.on {
+        display: flex;
+      }
+      @media (max-width: 700px) {
+        .globe {
+          background-position: center 8%;
+          background-size: cover;
+        }
+        .panel {
+          width: 100%;
+          margin-top: 28vh;
+          height: 72vh;
+          padding: 18px 18px 16px;
+          box-shadow: 0 -8px 0 var(--rust);
+        }
+        h1 {
+          font-size: 48px;
+        }
+        h2 {
+          font-size: 34px;
+        }
+        .lead {
+          margin: 8px 0 14px;
+          font-size: 16px;
+        }
+        .readout {
+          display: none;
+        }
+        .menu button,
+        .act {
+          font-size: 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="globe" id="globe"></div>
+    <div class="readout" id="readout" hidden>
+      <b>Small planet</b>
+      42,252 regions · 15 min lap
+    </div>
+    <aside class="panel">
+      <section class="screen" data-screen="home">
+        <div class="agency"><i></i> Red Planet Sanitation</div>
+        <h1>Mars<br />Sweepers</h1>
+        <p class="lead">Earth stopped answering. Your contract didn’t. Clean the whole planet, starting with one toothbrush.</p>
+        <div class="menu">
+          <button class="on" type="button">Play</button>
+          <button type="button">New world</button>
+          <button type="button">Multiplayer</button>
+          <button type="button">Settings</button>
+          <button type="button">Quit</button>
+        </div>
+        <p class="foot">Saves stay in this browser, on this address.</p>
+      </section>
+
+      <section class="screen" data-screen="worlds">
+        <h2>Saved worlds</h2>
+        <p class="hint">Pick a world, then continue.</p>
+        <div class="list">
+          <button class="row on" type="button">
+            <b>Red plains</b>
+            <small>Small planet · 18% clean · Last played today</small>
+          </button>
+          <button class="row" type="button">
+            <b>Belt ramp test</b>
+            <small>Small planet · Creative · Last played yesterday</small>
+          </button>
+          <button class="row" type="button">
+            <b>Long haul</b>
+            <small>Large planet · 4% clean · Last played 28 Dec</small>
+          </button>
+        </div>
+        <div class="bottom acts">
+          <button class="act on" type="button">Continue</button>
+          <button class="act" type="button">Rename</button>
+          <button class="act danger" type="button">Delete</button>
+          <button class="act" type="button">New world</button>
+          <button class="act" type="button">Back</button>
+        </div>
+      </section>
+
+      <section class="screen" data-screen="new">
+        <h2>New world</h2>
+        <p class="hint">Choose how this contract runs.</p>
+        <div class="list">
+          <button class="card on" type="button">
+            <b>Contract</b>
+            <small>The usual job. Achievements count.</small>
+          </button>
+          <button class="card" type="button">
+            <b>Creative</b>
+            <small>Every tool and building unlocked. No achievements.</small>
+          </button>
+        </div>
+        <div class="bottom acts">
+          <button class="act" type="button">Back</button>
+        </div>
+      </section>
+
+      <section class="screen" data-screen="create">
+        <h2>Create world</h2>
+        <p class="hint">Contract · Achievements count</p>
+        <label>World name <input value="Red plains" /></label>
+        <div class="list">
+          <button class="size on" type="button">
+            <b>Small planet</b>
+            <small>42,252 regions. A lap takes 15 minutes. Best for a first clean.</small>
+          </button>
+          <button class="size" type="button">
+            <b>Medium planet</b>
+            <small>169,002 regions. A lap takes 30 minutes. A longer contract.</small>
+          </button>
+          <button class="size" type="button">
+            <b>Large planet</b>
+            <small>676,002 regions. A lap takes 60 minutes. The whole planet.</small>
+          </button>
+        </div>
+        <div class="bottom acts">
+          <button class="act on" type="button">Create world</button>
+          <button class="act" type="button">Back</button>
+        </div>
+      </section>
+
+      <section class="screen" data-screen="multi">
+        <h2>Multiplayer</h2>
+        <div class="who">
+          <p class="hint" style="margin: 0">Signed in as Finch.</p>
+          <button class="act" type="button">Sign out</button>
+        </div>
+        <label>Invite code <input placeholder="ABCD-EFGH" /></label>
+        <div class="acts" style="margin-bottom: 18px">
+          <button class="act on" type="button">Join</button>
+        </div>
+        <p class="hint" style="margin-top: 18px">Worlds you already belong to</p>
+        <div class="list">
+          <button class="row" type="button">
+            <b>Night shift</b>
+            <small>Medium planet · 22% clean · Code K7M2-91 · 2 there now</small>
+          </button>
+        </div>
+        <div class="bottom acts">
+          <button class="act on" type="button">New co-op world</button>
+          <button class="act" type="button">Back</button>
+        </div>
+      </section>
+
+      <section class="screen" data-screen="settings">
+        <h2>Settings</h2>
+        <div class="tabs">
+          <button class="tab on" type="button">Display</button>
+          <button class="tab" type="button">Graphics</button>
+          <button class="tab" type="button">Sound</button>
+          <button class="tab" type="button">Controls</button>
+          <button class="tab" type="button">Help</button>
+        </div>
+        <div class="setting"><span>Full screen</span><span>Off</span></div>
+        <div class="setting"><span>Field of view</span><span>72°</span></div>
+        <div class="setting"><span>Brightness</span><span>100%</span></div>
+        <div class="setting"><span>Show hints and controls</span><span>On</span></div>
+        <div class="setting"><span>Show frame rate</span><span>Off</span></div>
+        <div class="bottom acts">
+          <button class="act" type="button">Back</button>
+        </div>
+      </section>
+    </aside>
+    <script>
+      const pages = {
+        home: { Play: 'worlds', 'New world': 'new', Multiplayer: 'multi', Settings: 'settings' },
+        worlds: { 'New world': 'new', Back: 'home' },
+        new: { Contract: 'create', Creative: 'create', Back: 'home' },
+        create: { Back: 'new' },
+        multi: { 'New co-op world': 'create', Back: 'home' },
+        settings: { Back: 'home' },
+      };
+      let screen = new URLSearchParams(location.search).get('screen') || 'home';
+      function show(next) {
+        screen = next;
+        document.querySelectorAll('.screen').forEach(node => {
+          node.classList.toggle('on', node.dataset.screen === screen);
+        });
+        const phone = matchMedia('(max-width: 700px)').matches;
+        document.getElementById('readout').hidden = screen !== 'create' || phone;
+        history.replaceState(null, '', `?screen=${screen}`);
+      }
+      document.querySelector('.panel').addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        const label = (button.querySelector('b') || button).textContent.trim();
+        const next = pages[screen]?.[label];
+        if (next) show(next);
+      });
+      const phone = matchMedia('(max-width: 700px)').matches;
+      document.getElementById('globe').style.backgroundImage = phone
+        ? 'url(menu-refs/globe-phone.png)'
+        : 'url(menu-refs/globe-desktop.png)';
+      show(screen);
+    </script>
+  </body>
+</html>

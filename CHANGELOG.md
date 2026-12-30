@@ -1,5 +1,18 @@
 # Changelog
 
+## 30 December 2026: Main menu
+
+- The title screen is a left panel over today’s live globe. Home lists Play, New world, Multiplayer, Settings and Quit. Play opens saved worlds. New world chooses Contract or Creative, then Create world. Multiplayer has its own page. Title Settings uses the same panel. Pause in a world still uses the card.
+- Menu actions use the same big square rows and rust highlight on every page. Large is a normal size choice. Enable large planet is gone.
+- Saved worlds opens on the world that was just played. World rows grow so the size and last-played line stay readable on a phone. Leaving a co-op world still lists the worlds that account belongs to.
+- **Checked:** 277 Node tests, including rename. Desktop and phone autopilot passed all three planets. The four-window co-op check passed with a slow network and a server restart. In Chrome, Home, Saved worlds, New world, Create world, Multiplayer and Settings matched the new frame at 1440 × 900 and 390 × 844. A small, medium and large world continued with no console errors. Pause in a world still used the card. Large was a normal size choice.
+
+## 30 December 2026: Main menu plan
+
+- Wrote `plan/21-main-menu.md` for a title-screen rebuild inspired by the Moon Sweepers main menu.
+- The plan keeps Mars names, colours, named worlds, invite codes and accounts. Home would list Play, New world, Multiplayer, Settings and Quit. Saved worlds, Create world, Multiplayer and Settings each get their own page in a left panel. Today’s globe stays as the menu background. Large is a normal size choice, with no Enable large planet checkbox.
+- Reference pictures of the current Mars Sweepers screens, the Moon Sweepers menus, the globe, and layout mockups are in `plan/menu-refs/`. The clickable mock is `plan/menu-mock.html`. Inner-page actions use the same big square menu rows and rust highlight as Home.
+
 ## 30 December 2026: Build only with supplies
 
 - A building, belt or pasted layout goes down only when the hub already holds every cost. The hammer still shows a preview while you aim. The Build window says when supplies are missing, and no longer offers to plan the work for later.

@@ -120,47 +120,98 @@
     <button id="returnView" hidden>Back to my suit</button>
 
     <section id="title">
-      <div class="agency"><i></i> Red Planet Sanitation</div>
-      <h1>Mars<br />Sweepers</h1>
-      <p>
-        Earth stopped answering. Your contract didn’t. Clean the whole planet, starting with one toothbrush.
-      </p>
-      <div id="playMode" role="group" aria-label="How to play" hidden>
-        <button id="pickAlone" type="button" aria-pressed="true">Play alone</button>
-        <button id="pickTogether" type="button" aria-pressed="false">Play together</button>
+      <div id="planetReadout" hidden>
+        <b>Small planet</b>
+        <span>42,252 regions · 15 min lap</span>
       </div>
-      <div id="together" hidden></div>
-      <div id="alone">
-        <div id="worlds"></div>
-        <div id="newWorld">
+      <aside class="titlePanel">
+        <div id="homeScreen" class="titleScreen">
+          <div class="agency"><i></i> Red Planet Sanitation</div>
+          <h1>Mars<br />Sweepers</h1>
+          <p class="lead">
+            Earth stopped answering. Your contract didn’t. Clean the whole planet, starting with one toothbrush.
+          </p>
+          <div class="titleMenu" role="menu">
+            <button id="bPlay" type="button" class="on">Play</button>
+            <button id="bNew" type="button">New world</button>
+            <button id="bFriends" type="button">Multiplayer</button>
+            <button id="bSettings" type="button">Settings</button>
+            <button id="bQuit" type="button">Quit</button>
+          </div>
+          <p class="foot">Saves stay in this browser, on this address.</p>
+        </div>
+        <div id="worldsScreen" class="titleScreen" hidden>
+          <h2>Saved worlds</h2>
+          <p class="hint" id="worldsHint">Pick a world, then continue.</p>
+          <div id="worlds"></div>
+          <div class="titleActs">
+            <button id="bContinue" type="button" class="on">Continue</button>
+            <button id="bRename" type="button">Rename</button>
+            <button id="bDelete" type="button" class="danger">Delete</button>
+            <button id="bNewFromWorlds" type="button">New world</button>
+            <button id="bBackWorlds" type="button">Back</button>
+          </div>
+        </div>
+        <div id="newScreen" class="titleScreen" hidden>
           <h2>New world</h2>
+          <p class="hint">Choose how this contract runs.</p>
+          <div class="titleList">
+            <button id="modeContract" type="button" class="card on">
+              <b>Contract</b>
+              <small>The usual job. Achievements count.</small>
+            </button>
+            <button id="modeCreative" type="button" class="card">
+              <b>Creative</b>
+              <small>Every tool and building unlocked. No achievements.</small>
+            </button>
+          </div>
+          <div class="titleActs">
+            <button id="bBackNew" type="button">Back</button>
+          </div>
+        </div>
+        <div id="createScreen" class="titleScreen" hidden>
+          <h2>Create world</h2>
+          <button id="createKind" type="button" class="hintLink">Contract · Achievements count</button>
           <label class="worldName"
             >World name <input id="worldName" maxlength="40" placeholder="Red plains"
           /></label>
           <div id="planets">
-            <button id="pl_small" type="button" disabled>
-              <b>Small planet</b><small></small><span>Choose</span>
+            <button id="pl_small" type="button">
+              <b>Small planet</b><small></small>
             </button>
-            <button id="pl_medium" type="button" disabled>
-              <b>Medium planet</b><small></small><span>Choose</span>
+            <button id="pl_medium" type="button">
+              <b>Medium planet</b><small></small>
             </button>
-            <button id="pl_large" type="button" disabled>
-              <b>Large planet</b><small></small><span>Choose</span>
+            <button id="pl_large" type="button">
+              <b>Large planet</b><small></small>
             </button>
           </div>
-          <label id="creativeOption"
-            ><input type="checkbox" id="creativeWorld" /> Creative: every tool and building unlocked</label
-          >
-          <button id="createWorld" disabled>Create world</button>
+          <div class="titleActs">
+            <button id="createWorld" type="button" class="on">Create world</button>
+            <button id="bBackCreate" type="button">Back</button>
+          </div>
         </div>
-      </div>
-      <div id="titleOptions">
-        <button class="quiet" id="bSettings">Settings</button>
-        <label id="largeOption"
-          ><input type="checkbox" id="allowLarge" /> Enable large planet (may run slowly)</label
-        >
-      </div>
-      <p id="load" role="status">Checking contracts…</p>
+        <div id="multiScreen" class="titleScreen" hidden>
+          <h2>Multiplayer</h2>
+          <p id="coopNote">
+            Start the co-op server, then come back here to make a world or join with an invite code.
+          </p>
+          <div id="together" hidden></div>
+          <div class="titleActs">
+            <button id="bNewCoop" type="button" class="on" hidden>New co-op world</button>
+            <button id="bBackMulti" type="button">Back</button>
+          </div>
+        </div>
+        <div id="settingsScreen" class="titleScreen" hidden>
+          <h2>Settings</h2>
+          <div id="titleTabs" class="titleTabs" role="tablist" aria-label="Settings pages"></div>
+          <div id="titleSettings" class="titleSettings" role="tabpanel"></div>
+          <div class="titleActs">
+            <button id="bBackSettings" type="button">Back</button>
+          </div>
+        </div>
+        <p id="load" role="status">Checking contracts…</p>
+      </aside>
     </section>
 
     <section id="map" hidden>

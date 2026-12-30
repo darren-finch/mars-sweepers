@@ -26,6 +26,7 @@ The full design is in `plan/`. It is the source of truth. If the code and the pl
 | `plan/18-kit-models.md` | Stage 4A: Kenney kit models, the contractor model and colony ruins |
 | `plan/19-recorded-sound.md` | Stage 4B: recorded sound |
 | `plan/20-coop-polish.md` | After co-op: preview ghosts, crew models, tick feel, belts, menus, chat, voice, vehicles, dust and weather |
+| `plan/21-main-menu.md` | Before changing the title screen or main menu. Open every picture in that file |
 
 ## 2. Current state of the code
 
@@ -243,6 +244,8 @@ When the owner changes a design decision, record it here and update the matching
 | 29 Dec 2026 | Stage 8 details settled while building: Steady Stream and Firehose need 100/250/600 and 1,000/2,500/5,000 kg/s on small, medium and large, because belts and hub ports do not grow with the planet; "Ahead of Schedule" is the only one that can be missed; State of the Art needs at least ten robots; a personal achievement pays the colony its salvage only the first time; the goal card's three achievements are hidden on phones | 03, 08, 09, AGENTS |
 | 29 Dec 2026 | After co-op play: invite, crew, kick and ban live on a Co-op pause page. Join and leave go in chat. Co-op has text and voice chat, with no censoring. Vehicles steer and show a speedometer. Belts clear ramp and bridge posts, show a first-metre preview, can be laid from either end, and accept a through-building dropped onto a run. Detail is in plan 20 | 04, 06, 13, 16, 20, AGENTS |
 | 30 Dec 2026 | A building or belt can be placed only when the hub already has the materials. The hammer still shows a preview while aiming. Older saves pay unpaid plans the hub can afford and remove the rest | 06, 09, 10, 20, AGENTS |
+| 30 Dec 2026 | Main menu rebuild keeps today’s globe as the background. Enable large planet is removed; Large is a normal size choice. Detail is in plan 21 | 21, AGENTS |
+| 30 Dec 2026 | Built plan 21. Home lists Play, New world, Multiplayer, Settings and Quit. Inner pages use the same big square menu rows and rust highlight. Title Settings is a panel page. Pause in a world stays the card | 09, 16, 20, 21, AGENTS |
 
 ## 10. Starting prompts
 

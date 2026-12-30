@@ -9,6 +9,7 @@ import {
   hasSave,
   listWorlds,
   loadGame,
+  renameWorld,
   saveGame,
 } from '../src/save/save.js';
 import { HAMMER } from '../src/data/kit.js';
@@ -217,6 +218,14 @@ test('saves from before the 12 m grid are deleted when the game opens; current o
   assert.equal(slots.has(0), false);
   assert.equal(slots.has(2), false);
   assert.equal(slots.get(1)?.version ?? slots.get('size-1')?.version, SAVE_VERSION);
+});
+
+test('a world can be renamed without changing its save', async t => {
+  storage(t);
+  const world = await createWorld({ size: 0, name: 'Dusty yard' });
+  const renamed = await renameWorld(world.id, '  Red plains  ');
+  assert.equal(renamed.name, 'Red plains');
+  assert.equal((await listWorlds()).find(entry => entry.id === world.id).name, 'Red plains');
 });
 
 test('each world keeps one current save, and older size slots become worlds', async t => {

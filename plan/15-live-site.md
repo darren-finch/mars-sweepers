@@ -47,7 +47,7 @@ Leave `plan/`, `tests/`, `tools/`, `legacy/`, `CHANGELOG.md` and agent notes off
 
 ## Title screen and address
 
-The live title screen keeps the current world list. Add one short sentence: this browser keeps the saves for this address. A second sentence can wait until Stage 12, when co-op worlds live on a server.
+The live title screen keeps Play, New world, Multiplayer, Settings and Quit. Play opens saved worlds. Add one short sentence: this browser keeps the saves for this address. A second sentence can wait until Stage 12, when co-op worlds live on a server.
 
 ## Done when
 
