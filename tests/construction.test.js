@@ -166,6 +166,20 @@ test('a belt can start or finish on a ramp tower or belt bridge cell', () => {
   });
   assert.ok(onto.path?.includes(bridge.cell), onto.reason);
   assert.ok(onto.decks.every(deck => deck === 2));
+  const across = route(s, {
+    from: null,
+    fromCell: out(1, 28),
+    to: null,
+    toCell: out(1, 36),
+    start: 2,
+    end: 2,
+  });
+  assert.ok(across.path, across.reason);
+  assert.ok(
+    across.path.some(cell => bridge.cells.includes(cell)),
+    'a 2 m belt can cross the bridge to the far ground',
+  );
+  assert.ok(across.decks.every(deck => deck === 2));
 });
 
 test('decks pass over each other; a bridge lets two belts cross on the same deck', () => {

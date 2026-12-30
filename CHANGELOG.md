@@ -1,5 +1,12 @@
 # Changelog
 
+## 29 December 2026: Belt aim on ramps and bridges
+
+- Laying a belt, or placing a building, now aims at a ramp tower or belt bridge the same way a ramp is placed on the ground. The frame no longer steals the cell in front or the ground on the far side, so a belt can start on the near ground and finish past the bridge.
+- Looking at a belt already on that deck still selects the belt. Move, copy, demolish and the look-at line still pick the ramp or bridge from its frame.
+- A local client can join a tunneled co-op server with `?server=` on the page address, or `COOP_URL` when the page is served.
+- **Checked:** 13 construction tests, including a 2 m belt that crosses a bridge from the ground on one side to the ground on the other. In the browser, a 2 m belt started on the near ground and previewed across the bridge to an open end, and a ramp tower placed on the far ground said Ready to build. Desktop autopilot passed all three planets, and the four-window co-op check passed with a restart. The balance simulator still reports the Stage 8 unlock gaps; this change does not touch `src/data/`.
+
 ## 29 December 2026: Stage 8, achievements
 
 - **100 achievements** in nine categories. Each pays salvage once, and ten of them also open a suit colour or a coat of paint for Landfall. They live in `src/data/achievements.js`.

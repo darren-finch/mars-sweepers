@@ -283,6 +283,8 @@ A ramp tower is a 1 m build piece that lifts or lowers a belt by one deck. Place
 
 The belt bridge stays as the long crossing piece for a high span. Stacked decks already let one line pass over another on the same cells.
 
+While laying a belt or placing a building, aim at a ramp or bridge the same way a ramp is placed on the ground: the reticle uses the ground cell, and the frame does not steal the cell in front or the ground beyond. Looking at a belt already on that deck still selects the belt.
+
 ### Machine slots
 
 Every machine, crate, silo, hopper, splitter and merger has visible ports. Orange intakes and blue outlets have contrasting arrows, and those colours stay the same on every building and on Landfall. Frame both on approach while looking at a machine or holding the hammer, and highlight the ports selected by the preview. Landfall has six exterior pairs, leaving the hall clear for hand deposits. A hub output is one mouth: it has no stacked output slots. A belt can still leave that mouth at any deck. Splitters can send a belt from every free output, and mergers can take a belt on every free input.

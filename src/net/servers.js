@@ -6,6 +6,14 @@ export async function loadConfig() {
     const response = await fetch('config.json', { cache: 'no-store' });
     if (!response.ok) return null;
     const config = await response.json();
+    // A friend running the game on their own computer can point at a tunneled
+    // co-op server with ?server=http://host:port
+    const override = new URLSearchParams(location.search).get('server');
+    if (override) {
+      const url = new URL(override);
+      if (url.protocol === 'http:' || url.protocol === 'https:')
+        config.servers = [{ id: '1', name: 'This computer', url: url.href.replace(/\/$/, '') }];
+    }
     return config.servers?.length ? config : null;
   } catch {
     return null;

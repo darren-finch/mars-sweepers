@@ -17,7 +17,13 @@ export function loadEnv() {
 export function localConfig(env) {
   const guests = !env.SUPABASE_URL;
   return {
-    servers: [{ id: '1', name: 'This computer', url: `http://localhost:${env.COOP_PORT || 8101}` }],
+    servers: [
+      {
+        id: '1',
+        name: 'This computer',
+        url: env.COOP_URL || `http://localhost:${env.COOP_PORT || 8101}`,
+      },
+    ],
     guests,
     ...(!guests && { supabaseUrl: env.SUPABASE_URL, supabaseKey: env.SUPABASE_KEY }),
   };

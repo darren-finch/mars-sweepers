@@ -212,7 +212,7 @@ export function createView(world) {
   // What the player is looking at: a cell, and the building or belt on it. This
   // walks along the line of sight and looks things up on the build grid, which
   // costs the same however large the factory is.
-  function pick(colony, reach = LANDING.near) {
+  function pick(colony, reach = LANDING.near, { throughGantries = false } = {}) {
     if (inOrbit) return null;
     const hub = cellOf(world, world.sites[0].id);
     const deck = radius + world.height[world.sites[0].id];
@@ -292,9 +292,14 @@ export function createView(world) {
       const belt = beltDeck > 0 && Math.abs(height - 0.15 - beltDeck) < 0.4 && beltAt(colony, cell, beltDeck);
       if (belt) return { cell, id: belt.id, deck: beltDeck };
       const b = buildingAt(colony, cell, Math.min(DECKS, Math.max(1, Math.floor(height + 0.3))));
+      // Ramps and bridges are gantries. While laying a belt or placing a
+      // building, aim at the ground cell the same way a ramp is placed, so the
+      // frame does not steal the cell in front or the ground beyond.
+      const gantry = b && (b.kind === 'ramp' || b.kind === 'bridge');
       if (
         b &&
         b.kind !== 'hub' &&
+        !(throughGantries && gantry) &&
         height < (PICK.height[b.kind] ?? BUILDINGS[b.kind].size) + (b.deck ?? 1) - 1
       )
         return {

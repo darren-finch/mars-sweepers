@@ -233,7 +233,11 @@ export function createBuilder(hooks) {
   const canUpgrade = obj => !!obj && obj.kind !== 'hub' && !obj.planned && obj.mk < maxMk(obj.kind);
   const isTouch = () => document.body.classList.contains('touch');
   const mouse = () => matchMedia('(pointer: fine)').matches && !isTouch();
-  const pick = () => view().pick(state.colony);
+  const pick = () =>
+    view().pick(state.colony, LANDING.near, {
+      throughGantries:
+        tool === 'belt' || moving !== null || tool === 'paste' || (!!BUILDINGS[tool] && tool !== 'belt'),
+    });
   const amounts = cost =>
     Object.entries(cost)
       .map(([item, n]) => `${ITEMS[item]}: ${Math.min(n, Math.floor(state.colony.hub[item] || 0))} of ${n}`)
