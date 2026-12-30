@@ -109,7 +109,7 @@ These are acceptance tests, not goals:
 - **Loading:** a large save opens in at most 3 s.
 
 ### Saves
-- **Format:** every save has a version number. Version 14 adds achievements. Version 13 adds restored bases, satellites, memos and the ending. Version 12 adds power and launcher links. Version 11 adds robots. Version 10 migrates version 9 belts to exterior hub ports and adds open belts and discoveries. Version 9 rebuilt every region id, so only saves older than 9 are deleted when the game opens.
+- **Format:** every save has a version number. Version 15 clears unpaid building and belt plans. Version 14 adds achievements. Version 13 adds restored bases, satellites, memos and the ending. Version 12 adds power and launcher links. Version 11 adds robots. Version 10 migrates version 9 belts to exterior hub ports and adds open belts and discoveries. Version 9 rebuilt every region id, so only saves older than 9 are deleted when the game opens.
 - **No breaking changes** to the save format after Stage 1 without a migration in `src/save/migrate.js` and a test for it.
 - **Storage:** IndexedDB, compressed with the browser's `CompressionStream`. Each world has its own save. Autosave every 5 minutes overwrites that world's current save. From Stage 12, co-op worlds save on the dedicated server, using the same versioned format.
 
@@ -242,6 +242,7 @@ When the owner changes a design decision, record it here and update the matching
 | 29 Dec 2026 | Built Stage 7. Details settled while building: a base is restored by an advancement that opens once its middle region is clean and is paid for at its controls; Orbital strike clears the marked region and two rings around it; satellites launch themselves; the rocket works stands within 130 m of the Vault; Founding Day needs the Vault online as well as every region clean; Recall reaches any base or pad; J opens colony records | 01, 03, 04, 05, 06, 09 |
 | 29 Dec 2026 | Stage 8 details settled while building: Steady Stream and Firehose need 100/250/600 and 1,000/2,500/5,000 kg/s on small, medium and large, because belts and hub ports do not grow with the planet; "Ahead of Schedule" is the only one that can be missed; State of the Art needs at least ten robots; a personal achievement pays the colony its salvage only the first time; the goal card's three achievements are hidden on phones | 03, 08, 09, AGENTS |
 | 29 Dec 2026 | After co-op play: invite, crew, kick and ban live on a Co-op pause page. Join and leave go in chat. Co-op has text and voice chat, with no censoring. Vehicles steer and show a speedometer. Belts clear ramp and bridge posts, show a first-metre preview, can be laid from either end, and accept a through-building dropped onto a run. Detail is in plan 20 | 04, 06, 13, 16, 20, AGENTS |
+| 30 Dec 2026 | A building or belt can be placed only when the hub already has the materials. The hammer still shows a preview while aiming. Older saves pay unpaid plans the hub can afford and remove the rest | 06, 09, 10, 20, AGENTS |
 
 ## 10. Starting prompts
 

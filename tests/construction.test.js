@@ -40,7 +40,7 @@ function setup(level = 0) {
   return { s, send, build, colony: s.colony, world: s.world };
 }
 
-test('a building needs every region under it finished; plans hold their space until paid for', () => {
+test('a building needs every region under it finished, and the hub must have the supplies', () => {
   const { s, send, build, colony, world: w } = setup();
   colony.hub = {};
   // Straddle the line between two regions.
@@ -52,12 +52,12 @@ test('a building needs every region under it finished; plans hold their space un
   assert.throws(() => build('kiln', edge), /Finish/);
   assert.ok(!placement(s, 'ramp', edge).colors.includes('yellow'), 'ramps may stand on dust');
   w.remaining[place.regions[1]] = 0;
+  assert.throws(() => build('kiln', edge), /supplies/);
+  assert.equal(colony.buildings.length, 1);
+  Object.assign(colony.hub, buildCost('kiln', 1));
   const machine = build('kiln', edge);
   assert.equal(machine.cells.length, 13);
   assert.throws(() => build('kiln', edge), /taken/);
-  assert.ok(machine.planned);
-  Object.assign(colony.hub, buildCost('kiln', 1));
-  send('step', { ticks: 6, input: {} });
   assert.equal(machine.planned, false);
   assert.equal(blocked(w, direction(w, home)), false);
   for (const id of machine.regions) assert.equal(w.flags[id] & 1, 1);
@@ -269,6 +269,10 @@ test('copy keeps settings, belts and heights without the stock; a bad paste chan
   const before = structuredClone(colony);
   assert.throws(() => send('paste', { cell: at(home) }));
   assert.deepEqual(colony, before);
+  colony.hub = {};
+  const empty = structuredClone(colony);
+  assert.throws(() => send('paste', { cell: out(1, 40), rotation: 1 }), /supplies/);
+  assert.deepEqual(colony, empty);
 });
 
 test('upgrading a belt pays for the entire run at once', () => {

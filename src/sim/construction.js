@@ -113,6 +113,22 @@ export function buildPlans(state) {
   for (const obj of state.colony.belts) if (obj.planned) activate(state, obj);
 }
 
+// Older saves could leave unpaid ghosts. Pay what the hub can, then take the rest down.
+export function clearPlans(state) {
+  const { colony } = state;
+  if (!colony.buildings) return;
+  buildPlans(state);
+  const ids = [
+    ...colony.buildings.filter(b => b.planned).map(b => b.id),
+    ...colony.belts.filter(b => b.planned).map(b => b.id),
+  ];
+  if (!ids.length) return;
+  const stock = {};
+  remove(state, ids, stock);
+  transfer(colony.hub, stock);
+  colony.layoutVersion++;
+}
+
 function rotationOf(rotation = 0) {
   check(Number.isInteger(rotation) && rotation >= 0 && rotation < 6, 'Invalid rotation.');
   return rotation;
@@ -194,6 +210,8 @@ function build(state, { kind, cell, rotation, deck = 1, mk = BUILDINGS[kind]?.ti
     'The rocket works needs the uplink. Build it at the Vault.',
   );
   check(kind !== 'trap' || world.biome[place.region] <= mk, 'Choose a trap rated for this dust.');
+  const cost = costOf(kind, mk);
+  check(affordable(colony.hub, cost), 'More supplies needed at the hub.');
   const obj = {
     id: colony.nextId++,
     kind,
@@ -206,7 +224,7 @@ function build(state, { kind, cell, rotation, deck = 1, mk = BUILDINGS[kind]?.ti
     filterIn: null,
     filterOut: null,
     mode: 'pass',
-    cost: costOf(kind, mk),
+    cost,
     planned: true,
   };
   colony.buildings.push(obj);
@@ -222,6 +240,8 @@ function connect(state, command) {
   check(filter === null || Object.hasOwn(ITEMS, filter), 'Unknown cargo.');
   const line = route(state, command);
   check(line.path, line.reason);
+  const cost = costOf('belt', mk, line.path.length);
+  check(affordable(colony.hub, cost), 'More supplies needed at the hub.');
   const obj = {
     id: colony.nextId++,
     kind: 'belt',
@@ -232,7 +252,7 @@ function connect(state, command) {
     to: line.to ?? to,
     segments: [],
     planned: true,
-    cost: costOf('belt', mk, line.path.length),
+    cost,
   };
   if (obj.fromCell == null) delete obj.fromCell;
   if (obj.toCell == null) delete obj.toCell;

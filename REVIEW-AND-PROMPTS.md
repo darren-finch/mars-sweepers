@@ -174,7 +174,7 @@ Read AGENTS.md, then plan/06-factory.md, plan/07-resources.md and the Stage 3 se
 
 Build the factory.
 1. The build hammer as the first Landing advancement. Holding it (F, or Build on touch screens) opens the build menu.
-2. Build menu: categories, search, recent items on number keys, region-snapped ghost previews coloured by buildability, rotate, upgrade (single or whole line), copy and paste, box demolish with 100% refunds, planned ghosts that build themselves when the hub has the materials.
+2. Build menu: categories, search, recent items on number keys, region-snapped ghost previews coloured by buildability, rotate, upgrade (single or whole line), copy and paste, box demolish with 100% refunds. Place only when the hub already has the materials.
 3. Build rules: buildings only on finished regions; belts, pylons and towers may cross unfinished regions on stilts.
 4. Belts Mk.1 to Mk.5 with capacity, moving amounts per segment (not one object per item); draw capsules only near the camera. Drag-to-route belts with a route preview and total cost.
 5. Splitter, merger, filter splitter, priority splitter, belt bridge, unloader, storage crate, silo, hopper.

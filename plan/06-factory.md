@@ -163,4 +163,4 @@ Opened from the resources monitor in the shop, or by right click with the handhe
   - Upgrade, which works on one building or a whole selected line.
   - Copy and paste for any group of buildings, which saves layouts for reuse.
   - Demolish with a box selection, which refunds 100%.
-- **Can't afford it:** the item can still be placed as a planned ghost. It is built by itself as soon as the hub has the materials.
+- **Can't afford it:** the item cannot be placed. The hub must already hold every cost. The hammer still shows a preview while you aim.

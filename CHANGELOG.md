@@ -1,5 +1,11 @@
 # Changelog
 
+## 30 December 2026: Build only with supplies
+
+- A building, belt or pasted layout goes down only when the hub already holds every cost. The hammer still shows a preview while you aim. The Build window says when supplies are missing, and no longer offers to plan the work for later.
+- An older save pays any unpaid plans the hub can afford, then removes the rest and returns goods they held. Save version 15.
+- **Checked:** Node tests, including refused placement, paste rollback and the version 15 cleanup.
+
 ## 29 December 2026: Co-op polish
 
 - Finished buildings stay solid after the hammer is put away. Other contractors hold a tool without a third first-person sleeve. Co-op belts and your own brush follow the local clock between server beats.

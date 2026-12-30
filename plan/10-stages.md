@@ -65,7 +65,7 @@ Every stage follows the co-op rules in 09-technical.md (players as a list, chang
 
 - The first-person build hammer, a hotbar tool bought as the first advancement, with B for build mode. A hopper empties every tool and the backpack, and a belt carries the goods home. Aim full-sized 3D previews at the ground. Demolition returns goods to the backpack and any excess to a persistent package.
 - Building on the 1 m hex grid, the finished-region rule and gantries for belts.
-- The build menu: categories, search, ghost previews, route preview with cost, rotate, upgrade, copy and paste, box demolish with full refunds, planned ghosts that build themselves.
+- The build menu: categories, search, ghost previews, route preview with cost, rotate, upgrade, copy and paste, box demolish with full refunds. A building or belt goes down only when the hub already has the materials.
 - Belts Mk.1 to Mk.5 with capacity, moving treads and identifiable goods; splitter, merger, filter splitter, priority splitter, belt bridge, unloader.
 - Storage crate and silo.
 - Every machine and every recipe in 07-resources.md, with Mk upgrades.

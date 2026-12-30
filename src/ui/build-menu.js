@@ -160,6 +160,16 @@ function previewLayout(state, blueprint, cell, rotation) {
   };
 }
 
+function pasteCost(blueprint, ghost) {
+  const cost = {};
+  const add = extra => {
+    for (const [item, n] of Object.entries(extra)) cost[item] = (cost[item] || 0) + n;
+  };
+  for (const b of blueprint.buildings) add(costOf(b.kind, b.mk));
+  for (const line of ghost.belts ?? []) add(costOf('belt', line.mk, line.path.length));
+  return cost;
+}
+
 export function createBuilder(hooks) {
   const { send, close, view, message, feedback, controls, select, cycle, openBag } = hooks;
   const panel = document.createElement('section');
@@ -312,13 +322,7 @@ export function createBuilder(hooks) {
     );
     const start = find('[data-action=start]');
     start.disabled = !ready;
-    start.textContent = !rule
-      ? 'Use'
-      : !ready
-        ? 'Locked'
-        : affordable(state.colony.hub, cost)
-          ? 'Build'
-          : 'Plan';
+    start.textContent = !rule ? 'Use' : !ready ? 'Locked' : 'Build';
   }
 
   function choose(kind) {
@@ -613,16 +617,24 @@ export function createBuilder(hooks) {
       if (ghost.colors.includes('yellow')) return status('Finish every region under it first.', 'yellow');
       const supply = powerNote(kind, carried?.mk ?? mk);
       if (carried) return status(`Ready to put down. ${supply || 'Scroll to rotate.'}`, 'green');
-      if (tool === 'paste')
-        return status(`Ready to place ${player().blueprint.buildings.length} buildings.`, 'green');
+      if (tool === 'paste') {
+        const cost = pasteCost(player().blueprint, ghost);
+        return status(
+          affordable(state.colony.hub, cost)
+            ? `Ready to place ${player().blueprint.buildings.length} buildings.`
+            : 'More supplies needed at the hub.',
+          affordable(state.colony.hub, cost) ? 'green' : 'red',
+          amounts(cost),
+        );
+      }
       const cost = costOf(tool, mk);
       return status(
         affordable(state.colony.hub, cost)
           ? ghost.splice
             ? 'Ready to join the belt.'
             : `Ready to build. ${supply}`.trim()
-          : 'Plan it now. It gets built when supplies arrive.',
-        'green',
+          : 'More supplies needed at the hub.',
+        affordable(state.colony.hub, cost) ? 'green' : 'red',
         amounts(cost),
       );
     }
@@ -693,10 +705,10 @@ export function createBuilder(hooks) {
       : hit.path
         ? 'to the belt'
         : `to the ${nameOf(hit).toLowerCase()}, slot at ${ghost.decks.at(-1)} m`;
-    const planned = source?.planned || hit?.planned || !affordable(state.colony.hub, cost);
+    const ready = affordable(state.colony.hub, cost);
     status(
-      `${length} m from ${startName} ${target}.${planned ? ' It gets built when supplies arrive.' : ''}`,
-      'green',
+      ready ? `${length} m from ${startName} ${target}.` : 'More supplies needed at the hub.',
+      ready ? 'green' : 'red',
       amounts(cost),
     );
   }
@@ -825,6 +837,10 @@ export function createBuilder(hooks) {
     if (!anchor || !ghost?.path) {
       feedback({ type: 'deny' });
       return message(problem ?? 'Aim at the ground, a building or another belt.');
+    }
+    if (panel.dataset.color !== 'green') {
+      feedback({ type: 'deny' });
+      return message(note.textContent);
     }
     const cmd = { type: 'route', ...endpoints(), mk, filter: null };
     if (byId(anchor.from)?.kind === 'hub') return openSheet({ kind: 'cargo', cmd });

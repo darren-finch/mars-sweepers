@@ -232,22 +232,26 @@ for (const kind of ['filter', 'priority']) {
   });
 }
 
-test('a failed insertion is atomic and an unpaid junction returns displaced cargo only once', () => {
+test('a failed insertion is atomic, and a junction needs supplies before it takes the belt', () => {
   const { s, colony, line, build, send } = setup();
   const belt = line({ fromCell: at(18), toCell: at(44) });
   const paid = belt.cost.red;
   belt.segments.forEach(part => (part.iron = 1));
   const amount = belt.segments.length;
+  const stock = { ...colony.hub };
   colony.hub = {};
   const before = structuredClone(colony);
   assert.throws(() => build('splitter', 30, 1), /taken/);
   assert.deepEqual(colony, before);
+  assert.throws(() => build('splitter', 30), /supplies/);
+  assert.deepEqual(colony, before);
+  colony.hub = stock;
   const junction = build('splitter', 30);
-  assert.equal(junction.planned, true);
+  assert.equal(junction.planned, false);
   send('remove', { ids: [junction.id] });
   const recovered = item =>
     (carried(s.players[0])[item] ?? 0) + colony.packages.reduce((sum, p) => sum + (p.contents[item] ?? 0), 0);
-  assert.equal(recovered('red'), paid);
+  assert.equal(recovered('red'), paid + 12);
   assert.equal(recovered('iron'), amount);
 });
 

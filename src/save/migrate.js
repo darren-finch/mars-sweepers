@@ -1,5 +1,6 @@
 import { drawOf, POWER } from '../data/power.js';
 import { DEPOT } from '../data/scenery.js';
+import { clearPlans } from '../sim/construction.js';
 import { costOf, route } from '../sim/layout.js';
 import { initRobots } from '../sim/robots.js';
 import { depotDocks, dockPair } from '../world/depot.js';
@@ -8,7 +9,7 @@ import { cellPoint } from '../world/lattice.js';
 // Version 9 rebuilt every region and put buildings on a 1 m grid. Nothing from
 // before it can be converted, so older saves are deleted when the game opens.
 // Later versions must convert from here instead.
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 const OLDEST = 9;
 
 export const isRetired = ({ version }) => !(version >= OLDEST);
@@ -145,6 +146,8 @@ export function upgrade(state) {
   if (state.version < 13) openBases(state);
   // Version 14 added achievements. Opening the world pays an older colony for the ones
   // it has already earned, which needs the finished planet and not just the save.
+  // Version 15 drops unpaid plans. A building now goes down only when the hub can pay.
+  if (state.version < 15) clearPlans(state);
   state.version = SAVE_VERSION;
   return state;
 }

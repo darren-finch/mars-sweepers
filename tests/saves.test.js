@@ -12,7 +12,7 @@ import {
   saveGame,
 } from '../src/save/save.js';
 import { HAMMER } from '../src/data/kit.js';
-import { SAVE_VERSION } from '../src/save/migrate.js';
+import { SAVE_VERSION, upgrade } from '../src/save/migrate.js';
 import { act, begin } from '../src/sim/commands.js';
 import { generate } from '../src/world/generate.js';
 import { cellOf, walk } from '../src/world/lattice.js';
@@ -300,6 +300,31 @@ test('saves from the original game are deleted, and nothing else is', () => {
     if (previous) Object.defineProperty(globalThis, 'localStorage', previous);
     else delete globalThis.localStorage;
   }
+});
+
+test('a version 14 save pays unpaid plans the hub can afford and removes the rest', () => {
+  const s = begin(generate(0));
+  const { colony, world } = s;
+  colony.advancements.push('hammer', 'logistics');
+  s.players[0].owned.push(HAMMER);
+  colony.hub.red = 100;
+  act(s, { id: 1, type: 'equip', tool: HAMMER });
+  const first = walk(world, cellOf(world, world.sites[0].id), 1, 18);
+  const second = walk(world, cellOf(world, world.sites[0].id), 2, 18);
+  act(s, { id: 1, type: 'build', kind: 'hopper', cell: first.cell, rotation: (first.heading + 3) % 6 });
+  act(s, { id: 1, type: 'build', kind: 'hopper', cell: second.cell, rotation: (second.heading + 3) % 6 });
+  const [paid, spare] = colony.buildings.slice(-2);
+  paid.planned = true;
+  spare.planned = true;
+  spare.output.red = 4;
+  colony.hub.red = 20;
+  s.version = 14;
+  upgrade(s);
+  assert.equal(s.version, SAVE_VERSION);
+  assert.equal(colony.buildings.includes(paid), true);
+  assert.equal(paid.planned, false);
+  assert.equal(colony.buildings.includes(spare), false);
+  assert.equal(colony.hub.red, 4);
 });
 
 test('starting over removes one planet; unknown versions are refused', async t => {
