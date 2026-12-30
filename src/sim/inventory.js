@@ -201,7 +201,7 @@ function upgradeBag(state, p, { part, rank }) {
 
 // Tools on the rack are in the shop. Reaching for one, or hanging one up, means being there.
 function atRack(state, p, using) {
-  if (using && !atHub(state, p)) throw new Error('That tool is at the shop. Go back to Landfall for it.');
+  if (using && !atHub(state, p)) throw new Error('That tool is at the shop. Go back to a base for it.');
 }
 
 // Clear one hotbar slot. Its tool goes to the backpack.

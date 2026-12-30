@@ -2,7 +2,7 @@ import { BUILDINGS, ITEMS } from '../data/factory.js';
 import { regionOf } from '../world/lattice.js';
 import { icon } from './icons.js';
 import { cap, withKeys } from './keycap.js';
-import { problemOf } from './site-panel.js';
+import { problemOf, siteName } from './site-panel.js';
 import { createStation, num } from './station.js';
 
 const one = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
@@ -40,7 +40,7 @@ function production({ state, button }) {
   const { stats, colony } = state;
   const sites = new Map([...colony.buildings, ...colony.belts].map(b => [b.id, b]));
   const label = id =>
-    `${sites.get(id)?.kind === 'hub' ? 'Landfall' : (BUILDINGS[sites.get(id)?.kind]?.name ?? 'Landfall')} ${id}`;
+    sites.has(id) && !sites.get(id).path ? `${siteName(sites.get(id))} ${id}` : `Belt ${id}`;
   let html = '';
   const flags = stats.flags.filter(flag => sites.has(flag.id));
   if (flags.length) html += '<h3 class="heading">Needs attention</h3>';
@@ -75,7 +75,7 @@ function powerPage({ state, button }) {
     const b = buildings.find(row => row.id === grid.id);
     if (!b) continue;
     const place =
-      b.kind === 'hub' ? 'Landfall grid' : `Grid at ${BUILDINGS[b.kind].name.toLowerCase()} ${b.id}`;
+      b.kind === 'hub' ? `${siteName(b)} grid` : `Grid at ${BUILDINGS[b.kind].name.toLowerCase()} ${b.id}`;
     const night = grid.stored > 0 && grid.wanted > grid.made;
     const text = !grid.users
       ? 'No machine is connected.'

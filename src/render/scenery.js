@@ -190,14 +190,14 @@ function landmarks(world, group) {
   const list = [];
   const frame = new T.Matrix4();
   const up = new T.Vector3();
-  function place(model, id, buried = false) {
+  function place(model, id, buried = false, site = 0) {
     up.fromArray(world.centres, id * 3).normalize();
     if (model.name === 'Landfall') up.copy(meridian);
     surfaceFrame(frame, up, world.radius + world.height[id]);
     model.matrixAutoUpdate = false;
     model.matrix.copy(frame);
     group.add(model);
-    list.push({ model, id, buried });
+    list.push({ model, id, buried, site });
   }
   const [start, west, east, vault, crash] = world.sites;
   place(batchModel(baseCamp(world)), start.id);
@@ -215,15 +215,18 @@ function landmarks(world, group) {
   ]) {
     const room = ruin(trim, true);
     room.name = site.name;
-    place(room, site.id, true);
+    place(room, site.id, true, world.sites.indexOf(site));
     // Sample outlying buildings from the actual footprint, not a flat tangent plane.
     const annex = ruin(trim, false);
     for (const id of ruinIds(site)) if (id !== site.id) place(annex.clone(), id, true);
   }
-  return playerUp => {
-    for (const { model, id, buried } of list) {
+  // `restored` holds the bases where a working hall stands instead. See bases.js.
+  return (playerUp, restored) => {
+    for (const { model, id, buried, site } of list) {
       up.fromArray(world.centres, id * 3);
-      model.visible = up.distanceToSquared(playerUp) * world.radius ** 2 < SCENERY.landmarkRange ** 2;
+      model.visible =
+        !(site && restored.includes(site)) &&
+        up.distanceToSquared(playerUp) * world.radius ** 2 < SCENERY.landmarkRange ** 2;
       if (!buried || !model.visible) continue;
       const cleared = 1 - world.remaining[id] / 65535;
       model.visible = cleared > 0;
@@ -519,7 +522,7 @@ function lighting(world, root) {
   const side = new T.Vector3();
   halo.scale.setScalar(world.radius / 64);
   sun.shadow.autoUpdate = false;
-  return (up, time, orbit, storm) => {
+  return (up, time, orbit, storm, dawn) => {
     const angle = (time / LANDING.sol) * PI * 2 + LANDING.initialSunAngle;
     const sd = skyU.sd.value;
     if (orbit) {
@@ -530,7 +533,8 @@ function lighting(world, root) {
       const [across, above, toward] = ORBIT.sun;
       sd.copy(toEye).multiplyScalar(toward).addScaledVector(side, across);
       sd.addScaledVector(toEye.cross(side), above).normalize();
-    } else sd.set(sin(angle), 0.3, cos(angle)).normalize();
+    } else if (dawn) sd.copy(dawn);
+    else sd.set(sin(angle), 0.3, cos(angle)).normalize();
     const elevation = up.dot(sd);
     const day = orbit ? 1 : T.MathUtils.smoothstep(elevation, -0.12, 0.34);
     const night = orbit ? 0 : T.MathUtils.smoothstep(-elevation, 0.05, 0.32);
@@ -649,12 +653,12 @@ export function createScenery(world, root) {
   const features = biomeFeatures(world, surface);
   const tools = heldTools(held);
   return {
-    update(player, time, orbit, storm, sweeping, moving, skyOffset = 0) {
+    update(player, time, orbit, storm, sweeping, moving, { skyOffset = 0, restored = [], dawn = null } = {}) {
       up.fromArray(player.p).normalize();
-      light(up, time + skyOffset, orbit, storm);
+      light(up, time + skyOffset, orbit, storm, dawn);
       surface.visible = held.visible = !orbit;
       if (orbit) return;
-      sites(up);
+      sites(up, restored);
       features(up, time);
       tools(player, time, sweeping, moving);
     },

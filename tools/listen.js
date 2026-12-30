@@ -171,9 +171,16 @@ try {
     'celebrate',
     'pound',
     'bomb',
+    'launch',
+    'memo',
+    'online',
+    'ride',
+    'strike',
+    'liftoff',
+    'founding',
   ])
     await measure(`cue: ${cue}`, () => page.evaluate(cue => window.marsSweepers.cue(cue), cue), 0.6),
-      await pause(cue === 'celebrate' ? 2500 : 500);
+      await pause({ celebrate: 2500, liftoff: 9000, founding: 9000 }[cue] ?? 500);
 
   // Hand the mouse back first, as a browser does on a real Escape.
   await page.evaluate(() => document.exitPointerLock());

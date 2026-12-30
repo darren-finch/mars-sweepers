@@ -30,7 +30,7 @@ Dry comedy on top, quiet mystery underneath. The comedy comes from the contract 
 | Eastreach | Equator, 90° east | Glass dunes | Glassworks (needs Mk.4 tools) | A third hub, a transit pad, the colony's power grid plans (transmission towers), the long-range launcher |
 | The Vault | South pole | Frost cap | Frostline (needs Mk.5 tools) | The cryo halls with the sleeping colonists, the satellite uplink that powers Orbital sweepers, the final hub |
 
-Each base is a cluster of ruined buildings that rises out of the dust as you clear the regions around it. Reaching its central region reveals a control room; a small "bring it back online" delivery turns it into a working hub.
+Each base is a cluster of ruined buildings that rises out of the dust as you clear the regions around it. Reaching its central region reveals a control room; a small "bring it back online" delivery turns it into a working hub. That delivery is an advancement on the research lab's list. It opens when the base's middle region is clean and is paid for at the base's own controls.
 
 ## How the lore supports each system
 

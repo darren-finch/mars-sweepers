@@ -16,6 +16,7 @@ export function createControls({
   panel,
   tap,
   rightClick,
+  chooseRecall = () => false, // True when it opened a list of places instead.
 }) {
   const view = byId('view');
   const stick = byId('stick');
@@ -149,11 +150,15 @@ export function createControls({
     } else {
       if (code === keys.scan) return scan();
       if (code === keys.inventory) return panel('inventory');
+      if (code === keys.records) return panel('records');
       if (code === keys.build) return panel('build');
       if (code === keys.pack) return pack();
       if (code === keys.pickup) return pickUp();
       if (poundCode(code)) pound = true;
-      if (code === keys.recall) recall = true;
+      if (code === keys.recall) {
+        if (chooseRecall()) return;
+        recall = true;
+      }
       if (/^Digit[1-9]$/.test(code)) {
         const index = Number(code[5]) - 1;
         if (index < slotCount) select(index);
@@ -336,6 +341,7 @@ export function createControls({
     pound = true;
   };
   byId('tRecall').onclick = () => {
+    if (chooseRecall()) return;
     recall = true;
   };
   byId('closer').onclick = () => {

@@ -295,6 +295,7 @@ export function record(stats, item, made, used) {
   const pair = (row.seconds[index] ??= [0, 0]);
   pair[0] += made;
   pair[1] += used;
+  row.total = (row.total || 0) + made;
   row.current[0] += made;
   row.current[1] += used;
 }

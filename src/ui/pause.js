@@ -96,7 +96,7 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase }) {
     body.append(get('guide').content.cloneNode(true));
     const { keys } = settings;
     get('unload').textContent =
-      `Hold ${keyName(keys.interact)} by the deposit station inside Landfall to unload every tool and everything in your backpack.`;
+      `Hold ${keyName(keys.interact)} by the deposit station inside Landfall, or inside any base you have restored, to unload every tool and everything in your backpack.`;
     get('capsules').textContent =
       `Each tool has its own tank. When it fills up, press ${keyName(keys.pack)} to pack the dust into 1 kg capsules. Ten of a kind fit in one slot of your hotbar or backpack. Hold a stack and press ${keyName(keys.pack)} to drop it, or ${keyName(keys.pickup)} to pick one up.`;
     get('building').textContent =
@@ -129,7 +129,8 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase }) {
       ['Middle click', 'while building: copy what you’re aiming at'],
       [cap('rightClick'), 'while placing: cancel, or go back to the blueprints'],
       [cap('pound'), 'ground pound in midair with the module fitted'],
-      [cap('recall'), 'recall to Landfall with the module fitted'],
+      [cap('recall'), 'recall to Landfall or any other stop, with the module fitted'],
+      [cap('records'), 'read memos, recordings and statistics'],
       [cap('scan'), 'scan for dust'],
       [cap('map'), 'see the planet from orbit'],
       [cap('esc'), 'pause, or go back'],

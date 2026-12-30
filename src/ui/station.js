@@ -27,6 +27,8 @@ export function waiting(row, state) {
     const { phase } = state.progress;
     return `<p class="waits">This opens at the next colony level, ${waits.name}.</p>${phase ? needs(phase.cost, phase.delivered) : ''}`;
   }
+  if (waits.site)
+    return `<p class="waits">${waits.name} is still under the dust. Clear the middle of it first.</p>`;
   return `<p class="waits">First, ${waits.kit ? 'buy' : 'unlock'} the ${waits.name.toLowerCase()} at the ${waits.kit ? 'shop' : 'research lab'}.</p>${needs(waits.cost, state.colony.hub)}`;
 }
 

@@ -1,4 +1,5 @@
 import { DEPOT } from '../data/scenery.js';
+import { baseDocks } from './bases.js';
 import { cellOf, walk } from './lattice.js';
 
 const layouts = new WeakMap();
@@ -37,3 +38,6 @@ export function depotDocks(world) {
   layouts.set(world, layout);
   return layout;
 }
+
+// The belt ports of any hub: Landfall's six pairs, or the three at another base.
+export const hubDocks = (world, hub) => (hub.site ? baseDocks(world, hub.site) : depotDocks(world));

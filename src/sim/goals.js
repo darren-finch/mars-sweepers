@@ -4,6 +4,7 @@
 import { PACKS, TOOL_BELTS } from '../data/inventory.js';
 import { TOOLS } from '../data/kit.js';
 import { ADVANCEMENTS } from '../data/progression.js';
+import { baseSearch } from './bases.js';
 import { carrierOf } from './kit.js';
 import { progressView, weight } from './progression.js';
 import { carried, rackOf } from './slots.js';
@@ -68,6 +69,18 @@ function openGoals(state, player) {
       name: row.cap ? `${row.name}, rank ${row.rank + 1} of ${row.cap}` : row.name,
       cost: row.cost,
     });
+  // A base still under the dust: finding it is the goal, and there is nothing to pay.
+  for (const { base, waits } of advancements)
+    if (waits?.site)
+      goals.push({
+        key: `find:${base}`,
+        tier: TIERS.blueprint,
+        action: 'find',
+        station: null,
+        name: waits.name,
+        site: base,
+        cost: {},
+      });
   for (const row of advancements)
     buy(row, row.required ? TIERS.required : row.kit ? TIERS.kit : TIERS.blueprint, row.kit ? 'shop' : 'lab');
   for (const row of research) buy(row, row.kit ? TIERS.kit : TIERS.extra, row.kit ? 'shop' : 'lab');
@@ -138,14 +151,20 @@ export function goalView(state, player) {
     Object.entries(goal.cost).map(([item, n]) => [item, Math.min(n, stock[item] || 0)]),
   );
   const parts = Object.entries(goal.cost);
+  const search = goal.site ? baseSearch(state, player, goal.site) : null;
   return {
+    ...(search && { search }),
     key: goal.key,
     action: goal.action,
     station: goal.station,
     name: goal.name,
     cost: goal.cost,
     have,
-    ready: goal.action !== 'buy' || covered(goal.cost, stock),
-    share: parts.length ? parts.reduce((sum, [item, n]) => sum + have[item] / n, 0) / parts.length : 1,
+    ready: goal.action !== 'find' && (goal.action !== 'buy' || covered(goal.cost, stock)),
+    share: search
+      ? search.share
+      : parts.length
+        ? parts.reduce((sum, [item, n]) => sum + have[item] / n, 0) / parts.length
+        : 1,
   };
 }

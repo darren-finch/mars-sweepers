@@ -46,7 +46,7 @@ Robot prices never rise. Instead, every robot needs support from the factory.
 ### Satellites (for Orbital sweepers)
 
 - Each Halo satellite supports two Orbital sweepers.
-- Satellites are made at the Vault's rocket works, from the late-game production chain.
+- Satellites are made at the Vault's rocket works, from the late-game production chain. The works must stand within 130 m of the Vault, and it launches each satellite by itself.
 
 ### Costs
 

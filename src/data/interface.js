@@ -40,6 +40,7 @@ export const ACTIONS = [
   { id: 'map', label: 'Map', key: 'KeyM' },
   { id: 'pound', label: 'Ground pound', key: 'ControlLeft' },
   { id: 'recall', label: 'Recall', key: 'KeyR' },
+  { id: 'records', label: 'Colony records', key: 'KeyJ' },
 ];
 
 // Defaults that changed when the backpack moved to Tab. A saved key that still

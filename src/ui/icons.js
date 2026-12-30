@@ -66,6 +66,12 @@ export function toolIcon(id) {
     return `<svg viewBox="0 0 42 42" aria-hidden="true" stroke="#2b1216" stroke-width="1.4" stroke-linejoin="round">
       <rect x="4" y="7" width="34" height="25" rx="4" fill="#fff"/><rect x="8" y="11" width="26" height="17" rx="2" fill="#0b6fc4"/>
       <path d="M11 24l5-6 5 3 4-7 6 8" fill="none" stroke="#fff" stroke-width="2.4"/><rect x="14" y="32" width="14" height="5" rx="2" fill="#b4481f"/></svg>`;
+  // The strike designator: a dish calling down a beam.
+  if (id === 25)
+    return `<svg viewBox="0 0 42 42" aria-hidden="true" stroke="#2b1216" stroke-width="1.4" stroke-linejoin="round">
+      <path fill="#ffb854" stroke="none" d="M19 2h4l5 27H14z"/><ellipse fill="#b4481f" cx="21" cy="31" rx="15" ry="6"/>
+      <ellipse fill="#ffd25e" cx="21" cy="30.500" rx="8" ry="3"/><path fill="#0b6fc4" d="M3 6h9v7H3zm27 0h9v7h-9z"/>
+      <path fill="#fff" d="M15 5h12v9H15z"/></svg>`;
   // The blower is a handheld motor and nozzle, not another broom head on a stick.
   if (id === 20)
     return `<svg viewBox="0 0 42 42" aria-hidden="true" stroke="#2b1216" stroke-width="1.4" stroke-linejoin="round">
@@ -125,6 +131,14 @@ const kitArt = {
     '<path fill="#b4481f" d="M16 9h20v17H16z"/><path fill="#7cc8ff" d="M20 12h9v7h-9z"/><circle fill="#9aa0ab" cx="12" cy="27" r="10"/><circle fill="#33272e" cx="32" cy="31" r="6"/>',
   hauler:
     '<path fill="#fff" d="M3 11h22v15H3z"/><path fill="#b4481f" d="M25 14h10l4 7v5H25z"/><circle fill="#33272e" cx="9" cy="30" r="5"/><circle fill="#33272e" cx="20" cy="30" r="5"/><circle fill="#33272e" cx="33" cy="30" r="5"/>',
+  dash: '<path fill="#b4481f" d="M4 21h27l7 5v4H4z"/><path fill="none" stroke-width="2.600" d="M11 21V9h15l5 12"/><path fill="#fff" d="M9 6h19v4H9z"/><circle fill="#33272e" cx="11" cy="31" r="6.500"/><circle fill="#33272e" cx="31" cy="31" r="6.500"/>',
+  quad: '<path fill="#0b6fc4" d="M5 18h28v9H5z"/><path fill="#fff" d="M20 8h10l4 10H20z"/><rect fill="#fff" x="5" y="9" width="14" height="9" rx="4"/><circle fill="#33272e" cx="12" cy="30" r="5.500"/><circle fill="#33272e" cx="26" cy="30" r="5.500"/><path fill="#f2b632" d="M31 31h10v5H31zM1 33h8v4H1z"/>',
+  plow: '<path fill="#fff" d="M4 16h23v11H4z"/><path fill="#7cc8ff" d="M19 8h9v8h-9z"/><path fill="#b4481f" d="M17 5h13v3H17z"/><circle fill="#33272e" cx="10" cy="30" r="6"/><circle fill="#33272e" cx="24" cy="30" r="6"/><path fill="#f2b632" d="M32 15q8 9 5 20h-6q3-10-2-18z"/>',
+  crab: '<path fill="none" stroke-width="3" d="M12 20 4 13 2 32m10-9-6 1-1 12M30 20l8-7 2 19m-10-9 6 1 1 12"/><ellipse fill="#b4481f" cx="21" cy="20" rx="12" ry="8"/><path fill="#fff" d="M11 17q10-10 20 0z"/><path d="M17 12V6m8 6V6"/><circle fill="#fff" cx="17" cy="5" r="2.600"/><circle fill="#fff" cx="25" cy="5" r="2.600"/><circle fill="#0b6fc4" cx="21" cy="34" r="5"/>',
+  skimmer:
+    '<path fill="#fff" d="M2 20q17-14 38 0-18 12-38 0Z"/><path fill="#18303f" d="M20 14q9-1 13 4H18z"/><path fill="#b4481f" d="M3 8h5l5 10H5z"/><path fill="#0b6fc4" d="M8 26h26v4H8z"/><path fill="none" stroke="#309ad8" stroke-width="2.400" d="M8 35h6m4 2h7m4-2h6"/>',
+  titan:
+    '<path fill="#b4481f" d="M5 14h27v13H5z"/><path fill="#fff" d="M9 7h12v7H9zm15 1h8v6h-8z"/><path fill="#9aa0ab" d="M10 2h4v5h-4zm6 0h4v5h-4z"/><rect fill="#33272e" x="3" y="26" width="29" height="10" rx="5"/><circle fill="#9aa0ab" cx="9" cy="31" r="2.600"/><circle fill="#9aa0ab" cx="17" cy="31" r="2.600"/><circle fill="#9aa0ab" cx="26" cy="31" r="2.600"/><path fill="#f2b632" d="M33 22h8v14h-8z"/>',
   crumb:
     '<path fill="#fff" d="M5 21Q21 9 37 21v8H5z"/><path fill="#0b6fc4" d="M4 27h34v5H4z"/><circle fill="#7cc8ff" cx="15" cy="22" r="3.4"/><circle fill="#7cc8ff" cx="27" cy="22" r="3.4"/><path fill="#f2b632" d="M3 33h12v4H3zm24 0h12v4H27z"/><path fill="none" d="M29 15V7"/><circle fill="#b4481f" cx="29" cy="6" r="2.2"/>',
   mop: '<path fill="#b4481f" d="M17 18 25 3l9 5-8 14z"/><path fill="#fff" d="M3 22Q21 11 39 22v8H3z"/><path fill="#b4481f" d="M2 28h38v5H2z"/><circle fill="#7cc8ff" cx="12" cy="24" r="3"/><circle fill="#7cc8ff" cx="20" cy="24" r="3"/><path fill="#f2b632" d="M2 34h11v5H2zm13.500 0h11v5h-11zM29 34h11v5H29z"/>',

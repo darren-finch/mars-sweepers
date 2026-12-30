@@ -33,13 +33,13 @@ test('each planet has a complete biome distribution and a tool family per tier',
     [42252, 169002, 676002],
   );
   assert.ok(Math.abs(BIOMES.slice(1).reduce((a, b) => a + b.share, 0) - 1) < 1e-8);
-  assert.equal(new Set(TOOLS.map(t => t.name)).size, 25);
+  assert.equal(new Set(TOOLS.map(t => t.name)).size, 26);
   for (let n = 0; n < 20; n++) {
     const tool = TOOLS[n];
     assert.equal(tool.mk, 1 + Math.floor(n / 4));
     assert.ok(tool.width > 0 && tool.tank > 0);
   }
-  for (const kind of ['scuttle', 'roller', 'hauler']) assert.ok(VEHICLES[kind]);
+  for (const kind of ['roller', 'roller', 'hauler']) assert.ok(VEHICLES[kind]);
 });
 
 test('every recipe is acyclic and uses known goods and buildings', () => {

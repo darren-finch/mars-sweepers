@@ -161,7 +161,7 @@ export function joinWorld({ code, url, token, state, apply, status, ended }) {
     if (colony.buildings)
       setSolids(
         now.world,
-        colony.buildings.filter(b => !b.planned && b.kind !== 'hub'),
+        colony.buildings.filter(b => !b.planned),
       );
     if (colony.vehicles) setParked(now.world, now.colony.vehicles);
     const [player] = now.players;

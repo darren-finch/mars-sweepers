@@ -108,7 +108,7 @@ These are acceptance tests, not goals:
 - **Loading:** a large save opens in at most 3 s.
 
 ### Saves
-- **Format:** every save has a version number. Version 12 adds power and launcher links. Version 11 adds robots. Version 10 migrates version 9 belts to exterior hub ports and adds open belts and discoveries. Version 9 rebuilt every region id, so only saves older than 9 are deleted when the game opens.
+- **Format:** every save has a version number. Version 13 adds restored bases, satellites, memos and the ending. Version 12 adds power and launcher links. Version 11 adds robots. Version 10 migrates version 9 belts to exterior hub ports and adds open belts and discoveries. Version 9 rebuilt every region id, so only saves older than 9 are deleted when the game opens.
 - **No breaking changes** to the save format after Stage 1 without a migration in `src/save/migrate.js` and a test for it.
 - **Storage:** IndexedDB, compressed with the browser's `CompressionStream`. Each world has its own save. Autosave every 5 minutes overwrites that world's current save. From Stage 12, co-op worlds save on the dedicated server, using the same versioned format.
 
@@ -238,6 +238,7 @@ When the owner changes a design decision, record it here and update the matching
 | 29 Dec 2026 | The owner asked for co-op on servers as soon as possible, so Stages 12 and 13 were built before Stage 5. For now the OCI machine also serves the website, which needs no Cloudflare account. It pulls `main` from the public GitHub repo every minute, so a push is a deploy | 10, 15, 16, 17, AGENTS |
 | 29 Dec 2026 | Built Stage 5. Every robot is a timed job, near or far, so there are no per-sector crews. Up to six robots refit at once. Robots that fire capsules keep ten and then stop when no hopper has room, and crawl at 10% with no hopper in range. Robots are bought on a Robots tab in the shop | 05, 09, AGENTS |
 | 29 Dec 2026 | Built Stage 6. Details settled while building: Mk.1 kilns and docks need no power; the Mk.2 solar panel and the Mk.4 and Mk.5 solar array are separate buildings; a grid with any source never falls below 10%; launchers are linked from their panel or with the hammer; older factories get free solar plans and parts when they load | 06, 09 |
+| 29 Dec 2026 | Built Stage 7. Details settled while building: a base is restored by an advancement that opens once its middle region is clean and is paid for at its controls; Orbital strike clears the marked region and two rings around it; satellites launch themselves; the rocket works stands within 130 m of the Vault; Founding Day needs the Vault online as well as every region clean; Recall reaches any base or pad; J opens colony records | 01, 03, 04, 05, 06, 09 |
 
 ## 10. Starting prompts
 

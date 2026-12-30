@@ -32,6 +32,7 @@ const BUILDING_KEYS = [
   'filterOut',
   'mode',
   'link',
+  'site',
   'planned',
   'cost',
 ];
@@ -87,6 +88,10 @@ export function createObserver() {
         weather: colony.weather,
         localWeather: colony.localWeather,
         finds: colony.finds,
+        logs: colony.logs,
+        basesFound: colony.basesFound,
+        satellites: colony.satellites,
+        founded: colony.founded,
         finished: colony.finished,
         level: colony.level,
         research: colony.research,
@@ -122,6 +127,8 @@ export function createObserver() {
     }
     snapshot.colony.hub = colony.hub;
     snapshot.colony.advancements = colony.advancements;
+    snapshot.colony.memos = colony.memos;
+    snapshot.colony.tally = colony.tally;
     if (edited) {
       snapshot.colony.regrown = colony.regrown;
       snapshot.colony.buildings = colony.buildings.map(b => pick(b, BUILDING_KEYS));

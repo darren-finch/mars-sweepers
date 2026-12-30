@@ -218,6 +218,37 @@ const craneArm = {
   },
 };
 
+// The rocket itself, so that it can leave. It stands where factory-art.js puts the
+// middle of the works.
+export const CRAFT = { at: [0, 0.12 + 1.62 * 1.75, 0], scale: 1.75 };
+export function rocketCraft(g) {
+  if (!hasKit()) {
+    mk(g, cyl(0.5, 0.6, 3.4, 20), WHITE, 0, 1.8);
+    mk(g, cyl(0.05, 0.5, 1.2, 20), RUST, 0, 4.1);
+    return;
+  }
+  let y = 0;
+  for (const [part, rise] of [
+    ['rocketFins', 0],
+    ['rocketSides', 0.42],
+    ['rocketFuel', 1],
+    ['rocketSides', 0.5],
+    ['rocketTop', 1],
+  ]) {
+    y += rise * 1.12;
+    kit(g, part, 0, y, 0, 1.12);
+  }
+}
+const craft = {
+  at: CRAFT.at,
+  scale: CRAFT.scale,
+  make: rocketCraft,
+  // Once one has gone, the next is raised from the floor of the works.
+  move(pose, turn, { away = 0 }) {
+    pose.scale.setScalar(CRAFT.scale * Math.max(0.0001, 1 - away));
+  },
+};
+
 // An arm that swings between the feed and the bench, reaching down at each end.
 const arm = (figure, x, z, facing, scale = 1) => ({
   figure,
@@ -250,7 +281,7 @@ export const MOVING = {
     parts: [arm('armGrip', 1.75, 0.95, -2, 1.2), arm('armGrip', 1.75, -1.35, -1.1, 1.2)],
   },
   fabricator: { rate: 0.2, parts: [scanner, arm('armTool', 2.3, 1.05, -1.75, 1.2)] },
-  rocket: { rate: 0.06, parts: [craneArm] },
+  rocket: { rate: 0.06, parts: [craneArm, craft] },
 };
 
 // Where smoke or steam leaves a machine: place, size and colour.

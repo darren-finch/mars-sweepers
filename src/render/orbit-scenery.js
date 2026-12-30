@@ -1,14 +1,27 @@
 import * as T from 'three';
+import { calm } from '../core/util.js';
 import { ORBIT } from '../data/scenery.js';
 import { hash } from '../world/biomes.js';
 import { direction } from '../world/surface.js';
 import { baseCamp } from './base-camp.js';
-import { BLUE, RUST, YEL, batchModel } from './models.js';
+import { BLUE, GLOW, RUST, WHITE, YEL, batchModel, cyl, mk, sph, tor } from './models.js';
+import { cargoGeometry, factoryPaint } from './factory-art.js';
 import { featureKit, ruin, supplyDrop, surfaceFrame, surveyMarker, weatherStation } from './scenery.js';
 
 // Outsized rocks and buildings on the orbit model. Each rock marks a real
 // region-sized one, and every building stands at its true position.
 const ROCK_SIZE = 4.7;
+const MOST_SATELLITES = 24; // Drawn, however many there are.
+const HALO = { away: 1.2, size: 0.022, seconds: 110 };
+
+// A lit mast over a colony that has its power back.
+function beacon(trim) {
+  const g = new T.Group();
+  mk(g, cyl(0.09, 0.14, 7.4, 8), WHITE, 0, 5.2);
+  mk(g, sph(0.42), WHITE, 0, 9.1, 0, GLOW);
+  mk(g, tor(4.6, 0.16), trim, 0, 0.7, 0, { emissive: trim, emissiveIntensity: 1.5 }).rotation.x = Math.PI / 2;
+  return batchModel(g);
+}
 
 export function createOrbitScenery(world, root, relief) {
   const group = new T.Group();
@@ -78,14 +91,52 @@ export function createOrbitScenery(world, root, relief) {
       group.add(model);
       domes.push(model);
     }
+    const mast = place(beacon(trim), site.id, ORBIT.monuments);
+    mast.visible = false;
     buried.push({
       domes,
+      mast,
+      site: around,
       id: site.id,
       tops: domes.map(d => new T.Vector3().setFromMatrixPosition(d.matrix)),
     });
   }
 
-  function update(orbit) {
+  // Halo satellites share three tilted rings around the planet.
+  let halo;
+  const paint = factoryPaint();
+  const place3 = new T.Vector3(),
+    spin = new T.Quaternion(),
+    tilt = new T.Quaternion(),
+    pose = new T.Matrix4(),
+    zAxis = new T.Vector3(0, 0, 1),
+    yAxis = new T.Vector3(0, 1, 0);
+  function circle(count, time) {
+    count = Math.min(count, MOST_SATELLITES);
+    if (!count && !halo) return;
+    if (!halo) {
+      halo = new T.InstancedMesh(cargoGeometry('satellite'), paint, MOST_SATELLITES);
+      halo.frustumCulled = false;
+      halo.castShadow = false;
+      group.add(halo);
+    }
+    halo.count = count;
+    for (let i = 0; i < count; i++) {
+      const ring = i % 3;
+      const inRing = Math.ceil((count - ring) / 3);
+      const angle = 2 * Math.PI * (Math.floor(i / 3) / inRing + time / HALO.seconds + ring * 0.21);
+      tilt.setFromAxisAngle(zAxis, 0.35 + ring * 1.05);
+      spin.setFromAxisAngle(yAxis, angle);
+      spin.premultiply(tilt);
+      place3.set(HALO.away * radius, 0, 0).applyQuaternion(spin);
+      halo.setMatrixAt(i, pose.compose(place3, spin, size.setScalar(HALO.size * radius)));
+    }
+    halo.instanceMatrix.needsUpdate = true;
+  }
+
+  function update(orbit, { colony } = {}, restored = []) {
+    if (orbit && colony) circle(colony.satellites ?? 0, calm ? 0 : performance.now() / 1000);
+    if (orbit) for (const { mast, site } of buried) mast.visible = restored.includes(site);
     if (orbit && !group.visible) {
       // Colonies still under dust show only their roofs.
       for (const { domes, id, tops } of buried)

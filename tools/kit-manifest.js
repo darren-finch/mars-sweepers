@@ -23,6 +23,12 @@ export const COLORS = {
   card: 0xd18d2c,
   tape: 0xe9c07a,
   skin: 0xe9b08f,
+  skinTan: 0xc48a60,
+  skinDark: 0x8a583c,
+  hair: 0x3a241c,
+  hairFair: 0xc99a52,
+  hairGrey: 0xa39c98,
+  sky: 0x6fb4e8,
   rock: 0x9a4e34,
   rockDark: 0x7a3f2e,
   rockLight: 0xb0603d,
@@ -71,9 +77,21 @@ const space = (file, options) => ({ file: `${SPACE}${file}.glb`, ...options });
 const blueTrim = { paint: { metalRed: 'blue' } };
 const rustTrim = { paint: { metalRed: 'rust' } };
 
+const colonist = (cloth, trim, skin, hair) =>
+  space('astronautA', {
+    split: true,
+    paint: { metal: cloth, metalRed: trim, metalDark: 'dark', skin, rock: hair, rockDark: hair },
+  });
+
 export const PARTS = {
   // The contractor comes from tools/models/contractor.py.
   contractor: { file: 'tools/models/out/contractor.glb', split: true },
+
+  // The people who have been waiting. Four of them, repeated where it's crowded.
+  settlerA: colonist('blue', 'yellow', 'skin', 'hair'),
+  settlerB: colonist('rust', 'white', 'skinDark', 'hair'),
+  settlerC: colonist('yellow', 'blue', 'skinTan', 'hairGrey'),
+  settlerD: colonist('sky', 'rust', 'skin', 'hairFair'),
 
   // Moving machinery.
   armGrip: factory('robot-arm-a', {

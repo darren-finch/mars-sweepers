@@ -100,6 +100,7 @@ export function machineMotion(site, paint) {
 
   // The factory calls this whenever the nearby layout changes. Machines keep their
   // place in the cycle by id, so nothing jumps when a belt is laid beside them.
+  const departed = new Map(); // Seconds until each works that has just launched gets its next rocket.
   function rebuild(list) {
     const before = new Map(machines);
     machines.clear();
@@ -119,6 +120,7 @@ export function machineMotion(site, paint) {
         aim,
         yaw: old?.yaw ?? aim,
         kick: old?.kick ?? 0,
+        away: 0,
         slots: pieces.map(piece => piece.batches.map(b => b.next())),
         fresh: true,
       });
@@ -252,6 +254,14 @@ export function machineMotion(site, paint) {
       const working = report && (report.working ?? !report.reason);
       const target = working && !calm ? 1 : 0;
       machine.speed += (target - machine.speed) * Math.min(1, seconds * LOOK.ease);
+      // 1 while this works has no rocket, easing back to 0 as the next one is raised.
+      if (departed.has(machine.id)) {
+        const left = departed.get(machine.id) - seconds;
+        departed.set(machine.id, left);
+        machine.away = Math.max(0, Math.min(1, left / 3));
+        machine.fresh = true;
+        if (!machine.away) departed.delete(machine.id);
+      }
       const off = Math.atan2(Math.sin(machine.aim - machine.yaw), Math.cos(machine.aim - machine.yaw));
       if (Math.abs(off) > 0.002 || machine.kick > 0.01) {
         const most = seconds * LOOK.swing;
@@ -280,6 +290,10 @@ export function machineMotion(site, paint) {
     fired(id) {
       const machine = machines.get(id);
       if (machine && !calm) machine.kick = 1;
+    },
+    // Its rocket has left. The next one is ready so many seconds from now.
+    launched(id, seconds) {
+      departed.set(id, seconds);
     },
     rebuild,
     update,

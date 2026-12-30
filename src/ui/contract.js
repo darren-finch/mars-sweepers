@@ -5,6 +5,11 @@ import { HAMMER, MONITOR, TOOLS, VEHICLES } from '../data/kit.js';
 import { ROBOT } from '../data/robots.js';
 import { STATIONS } from '../data/scenery.js';
 import { equipment } from '../sim/kit.js';
+import { BASE_STATIONS, LANDFALL_POD } from '../data/colonies.js';
+import { stopsOf } from '../sim/transit.js';
+import { createControlsPanel, createRecallPanel, createRecords, createTransitPanel } from './base-panels.js';
+import { createFounding } from './founding.js';
+import { createMemoCards } from './memo-card.js';
 import { createLab } from './lab-panel.js';
 import { createMonitor } from './monitor-panel.js';
 import { createShop } from './shop-panel.js';
@@ -146,7 +151,33 @@ export function createUI({
     shop: createShop({ send: command, close }),
     lab: createLab({ send: command, close }),
     monitor: createMonitor({ close, focus }),
+    controls: createControlsPanel({ send: command, close, site: () => controlSite }),
+    transit: createTransitPanel({ send: command, close }),
+    recall: createRecallPanel({ send: command, close }),
+    records: createRecords({ close, watch: () => startFounding(latest) }),
   };
+  let controlSite = 0; // The dark base whose controls are open.
+  const cards = createMemoCards();
+  const founding = createFounding({
+    view,
+    cue: name => feedback({ type: name }),
+    close: () => {
+      overlay = '';
+      setOrbit(false);
+    },
+  });
+  // Everything else makes way for the last day.
+  function startFounding(state) {
+    if (!playing || founding.playing) return;
+    latest = state;
+    if (inOrbit) orbit();
+    menu.forceClose();
+    close(false);
+    overlay = 'founding';
+    controls.setMode('off');
+    get('hud').hidden = true;
+    founding.start(state);
+  }
   const inventory = createInventory({ send: command, close });
   const site = createSitePanel({ send: command, close, feedback });
   const fresh = []; // Parts of the HUD that just got a new goal.
@@ -190,7 +221,8 @@ export function createUI({
     else if (overlay === 'focus') {
       get('returnView').hidden = true;
       view().focus(null);
-    } else stations[overlay].hide();
+    } else if (overlay === 'founding') return;
+    else stations[overlay].hide();
     overlay = '';
     setOrbit(inOrbit);
     if (recapture && playing && !inOrbit && !menu.isOpen && !controls.locked()) {
@@ -226,7 +258,9 @@ export function createUI({
   }
   function panel(tab, job) {
     if (!playing || !latest || menu.isOpen || inOrbit || overlay) return;
+    if (player().ride) return;
     if (tab === 'build' && player().tool !== HAMMER) return message(hammerHint());
+    if (tab === 'controls') controlSite = look?.site ?? 0;
     wasLocked = controls.locked();
     overlay = tab;
     if (tab === 'build') {
@@ -295,6 +329,15 @@ export function createUI({
       return true;
     },
     pause: () => menu.open(true, shared()),
+    // With only one place to go, the key simply goes there.
+    chooseRecall() {
+      const p = player();
+      if (!p.modules.includes('recall') || p.vehicle != null || p.ride) return false;
+      if ((p.readyAt?.recall || 0) > latest.colony.ticks) return false;
+      if (stopsOf(latest.world, latest.colony).length < 2) return false;
+      panel('recall');
+      return true;
+    },
     lockFailed: () => message('Click to look around.'),
   });
   onSettings(showKeys);
@@ -374,6 +417,8 @@ export function createUI({
     playing = busy = false;
     worlds = saved;
     milestones.clear();
+    cards.clear();
+    founding.stop();
     close(false);
     menu.forceClose();
     setOrbit(false);
@@ -481,6 +526,7 @@ export function createUI({
   get('bDemolish').onclick = () => panel('build', 'remove');
   get('bMonitor').onclick = () => panel('monitor');
   get('bInventory').onclick = () => panel('inventory');
+  get('bRecords').onclick = () => panel('records');
   get('bPack').onclick = get('tPack').onclick = pack;
   get('bPickUp').onclick = get('tPickUp').onclick = pickUp;
   get('hud').addEventListener('click', () => {
@@ -504,6 +550,10 @@ export function createUI({
         `The hopper holds ${whole(sum(now.output))} of ${count.format(FACTORY.hopperCapacity)} kg.`,
         ...(ROBOT.catches[b.mk] ? [`It catches ${ROBOT.catches[b.mk]} capsules a minute.`] : []),
       ];
+    if (b.kind === 'pad')
+      return now.reason
+        ? ['This transit pad has no power.', '!Connect it to a powered grid.']
+        : ['{interact} Choose where to ride.'];
     lines.push(`{interact} Open the ${name}.`);
     if (b.path) {
       const held = sum(now.output);
@@ -555,6 +605,7 @@ export function createUI({
   // What E does right now, or null. The words finish "Tap to ..." on a touch screen.
   function use() {
     const p = player();
+    if (p.ride) return null;
     if (p.vehicle != null) return { words: 'get out', run: () => attempt({ type: 'drive', vehicle: null }) };
     if (!look) return null;
     if (look.station) {
@@ -562,7 +613,10 @@ export function createUI({
       if (look.station === 'brew') return { words: 'drink a coffee', run: () => attempt({ type: 'brew' }) };
       if (look.station === 'bed')
         return { words: 'sleep until morning', run: () => attempt({ type: 'bed' }) };
-      const { name } = STATIONS.find(s => s.id === look.station);
+      if (look.station === 'controls')
+        return { words: 'look at the base’s controls', run: () => panel('controls') };
+      if (look.station === 'transit') return { words: 'choose where to ride', run: () => panel('transit') };
+      const { name } = [...STATIONS, ...BASE_STATIONS, LANDFALL_POD].find(s => s.id === look.station);
       return { words: `open the ${name}`, run: () => panel(look.station) };
     }
     if (look.vehicle != null) {
@@ -576,13 +630,16 @@ export function createUI({
     }
     const obj = siteById(look.id);
     if (!obj || obj.kind === 'hub' || obj.kind === 'hopper') return null;
+    if (obj.kind === 'pad' && !obj.planned)
+      return { words: 'choose where to ride', run: () => panel('transit') };
     return { words: `open the ${obj.path ? 'belt' : siteName(obj).toLowerCase()}`, run: () => panel('site') };
   }
   const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
 
   function updateLook(vehicle) {
     const node = get('look');
-    const found = overlay || inOrbit || vehicle ? null : view().pick(latest.colony, LOOK_METRES);
+    const found =
+      overlay || inOrbit || vehicle || player().ride ? null : view().pick(latest.colony, LOOK_METRES);
     look = found && (found.id != null || found.station || found.vehicle != null) ? found : null;
     const obj = look?.id == null ? null : siteById(look.id);
     view().highlightPorts(obj?.id);
@@ -678,19 +735,22 @@ export function createUI({
   // What to do with your hands right now. The goal line below says what it is for.
   function hint({ colony, world, inventory: inv, kit, full }, vehicle, load) {
     const p = player();
+    if (p.ride) return `Riding to ${p.ride.to}. ${Math.ceil(p.ride.left / LANDING.hz)} seconds to go.`;
     if (vehicle)
       return full
-        ? 'The tank is full. Unload at a hopper or at Landfall.'
+        ? 'The tank is full. Unload at a hopper or a base.'
         : 'Hold {run} to lift the brushes and drive faster.';
     if (p.tool === MONITOR) return '{rightClick} Check hub stock and production.';
     if (p.tool === HAMMER) return '{rightClick} Open the blueprints. {move} Move or rotate a building.';
     if (kit.special === 'blower')
-      return 'Hold {leftClick} and face a hopper or Landfall within 60 m. Dust goes there.';
+      return 'Hold {leftClick} and face a hopper or a base within 60 m. Dust goes there.';
+    if (kit.special === 'strike')
+      return 'Aim the orange beam at dusty ground, then {leftClick}. The dust goes to a hopper or base in range.';
     if (!kit.mk && !holdsStack())
       return 'Pick a tool from your hotbar, or open your backpack with {inventory}.';
     if (full) return 'Your tank is full. {pack} Pack the dust into capsules.';
     if (holdsStack() || inv.packable)
-      return 'Take the dust to Landfall and {hold interact} at the deposit station.';
+      return 'Take the dust to a base and {hold interact} at the deposit station.';
     if (load > 0) return 'Keep sweeping until your tank is full.';
     if (latest.progress.goal?.ready) return 'Head to Landfall. There is something waiting for you.';
     return colony.finished > world.sites[0].regions.length
@@ -723,6 +783,7 @@ export function createUI({
     if (!playing) return;
     if (inOrbit !== orbitMode) setOrbit(orbitMode);
     latest = state;
+    if (founding.playing) return founding.update(state);
     if (menu.isOpen) return;
     const { world, colony, target, storm, inventory: inv } = state;
     const p = player();
@@ -794,6 +855,8 @@ export function createUI({
     play,
     message,
     milestones: milestones.add,
+    memo: cards.add,
+    founding: startFounding,
     read: controls.read,
     afterDraw: builder.frame,
     update,

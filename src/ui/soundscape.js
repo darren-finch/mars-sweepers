@@ -82,10 +82,10 @@ export function createSoundscape() {
       } else {
         travelled = peak = 0;
         const kind = state.kit.kind;
-        const { rate, volume, top } = ENGINES[kind] ?? ENGINES.scuttle;
+        const { rate, volume, top, gravel = 1 } = ENGINES[kind] ?? ENGINES.scuttle;
         const pace = Math.min(1, speed / top);
         loop('engine', volume * (0.55 + 0.45 * pace), rate * (0.82 + 0.5 * pace));
-        loop('gravel', MIX.gravel * pace, 0.8 + 0.35 * pace);
+        if (gravel) loop('gravel', MIX.gravel * gravel * pace, 0.8 + 0.35 * pace);
         if (!lifted && pace > 0.05) loop('broom', MIX.vehicleBrush, 0.8);
       }
 

@@ -2,7 +2,9 @@
 import { BELT_SECTION, BUILDINGS, buildCost, DECKS, SLOTS } from '../data/factory.js';
 import { DEPOT, PROPS } from '../data/scenery.js';
 import { LAUNCHER } from '../data/power.js';
-import { depotDocks } from '../world/depot.js';
+import { BASES } from '../data/colonies.js';
+import { baseGround, baseNear } from '../world/bases.js';
+import { depotDocks, hubDocks } from '../world/depot.js';
 import { FLAGS } from '../world/generate.js';
 import {
   CELLS,
@@ -21,9 +23,7 @@ export function unlocked(colony, kind) {
   if (!rule || kind === 'hub') return false;
   if (colony.creative) return true;
   return (
-    kind !== 'rocket' &&
-    rule.tier <= colony.level + 1 &&
-    (!rule.advancement || colony.advancements.includes(rule.advancement))
+    rule.tier <= colony.level + 1 && (!rule.advancement || colony.advancements.includes(rule.advancement))
   );
 }
 
@@ -95,6 +95,7 @@ export function occupancy(colony) {
     bridges: new Map(),
     byId: new Map(),
     attached: new Map(),
+    hubs: buildings.filter(b => b.kind === 'hub'),
   };
   for (const b of buildings) {
     table.byId.set(b.id, b);
@@ -141,11 +142,18 @@ export const without = (colony, id) => ({
 
 // Rock, ruins, region pentagons and the depot itself. Large rocks only take the
 // ground they stand on, but a region with one can never hold a building.
-function rough(world, cell, building, placing = false) {
+function rough(world, colony, cell, building, placing = false) {
   const region = regionOf(world, cell);
   const flags = world.flags[region];
-  if (region < 12 || flags & FLAGS.ruin) return true;
+  if (region < 12) return true;
   const p = cellPoint(world, cell);
+  if (flags & FLAGS.ruin) {
+    // A base that is back online shares its ground, apart from the domes.
+    const site = baseNear(world, p, 95);
+    const hub = site && occupancy(colony).hubs.find(b => b.site === site);
+    if (!hub || baseGround(world, site, cell)) return true;
+    if (placing && hubDocks(world, hub).mouths.has(cell)) return true;
+  }
   if (flags & FLAGS.large) {
     if (building) return true;
     const gap = Math.hypot(...mix(p, direction(world, region), 1, -1)) * world.radius;
@@ -188,7 +196,7 @@ export function placement(
   const colors = cells.map(id => {
     const region = regionOf(world, id);
     regions.set(region, true);
-    if (bridges.has(id) || rough(world, id, !STILTS.includes(kind), true)) return 'red';
+    if (bridges.has(id) || rough(world, site, id, !STILTS.includes(kind), true)) return 'red';
     for (const d of kind === 'bridge' ? decksOf({}) : decks) {
       const key = keyOf(id, d);
       if (solid.has(key) || (kind !== 'bridge' && !onRun && lines.has(key))) return 'red';
@@ -238,6 +246,9 @@ const sides = {
   tower: [[], []],
   launcher: [[3], []],
   receiver: [[], [0]],
+  pad: [[], []],
+  // Satellites leave upwards.
+  rocket: [[3], []],
 };
 // Which sides take goods in and which send them out.
 export const mouthsOf = kind => sides[kind] ?? [[3], [0]];
@@ -256,7 +267,7 @@ export function docksOf(world, b) {
       list.push({ cell: spot.cell, deck, slot, outward: spot.heading, inward: (spot.heading + 3) % 6 });
   }
   if (b.kind === 'hub') {
-    const { inputs, outputs } = depotDocks(world);
+    const { inputs, outputs } = hubDocks(world, b);
     result.inputs = inputs;
     result.outputs = outputs;
   } else {
@@ -341,7 +352,7 @@ function openGround({ world, colony }) {
     const ramp = ramps.get(cell);
     if (ramp && (deck === ramp.deck || deck === ramp.deck + 1)) return !lines.has(keyOf(cell, ramp.deck));
     if (solid.has(key) || (lines.has(key) && !bridges.has(cell))) return false;
-    if (!blocked.has(cell)) blocked.set(cell, ringOf(cell).length !== 6 || rough(world, cell, false));
+    if (!blocked.has(cell)) blocked.set(cell, ringOf(cell).length !== 6 || rough(world, colony, cell, false));
     return !blocked.get(cell);
   }
   return { ringOf, free, ramps };
@@ -420,7 +431,8 @@ function taps(world, belt, index) {
 const validCell = (world, cell) =>
   Number.isInteger(cell) && cell >= 0 && cell < 10 * (world.F * CELLS) ** 2 + 2;
 const validDeck = deck => Number.isInteger(deck) && deck >= 1 && deck <= DECKS;
-const name = b => (b.kind === 'hub' ? 'Landfall' : `The ${BUILDINGS[b.kind].name.toLowerCase()}`);
+const name = b =>
+  b.kind === 'hub' ? BASES[b.site ?? 0].name : `The ${BUILDINGS[b.kind].name.toLowerCase()}`;
 const blocked = b =>
   b && !b.path
     ? `${name(b)} faces something solid. Turn it, or move it.`

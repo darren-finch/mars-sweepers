@@ -3,6 +3,7 @@ import { FACTORY } from '../data/factory.js';
 import { POWER } from '../data/power.js';
 import { siteOf } from '../world/lattice.js';
 import { dot, mix } from '../world/surface.js';
+import { atControls, discover } from './bases.js';
 import { initProgress, progress, progressCommand, required } from './progression.js';
 import { buildPlans, construct, initLayout, settle } from './construction.js';
 import { flow, receive } from './flow.js';
@@ -107,9 +108,10 @@ const atStation = [
 ];
 
 export function colonyCommand(state, player, command) {
-  if (atStation.includes(command.type) && !atHub(state, player))
-    throw new Error('Go back to Landfall. Upgrades happen at the shop and the research lab.');
-  if (command.type === 'recallVehicle') recallVehicle(state, command.vehicle);
+  const byHand = command.type === 'advance' && atControls(state, player, command.key);
+  if (atStation.includes(command.type) && !atHub(state, player) && !byHand)
+    throw new Error('Go back to Landfall or another base. Upgrades happen at the shop and the research lab.');
+  if (command.type === 'recallVehicle') recallVehicle(state, command.vehicle, player);
   else if (inventoryCommand(state, player, command)) state.stockChanged = true;
   else if (progressCommand(state, player, command)) {
     if (command.key === 'fence') settle(state);
@@ -121,6 +123,7 @@ function credit(state, id) {
   const { colony, world } = state;
   colony.hub.salvage = (colony.hub.salvage || 0) + world.biome[id];
   state.stockChanged = true;
+  discover(state, id);
   const i = colony.regrown.indexOf(id);
   if (i < 0) return;
   colony.regrown.splice(i, 1);

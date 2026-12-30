@@ -68,7 +68,8 @@ Costs below are small-planet first-pass numbers. Medium multiplies by 4 and larg
 
 ### Founding Day (the end)
 
-- The end condition is every region finished. No delivery is needed.
+- The end condition is every region finished with the Vault online, because the colonists sleep there. No delivery is needed.
+- The world stays open afterwards.
 - The final screen shows a "Founding Day ceremony" with planet statistics.
 - From 90% finished onward, the remaining dirty regions glow on the orbit map so the last cleanup is never a hunt.
 

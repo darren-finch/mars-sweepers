@@ -1,4 +1,5 @@
 import { BUILDINGS, DUST, FACTORY, goods, ITEMS, RECIPES } from '../data/factory.js';
+import { BASES } from '../data/colonies.js';
 import { STACK } from '../data/inventory.js';
 import { drawOf, LAUNCHER, SOLAR } from '../data/power.js';
 import { ROBOT } from '../data/robots.js';
@@ -37,7 +38,7 @@ const REASONS = {
 export const problemOf = reason => REASONS[reason] ?? (reason ? `${reason}.` : '');
 const isPower = kind => SOLAR.includes(kind) || kind === 'battery' || isConnector(kind);
 const isStorage = kind => kind === 'crate' || kind === 'silo';
-export const siteName = b => (b.kind === 'hub' ? 'Landfall' : BUILDINGS[b.kind].name);
+export const siteName = b => (b.kind === 'hub' ? BASES[b.site ?? 0].name : BUILDINGS[b.kind].name);
 
 export function beltBlockage(colony, belt) {
   if (belt.to == null && !colony.belts.some(b => b.from === belt.id && b.port === belt.path.length - 1))

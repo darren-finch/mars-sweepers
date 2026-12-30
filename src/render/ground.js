@@ -36,6 +36,8 @@ export function groundMaterials(world) {
       }
   }
   texture.needsUpdate = true;
+  // 0 until the end is near, then the brightness of whatever is still dusty.
+  const last = { value: 0 };
   const atlas = `
     uniform sampler2D regions;
     varying vec2 lattice;
@@ -52,7 +54,7 @@ export function groundMaterials(world) {
     const scale = n => (n * grain).toFixed(3);
     const mat = new T.MeshStandardMaterial({ roughness: 0.95, side: T.DoubleSide });
     mat.onBeforeCompile = shader => {
-      Object.assign(shader.uniforms, { regions: { value: texture }, grain: { value: ntex } }, extra);
+      Object.assign(shader.uniforms, { regions: { value: texture }, grain: { value: ntex }, last }, extra);
       shader.vertexShader = shader.vertexShader
         .replace(
           '#include <common>',
@@ -102,6 +104,7 @@ export function groundMaterials(world) {
         varying vec4 soil;
         varying float line;
         uniform sampler2D grain;
+        uniform float last;
         ${far ? atlas : ''}
         ${globe ? 'varying float lie;' : ''}
         ${field ? dustGLSL + 'uniform vec3 dustEast,dustNorth; uniform float dustHalf; varying vec2 dustUv;' : ''}
@@ -171,6 +174,10 @@ export function groundMaterials(world) {
         float bump=n2*${scale(globe ? 0.12 : 0.055)}*present${field ? '/(1.+9.*dot(slope,slope))' : ''};
       `,
         )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `totalEmissiveRadiance+=vec3(1.,.52,.14)*last*present*${field ? '.16' : globe ? '.75' : '.3'};`,
+        )
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.3+n2*.15,.97,present);')
         .replace(
           '#include <normal_fragment_maps>',
@@ -197,6 +204,7 @@ export function groundMaterials(world) {
     globe,
     field: uniforms => (field ??= material('field', uniforms)),
     palette: colors,
+    last,
     refresh(ids) {
       for (const id of ids) {
         const amount = Math.ceil(world.remaining[id] / 257);

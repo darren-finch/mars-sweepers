@@ -2,6 +2,7 @@
 // two versions of the art can be compared.
 //   npm run look -- --tag=before
 //   npm run look -- --tag=after --only=gallery,factory
+//   npm run look -- --tag=phone --only=colony --mobile
 //   npm run look -- --only=gallery --kinds=press,refinery --view=-0.8,0.5,0.7
 // Pictures and draw counts go to tools/autopilot/out/look/<tag>/.
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -19,6 +20,7 @@ const { values: options } = parseArgs({
     view: { type: 'string', default: '0.62,0.42,0.78' },
     planet: { type: 'string', default: '0' },
     'no-kit': { type: 'boolean' },
+    mobile: { type: 'boolean' },
   },
 });
 const out = fileURLToPath(new URL(`./autopilot/out/look/${options.tag}/`, import.meta.url));
@@ -29,7 +31,11 @@ await mkdir(out, { recursive: true });
 const server = await startServer(0);
 const args = ['--enable-gpu'];
 const browser = await chromium.launch({ channel: 'chrome', args }).catch(() => chromium.launch({ args }));
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const page = await browser.newPage(
+  options.mobile
+    ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }
+    : { viewport: { width: 1280, height: 720 } },
+);
 const errors = [];
 page.on('pageerror', e => errors.push(e.stack || e.message));
 page.on('console', m => m.type() === 'error' && errors.push(`${m.text()} ${m.location().url}`));
@@ -576,9 +582,16 @@ try {
   if (wanted('vehicles')) {
     for (const [kind, mk] of [
       ['scuttle', 1],
+      ['dash', 2],
+      ['quad', 2],
       ['roller', 3],
+      ['plow', 3],
       ['hauler', 4],
+      ['crab', 4],
+      ['skimmer', 5],
+      ['titan', 5],
     ]) {
+      if (options.kinds && !options.kinds.split(',').includes(kind)) continue;
       await stand([0, 34], [0, 0], -0.12);
       await setup(
         ({ saved, value: [kind, mk] }) => {
@@ -589,7 +602,164 @@ try {
       );
       await page.evaluate(() => window.marsSweepers.command({ type: 'drive', vehicle: 1 }));
       await shoot(kind);
-      await photo(`${kind}-side`, kind === 'scuttle' ? [3.4, 2.4, 3.6] : [8, 5, 8], [0, 1.2, 0]);
+      await photo(
+        `${kind}-side`,
+        kind === 'scuttle' ? [3.4, 2.4, 3.6] : kind === 'titan' ? [17, 9, 17] : [8, 5, 8],
+        [0, 1.2, 0],
+      );
+    }
+  }
+
+  if (wanted('colony')) {
+    await page.addStyleTag({ content: 'body.ui > *:not(#none) { visibility: visible !important; }' });
+    const ui = on => page.evaluate(on => document.body.classList.toggle('ui', on), on);
+    // Clear a base, stand somewhere in its own metres and look somewhere else.
+    const visit = (site, from, to, pitch = 0, extra = {}) =>
+      setup(
+        async ({ saved, surface: { unit, mix, dot }, value: { site, from, to, pitch, extra } }) => {
+          const { baseFrame } = await import('/src/world/bases.js');
+          const { world, players, colony } = saved;
+          for (const id of world.sites[site].regions ?? [])
+            if (world.remaining[id]) (world.remaining[id] = 0), colony.finished++;
+          const { up, north, west } = baseFrame(world, site);
+          const at = ([x, z]) => unit(mix(mix(up, west, world.radius, x), north, 1, z));
+          const p = at(from);
+          Object.assign(players[0], {
+            p,
+            forward: unit(mix(at(to), p, 1, -dot(at(to), p))),
+            pitch,
+            vehicle: null,
+          });
+          for (const v of colony.vehicles) v.driver = null;
+          colony.time = 0;
+          colony.skyOffset = [0, 540, 180, 0][site];
+          Object.assign(colony, extra);
+        },
+        { site, from, to, pitch, extra },
+      );
+    for (const [site, name] of [
+      [1, 'westgate'],
+      [2, 'eastreach'],
+      [3, 'vault'],
+    ]) {
+      await visit(site, [6, 26], [0, 0], 0.02);
+      await visit(site, [6, 26], [0, 0], 0.02);
+      await shoot(`${name}-out`);
+      await visit(site, [0, 4.4], [0, -5], -0.04);
+      await shoot(`${name}-in`);
+    }
+    await ui(true);
+    await visit(1, [0, -0.6], [0, -5], -0.1);
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: path.join(out, 'hud-base.png') });
+    await page.keyboard.press('e');
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: path.join(out, 'panel-transit.png') });
+    await page.click('#transitPanel article button').catch(e => console.log('No ride', e.message));
+    await page.waitForTimeout(3000);
+    await page.screenshot({ path: path.join(out, 'ride.png') });
+    await page.waitForTimeout(39000);
+    await page.screenshot({ path: path.join(out, 'ride-end.png') });
+    await page.keyboard.press('j');
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: path.join(out, 'panel-records.png') });
+    for (const tab of ['recordings', 'statistics']) {
+      await page.click(`#recordsPanel [data-tab="${tab}"]`);
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: path.join(out, `panel-${tab}.png`) });
+    }
+    await page.keyboard.press('Escape');
+    await ui(false);
+    await stand([-9, 25], [2, 6], -0.02);
+    await setup(({ saved }) => {
+      const [player] = saved.players;
+      Object.assign(player, { owned: [0, 25], hotbar: [25, 0], slot: 0, tool: 25, readyAt: {} });
+    });
+    await page.waitForTimeout(700);
+    await shoot('strike-aim');
+    await page.evaluate(() => window.marsSweepers.step(0.1, { sweep: true }));
+    await page.waitForTimeout(500);
+    await shoot('strike');
+  }
+
+  if (wanted('founding')) {
+    await page.addStyleTag({ content: 'body.ui > *:not(#none) { visibility: visible !important; }' });
+    await setup(({ saved }) => {
+      const { world, colony } = saved;
+      world.remaining.fill(0);
+      world.masks.clear();
+      colony.finished = world.count;
+      colony.time = 0;
+    });
+    await page.evaluate(() => document.body.classList.add('ui'));
+    for (const [name, wait] of [
+      ['founding-1', 4500],
+      ['founding-2', 8000],
+      ['founding-3', 7500],
+      ['founding-4', 9000],
+    ]) {
+      await page.waitForTimeout(wait);
+      await page.screenshot({ path: path.join(out, `${name}.png`) });
+    }
+    await page.click('#founding .skip');
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: path.join(out, 'founding-figures.png') });
+    await page.click('#founding [data-next]');
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(out, 'founding-bill.png') });
+    await page.click('#founding [data-done]');
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: path.join(out, 'founding-after.png') });
+    await page.evaluate(() => document.body.classList.remove('ui'));
+  }
+
+  if (wanted('rocket')) {
+    await setup(async ({ saved, lattice, surface: { unit, mix, dot } }) => {
+      const { baseFrame } = await import('/src/world/bases.js');
+      const { world, colony, players } = saved;
+      for (const id of world.sites[3].regions) world.remaining[id] = 0;
+      const { up, north, west } = baseFrame(world, 3);
+      const at = (x, z) => unit(mix(mix(up, west, world.radius, x), north, 1, z));
+      const cell = lattice.cellAt(world, at(-14, 34));
+      const region = lattice.regionOf(world, cell);
+      for (let id = 0; id < world.count; id++)
+        if (
+          world.remaining[id] &&
+          dot(at(-14, 34), unit(Array.from(world.centres.subarray(3 * id, 3 * id + 3)))) >
+            1 - (60 / world.radius) ** 2 / 2
+        )
+          world.remaining[id] = 0;
+      colony.buildings.push({
+        id: colony.nextId++,
+        kind: 'rocket',
+        mk: 5,
+        region,
+        regions: [region],
+        cell,
+        cells: [cell],
+        rotation: 0,
+        input: [{}, {}, {}, {}],
+        output: { satellite: 1 },
+        cost: {},
+        planned: false,
+      });
+      colony.layoutVersion++;
+      const p = at(-14, 12);
+      Object.assign(players[0], {
+        p,
+        forward: unit(mix(at(-14, 34), p, 1, -dot(at(-14, 34), p))),
+        pitch: 0.2,
+        vehicle: null,
+      });
+      colony.time = 0;
+    });
+    for (const [name, wait] of [
+      ['rocket-1', 1000],
+      ['rocket-2', 1600],
+      ['rocket-3', 1500],
+    ]) {
+      await page.waitForTimeout(wait);
+      await shoot(name);
     }
   }
 

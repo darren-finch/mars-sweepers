@@ -33,7 +33,7 @@ function planetMap(p, world) {
   sign(p, 2, 0.5, 'Planet map', '', 0, 2.95, -0.45);
 }
 
-function sign(g, w, h, a, b, x, y, z) {
+export function sign(g, w, h, a, b, x, y, z) {
   const c = new OffscreenCanvas(1024, round((1024 * h) / w));
   const q = c.getContext('2d'),
     t = new T.CanvasTexture(c),

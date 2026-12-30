@@ -2,8 +2,9 @@
 // names above them and a pin on the globe.
 import * as T from 'three';
 import { calm } from '../core/util.js';
-import { HAMMER, MONITOR } from '../data/kit.js';
-import { held, vehicle } from './equipment.js';
+import { HAMMER, MONITOR, VEHICLES } from '../data/kit.js';
+import { climbHeight } from '../sim/collide.js';
+import { drive, held, vehicle } from './equipment.js';
 import { kitFigure } from './kit.js';
 import { BLUE, box, cyl, mk, RUST, sph, WHITE } from './models.js';
 import { walkingHeight } from './scenery.js';
@@ -181,9 +182,11 @@ export function createCrew(world, root, pins) {
       up.copy(p);
       ahead.copy(forward).addScaledVector(up, -forward.dot(up)).normalize();
       side.crossVectors(up, ahead);
+      const kind = player.vehicle != null ? player.vehicleKind : null;
+      const lift = kind && VEHICLES[kind].climbs ? climbHeight(world, p.toArray()) : 0;
       whole.position
         .copy(up)
-        .multiplyScalar(world.radius + walkingHeight(world, p.toArray()) + member.altitude);
+        .multiplyScalar(world.radius + walkingHeight(world, p.toArray()) + member.altitude + lift);
       whole.quaternion.setFromRotationMatrix(basis.makeBasis(side, up, ahead));
       const driving = player.vehicle != null;
       const car = choose(
@@ -198,13 +201,15 @@ export function createCrew(world, root, pins) {
       );
       body.visible = !driving;
       if (car)
-        for (const brush of car.spin) {
-          brush.position.y = brush.userData.height + (player.lifted ? 0.45 : 0);
-          if (!calm && !player.lifted) brush.rotation.y = state.colony.time * (brush.roll ? 3 : 8);
-        }
+        drive(car, {
+          lifted: player.lifted,
+          time: state.colony.time,
+          moving: member.speed > 0.4,
+          hovers: VEHICLES[kind].floats,
+        });
       else pose(member, player, state.colony.time);
       const height = 0.24;
-      tag.position.set(0, driving ? 4.2 : 2.25, 0);
+      tag.position.set(0, driving ? 2.6 + VEHICLES[kind].size : 2.25, 0);
       // Stay readable a long way off without filling the screen up close.
       const away = Math.max(1, whole.position.distanceTo(goal.copy(root.position).negate()) / 14);
       tag.scale.set(height * away * tag.userData.width, height * away, 1);

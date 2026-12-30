@@ -1,8 +1,11 @@
 // Vehicles stand where they were left, or on the pads outside the shop.
+import { BASE, BASES } from '../data/colonies.js';
 import { KIT, VEHICLES } from '../data/kit.js';
 import { padAt, PADS } from '../data/scenery.js';
+import { basePoint } from '../world/bases.js';
 import { cross, dot, mix, unit } from '../world/surface.js';
-import { setParked } from './collide.js';
+import { blocked, setParked } from './collide.js';
+import { hubSite } from './kit.js';
 
 const gap = (world, a, b) => Math.hypot(...mix(a, b, 1, -1)) * world.radius;
 
@@ -13,6 +16,17 @@ export function depotPoint(world, x, z) {
   return [a, b, Math.sqrt(1 - a * a - b * b)];
 }
 
+// Rings of spaces around another base, starting near the door and facing away.
+function spaceAt(world, site, n) {
+  const { from, step, turns } = BASE.parking;
+  const half = Math.ceil((n % turns) / 2) * (n % 2 ? 1 : -1);
+  const angle = ((half + 0.5) * 2 * Math.PI) / turns;
+  const far = from + step * Math.floor(n / turns);
+  const p = basePoint(world, site, far * Math.sin(angle), far * Math.cos(angle));
+  const out = basePoint(world, site, 2 * far * Math.sin(angle), 2 * far * Math.cos(angle));
+  return { p, forward: unit(mix(out, p, 1, -dot(out, p))) };
+}
+
 function pad(world, n) {
   const p = depotPoint(world, PADS.x, padAt(n));
   const west = [-1, 0, 0];
@@ -21,10 +35,11 @@ function pad(world, n) {
 
 // The first pad with nobody on it. Anything standing across a pad counts, whether
 // or not it was parked there on purpose.
-export function park({ world, colony }, vehicle) {
+export function park({ world, colony }, vehicle, site = 0) {
   const others = colony.vehicles.filter(v => v !== vehicle && v.p);
   for (let n = 0; ; n++) {
-    const spot = pad(world, n);
+    const spot = site ? spaceAt(world, site, n) : pad(world, n);
+    if (site && blocked(world, spot.p)) continue;
     const free = others.every(
       v => gap(world, v.p, spot.p) >= VEHICLES[v.kind].size + VEHICLES[vehicle.kind].size + 0.4,
     );
@@ -40,12 +55,15 @@ export function initFleet(state) {
   setParked(state.world, state.colony.vehicles);
 }
 
-export function recallVehicle(state, id) {
+export function recallVehicle(state, id, player) {
   const vehicle = state.colony.vehicles.find(v => v.id === id);
   if (!vehicle) throw new Error('Choose a vehicle from the colony fleet.');
   if (vehicle.driver != null) throw new Error('Someone is driving it. They need to get out first.');
-  park(state, vehicle);
-  state.notice = `The ${VEHICLES[vehicle.kind].name} is on a pad outside the shop.`;
+  const site = hubSite(state, player);
+  park(state, vehicle, site);
+  state.notice = site
+    ? `The ${VEHICLES[vehicle.kind].name} is parked outside ${BASES[site].name}.`
+    : `The ${VEHICLES[vehicle.kind].name} is on a pad outside the shop.`;
 }
 
 // Climb out on the clearest side, clear of the vehicle itself.

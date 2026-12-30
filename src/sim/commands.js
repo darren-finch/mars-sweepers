@@ -3,7 +3,9 @@ import { CREATIVE, KIT, RAW_DUST, TOOLS, VEHICLES } from '../data/kit.js';
 import { ITEMS } from '../data/factory.js';
 import { ADVANCEMENTS, RESEARCH, STARTERS } from '../data/progression.js';
 import { stash } from './slots.js';
+import { BASE } from '../data/colonies.js';
 import { HALL, STATIONS } from '../data/scenery.js';
+import { basePoint, baseSpot } from '../world/bases.js';
 import { LOOK_METRES } from '../data/interface.js';
 import { regionAt, neighbours } from '../world/grid.js';
 import { direction, unit, cross, dot, mix } from '../world/surface.js';
@@ -11,8 +13,13 @@ import { brush, clearRegions, drift, preparePulse, rings } from './brush.js';
 import { carrierOf, equipment, radiusBonus, ready, recharge, slot, tierBonus } from './kit.js';
 import { colonyCommand, deposit, initColony, ship, tickColony } from './colony.js';
 import { handleGoods } from './inventory.js';
-import { block, blocked } from './collide.js';
+import { block, blocked, openBases } from './collide.js';
+import { initBases, tickBases } from './bases.js';
+import { initMemos, tickMemos } from './memos.js';
+import { count } from './tally.js';
+import { arrival, ride, rideOn, stopsOf } from './transit.js';
 import { drive, initFleet, park } from './fleet.js';
+import { throwLoad } from './robots.js';
 import { initFinds, updateFinds } from './finds.js';
 import { colonyRandom as random, updateLocalWeather } from './local-weather.js';
 import { SAVE_VERSION } from '../save/migrate.js';
@@ -29,6 +36,7 @@ function schedule(colony) {
 function applyCreative(state) {
   const { colony, players } = state;
   colony.creative = true;
+  colony.satellites = CREATIVE.satellites;
   colony.level = CREATIVE.level;
   colony.advancements = ADVANCEMENTS.flat().map(row => row.key);
   colony.research = Object.fromEntries(RESEARCH.map(line => [line.key, line.ranks]));
@@ -103,6 +111,8 @@ export function begin(world, saved, meta = {}) {
   Object.defineProperty(state, 'blocked', { value: p => blocked(world, p) });
   initFleet(state);
   initFinds(state);
+  initBases(state);
+  initMemos(state);
   for (const player of players) {
     player.charge ??= 0;
     player.vehicleKind = carrierOf(colony, player).kind ?? null;
@@ -117,6 +127,7 @@ function weather(state) {
       angle = 2 * Math.PI * random(colony),
       r = Math.sqrt(1 - y * y);
     colony.weather = { y, r, angle, start: colony.ticks };
+    count(colony, 'storms');
     schedule(colony);
   }
   const front = colony.weather;
@@ -199,9 +210,25 @@ function depotWall(p, next, radius) {
   return [x * s, z * s, Math.sqrt(1 - (limit / radius) ** 2)];
 }
 
+// The same idea for a restored base: one round wall with a doorway to its north.
+function baseWall(world, p, next) {
+  for (const site of openBases(world)) {
+    const spot = baseSpot(world, site, next);
+    if (!spot) continue;
+    const { x, z } = spot;
+    const d = Math.hypot(x, z);
+    if (Math.abs(d - BASE.hall) >= BASE.wall || (z > 0 && Math.abs(x) < BASE.door)) continue;
+    const was = baseSpot(world, site, p);
+    const outside = !was || Math.hypot(was.x, was.z) > BASE.hall;
+    const s = (BASE.hall + (outside ? 1 : -1) * BASE.wall) / d;
+    return basePoint(world, site, x * s, z * s);
+  }
+  return next;
+}
+
 // Parallel transport the heading with each great-circle step. No
 // latitude singularity. Terrain height never blocks; large props do.
-function walk(world, player, input, speed = rules.walk, solid = true) {
+function walk(world, player, input, speed = rules.walk, solid = true, climbs = false) {
   const { move = 0, strafe = 0 } = input;
   const length = Math.hypot(move, strafe);
   if (length) {
@@ -209,7 +236,8 @@ function walk(world, player, input, speed = rules.walk, solid = true) {
     const t = mix(forward, cross(forward, p), move / length, strafe / length);
     const angle = (Math.min(1, length) * speed * dt) / world.radius;
     let next = depotWall(p, unit(rotate(p, t, angle)), world.radius);
-    if (solid) next = block(world, p, next);
+    next = baseWall(world, p, next);
+    if (solid) next = block(world, p, next, climbs);
     player.forward = unit(mix(forward, mix(p, next, 1, 1), 1, -dot(forward, next) / (1 + dot(p, next))));
     player.p = next;
   }
@@ -240,8 +268,32 @@ export function aim(world, player, kit = VEHICLES[player.vehicleKind] ?? TOOLS[p
   return rotate(player.p, player.forward, distance / world.radius);
 }
 
+function goHome({ world, colony }, player) {
+  const home = rotate([0, 0, 1], [0, 1, 0], KIT.recallDistance / world.radius);
+  place(player, home, [0, -1, 0], 0.04);
+  recharge(colony, player, 'recall');
+}
+
+// Recall to a chosen stop. The key alone always means Landfall.
+function recall(state, player, to) {
+  if (!player.modules.includes('recall')) throw new Error('Fit the Recall module first.');
+  if (player.vehicle != null) throw new Error('Recall only works on foot.');
+  const stop = stopsOf(state.world, state.colony).find(s => s.id === to);
+  if (!stop) throw new Error('Choose a base or a transit pad.');
+  if (!ready(state, player, 'recall')) throw new Error(state.notice);
+  if (stop.site === 0) goHome(state, player);
+  else {
+    const { p, forward } = arrival(state, to);
+    place(player, p, forward, 0.04);
+    recharge(state.colony, player, 'recall');
+  }
+  count(player, 'recalls');
+  state.notice = `Welcome back to ${stop.name}.`;
+}
+
 function move(state, player, input, kit, pressed) {
   const { world, colony } = state;
+  if (player.ride) return rideOn(player);
   if (kit.kind) {
     let speed = kit.speed;
     if (!input.run) {
@@ -252,17 +304,12 @@ function move(state, player, input, kit, pressed) {
       if (world.remaining[id] && tier <= kit.mk)
         speed = Math.min(speed, (kit.rate * tierBonus(kit.mk, tier)) / kit.width);
     }
-    walk(world, player, input, speed);
+    walk(world, player, input, speed, true, kit.climbs);
     return;
   }
   const { modules } = player;
-  if (pressed && input.recall && modules.includes('recall') && ready(state, player, 'recall')) {
-    const home = rotate([0, 0, 1], [0, 1, 0], KIT.recallDistance / world.radius);
-    place(player, home, [0, -1, 0], 0.04);
-    recharge(colony, player, 'recall');
-    state.notice = 'Welcome back to Landfall.';
-    return;
-  }
+  if (pressed && input.recall && modules.includes('recall') && ready(state, player, 'recall'))
+    return goHome(state, player);
   const jets = modules.includes('jets') && input.holdJump;
   const thrust = rules.jump * (1 + KIT.jetThrust * (colony.research.jets || 0));
   if (pressed && input.jump && !player.altitude) player.velocity = jets ? thrust : rules.jump;
@@ -314,14 +361,21 @@ function special(state, player, kit) {
     if (gust.tank) state.notice = 'Aim at a hopper or hub to deliver the dust.';
     return kg;
   }
-  if (!ready(state, player, 'bomb')) return 0;
+  if (kit.special === 'strike' && !colony.satellites) {
+    state.notice = 'This needs a Halo satellite in orbit. Build one at the rocket works.';
+    return 0;
+  }
+  if (!ready(state, player, kit.special)) return 0;
   if (player.shipment?.tank) {
-    state.notice = 'The last bomb load is still waiting for a hopper or hub.';
+    state.notice = 'The last load is still waiting for a hopper or hub.';
     return 0;
   }
   const ids = rings(world, regionAt(world, ...target), kit.rings);
   player.shipment = { p: target, cargo: {}, tank: 0, pending: ids, mk: kit.mk };
-  recharge(colony, player, 'bomb');
+  recharge(colony, player, kit.special);
+  count(player, kit.special === 'bomb' ? 'bombs' : 'strikes');
+  count(colony, kit.special === 'bomb' ? 'bombs' : 'strikes');
+  if (kit.special === 'strike') state.events.push({ type: 'strike', p: target });
   return 0;
 }
 
@@ -335,6 +389,7 @@ function advanceBlast(state, shipment) {
 
 function sweep(state, player, carrier, input, kit) {
   const { world } = state;
+  if (player.ride) return 0;
   if (kit.kind) {
     if (input.run) return 0;
     return brush(state, carrier, aim(world, player, kit), { ...kit, rate: Infinity });
@@ -351,7 +406,7 @@ function sweep(state, player, carrier, input, kit) {
 function suit(state, player, carrier, kit) {
   const { world, colony } = state;
   const { modules } = player;
-  if (player.altitude || !modules.length) return 0;
+  if (player.altitude || !modules.length || player.ride) return 0;
   const mk = colony.creative ? 5 : colony.level + 1;
   let kg = 0;
   if (player.pounding) {
@@ -359,6 +414,7 @@ function suit(state, player, carrier, kit) {
     const ids = rings(world, regionAt(world, ...player.p), depth);
     kg += clearRegions(state, ids, carrier, mk, kit.tank);
     player.pounding = false;
+    count(player, 'pounds');
     recharge(colony, player, 'pound');
   }
   if (modules.includes('aura')) {
@@ -373,8 +429,21 @@ function suit(state, player, carrier, kit) {
   return kg;
 }
 
+// The Titan throws its load to a catcher hopper while it works.
+function harvest(state, player, vehicle) {
+  const { shot, range, seconds } = VEHICLES[vehicle.kind];
+  const { colony } = state;
+  if (colony.ticks < (vehicle.nextShot ?? 0) || vehicle.tank < shot) return;
+  vehicle.nextShot = colony.ticks + Math.round(seconds * rules.hz);
+  const item = Object.keys(vehicle.cargo).find(key => vehicle.cargo[key] >= shot);
+  if (item) vehicle.tank -= throwLoad(state, player.p, vehicle.cargo, item, shot, range);
+}
+
 function unload(state, player, input) {
+  if (player.ride) return;
   if (player.shipment?.tank) ship(state, player.shipment);
+  const vehicle = carrierOf(state.colony, player);
+  if (VEHICLES[vehicle.kind]?.shot) harvest(state, player, vehicle);
   handleGoods(state, player, input.interact);
   if (player.tank && player.modules.includes('tether')) {
     const range = KIT.tetherRange[state.colony.level] * radiusBonus(state.colony);
@@ -411,7 +480,12 @@ export function act(state, command) {
   const { world, players, colony } = state;
   const player = players.find(p => p.id === command.id);
   if (!player) throw new Error('Unknown contractor');
+  if (player.ride && command.type !== 'step') throw new Error('Wait for the pod to stop.');
   switch (command.type) {
+    case 'ride':
+      return ride(state, player, command.to);
+    case 'recall':
+      return recall(state, player, command.to);
     case 'brew':
     case 'bed':
       return breakRoom(state, player, command.type);
@@ -473,6 +547,8 @@ export function tick(state, turns) {
     state.tell?.(player);
   }
   tickColony(state);
+  tickBases(state);
+  tickMemos(state);
   state.tell?.(null);
   return kg;
 }

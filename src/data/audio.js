@@ -68,6 +68,7 @@ export const VOICES = {
   launcher: voice('triangle', 88, 0.05, 1450, 0.12, 1.1, 0.6, 26),
   receiver: voice('triangle', 126, 0.035, 700, 0.17, 1.9, 0.85, 12),
   unloader: voice('triangle', 192, 0.037, 1600, 0.14, 4.3, 0.75, 28),
+  pad: voice('sine', 146, 0.038, 1150, 0.08, 0.6, 0.55, 18),
 };
 
 // Slowly overlapping chords over a low D. Each phrase has one far-off
@@ -192,6 +193,56 @@ export const RECORDED = {
     ],
   },
   link: { keep: 0.4, play: [['servo', 0.45]] },
+  // The bases: a door found, a door opened, and pods between them.
+  found: { keep: 0.8, play: [['fanfare', 0.35, 0.1, 0.8]] },
+  online: {
+    keep: 0.8,
+    play: [
+      ['servo', 0.5],
+      ['pulse', 0.4, 0.5, 0.7],
+      ['fanfare', 0.4, 1],
+    ],
+  },
+  ride: {
+    keep: 0.7,
+    play: [
+      ['servo', 0.4],
+      ['cut', 0.5, 0.7, 0.7],
+    ],
+  },
+  memo: {
+    keep: 0.7,
+    play: [
+      ['typing', 0.3],
+      ['typing', 0.28, 0.11],
+      ['typing', 0.32, 0.24],
+    ],
+  },
+  log: { keep: 0.8, play: [['press', 0.3]] },
+  liftoff: {
+    keep: 0.9,
+    play: [
+      ['blast', 0.7, 0, 0.45],
+      ['slam', 0.6, 0.2, 0.6],
+      ['cut', 0.4, 1.2, 0.5],
+    ],
+  },
+  strike: {
+    keep: 0.8,
+    play: [
+      ['cut', 0.5, 0, 0.6],
+      ['blast', 0.6, 0.55, 0.8],
+      ['slam', 0.5, 0.6],
+    ],
+  },
+  founding: {
+    keep: 0.9,
+    play: [
+      ['region', 0.5],
+      ['fanfare', 0.5, 0.9],
+      ['popper', 0.4, 2.2],
+    ],
+  },
 };
 
 const sweep = (loop, volume, rate, hit, every, hitVolume = 1) => ({
@@ -230,8 +281,15 @@ export const SWEEP_SOUND = {
 
 export const ENGINES = {
   scuttle: { rate: 1.45, volume: 0.32, top: 9 },
+  dash: { rate: 1.6, volume: 0.36, top: 20 },
+  quad: { rate: 1.2, volume: 0.38, top: 11 },
   roller: { rate: 0.95, volume: 0.45, top: 11 },
+  plow: { rate: 0.86, volume: 0.46, top: 14 },
   hauler: { rate: 0.78, volume: 0.5, top: 13 },
+  crab: { rate: 1.05, volume: 0.34, top: 12 },
+  // It hovers, so nothing crunches underneath.
+  skimmer: { rate: 1.9, volume: 0.3, top: 26, gravel: 0 },
+  titan: { rate: 0.55, volume: 0.62, top: 12, gravel: 1.6 },
 };
 
 // A recorded layer under each machine's own voice: [sound, volume, rate].

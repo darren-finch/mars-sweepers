@@ -2,7 +2,8 @@ import { LANDING } from '../data/landing.js';
 import { BUILDINGS } from '../data/factory.js';
 import { VEHICLES } from '../data/kit.js';
 import { DEPOT, PROPS } from '../data/scenery.js';
-import { depotDocks } from '../world/depot.js';
+import { baseSolids } from '../world/bases.js';
+import { hubDocks } from '../world/depot.js';
 import { neighbours, regionAt } from '../world/grid.js';
 import { cellPoint } from '../world/lattice.js';
 import { landmarks } from '../world/props.js';
@@ -12,15 +13,28 @@ const gap = (a, b, radius) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) 
 
 // Buildings by region. The construction code hands over a new list on every change.
 const standing = new WeakMap();
+const opened = new WeakMap();
+export const openBases = world => opened.get(world)?.sites ?? [];
 export function setSolids(world, buildings) {
   const byRegion = new Map();
-  for (const cell of depotDocks(world).cabinets.keys()) {
-    const centre = cellPoint(world, cell);
+  // Control rooms that are open again. Their domes have been replaced by a hall.
+  const open = new Set();
+  function stand(centre, radius) {
     const id = regionAt(world, ...centre);
     if (!byRegion.has(id)) byRegion.set(id, []);
-    byRegion.get(id).push({ centre, radius: DEPOT.dockRadius });
+    byRegion.get(id).push({ centre, radius });
   }
+  const hubs = buildings.filter(b => b.kind === 'hub');
+  // Landfall's cabinets are always there, even before the first building list arrives.
+  for (const hub of hubs.some(b => !b.site) ? hubs : [{}, ...hubs]) {
+    for (const cell of hubDocks(world, hub).cabinets.keys()) stand(cellPoint(world, cell), DEPOT.dockRadius);
+    if (!hub.site) continue;
+    open.add(hub.region);
+    for (const { centre, radius } of baseSolids(world, hub.site)) stand(centre, radius);
+  }
+  opened.set(world, { ids: open, sites: hubs.filter(b => b.site).map(b => b.site) });
   for (const b of buildings) {
+    if (b.kind === 'hub') continue;
     // Walk under anything raised off the ground, and between the legs of a bridge.
     if (b.kind === 'bridge' || (b.deck ?? 1) > 1) continue;
     const solid = {
@@ -46,17 +60,18 @@ export function setParked(world, vehicles) {
   );
 }
 
-function solids(world, p) {
+function solids(world, p, climbs) {
   const found = [];
   const id = regionAt(world, ...p);
   for (const other of [id, ...neighbours(world, id)]) {
     const built = standing.get(world)?.get(other);
     if (built) found.push(...built);
-    if (world.features[other] === 2)
+    if (world.features[other] === 2 && !climbs)
       found.push({ centre: direction(world, other), radius: PROPS.large[world.biome[other]] });
   }
   for (const v of parked.get(world) ?? []) if (gap(p, v.centre, world.radius) < v.radius + 8) found.push(v);
   for (const prop of world.solids ?? (world.solids = landmarks(world))) {
+    if (climbs || opened.get(world)?.ids.has(prop.id)) continue;
     if (prop.buried && world.remaining[prop.id] === 65535) continue;
     const centre = direction(world, prop.id);
     if (gap(p, centre, world.radius) < prop.radius + 8) found.push({ centre, radius: prop.radius });
@@ -89,13 +104,32 @@ function pushOut(next, from, centre, limit, radius) {
   ];
 }
 
+// How far a climbing vehicle rises over the rocks and ruins under it, in metres. Only
+// the picture uses this: the simulation keeps everyone on the ground.
+const TALL = 5;
+export function climbHeight(world, p) {
+  let height = 0;
+  function over(centre, radius) {
+    const t = gap(p, centre, world.radius) / (radius + 4.5);
+    if (t < 1) height = Math.max(height, TALL * (0.5 + 0.5 * Math.cos(Math.PI * t)));
+  }
+  const id = regionAt(world, ...p);
+  for (const other of [id, ...neighbours(world, id)])
+    if (world.features[other] === 2) over(direction(world, other), PROPS.large[world.biome[other]]);
+  for (const prop of world.solids ?? (world.solids = landmarks(world)))
+    if (!opened.get(world)?.ids.has(prop.id) && !(prop.buried && world.remaining[prop.id] === 65535))
+      over(direction(world, prop.id), prop.radius);
+  return height;
+}
+
 // Keep the player outside large rocks and landmarks. Terrain height never blocks.
-export function block(world, from, next) {
+// Something that climbs only has to go around what has been built.
+export function block(world, from, next, climbs = false) {
   let p = next;
   const reach = LANDING.body;
   for (let pass = 0; pass < 3; pass++) {
     let moved = false;
-    for (const { centre, radius } of solids(world, p)) {
+    for (const { centre, radius } of solids(world, p, climbs)) {
       const out = pushOut(p, from, centre, radius + reach, world.radius);
       if (out !== p) {
         p = out;

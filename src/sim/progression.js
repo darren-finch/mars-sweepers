@@ -16,7 +16,10 @@ import {
   TOOLS_ONLY,
   UPGRADE_COST,
 } from '../data/progression.js';
+import { BASES } from '../data/colonies.js';
+import { bringOnline } from './bases.js';
 import { park } from './fleet.js';
+import { hubSite } from './kit.js';
 import { stash } from './slots.js';
 
 const freshProject = () => ({ index: 0, active: false, delivered: {}, paused: [] });
@@ -153,12 +156,18 @@ function announce(state, event) {
     });
 }
 
+function waitFor(colony, player, prior, site) {
+  if (prior && !owns(colony, player, prior)) return { name: prior.name, cost: prior.cost, kit: isKit(prior) };
+  return { name: BASES[site].name, site };
+}
+
 function choice(state, player, row, level, type) {
   const { colony, toolsOnly } = state;
   const done = owns(colony, player, row);
   let prior = kits.get(row.after);
   while (toolsOnly && prior?.factory) prior = kits.get(prior.after);
-  const locked = prior && !owns(colony, player, prior);
+  const buried = row.base && !(colony.basesFound ?? []).includes(row.base);
+  const locked = (prior && !owns(colony, player, prior)) || buried;
   const cost = toolsOnly ? { [DUST[level]]: TOOLS_ONLY.kit[level] } : row.cost;
   return {
     ...row,
@@ -166,7 +175,7 @@ function choice(state, player, row, level, type) {
     done,
     kit: isKit(row),
     // What this is waiting for, with its own price, so the card can show progress.
-    waits: !done && locked ? { name: prior.name, cost: prior.cost, kit: isKit(prior) } : null,
+    waits: done || !locked ? null : waitFor(colony, player, prior, row.base),
     command: done || locked ? null : { type, key: row.key },
   };
 }
@@ -261,6 +270,7 @@ function grant(state, player, row) {
   } else {
     if (row.command.type === 'advance' && !colony.advancements.includes(row.key))
       colony.advancements.push(row.key);
+    if (row.base) bringOnline(state, row.base);
     if (row.tool != null) own(player, row.tool);
     if (row.ability) player.abilities.push(row.ability);
     if (row.vehicle) {
@@ -268,7 +278,7 @@ function grant(state, player, row) {
       const id = 1 + Math.max(0, ...colony.vehicles.map(v => v.id));
       const vehicle = { id, kind, mk: VEHICLES[kind].mk, driver: null, tank: 0, cargo: {} };
       colony.vehicles.push(vehicle);
-      if (state.world.radius) park(state, vehicle);
+      if (state.world.radius) park(state, vehicle, hubSite(state, player));
     }
   }
 }

@@ -272,6 +272,18 @@ export const BUILDINGS = {
     'No',
     'Transport',
   ),
+  pad: {
+    ...building(
+      'Transit pad',
+      4,
+      'pads',
+      'A pod stop anywhere you like. Ride from here to any other pad or base.',
+      4,
+      'Small',
+      'Transport',
+    ),
+    max: 4,
+  },
   kiln: machine('Kiln', 1, 'kiln', 'Bake red dust into bricks. Mk.3 also fires basalt tiles.', 'Small'),
   smelter: machine('Smelter', 2, 'smelter', 'Smelt iron sand into ingots. Mk.4 also makes glass.', 'Medium'),
   press: machine(
@@ -304,7 +316,14 @@ export const BUILDINGS = {
   electrolyzer: machine('Electrolyzer', 5, 'melter', 'Split water to get hydrogen.', 'Large', 8),
   mixer: machine('Mixer', 5, 'melter', 'Mix bricks, water and basalt fiber into concrete.', 'Small'),
   fabricator: machine('Fabricator', 5, 'fabricator', 'Build cryo cores and habitat modules.', 'Large', 8),
-  rocket: machine('Rocket works', 5, 'rocket', 'Launch Halo satellites from the Vault.', 'Very large', 12),
+  rocket: machine(
+    'Rocket works',
+    5,
+    'rocket',
+    'Builds Halo satellites and launches them. It has to stand at the Vault.',
+    'Very large',
+    12,
+  ),
 };
 
 // One visible input slot for each ingredient of a machine's longest recipe,
@@ -333,6 +352,7 @@ const baseCost = {
   tower: { frame: 8, wire: 60, circuit: 4 },
   launcher: { plate: 30, wire: 40, gear: 10 },
   receiver: { plate: 16, gear: 4 },
+  pad: { frame: 10, glass: 40, circuit: 6 },
   smelter: { iron: 40, brick: 12 },
   press: { iron: 30, brick: 8 },
   recycler: { iron: 25, brick: 6 },

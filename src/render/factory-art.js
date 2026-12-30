@@ -4,6 +4,7 @@ import { cargoModel } from './belt-goods.js';
 import { slots } from './belt-stream.js';
 import { hasKit, kit, kitFigure, paintedMaterial } from './kit.js';
 import { DETAILS, MOVING } from './machine-parts.js';
+import { podModel } from './base-hall.js';
 import { POWER_CORES } from './power-art.js';
 import { BUILDINGS, RECIPES, SLOTS } from '../data/factory.js';
 import { JUNCTIONS, mouthsOf } from '../sim/layout.js';
@@ -14,7 +15,7 @@ const paint = [DARK, RUST, BLUE, YEL, 0x57c9d3, 0xb4daff];
 const windowBlue = 0x183949;
 const LAMP = { emissive: 0xffb03c, emissiveIntensity: 1.6 };
 // Complete as they are: no slab, control box or belt mouths.
-const STANDALONE = new Set(['bridge', 'ramp', 'beacon', 'fence', 'solar', 'array', 'pylon', 'tower']);
+const STANDALONE = new Set(['bridge', 'ramp', 'beacon', 'fence', 'solar', 'array', 'pylon', 'tower', 'pad']);
 
 function band(g, radius, y, color, x = 0, z = 0) {
   mk(g, tor(radius, 0.065), color, x, y, z).rotation.x = PI / 2;
@@ -446,6 +447,20 @@ function works(g, core, kind) {
 
 const cores = {
   ...POWER_CORES,
+  // A pod stop on its own round deck, with a beacon that shows from a long way off.
+  pad(g) {
+    mk(g, cyl(1.85, 1.98, 0.2, 36), 0x565b6b, 0, 0.06);
+    band(g, 1.78, 0.17, YEL);
+    const pod = new T.Group();
+    pod.position.y = 0.14;
+    podModel(pod);
+    g.add(pod);
+    mk(g, cyl(0.045, 0.06, 3.1, 8), STEEL, -1.45, 1.6, -0.6);
+    mk(g, sph(0.13), WHITE, -1.45, 3.22, -0.6, GLOW);
+    mk(g, box(0.7, 0.34, 0.07), BLUE, -1.12, 2.7, -0.6);
+    mk(g, box(0.5, 0.06, 0.09), WHITE, -1.12, 2.7, -0.6, GLOW);
+    kit(g, 'generator', 1.45, 0.14, -0.55, 0.9, PI / 2);
+  },
   smelter(g) {
     mk(g, cyl(1.95, 2.1, 0.24, 28), 0x565b6b, 0, 0.1);
     mk(g, cyl(1.3, 0.95, 1.5, 24), DARK, 0, 1.5);
@@ -504,17 +519,6 @@ const cores = {
       mk(g, box(0.24, pad, 0.24), STEEL, x * 1.15, pad / 2, z * 1.15);
     mk(g, box(3, 0.24, 3), WHITE, 0, pad);
     mk(g, cyl(0.8, 0.95, 0.3, 20), DARK, 0, pad + 0.1);
-    let y = pad + 0.12;
-    for (const [part, height, rise] of [
-      ['rocketFins', 0.7, 0],
-      ['rocketSides', 1, 0.42],
-      ['rocketFuel', 0.5, 1],
-      ['rocketSides', 1, 0.5],
-      ['rocketTop', 0.8, 1],
-    ]) {
-      y += rise * 1.12;
-      kit(g, part, 0, y, 0, 1.12);
-    }
     mk(g, box(0.36, 5, 0.36), BLUE, -1.42, 4);
     for (const h of [3, 4.4, 5.8]) mk(g, box(1, 0.14, 0.24), BLUE, -0.95, h);
   },
@@ -563,7 +567,10 @@ export function factoryGeometry(kind, tier = 1, picture = false, { still = pictu
         for (const [joint, turn] of Object.entries(part.joints(0.12)))
           piece.joints[joint].rotation.set(...turn);
         piece.scale.setScalar(part.scale);
-      } else part.make(piece);
+      } else {
+        part.make(piece);
+        piece.scale.setScalar(part.scale ?? 1);
+      }
       piece.position.set(...part.at);
       g.add(piece);
     }

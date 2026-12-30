@@ -8,7 +8,7 @@ import { cellPoint } from '../world/lattice.js';
 // Version 9 rebuilt every region and put buildings on a 1 m grid. Nothing from
 // before it can be converted, so older saves are deleted when the game opens.
 // Later versions must convert from here instead.
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 const OLDEST = 9;
 
 export const isRetired = ({ version }) => !(version >= OLDEST);
@@ -127,6 +127,14 @@ function givePower({ colony }) {
   for (const [item, n] of Object.entries(parts)) colony.hub[item] = (colony.hub[item] || 0) + n;
 }
 
+// Version 13 opened the other bases. Loading finds any that were already dug out, and
+// keeps Mother Mops, towers and launchers for colonies that had them first. Production
+// only kept its last ten minutes, so lifetime totals start from what is in stock.
+function openBases({ colony }) {
+  for (const [item, row] of Object.entries(colony.production?.items ?? {}))
+    row.total ??= colony.hub[item] || 0;
+}
+
 export function upgrade(state) {
   if (state.version === 9) fitDeposits(state);
   if (state.colony.depotOffsets) state.world.depotOffsets = state.colony.depotOffsets;
@@ -134,6 +142,7 @@ export function upgrade(state) {
   // Version 11 added robots. A world without any starts with an empty fleet.
   if (state.version < 11) initRobots(state);
   if (state.version < 12) givePower(state);
+  if (state.version < 13) openBases(state);
   state.version = SAVE_VERSION;
   return state;
 }

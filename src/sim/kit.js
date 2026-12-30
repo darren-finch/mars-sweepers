@@ -47,8 +47,12 @@ export function equipment(colony, player) {
   return kit;
 }
 
-export function atHub({ world, colony }, player) {
-  return colony.buildings.some(b => {
+export const atHub = (state, player) => hubAt(state, player) != null;
+// Which base this is, for things that park or arrive there.
+export const hubSite = (state, player) => hubAt(state, player)?.site ?? 0;
+
+export function hubAt({ world, colony }, player) {
+  return colony.buildings.find(b => {
     if (b.kind !== 'hub' || b.planned) return false;
     const delta = mix(siteOf(world, b), player.p, 1, -1);
     return Math.hypot(...delta) * world.radius <= KIT.hubRange;

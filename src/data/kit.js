@@ -35,15 +35,45 @@ export const TOOLS = [
   { ...tool('Sonic pulse', 4, Infinity, 15, 700, 15), special: 'pulse', halfAngle: Math.PI / 6 },
   { ...tool('Build hammer', 0, 0, 0, 0), special: 'hammer' },
   { ...tool('Resource monitor', 0, 0, 0, 0), special: 'monitor' },
+  {
+    ...tool('Orbital strike', 5, 0, 2, 0, 200),
+    special: 'strike',
+    rings: 2,
+    help: 'Mark a spot up to 200 m away. A Halo satellite clears it and sends the dust to a hopper or hub.',
+  },
 ];
 export const HAMMER = 23;
 export const MONITOR = 24;
 
 export const VEHICLES = {
-  // Size is the space a parked vehicle takes up, in metres from its middle.
-  scuttle: { ...tool('Scuttle ride-on', 1, 17, 2.6, 600, 1.7), speed: 9, size: 1.3 },
-  roller: { ...tool('Dune roller', 3, 48, 5.5, 5000, 3.4), speed: 11, size: 2.8 },
-  hauler: { ...tool('Olympus hauler', 4, 72, 6.5, 14000, 3.9), speed: 13, size: 3.6 },
+  // Size is the space a parked vehicle takes up, in metres from its middle. Camera is
+  // how far back and up the driver's view sits, as a share of the Dune roller's.
+  scuttle: { ...tool('Scuttle ride-on', 1, 17, 2.6, 600, 1.7), speed: 9, size: 1.3, camera: 0.68 },
+  dash: { ...tool('Dash buggy', 2, 16, 1.8, 2500, 2.2), speed: 20, size: 1.9, camera: 0.85 },
+  quad: { ...tool('Twin-brush quad', 2, 36, 4.6, 2000, 2.6), speed: 11, size: 2, camera: 0.9 },
+  roller: { ...tool('Dune roller', 3, 48, 5.5, 5000, 3.4), speed: 11, size: 2.8, camera: 1 },
+  plow: { ...tool('Skim plow', 3, 78, 9, 8000, 3.6), speed: 14, size: 3.4, camera: 1.15 },
+  hauler: { ...tool('Olympus hauler', 4, 72, 6.5, 14000, 3.9), speed: 13, size: 3.6, camera: 1 },
+  // Climbs walks over rocks and landmarks. Floats goes over anything but a building.
+  crab: { ...tool('Crater crab', 4, 66, 6, 12000, 3.4), speed: 12, size: 3, camera: 1.1, climbs: true },
+  skimmer: {
+    ...tool('Hover skimmer', 5, 120, 7, 16000, 3.4),
+    speed: 26,
+    size: 3,
+    camera: 1.1,
+    climbs: true,
+    floats: true,
+  },
+  // The Titan empties itself as it drives, one shot at a time.
+  titan: {
+    ...tool('Titan harvester', 5, 190, 12, 50000, 5.6),
+    speed: 12,
+    size: 5.2,
+    camera: 1.7,
+    shot: 800,
+    range: 2000,
+    seconds: 1,
+  },
 };
 
 export const KIT = {
@@ -72,7 +102,7 @@ export const KIT = {
   blastBatch: 37, // One Mk.2 footprint per tick, even for a fully upgraded charge.
   auraRadius: 2,
   recallDistance: 7,
-  cooldown: { bomb: 20, pound: 20, recall: 180, pulse: 6 },
+  cooldown: { bomb: 20, pound: 20, recall: 180, pulse: 6, strike: 45 },
   tuning: 0.1,
 };
 
@@ -80,4 +110,5 @@ export const KIT = {
 export const CREATIVE = {
   stock: 100000,
   level: 4,
+  satellites: 1,
 };

@@ -1,5 +1,20 @@
 # Changelog
 
+## 29 December 2026: Stage 7, colonies and the ending
+
+- **Westgate, Eastreach and the Vault** can be found and restored. Clean the middle of the ruins, bring parts to the controls, and the control room becomes a hub with a shop, a lab, belt ports, power and a transit pod. The Vault has colonists asleep in it.
+- **Transit pods** run between bases, and between any pads the player builds from Glassworks on. Recall reaches any of them.
+- **Six new vehicles:** Dash buggy, Twin-brush quad, Skim plow, Crater crab, Hover skimmer and Titan harvester. The crab and the skimmer cross rocks. The Titan throws its dust to a catching hopper as it drives.
+- **Rocket works** at the Vault build Halo satellites and launch them. Each satellite runs two Orbital sweepers and lets the player call an **Orbital strike**.
+- **Memos from Ledger** slide in as things happen, and 24 recordings from the colonists are found with buried objects and beside the outer domes. **J** opens colony records: memos, recordings and statistics.
+- From 90% clean, the regions still under dust glow on the map.
+- **Founding Day:** when every region is clean and the Vault is running, the sun comes up over it and the colonists walk out. Then the figures, and a reply from Earth. The game carries on afterwards.
+- The minimap names the nearest base, not only Landfall.
+- Clean ground no longer says the tool in hand is too weak for it.
+- Saves move to version 13. The co-op protocol moves to 4.
+- **Checked:** 256 Node tests, 15 of them new. One plays a small planet from the toothbrush to Founding Day with real commands; its sweeping is done a region at a time and its goods are made at recipe cost, so it proves the order and the supplies, not the hours. Desktop and touch-emulated autopilot passed all three planets, the four-window co-op check passed with a restart, and the loudness check passed. Pictures of every base, vehicle, launch, panel and scene of the ending were looked at, at desktop and phone sizes.
+- **Not checked:** nobody has listened to the new sounds, no real phone was used, and nobody has played it through by hand.
+
 ## 29 December 2026: Stage 6, power and launchers
 
 - **Solar panels, solar arrays and battery banks** run the factory. Panels follow the sun at their own spot on the planet and storms dim them. Landfall gives 40 kW to anything within 60 m, so the first machines work without solar.

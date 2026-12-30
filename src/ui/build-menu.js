@@ -27,7 +27,7 @@ import { icon } from './icons.js';
 import { moveFocus } from './inventory.js';
 import { cap } from './keycap.js';
 import { controlText, settings } from './settings.js';
-import { powerText } from './site-panel.js';
+import { powerText, siteName } from './site-panel.js';
 
 // Tools for what is already on the ground. They share the window with the blueprints.
 const LAYOUT = {
@@ -79,7 +79,7 @@ const drawing = id =>
   `<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="#b4481f" stroke-width="5"
     stroke-linecap="round" stroke-linejoin="round">${LAYOUT[id].art}</svg>`;
 const picture = id => (LAYOUT[id] ? drawing(id) : `<img alt="" src="${buildingPicture(id)}">`);
-const nameOf = obj => (obj.kind === 'hub' ? 'Landfall' : BUILDINGS[obj.kind].name);
+const nameOf = siteName;
 const options = (entries, value) =>
   entries
     .map(([key, text]) => `<option value="${key}" ${key === value ? 'selected' : ''}>${text}</option>`)
@@ -219,8 +219,7 @@ export function createBuilder(hooks) {
   const maxMk = (kind = tool ?? chosen) => topMk(state.colony, kind);
   const byId = id =>
     state.colony.buildings.find(b => b.id === id) ?? state.colony.belts.find(b => b.id === id);
-  const catalogue = () =>
-    Object.keys(BUILDINGS).filter(kind => kind !== 'hub' && (kind !== 'rocket' || state.colony.creative));
+  const catalogue = () => Object.keys(BUILDINGS).filter(kind => kind !== 'hub');
   const canUse = kind =>
     kind === 'link'
       ? unlocked(state.colony, 'launcher')
@@ -609,7 +608,7 @@ export function createBuilder(hooks) {
     const near = connectorAt(state.world, state.colony, kind, cellPoint(state.world, cursor));
     if (!near) return 'No power reaches here yet. Add a pylon within 40 m.';
     return near.kind === 'hub'
-      ? 'Landfall powers this spot.'
+      ? `${nameOf(near)} powers this spot.`
       : `Joins the ${nameOf(near).toLowerCase()}’s grid.`;
   }
 

@@ -3,8 +3,9 @@ import { ROBOT } from '../data/robots.js';
 import { refund, withinReach } from './inventory.js';
 import { FLAGS } from '../world/generate.js';
 import { TOOLS } from '../data/kit.js';
-import { cellOf, footprint, offsetSpot, offsetTo, siteOf } from '../world/lattice.js';
+import { cellOf, cellPoint, footprint, offsetSpot, offsetTo, siteOf } from '../world/lattice.js';
 import { direction, dot } from '../world/surface.js';
+import { nearVault } from './bases.js';
 import { setSolids } from './collide.js';
 import { emptySlots, isMachine } from './flow.js';
 import {
@@ -48,7 +49,8 @@ export function settle({ world, colony }) {
   forget(colony);
   for (const region of marked.get(world) ?? []) world.flags[region] &= ~(FLAGS.building | FLAGS.fenced);
   const regions = new Set();
-  const standing = colony.buildings.filter(b => !b.planned && b.kind !== 'hub');
+  const built = colony.buildings.filter(b => !b.planned);
+  const standing = built.filter(b => b.kind !== 'hub');
   for (const b of standing) if (!STILTS.includes(b.kind)) for (const region of b.regions) regions.add(region);
   for (const region of regions) world.flags[region] |= FLAGS.building;
   // Storm dust never settles near a static fence.
@@ -66,7 +68,7 @@ export function settle({ world, colony }) {
     });
   }
   marked.set(world, regions);
-  setSolids(world, standing);
+  setSolids(world, built);
 }
 
 export function initLayout(state) {
@@ -187,6 +189,10 @@ function build(state, { kind, cell, rotation, deck = 1, mk = BUILDINGS[kind]?.ti
   check(kind !== 'belt', 'Choose where the belt starts and ends.');
   check(Number.isInteger(deck) && deck >= 1 && deck <= DECKS, 'Choose a height from 1 to 4 m.');
   const { splice, ...place } = spot(state, kind, cell, rotationOf(rotation), { deck, insert });
+  check(
+    kind !== 'rocket' || colony.creative || nearVault(world, cellPoint(world, cell)),
+    'The rocket works needs the uplink. Build it at the Vault.',
+  );
   check(kind !== 'trap' || world.biome[place.region] <= mk, 'Choose a trap rated for this dust.');
   const obj = {
     id: colony.nextId++,
@@ -243,7 +249,7 @@ function rests(belt, { kind, cells, cell, deck }) {
 function remove(state, ids, stock) {
   const { colony } = state;
   const remove = new Set(ids);
-  remove.delete(1);
+  for (const b of colony.buildings) if (b.kind === 'hub') remove.delete(b.id);
   const footings = [];
   const buildings = new Set();
   colony.buildings = colony.buildings.filter(b => {
@@ -465,7 +471,7 @@ export function construct(state, player, command) {
       break;
     case 'remove': {
       const stock = {};
-      const gone = colony.buildings.filter(b => b.id !== 1 && ids.includes(b.id)).flatMap(b => b.cells);
+      const gone = colony.buildings.filter(b => b.kind !== 'hub' && ids.includes(b.id)).flatMap(b => b.cells);
       const lines = colony.belts.filter(b => ids.includes(b.id)).flatMap(b => b.path);
       remove(state, ids, stock);
       refund(state, player, stock);
@@ -490,7 +496,7 @@ export function construct(state, player, command) {
     case 'configure':
     case 'upgrade': {
       const obj = colony.buildings.find(b => b.id === target) ?? colony.belts.find(b => b.id === target);
-      check(obj && target !== 1, 'Choose a machine or belt.');
+      check(obj && obj.kind !== 'hub', 'Choose a machine or belt.');
       if (type === 'upgrade') {
         upgrade(colony, obj);
         report('upgrade', obj.cells ?? obj.path);

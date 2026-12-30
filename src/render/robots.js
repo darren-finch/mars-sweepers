@@ -125,12 +125,13 @@ export function createRobots(world, root, relief) {
     return batches.get(key);
   }
 
-  // Waiting robots stand around their dock or outside Landfall, not on one spot.
+  // Waiting robots stand around their dock or outside a base, not on one spot.
+  const homes = new Set(world.sites.slice(0, 4).map(site => site.id));
   function parked(robot) {
     const dock = sites.get(robot.dock);
     const home = dock?.region === robot.at ? siteOf(world, dock) : direction(world, robot.at);
     const angle = robot.id * 2.4;
-    const atHub = robot.at === world.sites[0].id;
+    const atHub = homes.has(robot.at);
     const metres =
       (dock?.region === robot.at ? PARK[robot.kind] : atHub ? HUB_PARK : 0) + (robot.id % 3) * 0.5;
     up.fromArray(home);

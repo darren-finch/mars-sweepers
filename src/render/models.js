@@ -274,6 +274,20 @@ export function toolModel(id) {
     }
     glove(0.66);
   }
+  // The strike designator: a handheld dish and a trigger.
+  if (id === 25) {
+    rod(0.05, 0.62, WHITE);
+    rod(0.07, 0.24, DARK, 0.36);
+    const dish = mk(h, cyl(0.24, 0.07, 0.12, 24), WHITE, 0, 0.05, -0.04);
+    dish.rotation.x = -PI / 2;
+    mk(h, tor(0.235, 0.018), RUST, 0, 0.05, -0.1);
+    mk(h, cyl(0.012, 0.012, 0.2, 6), STEEL, 0, 0.05, -0.16).rotation.x = PI / 2;
+    mk(h, sph(0.03), 0xff5a36, 0, 0.05, -0.27, { emissive: 0xff3a1c, emissiveIntensity: 2 });
+    mk(h, box(0.16, 0.12, 0.2), BLUE, 0, 0.14, 0.2);
+    mk(h, box(0.11, 0.012, 0.13), 0x12304a, 0, 0.205, 0.2, GLOW);
+    for (const s of [-1, 1]) mk(h, box(0.2, 0.014, 0.12), 0x1f3f78, s * 0.2, 0.1, 0.22);
+    glove(0.5);
+  }
   if (id === 12 || id === 16 || id === 22) {
     const heat = id === 16,
       pulse = id === 22;
@@ -366,7 +380,7 @@ export function carModel(i) {
 }
 const cars4 = [
   null,
-  g => {
+  (g, sp) => {
     mk(g, box(1.5, 0.35, 2.7), RUST, 0, 0.75, 0);
     mk(g, box(1.35, 0.5, 1), WHITE, 0, 1.05, 0.8);
     mk(g, box(1.2, 0.35, 0.75), DARK, 0, 1.42, 0.85);
@@ -375,11 +389,11 @@ const cars4 = [
     s.rotation.x = -1;
     for (const x of [-0.65, 0.65]) {
       for (const z of [-0.5, 0.35]) {
-        const b = mk(g, cyl(0.04, 0.04, 1.1, 8), STEEL, x, 1.45, z);
+        const b = mk(g, cyl(0.04, 0.04, 1.5, 8), STEEL, x, 1.65, z);
       }
-      mk(g, box(0.07, 0.07, 1), STEEL, x, 2, -0.08);
+      mk(g, box(0.07, 0.07, 1), STEEL, x, 2.4, -0.08);
     }
-    mk(g, box(1.4, 0.06, 1), WHITE, 0, 2.05, -0.08);
+    mk(g, box(1.4, 0.06, 1), WHITE, 0, 2.45, -0.08);
     for (const x of [-0.95, 0.95]) {
       wheel(g, 0.5, 0.34, x, 0.5, 1);
       wheel(g, 0.5, 0.34, x, 0.5, -1);
@@ -387,6 +401,10 @@ const cars4 = [
     mk(g, box(1.9, 0.2, 0.35), BLUE, 0, 0.35, -1.75);
     const r = mk(g, cyl(0.16, 0.16, 3, 12), YEL, 0, 0.18, -1.95);
     r.rotation.z = PI / 2;
+    r.roll = 1;
+    sp.push(r);
+    for (let k = 0; k < 6; k++)
+      mk(r, box(0.05, 2.95, 0.05), k % 2 ? WHITE : DARK, cos(k * 1.047) * 0.16, 0, sin(k * 1.047) * 0.16);
     for (const x of [-0.45, 0.45]) mk(g, sph(0.13), 0xffffff, x, 0.85, -1.38, GLOW);
   },
   (g, sp) => {
@@ -469,8 +487,10 @@ const cars4 = [
         g.legs.push(l);
       }
     for (const s of [-1, 1]) {
-      const a = mk(g, cyl(0.16, 0.2, 2, 10), RUST, s * 1.5, 1.9, -2);
-      a.rotation.x = 1.1;
+      const a = mk(g, cyl(0.16, 0.2, 2, 10), RUST, s * 1.8, 1.9, -2.25);
+      a.rotation.set(1.1, 0, -s * 0.3);
+      mk(g, sph(0.27), YEL, s * 2.1, 1.45, -3.2);
+      mk(g, cyl(0.12, 0.12, 1.2, 10), STEEL, s * 2.1, 0.85, -3.2);
       const d = mk(g, cyl(1.7, 1.8, 0.2, 28), BLUE, s * 2.1, 0.2, -3.2);
       sp.push(d);
       for (let k = 0; k < 12; k++)
@@ -543,6 +563,43 @@ const cars4 = [
         emissive: 0xf2b632,
         emissiveIntensity: 1,
       });
+  },
+  // The Skim plow: a wide snow blade with a brush behind it, on four big wheels.
+  (g, sp) => {
+    mk(g, box(2.7, 0.8, 4.4), WHITE, 0, 1.55, 0.7);
+    mk(g, box(2.76, 0.22, 4.46), RUST, 0, 1.24, 0.7);
+    mk(g, box(2.1, 1.25, 1.6), WHITE, 0, 2.55, -0.5);
+    mk(g, box(1.9, 0.72, 0.08), 0x18303f, 0, 2.7, -1.33, { roughness: 0.15, metalness: 0.3 });
+    for (const x of [-1.07, 1.07])
+      mk(g, box(0.06, 0.66, 1.1), 0x18303f, x, 2.72, -0.5, { roughness: 0.15, metalness: 0.3 });
+    mk(g, box(2.3, 0.14, 1.85), RUST, 0, 3.24, -0.5);
+    const tank = mk(g, cyl(0.86, 0.86, 2.3, 24), WHITE, 0, 2.5, 1.7);
+    tank.rotation.x = PI / 2;
+    for (const z of [0.8, 2.6]) mk(g, tor(0.87, 0.06), YEL, 0, 2.5, z);
+    for (const x of [-1.6, 1.6]) for (const z of [-0.7, 2]) wheel(g, 0.95, 0.6, x, 0.95, z);
+    for (const s of [-1, 1]) {
+      const blade = new T.Group();
+      blade.position.set(s * 2.24, 0, -3.35);
+      blade.rotation.y = -s * 0.2;
+      g.add(blade);
+      mk(blade, box(4.65, 0.95, 0.14), YEL, 0, 0.72).rotation.x = -0.24;
+      mk(blade, box(4.65, 0.2, 0.2), DARK, 0, 0.16, -0.1);
+      mk(blade, box(4.65, 0.12, 0.24), WHITE, 0, 1.2, 0.12);
+      for (let k = -2; k <= 2; k++) mk(blade, box(0.12, 0.8, 0.28), STEEL, k * 0.95, 0.7, 0.2);
+      mk(g, box(0.24, 0.24, 1.9), STEEL, s * 0.95, 0.95, -2.3);
+      mk(g, sph(0.15), 0xffffff, s * 0.85, 3.4, -1.2, GLOW);
+      mk(g, cyl(0.03, 0.03, 1.1, 6), STEEL, s * 4.4, 1.6, -2.85);
+      mk(g, box(0.05, 0.3, 0.4), RUST, s * 4.4, 2.05, -2.7);
+    }
+    const roll = mk(g, cyl(0.24, 0.24, 8.6, 14), RUST, 0, 0.27, -2.55);
+    roll.rotation.z = PI / 2;
+    roll.roll = 1;
+    sp.push(roll);
+    for (let k = 0; k < 10; k++) {
+      const a = (k * PI) / 5;
+      mk(roll, box(0.06, 8.5, 0.06), k % 2 ? WHITE : DARK, cos(a) * 0.25, 0, sin(a) * 0.25);
+    }
+    mk(g, cyl(0.13, 0.13, 0.24, 12), YEL, 0.75, 3.42, -0.3, { emissive: 0xf2b632, emissiveIntensity: 1 });
   },
 ];
 export function machModel(k) {

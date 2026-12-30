@@ -1,6 +1,7 @@
 // Every goal as a plain sentence. No drawing here, so the wording can be tested.
 import { DUST, goods, ITEMS } from '../data/factory.js';
 import { LEVELS } from '../data/progression.js';
+import { BASES } from '../data/colonies.js';
 
 const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 export const num = n => format.format(Math.floor((n || 0) + 1e-6));
@@ -24,17 +25,31 @@ export function goalLine(goal, modules = null) {
   if (action === 'take') return `${name} is a gift from the colony. Take it at the shop.`;
   if (action === 'fit')
     return `${name} is yours. Fit it at the shop.${modules ? ` Suit slots: ${modules.used} of ${modules.slots} filled.` : ''}`;
+  if (action === 'find') return searchLine(name, goal.search);
   const progress = `${name}: ${amounts(cost, have)}.`;
   if (!ready) return progress;
   return `${progress} ${station === 'backpack' ? 'Open your backpack at Landfall to add it.' : `Get it at ${placeName(station)}.`}`;
 }
 
+// Where a buried base is. The first words say what to do, the rest how it is going.
+function searchLine(name, { metres, way, share }) {
+  if (share > 0) return `Clear the dust over ${name}. ${Math.floor(share * 100)}% of it is gone.`;
+  const away = metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${num(Math.ceil(metres / 10) * 10)} m`;
+  return `Find ${name}. It is buried ${away} to the ${way}.`;
+}
+
 // The long-term goal, for the bar at the top of the screen.
 export function projectLine({ phase }, colony, count) {
+  const vault = colony.buildings?.some(b => b.kind === 'hub' && b.site === 3);
+  if (colony.founded)
+    return { title: 'The colony is awake', detail: 'Every region on Mars is clean.', share: 1 };
   if (!phase)
     return {
       title: 'Founding Day',
-      detail: `${num(colony.finished)} of ${num(count)} regions are clean.`,
+      detail:
+        colony.finished >= count && !vault
+          ? `Every region is clean, but ${BASES[3].name} is still dark. Turn its power on.`
+          : `${num(colony.finished)} of ${num(count)} regions are clean.`,
       share: colony.finished / count,
     };
   const rows = Object.entries(phase.cost);
@@ -51,6 +66,18 @@ export function projectLine({ phase }, colony, count) {
 // The two beats of a milestone, and the bigger one for a colony level.
 export function milestoneText(event) {
   const { type, kind, name, station } = event;
+  if (kind === 'found')
+    return {
+      title: `You found ${name}`,
+      text: 'The control room is clear. Its controls are by the door.',
+      cue: 'found',
+    };
+  if (kind === 'online')
+    return {
+      title: `${name} is online`,
+      text: 'It shares the hub, and transit pods run to it.',
+      cue: 'online',
+    };
   if (kind === 'level') return { title: `${name} is open!`, text: `${event.reward}.`, cue: 'celebrate' };
   if (type === 'assigned') {
     if (kind === 'phase')
@@ -60,13 +87,15 @@ export function milestoneText(event) {
         cue: 'assigned',
       };
     const text =
-      event.action === 'take'
-        ? 'It is waiting for you at the shop.'
-        : event.action === 'fit'
-          ? 'Fit it to your suit at the shop.'
-          : event.ready
-            ? `You already have what it takes. Go to ${placeName(station)}.`
-            : `You can get it at ${placeName(station)}.`;
+      event.action === 'find'
+        ? 'It is under the dust. Clear the middle of it and the door will show.'
+        : event.action === 'take'
+          ? 'It is waiting for you at the shop.'
+          : event.action === 'fit'
+            ? 'Fit it to your suit at the shop.'
+            : event.ready
+              ? `You already have what it takes. Go to ${placeName(station)}.`
+              : `You can get it at ${placeName(station)}.`;
     return { title: `New goal: ${name}`, text, cue: 'assigned' };
   }
   if (kind === 'ready')

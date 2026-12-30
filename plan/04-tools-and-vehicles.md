@@ -92,7 +92,7 @@ The four tools in each family get faster and wider, but the real reason to reach
 | Glassworks | Sonic pulse | Tool | Charge for 2 s, then clear everything in a 15 m cone in front of you. 6 s cooldown | Narrow sweeping |
 | Glassworks | Recall | Module | Teleport to any online hub or transit pad. 3 min cooldown | Long walks home |
 | Frostline | Heat aura | Module | Clears dust in a 2 m circle around you as you walk or drive, on top of your tool | Effort; you clean just by moving |
-| Frostline | Orbital strike | Tool | Mark a region up to 200 m away; a satellite clears it and fires the dust to the nearest catcher. 45 s cooldown, needs a Halo satellite in orbit | Reaching awkward far corners |
+| Frostline | Orbital strike | Tool | Mark a region up to 200 m away; a satellite clears it and the two rings of regions around it, and fires the dust to the nearest catcher. 45 s cooldown, needs a Halo satellite in orbit | Reaching awkward far corners |
 
 - **Dust tiers:** abilities obey the Mk rule. Ground pound and Sonic pulse only clear dust up to your colony's current Mk.
 - **Upgrades:** an **Ability tuning** research line, from Quarry, cuts cooldowns by 10% and adds 10% to radius per level.

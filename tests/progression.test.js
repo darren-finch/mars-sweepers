@@ -136,6 +136,9 @@ test('all eighteen research lines respect their starting level and final caps', 
 
 test('all kit and blueprints unlock in order; Mk upgrades are separate purchases', () => {
   const { state, colony, player, view, send } = setup();
+  // Restoring a base on a real planet is tested in colonies.test.js.
+  colony.basesFound = [1, 2, 3];
+  colony.buildings = [1, 2, 3].map(site => ({ kind: 'hub', site }));
   for (let level = 0; level <= 4; level++) {
     assert.equal(colony.level, level);
     assert.ok(player.owned.includes(4 * level));
@@ -160,13 +163,13 @@ test('all kit and blueprints unlock in order; Mk upgrades are separate purchases
   }
   assert.deepEqual(
     player.owned.toSorted((a, b) => a - b),
-    Array.from({ length: 25 }, (_, i) => i),
+    Array.from({ length: 26 }, (_, i) => i),
   );
   assert.deepEqual(player.abilities.toSorted(), ['aura', 'drone', 'jets', 'pound', 'recall', 'tether']);
   assert.ok(player.modules.length <= colony.level);
   assert.deepEqual(
     colony.vehicles.map(v => v.kind),
-    ['scuttle', 'roller', 'hauler'],
+    ['scuttle', 'dash', 'quad', 'roller', 'plow', 'hauler', 'crab', 'skimmer', 'titan'],
   );
   assert.equal(colony.machineBonus, true);
   assert.equal(colony.solarBonus, true);

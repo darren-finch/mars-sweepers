@@ -3,6 +3,13 @@ import { calm } from '../core/util.js';
 import { LANDING } from '../data/landing.js';
 import { DEPOT, DUST, HALL, ORBIT, STATIONS, WALL } from '../data/scenery.js';
 import { HAMMER, VEHICLES } from '../data/kit.js';
+import { BASE, BASE_STATIONS, LANDFALL_POD, LAST_REGIONS, ROCKET } from '../data/colonies.js';
+import { baseDocks, baseNear, baseSpot } from '../world/bases.js';
+import { climbHeight } from '../sim/collide.js';
+import { createBases } from './bases.js';
+import { createEnding } from './ending.js';
+import { createRide } from './ride.js';
+import { createSkyWorks } from './sky-works.js';
 import { depotDocks } from '../world/depot.js';
 import { aim } from '../sim/commands.js';
 import { BUILDINGS, DECKS } from '../data/factory.js';
@@ -52,6 +59,7 @@ const PICK = {
     tower: 12.8,
     launcher: 3.6,
     receiver: 3.1,
+    pad: 3.1,
     rocket: 12,
   },
 };
@@ -73,6 +81,12 @@ export function createView(world) {
   const pins = globePins(world, root, planet.relief);
   const crew = createCrew(world, root, pins);
   const robots = createRobots(world, root, planet.relief);
+  const bases = createBases(world, root);
+  const skyWorks = createSkyWorks(world, root);
+  const ride = createRide();
+  let ending = null,
+    endingAt = null, // Seconds into Founding Day, or null.
+    covered = []; // What hung on the helmet before the pod door closed.
   let showRegions = false;
   const ring = new T.Mesh(
     new T.RingGeometry(0.86, 1, 64),
@@ -142,8 +156,9 @@ export function createView(world) {
     feet.copy(up).multiplyScalar(radius + floor + player.altitude);
     cam.up.copy(up);
     forward.fromArray(player.forward);
+    if (kit.kind && VEHICLES[kit.kind].climbs) feet.addScaledVector(up, climbHeight(world, p));
     if (kit.kind && !building) {
-      const size = kit.kind === 'scuttle' ? 0.68 : 1;
+      const size = VEHICLES[kit.kind].camera;
       const lift = size * (6.6 - 2.65 * player.pitch);
       const back = size * 9;
       eye.copy(feet).addScaledVector(up, lift).addScaledVector(forward, -back);
@@ -166,6 +181,16 @@ export function createView(world) {
     cam.up.copy(up);
     cam.lookAt(forward.copy(up).multiplyScalar(-8.5).addScaledVector(east, -7).addScaledVector(north, 9));
     ring.visible = false;
+  }
+  function endingCamera() {
+    ending ??= createEnding(world, root);
+    const { eye: from, look, sun, up: top } = ending.show(endingAt);
+    eye.copy(from);
+    up.copy(top);
+    cam.up.copy(top);
+    cam.lookAt(forward.copy(look).sub(from));
+    ring.visible = false;
+    return sun;
   }
   function showRing(player, kit, sweeping) {
     const point = aim(world, player, kit);
@@ -206,15 +231,40 @@ export function createView(world) {
       look(distance);
       return altitude > walkingHeight(world, p);
     }
+    // The control room of an outlying base: its controls while it is dark, and its
+    // stations, ports and walls once it has power.
+    const near = lastPlayer ? baseNear(world, lastPlayer.p, 60) : 0;
+    const open = near && colony.buildings.find(b => b.kind === 'hub' && b.site === near);
+    function inBase(cell) {
+      if (!near) return null;
+      const spot = baseSpot(world, near, p);
+      const region = world.sites[near].id;
+      const height = altitude - world.height[region];
+      if (!spot) return null;
+      const away = Math.hypot(spot.x, spot.z);
+      if (!open)
+        return !world.remaining[region] && height < 4.4 && away < 4.2
+          ? { cell, id: null, station: 'controls', site: near }
+          : null;
+      const dock = baseDocks(world, near).cabinets.get(cell);
+      if (dock && height <= DEPOT.dockHeight) return { cell: dock.cell, id: open.id, deck: dock.deck };
+      const station = BASE_STATIONS.find(s => height < s.h && Math.hypot(spot.x - s.x, spot.z - s.z) < s.r);
+      if (station) return { cell, id: null, station: station.id, site: near };
+      const door = spot.z > 0 && Math.abs(spot.x) < BASE.door;
+      if (!door && height < BASE.height && Math.abs(away - BASE.hall) < 0.35) return { cell, id: null };
+      return null;
+    }
+    const away = colony.buildings.some(b => (b.kind === 'hub' && b.site) || (b.kind === 'pad' && !b.planned));
     // The depot's stations, in its own axes. Its walls stop the eye.
     function inDepot(cell) {
-      if (p[2] < 0.99) return null;
+      if (p[2] < 0.99) return inBase(cell);
       const x = -p[0] * radius,
         z = p[1] * radius,
         height = altitude - world.height[world.sites[0].id];
       const dock = cabinets.get(cell);
       if (dock && height <= DEPOT.dockHeight) return { cell: dock.cell, id: 1, deck: dock.deck };
-      const station = STATIONS.find(s => height < s.h && Math.hypot(x - s.x, z - s.z) < s.r);
+      const at = s => height < s.h && Math.hypot(x - s.x, z - s.z) < s.r;
+      const station = STATIONS.find(at) ?? (away && at(LANDFALL_POD) ? LANDFALL_POD : null);
       if (station) return { cell, id: null, station: station.id };
       const door = (z > 0 && Math.abs(x) < DEPOT.door + 0.5) || Math.abs(z) < DEPOT.door + 0.5;
       if (!door && height < WALL && Math.abs(Math.hypot(x, z) - HALL) < 0.35) return { cell, id: null };
@@ -314,6 +364,21 @@ export function createView(world) {
     mesh.material.map?.dispose();
     mesh.material.dispose();
   }
+  // Inside a pod there is only the tunnel.
+  function rideAlong(player) {
+    const inside = !inOrbit && ride.update(player.ride);
+    root.visible = !inside;
+    if (!inside) {
+      for (const child of covered) child.visible = true;
+      covered = [];
+      return false;
+    }
+    if (!covered.length) covered = cam.children.filter(c => !c.isLight && c.visible && c !== ride.group);
+    for (const child of covered) child.visible = false;
+    floor = undefined;
+    ren.render(scene, cam);
+    return true;
+  }
   function draw(state, orbit, input = {}, title = false) {
     const player = state.players[0];
     lastPlayer = player;
@@ -324,40 +389,51 @@ export function createView(world) {
       cam.near = orbit ? radius * 0.02 : 0.055;
       cam.updateProjectionMatrix();
     }
+    if (rideAlong(player)) return;
+    let dawn = null;
+    if (endingAt != null && !orbit) dawn = endingCamera();
+    else ending?.hide();
     if (orbit) {
       updateOrbit(input, title);
       ring.visible = false;
-    } else if (focus) inspectSite();
+    } else if (dawn) feet.copy(ending.floor);
+    else if (focus) inspectSite();
     else {
       groundCamera(player, state.kit);
       if (!building && !title && state.kit.width > 0 && !(state.kit.kind && input.run))
         showRing(player, state.kit, state.kit.kind ? !input.run : !!input.sweep);
     }
     root.position.copy(eye).negate();
-    observer.p = focus?.p ?? player.p;
+    observer.p = dawn ? ending.p : (focus?.p ?? player.p);
     crew.update(state, orbit);
+    bases.update(state, orbit, observer);
+    const share = state.colony.finished / world.count;
+    const pulse = calm ? 1 : 0.8 + 0.2 * Math.sin(performance.now() / 500);
+    planet.glow(share >= LAST_REGIONS && share < 1 ? pulse : 0);
     const regions = orbit && !title && showRegions;
     robots.update(state, orbit, title || regions);
     planet.update(observer.p, orbit, regions);
     pins.update(orbit && !title ? state : null, eye, regions);
     scenery.update(
-      building || focus || state.kit.kind ? observer : player,
+      dawn || building || focus || state.kit.kind ? observer : player,
       state.colony.time,
       orbit,
       state.storm,
       !!input.sweep,
       !!(input.move || input.strafe),
-      state.colony.skyOffset,
+      { skyOffset: state.colony.skyOffset, restored: bases.online, dawn },
     );
-    equipment.update(state, input, orbit || !!focus, building, feet);
+    equipment.update(state, input, orbit || !!focus || !!dawn, building, feet);
     if (!orbit && !title) effects.update(state, feet);
+    const aiming = state.kit.special === 'strike' && !orbit && !dawn && !focus && player.vehicle == null;
+    if (!orbit) skyWorks.update(aiming ? aim(world, player, state.kit) : null);
     localWeather.update(state, orbit);
     finds.update(state, orbit);
     parcels.update(orbit ? null : state.colony.packages, observer.p, cam);
     const hammer = player.tool === HAMMER && player.vehicle == null;
     // The factory icons and enlarged landmarks would cover entire regions.
     factory.update(state.colony, observer.p, orbit, title || regions, hammer, lookId, state.sites);
-    models.update(orbit && !regions);
+    models.update(orbit && !regions, state, bases.online);
     halo.position.copy(root.position);
     for (let i = flashes.length - 1; i >= 0; i--) {
       const { mesh, start } = flashes[i];
@@ -398,10 +474,23 @@ export function createView(world) {
       if (shot.by != null) factory.fired(shot.by);
     },
     // Show something the simulation just did.
-    react({ type, cells }) {
+    react({ type, cells, cell, id, p }) {
       if (type === 'celebrate') return effects.celebrate(lastPlayer, feet);
+      if (type === 'strike') return skyWorks.strike(p);
+      if (type === 'liftoff') {
+        skyWorks.liftoff(cell);
+        return factory.launched(id, ROCKET.liftoffSeconds);
+      }
       if (['place', 'demolish', 'upgrade'].includes(type)) equipment.strike();
       effects.burst(type, cells);
+    },
+    // Founding Day, so many seconds in. Null goes back to the contractor.
+    ending(seconds) {
+      if (seconds != null && endingAt == null) floor = undefined;
+      endingAt = seconds;
+    },
+    confetti() {
+      if (ending) effects.celebrate(ending.player, ending.floor);
     },
     changed(id) {
       planet.changed(id);
@@ -411,6 +500,11 @@ export function createView(world) {
       for (const { mesh } of flashes) disposeMesh(mesh);
       crew.dispose();
       robots.dispose();
+      bases.dispose();
+      skyWorks.dispose();
+      ending?.dispose();
+      for (const child of covered) child.visible = true;
+      ride.dispose();
       pins.dispose();
       disposeMesh(ring);
       equipment.dispose();

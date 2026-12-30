@@ -148,6 +148,10 @@ export function createPlanet(world, root) {
   return {
     update,
     relief: model.relief,
+    // Light up what is left.
+    glow(value) {
+      materials.last.value = value;
+    },
     changed(id) {
       dirty.add(id);
       atlasChanges.add(id);

@@ -67,7 +67,7 @@ test('every sound the game asks for was imported, and the files stay small', asy
 
 test('every cleaning tool, vehicle and machine has a recorded sound', () => {
   TOOLS.forEach((tool, id) => {
-    if (tool.mk && !['bomb', 'pulse'].includes(tool.special)) assert.ok(SWEEP_SOUND[id], tool.name);
+    if (tool.mk && !['bomb', 'pulse', 'strike'].includes(tool.special)) assert.ok(SWEEP_SOUND[id], tool.name);
   });
   assert.deepEqual(Object.keys(ENGINES).sort(), Object.keys(VEHICLES).sort());
   for (const kind in MACHINE_LAYERS) assert.ok(VOICES[kind], kind);

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { calm } from '../core/util.js';
-import { HAMMER } from '../data/kit.js';
+import { HAMMER, VEHICLES } from '../data/kit.js';
+import { climbHeight } from '../sim/collide.js';
 import { cargoGeometry, factoryPaint } from './factory-art.js';
 import {
   batchModel,
@@ -21,7 +22,7 @@ import { kitFigure } from './kit.js';
 import { cam } from './renderer.js';
 import { walkingHeight } from './scenery.js';
 
-// The Scuttle has an open seat. Keep the contractor in the same white suit
+// The Scuttle and the Dash have an open seat. Keep the contractor in the same white suit
 // and striped cuffs seen on the hand tools.
 function rider(model) {
   const figure = kitFigure('contractor');
@@ -57,20 +58,56 @@ function rider(model) {
   }
 }
 
+const SHAPES = {
+  scuttle: 0,
+  dash: 1,
+  quad: 2,
+  roller: 3,
+  hauler: 4,
+  crab: 5,
+  skimmer: 6,
+  titan: 7,
+  plow: 8,
+};
+
 export function vehicle(kind, driven = true) {
-  const model = carModel({ scuttle: 0, roller: 3, hauler: 4 }[kind]);
-  if (kind === 'scuttle' && driven) rider(model);
+  const model = carModel(SHAPES[kind]);
+  if ((kind === 'scuttle' || kind === 'dash') && driven) rider(model);
+  const legs = model.legs ?? [];
+  for (const leg of legs) {
+    leg.removeFromParent();
+    batchModel(leg);
+  }
   for (const brush of model.spin) {
     brush.removeFromParent();
     if (brush.roll) brush.rotation.order = 'ZXY';
     brush.userData.height = brush.position.y;
     const teeth = new T.Group();
-    teeth.add(...brush.children.slice());
+    for (const tooth of brush.children.slice()) teeth.add(tooth);
     brush.add(batchModel(teeth));
   }
   batchModel(model);
-  model.add(...model.spin);
+  for (const part of [...model.spin, ...legs]) model.add(part);
   return model;
+}
+
+// The brushes, the crab's legs and the skimmer's float, for any vehicle being driven.
+export function drive(model, { lifted, time, moving, hovers }) {
+  for (const brush of model.spin) {
+    brush.position.y = brush.userData.height + (lifted && !hovers ? 0.45 : 0);
+    if (!calm && !lifted) brush.rotation.y = time * (brush.roll ? 3 : 8);
+  }
+  if (calm) return;
+  if (hovers) model.position.y = 0.12 * Math.sin(time * 2.4);
+  // Three feet down, three in the air.
+  model.legs?.forEach((leg, i) => {
+    const phase = time * 9 + (i % 2) * Math.PI;
+    leg.rotation.set(
+      0,
+      moving ? 0.24 * Math.cos(phase) : 0,
+      moving ? leg.s * 0.2 * Math.max(0, Math.sin(phase)) : 0,
+    );
+  });
 }
 
 function tidyDrone() {
@@ -170,7 +207,7 @@ export function createEquipment(root, world) {
     tool.visible = true;
     const hammer = id === 'hammer';
     const width = Math.min(1, cam.aspect);
-    const scale = hammer ? 0.83 * width : tool.grip > 2 ? 0.47 : id === 21 ? 0.68 : 0.83;
+    const scale = hammer ? 0.83 * width : tool.grip > 2 ? 0.47 : id === 21 || id === 25 ? 0.68 : 0.83;
     const swing = !calm && sweeping ? Math.sin(time * 15) : 0;
     const bob = !calm && moving ? Math.sin(time * 10) * 0.012 : 0;
     // Keep the hammer clear of the centre of the construction site.
@@ -208,7 +245,8 @@ export function createEquipment(root, world) {
       const up = new T.Vector3().fromArray(v.p);
       const back = new T.Vector3().fromArray(v.forward).negate();
       const side = new T.Vector3().crossVectors(up, back).normalize();
-      entry.model.position.copy(up).multiplyScalar(world.radius + walkingHeight(world, v.p));
+      const lift = VEHICLES[v.kind].climbs ? climbHeight(world, v.p) : 0;
+      entry.model.position.copy(up).multiplyScalar(world.radius + walkingHeight(world, v.p) + lift);
       entry.model.quaternion.setFromRotationMatrix(frame.makeBasis(side, up, back));
     }
   }
@@ -240,10 +278,7 @@ export function createEquipment(root, world) {
       }
       car = cars.get(kind);
       car.visible = true;
-      for (const brush of car.spin) {
-        brush.position.y = brush.userData.height + (input.run ? 0.45 : 0);
-        if (!calm && !input.run) brush.rotation.y = colony.time * (brush.roll ? 3 : 8);
-      }
+      drive(car, { lifted: input.run, time: colony.time, moving, hovers: VEHICLES[kind].floats });
     }
     if (active && !drone) {
       drone = tidyDrone();
@@ -252,7 +287,7 @@ export function createEquipment(root, world) {
     if (drone) {
       drone.visible = active;
       const float = calm ? 0 : Math.sin(colony.time * 3) * 0.055;
-      if (kind) drone.position.set(-2.7, 2.7 + float, 1.5);
+      if (kind) drone.position.set(-1.4 - 0.55 * VEHICLES[kind].size, 2.7 + float, 1.5);
       else drone.position.set(-1.12 * Math.min(cam.aspect, 1), 1.29 + float, -1.87);
       drone.rotation.y = 0.54;
     }

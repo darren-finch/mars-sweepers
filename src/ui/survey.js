@@ -1,3 +1,4 @@
+import { BASES } from '../data/colonies.js';
 import { BUILDINGS } from '../data/factory.js';
 import { DISPLAY } from '../data/interface.js';
 import { BIOMES } from '../data/planet.js';
@@ -107,6 +108,11 @@ export function createSurvey() {
     }
     previous = { p: [...p], forward: [...forward], scanning, dust: 0, layout: colony?.layoutVersion, where };
     const here = regionAt(world, ...p);
+    // Landfall, and every other base once it has been uncovered.
+    const bases = [0, ...(colony?.basesFound ?? [])].map(site => ({
+      id: world.sites[site].id,
+      name: BASES[site].name,
+    }));
     // Heading up, right = forward cross local up. Works at both poles.
     right[0] = forward[1] * p[2] - forward[2] * p[1];
     right[1] = forward[2] * p[0] - forward[0] * p[2];
@@ -186,16 +192,19 @@ export function createSurvey() {
           2 * half,
         );
       }
-      const home = world.sites[0].id;
-      if (nearby.has(home) && distance(world, p, home) > 6) label('L', x(home), y(home), 42);
+      for (const { id, name } of bases)
+        if (nearby.has(id) && distance(world, p, id) > 6)
+          label(name.replace('The ', '')[0], x(id), y(id), 42);
       const north = Math.atan2(right[1], forward[1]);
       // Stay inside the hexagonal frame at every heading.
       label('N', Math.sin(north) * half * 0.74, -Math.cos(north) * half * 0.74, 40);
     }
     document.getElementById('soil').textContent = BIOMES[biome[here]].name;
-    const home = world.sites[0].id;
+    const base = bases.reduce((best, b) =>
+      distance(world, p, b.id) < distance(world, p, best.id) ? b : best,
+    );
     document.getElementById('home').textContent =
-      here === home ? 'Landfall' : `Landfall ${bearing(world, player, right, home)}`;
+      here === base.id ? base.name : `${base.name} ${bearing(world, player, right, base.id)}`;
     // The others, or an arrow-side dot at the rim when they are further away.
     for (const { p: at, name } of crew) {
       if (dot(p, at, 0) < 0) continue;

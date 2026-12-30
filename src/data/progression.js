@@ -1,3 +1,4 @@
+import { BASES, STRIKE } from './colonies.js';
 import { HAMMER, MONITOR, RAW_DUST, TOOLS } from './kit.js';
 
 export const LEVELS = ['Landing', 'Foundry', 'Quarry', 'Glassworks', 'Frostline'];
@@ -68,6 +69,11 @@ function tool(key, id, cost, description, after) {
 }
 function suit(key, name, description, cost, after) {
   return { key, name, description, cost, after, ability: key };
+}
+// Restoring a buried base. It waits until someone has cleared its middle region.
+function base(site, description, cost, after) {
+  const { key, name } = BASES[site];
+  return { ...blueprint(key, `${name} online`, description, cost, after), base: site };
 }
 function vehicle(key, name, description, cost, after) {
   return { key, name, description, cost, after, vehicle: key };
@@ -197,6 +203,20 @@ export const ADVANCEMENTS = [
       { plate: 90, wire: 120, gear: 40 },
       'solar',
     ),
+    vehicle(
+      'dash',
+      'Dash buggy',
+      'Get anywhere fast. Small brushes, and room for 2,500 kg.',
+      { gear: 90, plate: 160, wire: 60 },
+      'rake',
+    ),
+    vehicle(
+      'quad',
+      'Twin-brush quad',
+      'Two arms sweep out past the wheels, 4.6 m from side to side.',
+      { gear: 140, plate: 220, wire: 120 },
+      'dash',
+    ),
     blueprint(
       'filter',
       'Filter and priority splitters',
@@ -243,12 +263,25 @@ export const ADVANCEMENTS = [
       { frame: 80, motor: 35 },
       'assembler',
     ),
+    vehicle(
+      'plow',
+      'Skim plow',
+      'Skim 9 m at a time at speed. Made for wide open ground.',
+      { frame: 130, motor: 60, tile: 200 },
+      'roller',
+    ),
+    base(
+      1,
+      'A second hub in the basalt flats, with a transit pod and the plans for Mother Mops.',
+      { frame: 40, motor: 20, plate: 120 },
+      'assembler',
+    ),
     blueprint(
       'mop',
       'Mother Mop',
       'A big sweeper that never goes home. It fires its dust at a hopper Mk.3 or better.',
       { motor: 60, fiber: 200, frame: 60 },
-      'bridge',
+      'westgate',
     ),
     blueprint(
       'fence',
@@ -316,12 +349,32 @@ export const ADVANCEMENTS = [
       { circuit: 110, frame: 100 },
       'refinery',
     ),
+    vehicle(
+      'crab',
+      'Crater crab',
+      'Six legs and no respect for boulders. Walk straight over them.',
+      { circuit: 140, frame: 120, motor: 50 },
+      'hauler',
+    ),
+    base(
+      2,
+      'A third hub in the glass dunes, with the plans for transmission towers and long-range launchers.',
+      { circuit: 60, glass: 160, frame: 40 },
+      'refinery',
+    ),
+    blueprint(
+      'pads',
+      'Transit pad',
+      'Build pod stops of your own, and ride between them and the bases.',
+      { circuit: 60, glass: 120, frame: 30 },
+      'refinery',
+    ),
     blueprint(
       'tower',
       'Transmission tower',
       'Join power grids up to 1 km apart. Somewhere on Mars, it is always day.',
       { circuit: 70, frame: 60 },
-      'refinery',
+      'eastreach',
     ),
     blueprint(
       'longRange',
@@ -333,7 +386,7 @@ export const ADVANCEMENTS = [
     suit(
       'recall',
       'Recall',
-      'On foot? Get back to Landfall instantly.',
+      'On foot? Get back to any base or transit pad instantly.',
       { circuit: 120, silicon: 90 },
       'pulse',
     ),
@@ -360,6 +413,47 @@ export const ADVANCEMENTS = [
       'Build cryo cores and habitat modules.',
       { concrete: 240, hydrogen: 150 },
       'melter',
+    ),
+    vehicle(
+      'skimmer',
+      'Hover skimmer',
+      'Floats over rocks and ruins at 26 m/s, sweeping 7 m as it goes.',
+      { circuit: 180, hydrogen: 220, frame: 120 },
+      'melter',
+    ),
+    base(
+      3,
+      'The last hub, at the south pole. The colonists are asleep here, and the satellite uplink still works.',
+      { concrete: 120, circuit: 80, water: 200 },
+      'melter',
+    ),
+    blueprint(
+      'rocket',
+      'Rocket works',
+      'Build it at the Vault. It makes Halo satellites and launches each one when it is ready.',
+      { habitat: 6, core: 20, concrete: 200 },
+      'vault',
+    ),
+    vehicle(
+      'titan',
+      'Titan harvester',
+      'A factory on tracks, 12 m wide. It fires its dust to a hopper Mk.3 or better as it drives.',
+      { core: 30, circuit: 240, frame: 260, habitat: 4 },
+      'fabricator',
+    ),
+    blueprint(
+      'orbital',
+      'Orbital sweeper',
+      'Robots that hover anywhere on Mars. Each satellite powers two.',
+      { core: 30, hydrogen: 240, circuit: 160 },
+      'rocket',
+    ),
+    tool(
+      'strike',
+      STRIKE.tool,
+      { core: 25, circuit: 200 },
+      'Mark a spot up to 200 m away and a satellite clears it.',
+      'rocket',
     ),
   ],
 ];

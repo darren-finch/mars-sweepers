@@ -325,6 +325,30 @@ function fire(state, robot, all = false) {
   return true;
 }
 
+// Throw part of someone else's load to the nearest catcher with room. Returns the
+// kilograms that left.
+export function throwLoad(state, p, cargo, item, shot, range) {
+  const { world, colony } = state;
+  const limit = Math.cos(range / world.radius);
+  let best = null,
+    most = limit;
+  for (const c of indexOf(state).catchers) {
+    const near = dot(c.p, p);
+    if (near < most || refill(colony, c.b).n < 1 || room(c.b, item) < shot) continue;
+    most = near;
+    best = c.b;
+  }
+  if (!best) return 0;
+  const load = { [item]: shot };
+  receive(state, best, load);
+  const taken = shot - (load[item] || 0);
+  best.catch.n--;
+  cargo[item] -= taken;
+  if (cargo[item] <= 1e-6) delete cargo[item];
+  launch(state, p, siteOf(world, best), item);
+  return taken;
+}
+
 // Remember recent shots so nearby screens can draw them. Never saved.
 export function launch(state, from, to, item, high = 0, by = null) {
   const shots = (state.shots ??= []);

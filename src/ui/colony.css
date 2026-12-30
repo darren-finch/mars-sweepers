@@ -1,0 +1,173 @@
+/* Memos, small base windows and the last day. */
+#memo {
+  position: absolute;
+  right: var(--edge);
+  top: calc(var(--edge) + 196px);
+  display: grid;
+  gap: 3px;
+  width: min(290px, 40vw);
+  height: auto;
+  min-height: 44px;
+  padding: 10px 14px 12px;
+  border: 0;
+  border-left: 5px solid var(--rust);
+  border-radius: 4px 12px 12px 4px;
+  background: #faf6f3f2;
+  color: var(--ink);
+  font:
+    500 15px/1.35 Barlow,
+    sans-serif;
+  text-align: left;
+  text-shadow: none;
+  white-space: normal;
+  pointer-events: auto;
+  animation: memo 0.35s ease-out;
+}
+#memo[hidden] {
+  display: none;
+}
+#memo.log {
+  border-left-color: var(--blue);
+}
+#memo b {
+  font:
+    700 20px/1.1 'Barlow Condensed',
+    sans-serif;
+}
+#memo small {
+  color: var(--rust);
+  font-weight: 600;
+}
+#memo.log small {
+  color: var(--blue);
+}
+@keyframes memo {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+@media (max-width: 760px), (max-height: 520px) {
+  #memo {
+    top: calc(var(--edge) + 66px);
+    width: min(178px, 44vw);
+    padding: 6px 9px 7px;
+    font-size: 12px;
+  }
+  #memo b {
+    font-size: 16px;
+  }
+}
+#controlsPanel,
+#transitPanel,
+#recallPanel {
+  width: min(560px, 96vw);
+  height: auto;
+  max-height: 94dvh;
+}
+#controlsPanel nav,
+#transitPanel nav,
+#recallPanel nav {
+  display: none;
+}
+.station .memo p {
+  font-size: 17px;
+  color: var(--ink);
+}
+#founding {
+  position: fixed;
+  inset: 0;
+  z-index: 24;
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 2px 10px #2b1216;
+  pointer-events: none;
+}
+#founding[hidden] {
+  display: none;
+}
+#founding button {
+  pointer-events: auto;
+}
+#founding .line {
+  position: absolute;
+  inset: 13% 6% auto;
+  margin: 0;
+  font:
+    700 clamp(27px, 4.6vw, 52px) / 1.1 'Barlow Condensed',
+    sans-serif;
+}
+#founding .credits {
+  position: absolute;
+  inset: 13% 6% auto;
+  display: grid;
+  gap: 4px;
+}
+#founding .credits small {
+  font-size: 18px;
+}
+#founding .credits b {
+  font:
+    700 clamp(25px, 4vw, 42px) / 1.1 'Barlow Condensed',
+    sans-serif;
+}
+#founding .skip {
+  position: absolute;
+  right: var(--edge, 16px);
+  bottom: var(--edge, 16px);
+}
+#founding .card {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: min(760px, 94vw);
+  max-height: 92dvh;
+  overflow: auto;
+  padding: 0 24px 22px;
+  border-radius: 16px;
+  background: #faf6f3;
+  color: var(--ink);
+  text-shadow: none;
+  pointer-events: auto;
+}
+#founding .card[hidden] {
+  display: none;
+}
+#founding .card h2 {
+  margin: 0 -24px 14px;
+  padding: 12px 24px;
+  background: var(--rust);
+  color: #fff;
+  font-size: 30px;
+}
+#founding .stock {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 7px;
+  margin: 12px 0 16px;
+}
+#founding .stock div,
+#founding dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
+}
+#founding dl {
+  display: grid;
+  gap: 6px;
+}
+#founding dd {
+  margin: 0;
+  white-space: nowrap;
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+  #memo {
+    animation: none;
+  }
+}

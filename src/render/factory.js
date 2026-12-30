@@ -481,6 +481,7 @@ export function createFactory(world, root, relief) {
   return {
     update,
     fired: motion.fired,
+    launched: motion.launched,
     preview(value) {
       ghost = value;
       dirty = true;

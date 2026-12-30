@@ -49,9 +49,9 @@ export function powerLines(site) {
     let from = cellPoint(world, a.cell),
       to = cellPoint(world, b.cell);
     // Cables stop at the edge of the hall, not inside it.
-    const edge = 12.5 / metres;
-    if (a.kind === 'hub') from = slerp(from, to, Math.min(0.9, edge));
-    if (b.kind === 'hub') to = slerp(to, from, Math.min(0.9, edge));
+    const edge = hub => Math.min(0.9, (hub.site ? 5.6 : 12.5) / metres);
+    if (a.kind === 'hub') from = slerp(from, to, edge(a));
+    if (b.kind === 'hub') to = slerp(to, from, edge(b));
     const h0 = cellGround(world, a.cell) + tieHeight(a.kind, high),
       h1 = cellGround(world, b.cell) + tieHeight(b.kind, high);
     const steps = Math.max(8, Math.ceil(metres / 22));
@@ -73,7 +73,8 @@ export function powerLines(site) {
       for (const line of gridsOf(world, colony).cables) {
         const { a, b, metres } = line;
         // Landfall's own cables run underground.
-        if ((a.kind === 'hub' && b.kind !== 'pylon') || (b.kind === 'hub' && a.kind !== 'pylon')) continue;
+        const buried = (hub, other) => hub.kind === 'hub' && !hub.site && other.kind !== 'pylon';
+        if (buried(a, b) || buried(b, a)) continue;
         const near = Math.min(away(cellPoint(world, a.cell)), away(cellPoint(world, b.cell)));
         if (near < SCENERY.largeRange + metres) hang(world, line, out);
       }

@@ -84,8 +84,16 @@ function apply(snapshot) {
     const salvage = completed.reduce((n, id) => n + state.world.biome[id], 0);
     ui.message(`Survey complete. ${salvage} salvage delivered to the hub.`);
   }
+  // A base found or restored gets the same banner as an achievement.
+  events.forEach(event => {
+    if (event.type === 'found' || event.type === 'online')
+      Object.assign(event, { kind: event.type, type: 'achieved' });
+  });
+  for (const event of events) if (event.type === 'memo' || event.type === 'log') ui.memo(event);
+  if (events.some(event => event.type === 'founding')) ui.founding(state);
   const milestone = event => event.type === 'achieved' || event.type === 'assigned';
-  events.filter(event => !milestone(event)).forEach(feedback);
+  // The ceremony starts its own music.
+  events.filter(event => !milestone(event) && event.type !== 'founding').forEach(feedback);
   ui.milestones(events.filter(milestone));
   if (notice) ui.message(notice);
 }
@@ -103,10 +111,10 @@ function sweepHint() {
   if (blocked) return blocked;
   if (state.full)
     return player.vehicle
-      ? 'The tank is full. Unload it at a hopper or at Landfall.'
+      ? 'The tank is full. Unload it at a hopper or a base.'
       : `Your tank is full. Press ${keyName(keys.pack)} to pack it into capsules.`;
-  if (biome > state.kit.mk) return `${BIOMES[biome].dust} needs a Mk.${biome} tool.`;
   if (!state.world.remaining[state.target]) return 'This region is clean. Scan to find the next one.';
+  if (biome > state.kit.mk) return `${BIOMES[biome].dust} needs a Mk.${biome} tool.`;
 }
 
 worker.onmessage = ({ data }) => {
