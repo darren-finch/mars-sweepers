@@ -763,6 +763,46 @@ try {
     }
   }
 
+  if (wanted('awards')) {
+    const style = 'body.ui > *:not(#none) { visibility: visible !important; }';
+    await page.addStyleTag({ content: style });
+    await setup(({ saved }) => {
+      const { colony, players } = saved;
+      Object.assign(colony, { creative: false, level: 1, paint: 'foundry' });
+      colony.earned = { ratio: 1, boom: 1, firstSweep: 1, cleanSlate: 1, ten: 1, brick: 1, foundry: 1 };
+      colony.tally = { swept: 900, bombs: 3 };
+      const tank = 0;
+      Object.assign(players[0], {
+        ...{ suit: 'hazard', earned: { boom: 1 }, been: {}, feature: null, modules: [], tank },
+        ...{ owned: [0, 1, 7], hotbar: [7, 1, 0], slot: 0, tool: 7 },
+      });
+      colony.time = 0;
+    });
+    await stand([-4, 26], [0, 6], 0.04);
+    await page.evaluate(() => document.body.classList.add('ui'));
+    await page.waitForTimeout(2500);
+    await page.screenshot({ path: path.join(out, 'hud-awards.png') });
+    await page.evaluate(() =>
+      window.marsSweepers.announce([
+        { type: 'achieved', kind: 'achievement', key: 'boom', name: 'Boom', salvage: 50 },
+      ]),
+    );
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: path.join(out, 'award.png') });
+    await page.keyboard.press('j');
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: path.join(out, 'panel-awards.png') });
+    await page.click('#recordsPanel [data-tab="colours"]');
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(out, 'panel-colours.png') });
+    await page.click('#recordsPanel section button:enabled');
+    await page.waitForTimeout(600);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: path.join(out, 'suit-standard.png') });
+    await page.evaluate(() => document.body.classList.remove('ui'));
+  }
+
   if (wanted('orbit')) {
     await stand([-9, 25], [2, 6]);
     await page.evaluate(() => window.marsSweepers.orbit());

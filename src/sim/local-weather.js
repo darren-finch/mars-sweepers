@@ -105,10 +105,8 @@ function reward(state, player, event) {
   hub.salvage = (hub.salvage ?? 0) + salvage;
   state.stockChanged = true;
   player.weatherCaught = (player.weatherCaught ?? 0) + 1;
-  const milestone = player.weatherCaught === rules.stormChaser;
-  const title = milestone ? 'Storm Chaser!' : `${name} caught.`;
-  state.notice = `${title} The hub received ${salvage} kg of salvage.`;
-  state.events.push({ type: 'pickup', kind: 'localWeather', player: player.id, salvage, milestone });
+  state.notice = `${name} caught. The hub received ${salvage} kg of salvage.`;
+  state.events.push({ type: 'pickup', kind: 'localWeather', player: player.id, salvage });
 }
 
 export function updateLocalWeather(state, dt, input = {}, player = state.players[0], others = []) {

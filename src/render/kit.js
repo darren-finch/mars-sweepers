@@ -1,6 +1,7 @@
 // Parts baked from the model packs and the Blender scripts. See tools/import-kit.js.
 // Everything here has a plainer stand-in, so the game still runs without the files.
 import * as T from 'three';
+import { dyeSuit } from './suits.js';
 
 const STRIDE = 20;
 const GLOW = 1.6;
@@ -57,6 +58,7 @@ export function kitGeometry(name) {
       glow[3 * i + k] = c * lit;
     }
   }
+  if (name.startsWith('contractor/')) dyeSuit(color);
   const geometry = new T.BufferGeometry();
   for (const [key, array] of Object.entries({ position, normal, color, glow }))
     geometry.setAttribute(key, new T.BufferAttribute(array, 3));

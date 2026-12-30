@@ -21,6 +21,7 @@ import { scene, ren, cam, halo } from './renderer.js';
 import { createPlanet } from './planet-lod.js';
 import { globePins } from './globe.js';
 import { createScenery, walkingHeight } from './scenery.js';
+import { paintDepot } from './suits.js';
 import { createParcels } from './parcels.js';
 import { createOrbitScenery } from './orbit-scenery.js';
 import { createFactory } from './factory.js';
@@ -88,6 +89,7 @@ export function createView(world) {
     endingAt = null, // Seconds into Founding Day, or null.
     covered = []; // What hung on the helmet before the pod door closed.
   let showRegions = false;
+  let suit; // What the contractor on this screen is wearing.
   const ring = new T.Mesh(
     new T.RingGeometry(0.86, 1, 64),
     new T.MeshBasicMaterial({
@@ -403,6 +405,12 @@ export function createView(world) {
       if (!building && !title && state.kit.width > 0 && !(state.kit.kind && input.run))
         showRing(player, state.kit, state.kit.kind ? !input.run : !!input.sweep);
     }
+    if (player.suit !== suit) {
+      suit = player.suit;
+      scenery.dress(suit);
+      equipment.dress(suit);
+    }
+    paintDepot(state.colony.paint);
     root.position.copy(eye).negate();
     observer.p = dawn ? ending.p : (focus?.p ?? player.p);
     crew.update(state, orbit);

@@ -1,5 +1,19 @@
 # Changelog
 
+## 29 December 2026: Stage 8, achievements
+
+- **100 achievements** in nine categories. Each pays salvage once, and ten of them also open a suit colour or a coat of paint for Landfall. They live in `src/data/achievements.js`.
+- **Records (J)** opens on a new Achievements tab, with the nearest ones first, progress bars and a count for each category. The Colours tab changes the suit and the depot.
+- The goal card shows the three nearest achievements with their progress. An earned one gets its own banner, sound and a line from Ledger, and the one that takes its place is announced.
+- Colony achievements are earned by everyone together. Laps, tools, storm catches and the toothbrush ones belong to one contractor. In co-op, others see your suit colour.
+- The game now keeps track of clean sectors, visited places, laps, busy machine lines, whole nights without a brownout and what each tool has done.
+- Creative worlds earn nothing and have every colour open. An older save is paid once, quietly, for what it had already done.
+- Someone joining a co-op world can no longer cause freshly finished regions to pay their salvage twice.
+- Saves move to version 14. The co-op protocol moves to 5.
+- **Checked:** 269 Node tests, 13 of them new. One earns every achievement in a test save, and another checks that near misses do not count. Desktop autopilot passed all three planets, the four-window co-op check passed with a restart, and the loudness check passed. Pictures of the card, banner, tabs, suit and painted depot were looked at, at desktop and phone sizes.
+- **Not met yet:** the simulator does not know about achievements, so the 10-minute rule for this stage is checked in Stage 9.
+- **Not checked:** nobody has listened to the new sound, and no real phone was used.
+
 ## 29 December 2026: Stage 7, colonies and the ending
 
 - **Westgate, Eastreach and the Vault** can be found and restored. Clean the middle of the ruins, bring parts to the controls, and the control room becomes a hub with a shop, a lab, belt ports, power and a transit pod. The Vault has colonists asleep in it.

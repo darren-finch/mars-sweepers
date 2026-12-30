@@ -12,6 +12,7 @@ import { receive, record, room } from './flow.js';
 import { tierBonus } from './kit.js';
 import { metresBetween, nearest, route } from './paths.js';
 import { robotSpot } from './robot-motion.js';
+import { count } from './tally.js';
 
 const { hz } = LANDING;
 const cells = LANDING.maskSize ** 2;
@@ -314,6 +315,7 @@ function fire(state, robot, all = false) {
       const taken = kg - (load[item] || 0);
       if (taken <= 0) return false;
       target.catch.n--;
+      count(colony, 'caught');
       record(colony.production, item, taken, 0);
       robot.cargo[item] -= taken;
       robot.tank = Math.max(0, robot.tank - taken);
@@ -484,6 +486,7 @@ function finishJob(state, robot) {
     case 'refit':
       robot.mk = robot.refit;
       robot.refit = 0;
+      count(state.colony, 'refits');
       return choose(state, robot);
     case 'sweep':
       settleRegion(state, job.region);

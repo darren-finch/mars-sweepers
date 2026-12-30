@@ -8,6 +8,7 @@ import { drive, held, vehicle } from './equipment.js';
 import { kitFigure } from './kit.js';
 import { BLUE, box, cyl, mk, RUST, sph, WHITE } from './models.js';
 import { walkingHeight } from './scenery.js';
+import { wearing } from './suits.js';
 
 const NAME_COLOUR = '#ffd9a0';
 const EASE = 14; // How quickly a contractor glides to where the server put them.
@@ -61,7 +62,8 @@ export function createCrew(world, root, pins) {
 
   function enter(player) {
     const body = new T.Group();
-    const figure = kitFigure('contractor') ?? plainFigure();
+    const { suit } = player;
+    const figure = wearing(suit, () => kitFigure('contractor') ?? plainFigure());
     const hand = new T.Group();
     body.add(figure, hand);
     const tag = nameTag(player.name);
@@ -77,6 +79,7 @@ export function createCrew(world, root, pins) {
     );
     const member = {
       name: player.name,
+      suit,
       whole,
       body,
       figure,
@@ -123,7 +126,12 @@ export function createCrew(world, root, pins) {
     const swing = calm ? 0 : Math.sin(member.walked * STRIDE) * Math.min(1, member.speed / 3);
     const scrub = !calm && player.sweeping ? Math.sin(time * 15) : 0;
     const id = player.tool === HAMMER ? 'hammer' : player.tool;
-    const tool = choose(member.tools, player.tool === MONITOR ? null : id, () => held(id), hand);
+    const tool = choose(
+      member.tools,
+      player.tool === MONITOR ? null : id,
+      () => wearing(member.suit, () => held(id)),
+      hand,
+    );
     if (tool) {
       // The head of a tool is its origin and the handle runs back along +Z to the
       // grip. Hold the grip at the gloves, and lean it until the head is on the dust.
@@ -161,7 +169,7 @@ export function createCrew(world, root, pins) {
     group.visible = !orbit;
     for (const player of others) {
       let member = crew.get(player.id);
-      if (member && member.name !== player.name) {
+      if (member && (member.name !== player.name || member.suit !== player.suit)) {
         exit(player.id);
         member = null;
       }
@@ -193,7 +201,7 @@ export function createCrew(world, root, pins) {
         member.cars,
         driving ? player.vehicleKind : null,
         () => {
-          const model = vehicle(player.vehicleKind);
+          const model = wearing(member.suit, () => vehicle(player.vehicleKind));
           model.rotation.y = Math.PI;
           return model;
         },

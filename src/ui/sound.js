@@ -121,6 +121,15 @@ const CUES = {
     ['sine', 2093, 2095, 0.5, 0.07, 0.3],
     ['noise', 5200, 7800, 0.3, 0.09, 0.28],
   ],
+  // An achievement: four quick steps up and a stamp.
+  award: [
+    ['triangle', 587, 588, 0.14, 0.24],
+    ['triangle', 740, 741, 0.14, 0.24, 0.1],
+    ['triangle', 880, 881, 0.14, 0.25, 0.2],
+    ['triangle', 1175, 1177, 0.8, 0.27, 0.3],
+    ['sine', 294, 294, 0.8, 0.2, 0.3],
+    ['noise', 420, 160, 0.12, 0.4, 0.62],
+  ],
   // New goal: two radio pips and a rising question, clearly not the same sound.
   assigned: [
     ['noise', 2300, 2500, 0.05, 0.1],

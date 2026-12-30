@@ -2,6 +2,8 @@
 // achievements are both lists of these questions, so neither needs its own code.
 
 // `who` is the colony or one contractor. Each keeps its own tally.
+import { DEED_QUESTIONS } from './deeds.js';
+
 export function count(who, key, n = 1) {
   who.tally ??= {};
   who.tally[key] = (who.tally[key] || 0) + n;
@@ -39,8 +41,8 @@ const QUESTIONS = {
   tally: ({ colony }, player, key) => tallied(colony, key),
   mine: (state, player, key) => tallied(player, key),
 };
-export const isQuestion = kind => Object.hasOwn(QUESTIONS, kind);
+export const isQuestion = kind => Object.hasOwn(QUESTIONS, kind) || Object.hasOwn(DEED_QUESTIONS, kind);
 
 export function measure(state, player, [kind, key]) {
-  return QUESTIONS[kind](state, player, key);
+  return (QUESTIONS[kind] ?? DEED_QUESTIONS[kind])(state, player, key);
 }

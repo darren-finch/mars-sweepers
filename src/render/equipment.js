@@ -21,6 +21,7 @@ import {
 import { kitFigure } from './kit.js';
 import { cam } from './renderer.js';
 import { walkingHeight } from './scenery.js';
+import { cloth, trim, wearing } from './suits.js';
 
 // The Scuttle and the Dash have an open seat. Keep the contractor in the same white suit
 // and striped cuffs seen on the hand tools.
@@ -139,9 +140,9 @@ export function held(id) {
 // A capsule or part carried in one glove, painted like the same goods on a belt.
 function carriedGoods(item, paint) {
   const model = new T.Group();
-  mk(model, sph(0.17), WHITE, 0.3, 0.13, 0.12).scale.set(0.75, 1.2, 1.1);
-  mk(model, cyl(0.15, 0.2, 0.9, 14), WHITE, 0.38, -0.03, 0.62).rotation.x = Math.PI / 2 - 0.15;
-  mk(model, tor(0.17, 0.035), BLUE, 0.35, 0.05, 0.3);
+  mk(model, sph(0.17), cloth(WHITE), 0.3, 0.13, 0.12).scale.set(0.75, 1.2, 1.1);
+  mk(model, cyl(0.15, 0.2, 0.9, 14), cloth(WHITE), 0.38, -0.03, 0.62).rotation.x = Math.PI / 2 - 0.15;
+  mk(model, tor(0.17, 0.035), trim(BLUE), 0.35, 0.05, 0.3);
   mk(model, tor(0.17, 0.018), RUST, 0.35, 0.04, 0.38);
   batchModel(model);
   model.add(new T.Mesh(cargoGeometry(item), paint));
@@ -171,6 +172,7 @@ export function createEquipment(root, world) {
   const frame = new T.Matrix4();
   const paint = factoryPaint();
   let tool, car, drone;
+  let suit;
   let struck = -Infinity;
 
   // Lift, fall fast, then settle. Returns how far the head has dropped.
@@ -183,7 +185,7 @@ export function createEquipment(root, world) {
   function carry(item, moving, time) {
     const key = `goods:${item}`;
     if (!tools.has(key)) {
-      const model = carriedGoods(item, paint);
+      const model = wearing(suit, () => carriedGoods(item, paint));
       tools.set(key, model);
       hand.add(model);
     }
@@ -198,7 +200,7 @@ export function createEquipment(root, world) {
 
   function pose(id, sweeping, moving, time) {
     if (!tools.has(id)) {
-      const model = held(id);
+      const model = wearing(suit, () => held(id));
       tools.set(id, model);
       hand.add(model);
     }
@@ -273,7 +275,10 @@ export function createEquipment(root, world) {
     if (car) car.visible = false;
     if (kind) {
       if (!cars.has(kind)) {
-        cars.set(kind, vehicle(kind));
+        cars.set(
+          kind,
+          wearing(suit, () => vehicle(kind)),
+        );
         convoy.add(cars.get(kind));
       }
       car = cars.get(kind);
@@ -294,6 +299,18 @@ export function createEquipment(root, world) {
   }
   return {
     update,
+    // Gloves are part of the tools, so a new suit means new models.
+    dress(key) {
+      suit = key;
+      for (const models of [tools, cars]) {
+        for (const model of models.values()) {
+          model.removeFromParent();
+          model.traverse(part => part.geometry?.dispose());
+        }
+        models.clear();
+      }
+      tool = car = undefined;
+    },
     strike() {
       struck = performance.now();
     },

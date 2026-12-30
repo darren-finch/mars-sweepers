@@ -174,10 +174,10 @@
     700 31px/1.05 'Barlow Condensed',
     sans-serif;
 }
-#banner.achieved {
+#banner:is(.achieved, .award) {
   border-color: #ffd25e;
 }
-#banner.achieved b {
+#banner:is(.achieved, .award) b {
   color: #ffd25e;
 }
 #banner.assigned b {
@@ -221,6 +221,31 @@
   font-weight: 600;
   color: var(--sky);
   margin-top: 5px;
+}
+
+#closest {
+  display: grid;
+  gap: 6px;
+  margin: 9px 0 0;
+  padding: 7px 0 0;
+  border-top: 1px solid #ffffff38;
+  list-style: none;
+  font-size: 13px;
+}
+#closest[hidden] {
+  display: none;
+}
+#hud #closest progress {
+  height: 5px;
+  margin-top: 3px;
+}
+#hud #closest progress::-webkit-progress-value {
+  background: #ffd25e;
+}
+@media (max-width: 900px), (max-height: 640px), (pointer: coarse) {
+  #closest {
+    display: none;
+  }
 }
 
 /* Survey progress */

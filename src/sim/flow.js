@@ -4,6 +4,7 @@ import { drawOf, LAUNCHER } from '../data/power.js';
 import { ROBOT } from '../data/robots.js';
 import { siteOf } from '../world/lattice.js';
 import { dot } from '../world/surface.js';
+import { count } from './tally.js';
 
 const epsilon = 1e-9;
 const minute = 60 * F.hz;
@@ -212,6 +213,7 @@ function advance(state, route, speed) {
   const capacity = (BELT_RATES[belt.mk] * speed) / F.hz;
   const end = parts.at(-1);
   if (lines.length) dispatch(state.colony, route.tap, lines);
+  if (dest?.kind === 'hub') count(state.colony, 'intake', mass(end));
   if (dest) receive(state, dest, end, slot);
   if (end === belt.segments.at(-1)) belt.reason = mass(end) > epsilon ? 'Blocked output' : '';
   for (let i = parts.length - 1; i > 0; i--) {
@@ -439,8 +441,10 @@ export function flow(state) {
     for (let i = 0; i < routes.length; i++) advance(state, routes[(i + stats.ticks) % routes.length], speed);
   for (const { b, lines } of nodes) {
     b.reason = '';
-    if (machines[b.kind]) craft(b, colony, stats);
-    else if (b.kind === 'trap') collect(state, b, stats);
+    if (machines[b.kind]) {
+      craft(b, colony, stats);
+      if (!b.reason) b.ran = (b.ran || 0) + 1;
+    } else if (b.kind === 'trap') collect(state, b, stats);
     else if (b.kind === 'hopper' && mass(b.output) >= F.hopperCapacity) {
       b.reason = b.mk >= 3 ? 'Catcher full' : 'Blocked output';
     } else if (b.kind === 'dock' && mass(b.output) > ROBOT.buffer[b.mk] - 1) b.reason = 'Blocked output';

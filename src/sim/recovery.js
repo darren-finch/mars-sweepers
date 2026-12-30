@@ -104,6 +104,7 @@ function regrow(state, tier) {
     if (n === limit) break;
   }
   colony.regrowth[tier] = colony.level;
+  state.census = null;
   colony.layoutVersion++;
   state.notice = `Supply alert. ${ITEMS[dust[tier]]} is running short. The winds refilled ${n} regions. Check your map.`;
 }

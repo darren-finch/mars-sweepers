@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { M_ } from './renderer.js';
 import { softBox, softDrum } from './soft-shapes.js';
+import { cloth, trim } from './suits.js';
 const { PI, cos, sin } = Math;
 
 /* ---------- Model kit ---------- */
@@ -111,13 +112,13 @@ export function toolModel(id) {
   };
   const glove = z => {
     g.grip = z;
-    const a = mk(g, sph(0.085), WHITE, 0, 0.04, z);
+    const a = mk(g, sph(0.085), cloth(WHITE), 0, 0.04, z);
     a.scale.set(1, 0.9, 1.3);
-    const s = mk(g, cyl(0.075, 0.1, 0.5, 14), WHITE, 0.03, -0.02, z + 0.3);
+    const s = mk(g, cyl(0.075, 0.1, 0.5, 14), cloth(WHITE), 0.03, -0.02, z + 0.3);
     s.rotation.x = PI / 2;
-    mk(g, tor(0.085, 0.02), BLUE, 0.02, 0.01, z + 0.14);
+    mk(g, tor(0.085, 0.02), trim(BLUE), 0.02, 0.01, z + 0.14);
     mk(g, tor(0.085, 0.009), RUST, 0.02, 0.01, z + 0.18);
-    mk(g, sph(0.039), WHITE, -0.061, 0.068, z - 0.03).scale.z = 1.5;
+    mk(g, sph(0.039), cloth(WHITE), -0.061, 0.068, z - 0.03).scale.z = 1.5;
   };
   if (i === 0) {
     rod(0.022, 0.62, BLUE);

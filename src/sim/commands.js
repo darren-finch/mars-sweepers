@@ -17,6 +17,8 @@ import { block, blocked, openBases } from './collide.js';
 import { initBases, tickBases } from './bases.js';
 import { initMemos, tickMemos } from './memos.js';
 import { count } from './tally.js';
+import { dressCommand, initAchievements, tickAchievements } from './achievements.js';
+import { noteWork } from './deeds.js';
 import { arrival, ride, rideOn, stopsOf } from './transit.js';
 import { drive, initFleet, park } from './fleet.js';
 import { throwLoad } from './robots.js';
@@ -113,6 +115,7 @@ export function begin(world, saved, meta = {}) {
   initFinds(state);
   initBases(state);
   initMemos(state);
+  initAchievements(state);
   for (const player of players) {
     player.charge ??= 0;
     player.vehicleKind = carrierOf(colony, player).kind ?? null;
@@ -371,7 +374,7 @@ function special(state, player, kit) {
     return 0;
   }
   const ids = rings(world, regionAt(world, ...target), kit.rings);
-  player.shipment = { p: target, cargo: {}, tank: 0, pending: ids, mk: kit.mk };
+  player.shipment = { tool: kit.special, p: target, cargo: {}, tank: 0, pending: ids, mk: kit.mk };
   recharge(colony, player, kit.special);
   count(player, kit.special === 'bomb' ? 'bombs' : 'strikes');
   count(colony, kit.special === 'bomb' ? 'bombs' : 'strikes');
@@ -493,6 +496,9 @@ export function act(state, command) {
       return visit(world, player, command.label);
     case 'slot':
       return slot(state, player, command.module);
+    case 'wear':
+    case 'paint':
+      return dressCommand(state, player, command);
     case 'drive':
       return drive(state, player, command.vehicle);
     case 'step':
@@ -530,9 +536,15 @@ export function tick(state, turns) {
   weather(state);
   for (const turn of turns) {
     const { player, carrier, input, kit } = turn;
+    const { completed } = state;
+    const before = completed.length;
+    state.tiers = 0;
     turn.kg = sweep(state, player, carrier, input, kit);
+    const work = { kg: turn.kg, finished: completed.length - before, blast: player.shipment?.tool };
     turn.kg += advanceBlast(state, player.shipment);
+    work.blasted = completed.length - before - work.finished;
     turn.kg += suit(state, player, carrier, kit);
+    noteWork(state, player, kit, work);
     kg += turn.kg;
     state.tell?.(player);
   }
@@ -549,6 +561,7 @@ export function tick(state, turns) {
   tickColony(state);
   tickBases(state);
   tickMemos(state);
+  tickAchievements(state);
   state.tell?.(null);
   return kg;
 }
@@ -580,6 +593,7 @@ export function enlist(state, player) {
     (player.gifts ??= []).push(starter);
   }
   player.charge ??= 0;
+  player.earned ??= {};
   player.vehicleKind = null;
   player.vehicle = null;
 }

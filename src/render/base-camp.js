@@ -5,6 +5,7 @@ import { HALL, padAt, PADS, STATIONS, STN, WALL } from '../data/scenery.js';
 import { regionAt } from '../world/grid.js';
 import { hasKit, kit } from './kit.js';
 import * as shared from './models.js';
+import { DEPOT_PAINT } from './suits.js';
 const { BLUE, DARK, GLOW, RUST, STEEL, WHITE, YEL, box, cyl, mk, sph, toolModel, tor } = shared;
 const { PI, cos, round, sin } = Math;
 
@@ -325,9 +326,9 @@ export function baseCamp(world) {
     const w = 2.5;
     if ([23, 0, 5, 6, 17, 18].includes(k)) {
       shared.mk(p, shared.box(w, 0.9, 0.4), shared.WHITE, 0, WALL - 0.45, 0);
-      shared.mk(p, shared.box(w, 0.14, 0.5), shared.BLUE, 0, WALL - 0.95, 0);
+      shared.mk(p, shared.box(w, 0.14, 0.5), DEPOT_PAINT.trim, 0, WALL - 0.95, 0);
       const side = [0, 6, 18].includes(k) ? 1 : -1;
-      shared.mk(p, shared.box(0.3, WALL - 0.9, 0.6), RUST, side * 1.12, (WALL - 0.9) / 2, 0);
+      shared.mk(p, shared.box(0.3, WALL - 0.9, 0.6), DEPOT_PAINT.base, side * 1.12, (WALL - 0.9) / 2, 0);
     } else if ([2, 3, 8, 9, 14, 15, 20, 21].includes(k)) {
       shared.mk(p, shared.box(w, 1.3, 0.4), shared.WHITE, 0, 0.65, 0);
       shared.mk(p, shared.box(w, 0.8, 0.4), shared.WHITE, 0, WALL - 0.4, 0);
@@ -335,7 +336,8 @@ export function baseCamp(world) {
       shared.mk(p, shared.box(0.16, 1.95, 0.42), shared.WHITE, 1.18, 2.25, 0);
       shared.mk(p, shared.box(2.3, 1.9, 0.05), glass, 0, 2.25, 0).castShadow = false;
     } else shared.mk(p, shared.box(w, WALL, 0.4), shared.WHITE, 0, WALL / 2, 0);
-    if (![23, 0, 5, 6, 17, 18].includes(k)) shared.mk(p, shared.box(w, 0.3, 0.46), RUST, 0, 0.35, 0);
+    if (![23, 0, 5, 6, 17, 18].includes(k))
+      shared.mk(p, shared.box(w, 0.3, 0.46), DEPOT_PAINT.base, 0, 0.35, 0);
   }
   const shell = new T.MeshStandardMaterial({ color: shared.WHITE, roughness: 0.6, side: T.DoubleSide }),
     dome = shared.mk(g, sph(HALL + 0.4, 0, 6.3, 0.36, 1.211), shell, 0, WALL, 0);
@@ -343,8 +345,8 @@ export function baseCamp(world) {
   const eye = shared.mk(g, sph(HALL + 0.4, 0, 6.3, 0, 0.36), glass, 0, WALL, 0);
   eye.scale.y = dome.scale.y;
   eye.castShadow = false;
-  shared.mk(g, tor(HALL + 0.3, 0.16), shared.BLUE, 0, WALL, 0).rotation.x = PI / 2;
-  shared.mk(g, tor(3.3, 0.12), shared.BLUE, 0, WALL + 3.37, 0).rotation.x = PI / 2;
+  shared.mk(g, tor(HALL + 0.3, 0.16), DEPOT_PAINT.trim, 0, WALL, 0).rotation.x = PI / 2;
+  shared.mk(g, tor(3.3, 0.12), DEPOT_PAINT.trim, 0, WALL + 3.37, 0).rotation.x = PI / 2;
   sign(
     g,
     6,

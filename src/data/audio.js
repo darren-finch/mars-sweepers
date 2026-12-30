@@ -140,6 +140,15 @@ export const RECORDED = {
   deny: { keep: 0, play: [['deny', 0.4]] },
   region: { keep: 0.7, play: [['region', 0.5]] },
   achieved: { keep: 0.7, play: [['achieved', 0.45]] },
+  // A certificate: the same chord, stamped and filed.
+  award: {
+    keep: 0.7,
+    play: [
+      ['achieved', 0.4],
+      ['latch', 0.35, 0.55],
+      ['typing', 0.3, 0.8],
+    ],
+  },
   // Ledger types the new goal out.
   assigned: {
     keep: 0.6,

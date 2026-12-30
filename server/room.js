@@ -16,7 +16,7 @@ const COMMANDS = new Set(
     'brew bed ride recall slot drive store take select equip unequip moveItem pack drop pickUp upgradeBag ' +
     'advance research upgradeKit project pauseItem recallVehicle ' +
     'build route remove move copy paste configure upgrade link ' +
-    'buyRobot upgradeFleet fleetAuto moveCrew'
+    'buyRobot upgradeFleet fleetAuto moveCrew wear paint'
   ).split(' '),
 );
 
@@ -46,6 +46,7 @@ function seen(client) {
     pitch: player.pitch,
     altitude: player.altitude,
     tool: player.tool,
+    suit: player.suit,
     vehicle: player.vehicle,
     vehicleKind: player.vehicleKind,
     sweeping: !!turn?.sweep && player.tool != null && !!TOOLS[player.tool].tank,
@@ -172,7 +173,7 @@ export class Room {
 
   queueInput(client, { steps, watch }) {
     if (!Array.isArray(steps)) return;
-    client.watch = Number.isInteger(watch) ? watch : undefined;
+    client.watch = Number.isInteger(watch) || watch === 'achievements' ? watch : undefined;
     for (const { seq, ticks, input } of steps.slice(0, COOP.maxQueue)) {
       if (!Number.isInteger(seq) || seq <= (client.queue.at(-1)?.seq ?? client.ack.seq)) continue;
       if (!Number.isInteger(ticks) || ticks < 0 || ticks > COOP.maxQueue) continue;

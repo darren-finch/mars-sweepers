@@ -1,6 +1,6 @@
 import { milestoneText } from './goal.js';
 
-const SECONDS = { achieved: 1.9, assigned: 1.9, celebrate: 4.5, found: 3.4, online: 3.4 };
+const SECONDS = { achieved: 1.9, award: 3.6, assigned: 1.9, celebrate: 4.5, found: 3.4, online: 3.4 };
 
 // Achievements all count, and come first. Of the new goals, only the newest of each
 // kind still matters: one delivery can finish several phases at once.

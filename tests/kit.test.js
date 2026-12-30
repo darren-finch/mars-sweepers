@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { ACHIEVEMENTS } from '../src/data/achievements.js';
 import { LANDING } from '../src/data/landing.js';
 import { TOOLS, VEHICLES } from '../src/data/kit.js';
 import { park } from '../src/sim/fleet.js';
@@ -251,7 +252,8 @@ test('ground pound lands, finishes once and awards salvage through the colony', 
   assert.equal(p.altitude, 0);
   assert.equal(world.remaining[id], 0);
   assert.equal(colony.finished, before + 1);
-  assert.equal(colony.hub.salvage, 1);
+  const prizes = ACHIEVEMENTS.reduce((n, row) => n + (row.key in colony.earned ? row.salvage : 0), 0);
+  assert.equal(colony.hub.salvage, 1 + prizes);
   assert.equal(p.cargo.red, LANDING.kg);
 });
 

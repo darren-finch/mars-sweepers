@@ -123,7 +123,7 @@ test('vehicles automatically sweep a chase unless travelling with their sweeper 
   assert.equal(state.colony.localWeather.swept, dt);
 });
 
-test('loading a half-caught whirl preserves the route, personal Storm Chaser count and next schedule', () => {
+test('loading a half-caught whirl preserves the route, personal count and next schedule', () => {
   const state = spawn();
   state.players[0].weatherCaught = 9;
   for (let i = 0; i < 40; i++) follow(state);
@@ -137,7 +137,7 @@ test('loading a half-caught whirl preserves the route, personal Storm Chaser cou
   for (const game of [state, copy]) {
     for (let i = 40; i < LOCAL_WEATHER.catchSeconds * LANDING.hz; i++) follow(game);
     assert.equal(game.players[0].weatherCaught, 10);
-    assert.match(game.notice, /Storm Chaser/);
+    assert.match(game.notice, /caught/);
     assert.equal(game.colony.hub.salvage, WEATHERS[1].salvage);
   }
   assert.equal(copy.colony.rng, state.colony.rng);

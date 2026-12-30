@@ -74,6 +74,40 @@
   font-size: 17px;
   color: var(--ink);
 }
+.station .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.station .chip {
+  padding: 0 12px;
+  background: #fff;
+  color: var(--ink);
+}
+.station .chip.on {
+  background: var(--blue);
+  color: #fff;
+}
+.station .award {
+  padding: 10px 16px;
+}
+.station .award progress {
+  margin: 4px 0;
+}
+.station .award small {
+  color: var(--soft);
+}
+.station .swatch {
+  display: flex;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.station .swatch i {
+  width: 26px;
+  height: 44px;
+}
 #founding {
   position: fixed;
   inset: 0;

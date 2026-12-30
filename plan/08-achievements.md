@@ -6,6 +6,10 @@
 - **Scaling:** the counts below are for the small planet. Counts tied to planet size (regions, belt length, throughput) scale with the planet, and the rest stay fixed.
 - **Screen:** achievements are grouped by category, with progress bars on counting achievements and the next three closest shown on the HUD's goal panel. Every achievement goal shows current progress against its target.
 - **Feedback:** an achievement plays one cue when it is earned. When a new priority achievement is assigned to the HUD goal panel, play the assignment cue from plan 13.
+- **Scaled counts:** 4, 5, 6 and 16 multiply by 1, 4 and 14. 72 needs 100, 250 or 600 kg/s and 73 needs 1,000, 2,500 or 5,000 kg/s.
+- **Who earns it:** the team earns most of them. 14, 15, 21, 22, 26 to 29, 36 to 45, 48, 49, 99 and 100 belong to one contractor, and pay the colony only the first time.
+- **State of the Art** needs a fleet of at least ten. **Ahead of Schedule** is the only one that can be missed.
+- **Creative worlds** earn nothing and have every colour open.
 
 ## Cleaning and regions (15)
 

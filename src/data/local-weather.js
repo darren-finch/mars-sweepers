@@ -13,7 +13,6 @@ export const LOCAL_WEATHER = {
   catchRange: 5,
   vehicleRange: 6,
   catchSeconds: 1.6,
-  stormChaser: 10,
   drawRange: 95,
   particles: 192,
   burstSeconds: 0.8,

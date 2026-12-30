@@ -160,7 +160,8 @@ export function tickPower(state) {
       stored = 0,
       capacity = 0,
       panels = 0,
-      users = 0;
+      users = 0,
+      lit = 0;
     let live = false;
     const batteries = [];
     for (const { b, p } of members) {
@@ -171,6 +172,7 @@ export function tickPower(state) {
         b.made = peakOf(colony, b.mk) * sunlight(colony, p, sun);
         made += b.made;
         panels++;
+        if (b.made > 0) lit++;
         live = true;
       } else if (b.kind === 'battery') {
         const most = capacityOf(colony, b.mk);
@@ -203,7 +205,7 @@ export function tickPower(state) {
     }
     const after = batteries.reduce((n, { b }) => n + b.charge, 0);
     if (!live) dark += users;
-    else views.push({ id, made, wanted, used, share, stored: after, capacity, panels, users });
+    else views.push({ id, made, wanted, used, share, stored: after, capacity, panels, lit, users });
   }
   state.power = { grids: views, dark };
   return switched;

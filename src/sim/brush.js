@@ -7,6 +7,7 @@ import { neighbours, regionAt } from '../world/grid.js';
 import { centre, maskPoints } from '../world/surface.js';
 import { equipment, tierBonus } from './kit.js';
 import { sweepOrder } from './robot-motion.js';
+import { count } from './tally.js';
 
 const cells = rules.maskSize ** 2;
 const kgPerUnit = rules.kg / (cells * 255);
@@ -106,8 +107,12 @@ function residue(distance, radius) {
   return t <= 0 ? 0 : t >= 1 ? 255 : 255 * smooth(t);
 }
 
-function collect(carrier, tier, kg) {
+// Only contractors sweep into a carrier, so this is also where their dust is counted.
+function collect(state, carrier, tier, kg) {
   const item = RAW_DUST[tier];
+  count(state.colony, 'swept', kg);
+  count(state.colony, `swept ${item}`, kg);
+  state.tiers |= 1 << tier;
   carrier.cargo ??= {};
   carrier.cargo[item] = (carrier.cargo[item] || 0) + kg;
   carrier.tank += kg;
@@ -143,7 +148,7 @@ export function clearRegions(state, ids, carrier, mk, capacity) {
     const open = world.features[id] === 2 ? samples(state, id).open : cells;
     const mass = (world.remaining[id] / 65535) * rules.kg * (open / cells);
     if (mass > capacity - carrier.tank) continue;
-    collect(carrier, tier, mass);
+    collect(state, carrier, tier, mass);
     finish(state, id);
     kg += mass;
   }
@@ -264,7 +269,7 @@ export function brush(state, carrier, point, tool = equipment(state.colony, carr
       taken += take;
     }
     update(state, other, mask);
-    if (taken) collect(carrier, tier, taken * kgPerUnit);
+    if (taken) collect(state, carrier, tier, taken * kgPerUnit);
     kg += taken * kgPerUnit;
   }
   return kg;

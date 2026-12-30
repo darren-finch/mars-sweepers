@@ -2,6 +2,7 @@
 import { DUST, goods, ITEMS } from '../data/factory.js';
 import { LEVELS } from '../data/progression.js';
 import { BASES } from '../data/colonies.js';
+import { ACHIEVEMENTS, DEEDS, targetOf } from '../data/achievements.js';
 
 const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 export const num = n => format.format(Math.floor((n || 0) + 1e-6));
@@ -63,6 +64,23 @@ export function projectLine({ phase }, colony, count) {
   };
 }
 
+// One achievement: what it is called, what to do, and how far along it is.
+export function achievementText(row, now, size) {
+  const target = targetOf(row, size);
+  const minutes = DEEDS.early[size];
+  const unit = row.unit ?? '';
+  return {
+    title: row.name,
+    text: row.text.replace('{n}', num(target)).replace('{minutes}', num(minutes)),
+    // A yes or no needs no count.
+    progress:
+      target > 1 && row.ask[0] !== 'level' ? `${num(Math.min(now, target))} of ${num(target)}${unit}` : '',
+    share: Math.min(1, now / target),
+  };
+}
+
+const rowOf = key => ACHIEVEMENTS.find(row => row.key === key);
+
 // The two beats of a milestone, and the bigger one for a colony level.
 export function milestoneText(event) {
   const { type, kind, name, station } = event;
@@ -78,6 +96,18 @@ export function milestoneText(event) {
       text: 'It shares the hub, and transit pods run to it.',
       cue: 'online',
     };
+  if (kind === 'achievement') {
+    const row = rowOf(event.key);
+    if (type === 'assigned')
+      return {
+        title: `Next achievement: ${name}`,
+        text: achievementText(row, 0, event.size ?? 0).text,
+        cue: 'assigned',
+      };
+    const pay = event.salvage ? ` ${num(event.salvage)} salvage is in the hub.` : '';
+    const prize = row.suit ? ' You won a suit colour.' : row.paint ? ' You won depot paint.' : '';
+    return { title: `Achievement: ${name}`, text: `${row.line}${pay}${prize}`, cue: 'award' };
+  }
   if (kind === 'level') return { title: `${name} is open!`, text: `${event.reward}.`, cue: 'celebrate' };
   if (type === 'assigned') {
     if (kind === 'phase')

@@ -4,6 +4,7 @@ import { POWER } from '../data/power.js';
 import { siteOf } from '../world/lattice.js';
 import { dot, mix } from '../world/surface.js';
 import { atControls, discover } from './bases.js';
+import { markClean } from './deeds.js';
 import { initProgress, progress, progressCommand, required } from './progression.js';
 import { buildPlans, construct, initLayout, settle } from './construction.js';
 import { flow, receive } from './flow.js';
@@ -23,7 +24,7 @@ export function initColony(state) {
   colony.regrowth ??= {};
   colony.regrown ??= [];
   state.events ??= [];
-  state.credited = 0;
+  state.credited ??= 0;
   for (const p of state.players) p.cargo ??= p.tank ? { red: p.tank } : {};
   initProgress(state);
   initLayout(state);
@@ -121,6 +122,7 @@ export function colonyCommand(state, player, command) {
 
 function credit(state, id) {
   const { colony, world } = state;
+  markClean(state, id);
   colony.hub.salvage = (colony.hub.salvage || 0) + world.biome[id];
   state.stockChanged = true;
   discover(state, id);

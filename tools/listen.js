@@ -167,6 +167,7 @@ try {
     'deny',
     'pickup',
     'achieved',
+    'award',
     'assigned',
     'celebrate',
     'pound',

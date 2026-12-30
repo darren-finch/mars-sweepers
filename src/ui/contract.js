@@ -17,7 +17,8 @@ import { createInventory } from './inventory.js';
 import { createBuilder } from './build-menu.js';
 import { beltBlockage, createSitePanel, problemOf, siteName } from './site-panel.js';
 import { cap, withKeys } from './keycap.js';
-import { goalLine, projectLine } from './goal.js';
+import { achievementText, goalLine, projectLine } from './goal.js';
+import { ACHIEVEMENTS } from '../data/achievements.js';
 import { createMilestones } from './milestones.js';
 import { BUILD_KEYS, DISPLAY, LOOK_METRES } from '../data/interface.js';
 import { createControls } from './controls.js';
@@ -154,7 +155,7 @@ export function createUI({
     controls: createControlsPanel({ send: command, close, site: () => controlSite }),
     transit: createTransitPanel({ send: command, close }),
     recall: createRecallPanel({ send: command, close }),
-    records: createRecords({ close, watch: () => startFounding(latest) }),
+    records: createRecords({ send: command, close, watch: () => startFounding(latest) }),
   };
   let controlSite = 0; // The dark base whose controls are open.
   const cards = createMemoCards();
@@ -183,7 +184,7 @@ export function createUI({
   const fresh = []; // Parts of the HUD that just got a new goal.
   const milestones = createMilestones({
     cue: name => feedback({ type: name }),
-    assigned: kind => fresh.push(kind === 'phase' ? 'project' : 'goal'),
+    assigned: kind => fresh.push({ phase: 'project', achievement: 'closest' }[kind] ?? 'goal'),
   });
   let look = null; // The building, belt, station or vehicle in front of the player.
   const builder = createBuilder({
@@ -758,6 +759,32 @@ export function createUI({
       : 'Find red dust beyond the blue lines. The depot floor is clean enough.';
   }
 
+  // The three nearest achievements. The rows stay put, so only their words change.
+  function updateClosest(rows, size) {
+    const node = get('closest');
+    node.hidden = !rows.length;
+    while (node.children.length > rows.length) node.lastChild.remove();
+    rows.forEach(({ key, now }, i) => {
+      const line =
+        node.children[i] ??
+        node.appendChild(
+          Object.assign(document.createElement('li'), {
+            innerHTML: '<b></b> <span></span><progress max="1"></progress>',
+          }),
+        );
+      const { title, text, progress, share } = achievementText(
+        ACHIEVEMENTS.find(row => row.key === key),
+        now,
+        size,
+      );
+      const [name, words, bar] = line.children;
+      name.textContent = title;
+      words.textContent = progress ? `${text} ${progress}.` : text;
+      bar.value = share;
+      bar.hidden = !progress;
+    });
+  }
+
   function updateGoals({ progress, colony, world, players: [p] }) {
     const { goal } = progress;
     const next = goalLine(goal, { used: p.modules.length, slots: colony.level });
@@ -765,6 +792,7 @@ export function createUI({
     get('goalBar').hidden = !goal || goal.action !== 'buy';
     get('goalBar').value = goal?.share ?? 0;
     get('goal').classList.toggle('ready', !!goal?.ready);
+    updateClosest(progress.closest ?? [], world.size);
     const line = projectLine(progress, colony, world.count);
     write('projectTitle', line.title);
     write('projectDetail', line.detail);
@@ -862,7 +890,7 @@ export function createUI({
     update,
     setOrbit,
     get watching() {
-      return site.target ?? look?.id;
+      return overlay === 'records' ? 'achievements' : (site.target ?? look?.id);
     },
     get paused() {
       return playing && menu.isOpen;

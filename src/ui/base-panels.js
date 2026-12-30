@@ -1,9 +1,12 @@
 // Small windows for the outlying bases and the way between them, and the colony's
 // records: memos, recordings and statistics.
+import { ACHIEVEMENTS, CATEGORIES, PAINTS, SUITS } from '../data/achievements.js';
 import { BASES } from '../data/colonies.js';
 import { LOGS } from '../data/memos.js';
+import { canUse } from '../sim/achievements.js';
 import { memoOf } from '../sim/memos.js';
 import { rideSeconds, stopNear, stopsOf } from '../sim/transit.js';
+import { achievementText } from './goal.js';
 import { controlText } from './settings.js';
 import { covers, createStation, needs, num } from './station.js';
 
@@ -154,13 +157,88 @@ export const figureList = state =>
     .map(([label, value]) => `<div><span>${label}</span><b>${value}</b></div>`)
     .join('')}</div>`;
 
-export function createRecords({ close, watch }) {
-  return createStation({
+const rowsOf = category => ACHIEVEMENTS.filter(row => !category || row.category === category);
+
+function achievementRow(row, { now = 0, done, late } = {}, size) {
+  const { title, text, progress, share } = achievementText(row, now, size);
+  const prize = row.suit
+    ? `Suit colour: ${SUITS[row.suit].name}`
+    : row.paint
+      ? `Depot paint: ${PAINTS[row.paint].name}`
+      : '';
+  const reward = `${row.salvage} salvage${prize ? `. ${prize}` : ''}`;
+  const state = done
+    ? '<span class="tag">Earned</span>'
+    : late
+      ? '<span class="tag">Too late here</span>'
+      : `<b>${progress}</b>`;
+  return `<article class="award${done ? ' done' : ''}"><div><h3>${title}</h3><p>${done ? row.line : text}</p>
+    ${done || late ? '' : `<progress max="1" value="${share.toFixed(3)}" aria-label="${title}"></progress>`}
+    <small>${reward}${row.mine ? '. Yours alone' : ''}</small></div>${state}</article>`;
+}
+
+function achievements({ state, button }, chosen) {
+  if (state.colony.creative) return '<p>Creative worlds keep no score. Every colour is open to you.</p>';
+  const known = new Map((state.achievements ?? []).map(entry => [entry.key, entry]));
+  const earned = rows => rows.filter(row => known.get(row.key)?.done).length;
+  const chip = (key, name) =>
+    button(
+      `${name} ${earned(rowsOf(key))}/${rowsOf(key).length}`,
+      { type: 'show', category: key },
+      {
+        style: key === chosen ? 'chip on' : 'chip',
+      },
+    );
+  // What is still to do comes first, nearest to done at the top.
+  const share = row => {
+    const entry = known.get(row.key);
+    return !entry ? 0 : entry.done ? -1 : achievementText(row, entry.now, state.world.size).share;
+  };
+  const rows = rowsOf(chosen).sort((a, b) => share(b) - share(a));
+  return `<div class="chips">${chip('', 'All')}${Object.entries(CATEGORIES)
+    .map(([key, name]) => chip(key, name))
+    .join('')}</div>${rows.map(row => achievementRow(row, known.get(row.key), state.world.size)).join('')}`;
+}
+
+const css = hex => `#${hex.toString(16).padStart(6, '0')}`;
+const swatch = (...colours) =>
+  `<span class="swatch">${colours.map(c => `<i style="background:${css(c)}"></i>`).join('')}</span>`;
+
+function colours({ state, button }) {
+  const [player] = state.players;
+  function list(field, all, type, current, plain) {
+    return Object.entries(all)
+      .map(([key, { name, ...tints }]) => {
+        const [a, b] = Object.values(tints);
+        const source = ACHIEVEMENTS.find(row => row[field] === key);
+        const open = canUse(state, player, field, key);
+        const label = key === current ? 'In use' : 'Use';
+        return `<article>${swatch(a ?? plain[0], b ?? plain[1])}<div><h3>${name}</h3>${
+          open ? '' : `<p>Earn ${source.name} to open it.</p>`
+        }</div>${open ? button(label, { type, key }, { disabled: key === current }) : ''}</article>`;
+      })
+      .join('');
+  }
+  return `<h3 class="heading">Suit colours</h3>${list('suit', SUITS, 'wear', player.suit ?? 'standard', [0xf4efe9, 0x2f8fe0])}
+    <h3 class="heading">Depot paint</h3>${list('paint', PAINTS, 'paint', state.colony.paint ?? 'standard', [0x2f8fe0, 0xc9532a])}`;
+}
+
+export function createRecords({ close, watch, send }) {
+  let category = '';
+  const station = createStation({
     id: 'recordsPanel',
     title: 'Colony records',
-    tabs: { memos: 'Memos', recordings: 'Recordings', statistics: 'Statistics' },
+    tabs: {
+      achievements: 'Achievements',
+      memos: 'Memos',
+      recordings: 'Recordings',
+      statistics: 'Statistics',
+      colours: 'Colours',
+    },
     closeKey: 'records',
     pages: {
+      achievements: page => achievements(page, category),
+      colours,
       memos,
       recordings,
       statistics: ({ state, button }) =>
@@ -171,9 +249,16 @@ export function createRecords({ close, watch }) {
         }`,
     },
     close,
-    async onCommand() {
+    async onCommand(command) {
+      if (command.type === 'show') {
+        category = command.category;
+        station.redraw();
+        return;
+      }
+      if (command.type !== 'watch') return send(command);
       close();
       watch();
     },
   });
+  return station;
 }

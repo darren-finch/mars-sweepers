@@ -8,7 +8,7 @@ import { cellPoint } from '../world/lattice.js';
 // Version 9 rebuilt every region and put buildings on a 1 m grid. Nothing from
 // before it can be converted, so older saves are deleted when the game opens.
 // Later versions must convert from here instead.
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 const OLDEST = 9;
 
 export const isRetired = ({ version }) => !(version >= OLDEST);
@@ -143,6 +143,8 @@ export function upgrade(state) {
   if (state.version < 11) initRobots(state);
   if (state.version < 12) givePower(state);
   if (state.version < 13) openBases(state);
+  // Version 14 added achievements. Opening the world pays an older colony for the ones
+  // it has already earned, which needs the finished planet and not just the save.
   state.version = SAVE_VERSION;
   return state;
 }

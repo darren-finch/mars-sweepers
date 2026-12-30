@@ -345,6 +345,7 @@ window.marsSweepers = {
   command,
   metrics,
   cue: sound.cue,
+  announce: events => ui.milestones(events),
   toTitle: quit,
   get coop() {
     return coop;

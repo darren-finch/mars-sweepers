@@ -8,6 +8,7 @@ import { siteOf } from '../world/lattice.js';
 import { dot } from '../world/surface.js';
 import { aim } from './commands.js';
 import { beltView, siteView, statsView } from './flow.js';
+import { achievementsView, featuredView } from './achievements.js';
 import { goalView } from './goals.js';
 import { inventoryView } from './inventory.js';
 import { powerView } from './power.js';
@@ -92,6 +93,7 @@ export function createObserver() {
         basesFound: colony.basesFound,
         satellites: colony.satellites,
         founded: colony.founded,
+        paint: colony.paint,
         finished: colony.finished,
         level: colony.level,
         research: colony.research,
@@ -116,7 +118,13 @@ export function createObserver() {
     if (!edited && !now && colony.ticks - lastReport < LANDING.hz / 4) return snapshot;
     lastReport = colony.ticks;
     lastLayout = colony.layoutVersion;
-    snapshot.progress = { ...progressView(state, player), goal: goalView(state, player) };
+    snapshot.progress = {
+      ...progressView(state, player),
+      goal: goalView(state, player),
+      closest: featuredView(state, player),
+    };
+    // The whole list is only worth sending while someone is reading it.
+    if (watch === 'achievements') snapshot.achievements = achievementsView(state, player);
     snapshot.stats = { ...statsView(state), power: powerView(state) };
     snapshot.sites = nearbySites(state, player, watch);
     snapshot.fleet = fleetView(state);
@@ -129,6 +137,7 @@ export function createObserver() {
     snapshot.colony.advancements = colony.advancements;
     snapshot.colony.memos = colony.memos;
     snapshot.colony.tally = colony.tally;
+    snapshot.colony.earned = colony.earned;
     if (edited) {
       snapshot.colony.regrown = colony.regrown;
       snapshot.colony.buildings = colony.buildings.map(b => pick(b, BUILDING_KEYS));

@@ -6,6 +6,7 @@ import { regionAt } from '../world/grid.js';
 import { ruinIds } from '../world/props.js';
 import { heightAt } from '../world/surface.js';
 import { baseCamp } from './base-camp.js';
+import { wearing } from './suits.js';
 import { hasKit, kit, kitGeometry } from './kit.js';
 import {
   BLUE,
@@ -607,9 +608,9 @@ function lighting(world, root) {
   };
 }
 
-function heldTools(group) {
+function heldTools(group, suit) {
   const tools = [0, 1, 2, 3].map(i => {
-    const model = batchModel(toolModel(i));
+    const model = batchModel(wearing(suit, () => toolModel(i)));
     model.traverse(part => {
       part.castShadow = false;
       part.receiveShadow = false;
@@ -651,8 +652,15 @@ export function createScenery(world, root) {
   const light = lighting(world, root);
   const sites = landmarks(world, surface);
   const features = biomeFeatures(world, surface);
-  const tools = heldTools(held);
+  let tools = heldTools(held);
   return {
+    dress(suit) {
+      for (const model of [...held.children]) {
+        model.removeFromParent();
+        model.traverse(part => part.geometry?.dispose());
+      }
+      tools = heldTools(held, suit);
+    },
     update(player, time, orbit, storm, sweeping, moving, { skyOffset = 0, restored = [], dawn = null } = {}) {
       up.fromArray(player.p).normalize();
       light(up, time + skyOffset, orbit, storm, dawn);
