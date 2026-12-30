@@ -18,6 +18,9 @@ export const COOP = {
   nameLength: 20,
   worldNameLength: 40,
   codeLength: 6,
+  chatLength: 200,
+  chatBurst: 4,
+  chatSeconds: 3,
   // No vowels, and nothing that looks like something else.
   codeLetters: 'BCDFGHJKLMNPQRSTVWXZ23456789',
   // Seconds between tries, then how long to keep trying before giving up.

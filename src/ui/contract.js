@@ -124,6 +124,7 @@ export function createUI({
   feedback,
   removeWorld,
   shared = () => null,
+  coop,
 }) {
   const options = [...document.querySelectorAll('#planets button')];
   let worlds = [];
@@ -309,6 +310,7 @@ export function createUI({
     save,
     quit,
     erase,
+    coop,
   });
   const controls = createControls({
     orbit,
@@ -845,6 +847,16 @@ export function createUI({
     }
     fillBelt(p, colony);
     get('dock').classList.toggle('driving', !!vehicle);
+    const speed = get('speed');
+    speed.hidden = !vehicle;
+    if (vehicle) {
+      const pace = p.speed || 0;
+      const top = state.kit.speed ?? 0;
+      speed.textContent =
+        pace < -0.2
+          ? `Reverse ${Math.abs(pace).toFixed(1)} m/s`
+          : `${Math.max(0, pace).toFixed(1)} of ${top.toFixed(0)} m/s`;
+    }
     get('bBuild').hidden = !p.owned.includes(HAMMER);
     const hammerOut = p.tool === HAMMER && p.vehicle == null;
     get('bBelt').hidden = get('bMove').hidden = get('bDemolish').hidden = !hammerOut;

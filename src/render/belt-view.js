@@ -87,11 +87,13 @@ export function beltView(site, paint) {
     });
   }
 
-  function update({ ticks, activeBelts }) {
+  function update({ ticks, drawTicks, activeBelts }) {
     old = null;
-    if (lastReport === activeBelts && lastTicks === ticks) return;
-    lastTicks = ticks;
-    const phase = calm ? 0.5 : (ticks % STEP) / STEP;
+    // Co-op beats arrive slower than the screen. Draw from the local clock between them.
+    const shown = drawTicks ?? ticks;
+    if (lastReport === activeBelts && lastTicks === shown) return;
+    lastTicks = shown;
+    const phase = calm ? 0.5 : (((shown % STEP) + STEP) % STEP) / STEP;
     if (!calm) for (const geometry of treads) moveTreads(geometry, phase);
     if (lastReport !== activeBelts) {
       lastReport = activeBelts;
@@ -103,7 +105,7 @@ export function beltView(site, paint) {
     }
     for (const { mask, transform, turn, orientation, first, last } of spans.values()) {
       const goods = mask & ~blocked;
-      const item = cargoItem(goods, ticks);
+      const item = cargoItem(goods, Math.floor(shown));
       if (!item) continue;
       const stopped = !!(mask & blocked);
       const t = calm || stopped ? 0.5 : phase;

@@ -279,7 +279,7 @@ Belts and gantries may stand over unfinished regions. The player can walk under 
 
 ### Ramp towers
 
-A ramp tower is a 1 m build piece that lifts or lowers a belt by one deck. Place it in the run, same as a belt cell. The ghost shows the climb. Height changes stay on the hex headings.
+A ramp tower is a 1 m build piece that lifts or lowers a belt by one deck. Place it in the run, same as a belt cell. The ghost shows the climb. Height changes stay on the hex headings. Ramp and bridge posts sit on the hex corners, outside the six belt lanes, so a 60° approach clears the frame.
 
 The belt bridge stays as the long crossing piece for a high span. Stacked decks already let one line pass over another on the same cells.
 

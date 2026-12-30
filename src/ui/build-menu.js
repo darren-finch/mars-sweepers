@@ -6,6 +6,7 @@ import { buildingPicture } from '../render/factory.js';
 import {
   affordable,
   beltAt,
+  beltClick,
   beltStart,
   buildingAt,
   costOf,
@@ -439,10 +440,36 @@ export function createBuilder(hooks) {
     return obj ?? beltAt(state.colony, cursor, look?.deck ?? deck);
   }
 
+  // One metre of ghost belt, before the second click draws the whole route.
+  function metreGhost(into) {
+    if (cursor == null) return {};
+    const ring = cellRing(state.world, cursor);
+    const docks = hit && !hit.path ? docksOf(state.world, hit) : null;
+    const mouth = into ? docks?.inputs[0] : docks?.outputs[0];
+    const heading = mouth ? state && cellRing(state.world, mouth.cell).indexOf(hit.cell) : 0;
+    const next = ring[(heading + 6) % 6];
+    if (next == null) return {};
+    const path = into ? [next, cursor] : [cursor, next];
+    return { kind: 'belt', path, decks: [sender().start, sender().start], mk, id: -1 };
+  }
+
   function aimBelt() {
     hit = beltHit();
     if (anchor === null) {
-      const { starts, reason } = beltStart(state, sender());
+      const click = beltClick(state, sender());
+      if (click.sink) {
+        problem = null;
+        ghost = {
+          buildings: hit ? [{ ...hit, colors: hit.cells?.map(() => 'green') ?? [] }] : [],
+          belts: [],
+          colors: [],
+          docks: [],
+          marks: cursor == null ? [] : [{ cell: cursor, deck: sender().start, role: 'to' }],
+          ...metreGhost(true),
+        };
+        return;
+      }
+      const { starts, reason } = click.starts ? click : beltStart(state, sender());
       problem = reason ?? null;
       const docks = [];
       if (starts?.length === 1 && hit && !hit.path) {
@@ -459,6 +486,7 @@ export function createBuilder(hooks) {
         colors: [],
         docks,
         marks: cursor == null ? [] : [{ cell: cursor, deck: sender().start, role: 'from' }],
+        ...metreGhost(false),
       };
       return;
     }
@@ -635,7 +663,10 @@ export function createBuilder(hooks) {
   function describeBelt() {
     if (problem) return status(problem, 'red');
     const fromName = hit ? nameOf(hit).toLowerCase() : 'the ground';
-    if (anchor === null)
+    if (anchor === null) {
+      const click = beltClick(state, sender());
+      if (click.sink)
+        return status(`This ${fromName} takes the belt. Aim at an output, the ground, or another belt.`);
       return status(
         hit
           ? `Send goods from the ${fromName}.`
@@ -643,6 +674,7 @@ export function createBuilder(hooks) {
             ? `Start on the ${nameOf(aimed()).toLowerCase()} at ${deck} m.`
             : 'Start on the ground, a building or a belt.',
       );
+    }
     const source = byId(anchor.from);
     const startGantry = gantryAt(anchor.fromCell);
     const startName = source
@@ -653,7 +685,6 @@ export function createBuilder(hooks) {
     if (!ghost?.path) return status(`From ${startName}. Aim at the ground, a building or another belt.`);
     const length = ghost.path.length;
     const cost = costOf('belt', mk, length);
-    const planned = source?.planned || hit?.planned || !affordable(state.colony.hub, cost);
     const endGantry = gantryAt(cursor);
     const target = !hit
       ? endGantry
@@ -662,6 +693,7 @@ export function createBuilder(hooks) {
       : hit.path
         ? 'to the belt'
         : `to the ${nameOf(hit).toLowerCase()}, slot at ${ghost.decks.at(-1)} m`;
+    const planned = source?.planned || hit?.planned || !affordable(state.colony.hub, cost);
     status(
       `${length} m from ${startName} ${target}.${planned ? ' It gets built when supplies arrive.' : ''}`,
       'green',
@@ -759,7 +791,7 @@ export function createBuilder(hooks) {
         feedback({ type: 'deny' });
         return message(problem);
       }
-      anchor = sender();
+      anchor = { ...sender(), sink: !!beltClick(state, sender()).sink };
       deck = anchor.start;
       press.sender = true;
       feedback({ type: 'beltStart' });

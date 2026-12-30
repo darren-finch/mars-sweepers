@@ -1,5 +1,20 @@
 # Changelog
 
+## 29 December 2026: Co-op polish
+
+- Finished buildings stay solid after the hammer is put away. Other contractors hold a tool without a third first-person sleeve. Co-op belts and your own brush follow the local clock between server beats.
+- Ramp and bridge posts sit on hex corners. A belt shows its first metre before the first click, can be laid from either end, and accepts any building with both an input and an output dropped onto the run.
+- The invite code, crew, kick and ban live on a Co-op pause page. Join and leave appear in chat. Co-op has text chat and push-to-talk voice, with no filter. The co-op protocol is 6.
+- Vehicles throttle, reverse and steer, and a speedometer shows while driving. Sweep dust is a little stronger, more so from vehicles. Local weather is redrawn, with the red-plains whirl as a twisting column.
+- The README lists Git and Node installs for friends who start from a blank computer.
+- **Checked:** Node tests, including reverse belt laying, a crate spliced onto a belt, chat, kick and ban, and vehicle steer.
+
+## 29 December 2026: Co-op polish plan
+
+- Wrote `plan/20-coop-polish.md` from the co-op session bugs and the later request for join and leave lines, text chat and voice chat, with no censoring.
+- The plan covers stuck building previews, three-armed contractors, tick feel, unfinished belt tools, menus, a Co-op pause page with kick and ban, vehicle driving, sweep dust and local weather.
+- Pictures of the bugs live in `bug-images/`.
+
 ## 29 December 2026: Belt aim on ramps and bridges
 
 - Laying a belt, or placing a building, now aims at a ramp tower or belt bridge the same way a ramp is placed on the ground. The frame no longer steals the cell in front or the ground on the far side, so a belt can start on the near ground and finish past the bridge.

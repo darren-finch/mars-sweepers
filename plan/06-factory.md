@@ -64,7 +64,7 @@ This should only happen in exceptional cases. If it does, the player is never st
 
 - **Routing:** belts run cell to cell on the 1 m hex build grid, so a belt can leave a cell in up to six directions. Standard deck heights are 1 m, 2 m, 3 m and 4 m. Stacked belts share a gantry. A ramp tower changes deck by 1 m. See plan 13.
 - **Appearance:** treads move in the direction of travel. Nearby loads show recognizable goods or marked dust containers on the metre that actually holds them, moving at belt speed. A load stays one load until a splitter or merger handles it. Respect reduced motion.
-- **Placing:** start and end on open ground, a belt end, the side of a belt or an appropriate machine port. Goods move from the first point to the second and queue at open ends. The preview shows length, deck and cost. Drop a splitter, merger, filter or priority splitter onto a compatible run to insert it without losing cargo or paying for the belt twice.
+- **Placing:** start and end on open ground, a belt end, the side of a belt or an appropriate machine port. The first click may be either end: an input locks the destination, then the route runs from the source. Before the first click, the ghost is the first metre of belt. Goods move from the source to the sink and queue at open ends. The preview shows length, deck and cost. Drop any building that has both an input and an output onto a compatible run to splice it in, without losing cargo or paying for the belt twice. Splitters, mergers, filters and priority splitters still splice the same way.
 - **Upgrading:** select a belt line and choose Upgrade. The whole line is upgraded in one action if the hub has the parts.
 
 ### Logistics buildings

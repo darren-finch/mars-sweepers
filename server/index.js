@@ -52,7 +52,7 @@ export async function startCoop({
       const state = begin(record.world, { ...record, players: [] });
       entry.live = {
         info,
-        room: new Room(code, state, { absent, name: info.name }),
+        room: new Room(code, state, { absent, name: info.name, owner: info.owner, bans: info.bans ?? [] }),
         lastSave: Date.now(),
         emptySince: Date.now(),
       };
@@ -67,6 +67,7 @@ export async function startCoop({
     const { room, info } = live;
     live.lastSave = Date.now();
     info.members = room.everyone.map(({ account, name }) => ({ account, name }));
+    info.bans = room.bans;
     info.finished = room.state.colony.finished / room.state.world.count;
     return store.save(info, room.save());
   }
@@ -96,7 +97,7 @@ export async function startCoop({
       creative: info.creative,
       players: [],
     });
-    await store.save(info, new Room(code, state, { name: info.name }).save());
+    await store.save(info, new Room(code, state, { name: info.name, owner: info.owner }).save());
     return info;
   }
 

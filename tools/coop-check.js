@@ -82,6 +82,7 @@ async function openPage(name) {
       errors.push(`${name}: ${message.text()}`);
   });
   await page.goto(base);
+  await page.waitForFunction(() => window.marsSweepers);
   await page.click('#pickTogether');
   await page.fill('#together [name=name]', name);
   await page.click('#together button[type=submit]');
@@ -202,7 +203,9 @@ try {
   // The menu must not stop the world, and shows the code to pass on.
   await ada.keyboard.press('Escape');
   await pause(300);
-  assert.match(await ada.textContent('#saved'), new RegExp(code));
+  await ada.click('#tabs button:has-text("Co-op")');
+  assert.match(await ada.textContent('#page'), new RegExp(code));
+  assert.equal(await ada.locator('#invite').count(), 0);
   assert.ok(await ada.isHidden('#save'));
   const early = await ada.evaluate(() => window.marsSweepers.state.colony.ticks);
   await pause(1000);

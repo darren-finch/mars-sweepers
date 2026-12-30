@@ -40,6 +40,13 @@
         <div id="soil"></div>
         <div id="home"></div>
       </div>
+      <div id="chat" hidden>
+        <ol id="chatLog"></ol>
+        <form id="chatForm" hidden>
+          <input id="chatText" maxlength="200" autocomplete="off" aria-label="Chat" />
+        </form>
+        <button id="bChat" type="button" hidden>Chat</button>
+      </div>
       <div id="project">
         <b id="projectTitle"></b>
         <progress id="projectBar" max="1" value="0" aria-labelledby="projectTitle"></progress>
@@ -77,6 +84,7 @@
         </div>
         <div id="recharge" hidden></div>
         <div id="toolBlock" hidden></div>
+        <div id="speed" hidden></div>
       </div>
       <div id="dock">
         <div id="belt" role="group" aria-label="Hotbar"></div>

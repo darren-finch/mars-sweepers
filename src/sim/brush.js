@@ -82,7 +82,7 @@ function finish(state, id) {
   state.completed.push(id);
 }
 
-function update(state, id, mask) {
+function update(state, id, mask, visual = false) {
   const { world, changed } = state;
   const large = world.features?.[id] === 2;
   const { covered, open } = large ? samples(state, id) : { open: cells };
@@ -90,7 +90,12 @@ function update(state, id, mask) {
   let units = 0;
   for (let i = 0; i < cells; i++) units += mask[i];
   if (covered) units -= (cells - open) * 255;
-  if (units <= full * (1 - rules.finish)) return finish(state, id);
+  if (units <= full * (1 - rules.finish)) {
+    if (!visual) return finish(state, id);
+    world.remaining[id] = Math.max(1, Math.round((units * 65535) / full));
+    changed.add(id);
+    return;
+  }
   const remaining = Math.round((units * 65535) / full);
   // Only subtract harvested dust from the cached supply floor. Storm drift
   // can only improve the floor and is accounted for at the next recount.
@@ -222,7 +227,7 @@ export function preparePulse(state, player, tool) {
   }
 }
 
-export function brush(state, carrier, point, tool = equipment(state.colony, carrier), forward) {
+export function brush(state, carrier, point, tool = equipment(state.colony, carrier), forward, visual = false) {
   const { world } = state;
   let budget = Math.floor((tool.tank - carrier.tank) / kgPerUnit);
   if (budget < 1) return 0;
@@ -268,8 +273,9 @@ export function brush(state, carrier, point, tool = equipment(state.colony, carr
       budget -= take;
       taken += take;
     }
-    update(state, other, mask);
-    if (taken) collect(state, carrier, tier, taken * kgPerUnit);
+    update(state, other, mask, visual);
+    // A co-op screen may clear dust ahead of the server. The tank and the survey wait.
+    if (taken && !visual) collect(state, carrier, tier, taken * kgPerUnit);
     kg += taken * kgPerUnit;
   }
   return kg;

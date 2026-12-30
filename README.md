@@ -50,7 +50,25 @@ Open http://localhost:8000 in two windows, choose **Play together** and give eac
 
 ### Friends on another computer
 
-The host runs the co-op server and tunnels port **8101** with [PlayIt.gg](https://playit.gg). Friends clone this repo, run `npm start`, and open `http://localhost:8000/?server=PLAYIT_ADDRESS`, using the address PlayIt prints. The host starts the server with `--guests` so friends can join with a name and no account.
+The host runs the co-op server and tunnels port **8101** with [PlayIt.gg](https://playit.gg). The host starts the server with `--guests` so friends can join with a name and no account.
+
+Friends need Git and Node.js 20 or newer. In PowerShell:
+
+```powershell
+winget install --id Git.Git -e
+winget install --id OpenJS.NodeJS.LTS -e
+```
+
+Close that window, open a new PowerShell, then:
+
+```powershell
+git clone https://github.com/darren-finch/mars-sweepers.git
+cd mars-sweepers
+npm install
+npm start
+```
+
+They open `http://localhost:8000/?server=http://PLAYIT_ADDRESS`, using the address PlayIt prints.
 
 If friends should open one public page instead of running the game themselves, tunnel port **8000** as well, set `COOP_URL` to the 8101 tunnel address, and restart `npm start`.
 

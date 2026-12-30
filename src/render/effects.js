@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { calm } from '../core/util.js';
-import { RAW_DUST } from '../data/kit.js';
+import { RAW_DUST, SWEEP_DUST } from '../data/kit.js';
 import { LANDING } from '../data/landing.js';
 import { BIOMES } from '../data/planet.js';
 import { aim } from '../sim/commands.js';
@@ -17,8 +17,6 @@ const looks = {
   demolish: { count: 34, up: 5.2, out: 3.4, size: 0.24, seconds: 1.05, from: 0.7 },
   upgrade: { count: 22, up: 5.8, out: 0.9, size: 0.12, seconds: 0.8, from: 1.4 },
 };
-// Dust flicked up by a working brush: particles a second for each metre of brush.
-const sweep = { rate: 46, most: 130, up: 1.15, out: 1.1, size: 0.024, seconds: 0.55 };
 const CONFETTI = { count: 1100, radius: 6, low: 2.2, high: 4, spread: 2.2, seconds: 5.2 };
 const scraps = [STEEL, RUST, WHITE, YEL];
 const spread = () => Math.random() - 0.5;
@@ -247,7 +245,8 @@ export function createEffects(world, root) {
       flicked = 0;
       return;
     }
-    flicked = Math.min(8, flicked + seconds * Math.min(sweep.most, sweep.rate * (1 + kit.width)));
+    const sweep = kit.kind ? SWEEP_DUST.vehicle : SWEEP_DUST.hand;
+    flicked = Math.min(sweep.burst, flicked + seconds * Math.min(sweep.most, sweep.rate * (1 + kit.width)));
     if (flicked < 1) return;
     const spot = aim(world, player, kit);
     const region = regionAt(world, ...spot);
@@ -260,9 +259,15 @@ export function createEffects(world, root) {
       const angle = Math.random() * Math.PI * 2;
       const from = Math.sqrt(Math.random()) * 0.5 * kit.width;
       const out = side.clone().multiplyScalar(Math.cos(angle)).addScaledVector(front, Math.sin(angle));
+      const back = kit.kind ? front.clone().multiplyScalar(-0.4 - Math.random() * 0.8) : out;
       add({
-        p: up.clone().multiplyScalar(ground).addScaledVector(out, from),
-        v: out
+        p: up
+          .clone()
+          .multiplyScalar(ground)
+          .addScaledVector(out, from)
+          .addScaledVector(back, kit.kind ? 1 : 0),
+        v: (kit.kind ? back : out)
+          .clone()
           .multiplyScalar(sweep.out * (0.3 + Math.random()))
           .addScaledVector(up, sweep.up * (0.4 + Math.random() * 0.9)),
         up: up.clone(),

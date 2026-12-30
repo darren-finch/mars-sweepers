@@ -6,8 +6,8 @@ import { heightAt } from '../world/surface.js';
 const { sin, cos, PI } = Math;
 const tau = 2 * PI;
 
-// Local Y is up and Z follows the wind. All five effects reuse one grain
-// batch; only the red plains add the translucent, swaying funnel.
+// Local weather is drawn in a frame where Y is up and Z follows the wind.
+// One grain batch serves all five biomes. The red plains also get a soft cone.
 export function createLocalWeather(world, root) {
   const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const group = new T.Group();
@@ -18,22 +18,19 @@ export function createLocalWeather(world, root) {
     new T.MeshBasicMaterial({ toneMapped: false }),
     rules.particles,
   );
-  const funnel = new T.InstancedMesh(
-    new T.CylinderGeometry(1.05, 0.9, 1.1, 18, 1, true),
+  const funnel = new T.Mesh(
+    new T.ConeGeometry(1, 1, 20, 1, true),
     new T.MeshBasicMaterial({
       color: 0xd98a5c,
       transparent: true,
-      opacity: 0.2,
+      opacity: 0.28,
       side: T.DoubleSide,
       depthWrite: false,
     }),
-    9,
   );
-  for (const mesh of [grains, funnel]) {
-    mesh.frustumCulled = false;
-    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    group.add(mesh);
-  }
+  grains.frustumCulled = false;
+  grains.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  group.add(grains, funnel);
   const piece = new T.Object3D();
   const color = new T.Color();
   const up = new T.Vector3(),
@@ -42,16 +39,10 @@ export function createLocalWeather(world, root) {
   const point = new T.Vector3();
   let last, caught, burst;
 
-  function whirl(t) {
-    for (let i = 0; i < funnel.count; i++) {
-      const r = 0.4 + i * 0.31;
-      piece.position.set(sin(t * 3 + i * 0.6) * 0.12 * i, i + 0.5, cos(t * 2.6 + i * 0.6) * 0.12 * i);
-      piece.scale.set(r, 1, r);
-      piece.rotation.set(0, t * 5, 0);
-      piece.updateMatrix();
-      funnel.setMatrixAt(i, piece.matrix);
-    }
-    funnel.instanceMatrix.needsUpdate = true;
+  function whirl(t, twist) {
+    funnel.position.set(sin(t * 1.4) * 0.15, 4.6, cos(t * 1.1) * 0.15);
+    funnel.scale.set(2.4, 9.2, 2.4);
+    funnel.rotation.set(0.08 * sin(t), twist, 0.06 * cos(t * 0.8));
   }
 
   function blow(event, age, flash) {
@@ -59,13 +50,12 @@ export function createLocalWeather(world, root) {
     const t = reduced?.matches ? 0 : age;
     const phase = event.phase + (t * tau) / period;
     funnel.visible = event.kind === 'whirl' && !burst;
-    if (funnel.visible) whirl(t);
+    if (funnel.visible) whirl(t, t * 2.4);
     for (let i = 0; i < grains.count; i++) {
-      // Stagger each stream so there is no point at which the whole cloud resets.
       const offset = (i * 0.618034) % 1;
       const a = i * 2.4;
       const f = (offset + t * (0.4 + (i % 5) * 0.05)) % 1;
-      const s = 0.04 + 0.06 * sin(PI * f);
+      const s = 0.045 + 0.07 * sin(PI * f);
       let tint = colors[i % colors.length];
       piece.rotation.set(0, 0, 0);
       if (burst) {
@@ -74,40 +64,42 @@ export function createLocalWeather(world, root) {
         piece.scale.setScalar(0.14 * (1 - flash));
         tint = i % 2 ? 0xffcc56 : 0xf4efe9;
       } else if (event.kind === 'whirl') {
-        const angle = a + t * 5;
-        const r = 0.38 + f * 3;
-        piece.position.set(sin(angle) * r, f * 9, cos(angle) * r);
-        piece.scale.set(s * 2.6, s, s);
+        // Dense at the ground, thinner at the top, with grit orbiting the column.
+        const climb = f;
+        const radius = 0.35 + climb * 1.7 + (i % 5) * 0.08;
+        const angle = a + t * (4.2 - climb);
+        piece.position.set(sin(angle) * radius, climb * 9.2, cos(angle) * radius);
+        const grit = 0.05 + (1 - climb) * 0.08;
+        piece.scale.set(grit * 1.4, grit, grit * 1.4);
         piece.rotation.y = angle;
       } else if (event.kind === 'iron') {
-        // Flat parallel ribbons, pulled along the magnetic streaks.
-        const lane = i % 7;
-        piece.position.set((lane - 3) * 0.52, 0.2 + (1 + sin(a)) * sin(f * PI), 9 * (f - 0.5));
-        piece.scale.set(s, s * 0.7, 0.3 + offset * 0.6);
-        piece.rotation.x = (f - 0.5) * 0.5;
+        // A low sheet of iron sand, pulled along the magnetic streaks.
+        const lane = (i % 9) - 4;
+        piece.position.set(lane * 0.42 + sin(t + i) * 0.08, 0.12 + (i % 3) * 0.08, 8 * (f - 0.5));
+        piece.scale.set(0.08, 0.03, 0.55 + offset * 0.4);
+        tint = colors[i % colors.length];
       } else if (event.kind === 'static') {
-        // Three crooked filaments of charge in a churning cloud of basalt.
-        if (i % 4 === 0) {
-          const bolt = ((i % 3) * tau) / 3 + t;
-          const y = (i / grains.count) * 4;
-          piece.position.set(cos(bolt) + 0.16 * sin(y * 5 + t * 4), y, sin(bolt));
-          piece.scale.set(0.045, 0.24, 0.045);
-          piece.rotation.z = -0.65 * cos(y * 5 + t * 4);
-          tint = 0xd9ccff;
+        if (i % 7 === 0) {
+          const bolt = ((i % 3) * tau) / 3 + t * 3;
+          const y = 0.4 + ((i / grains.count) * 3.2);
+          piece.position.set(cos(bolt) * 1.1, y, sin(bolt) * 1.1);
+          piece.scale.set(0.03, 0.18, 0.03);
+          tint = 0xe7f3ff;
         } else {
-          piece.position.set(cos(a + t) * 2 * f, 0.3 + f * 3, sin(a + t) * 2 * f);
-          piece.scale.setScalar(s * 1.6);
+          piece.position.set(cos(a + t * 1.4) * (1.2 + f), 0.4 + f * 2.4, sin(a + t) * (1.2 + f));
+          piece.scale.setScalar(s * 1.8);
           tint = colors[i % 2];
         }
       } else if (event.kind === 'glass') {
-        piece.position.set(2 * cos(a), 0.3 + 3.8 * f, 6 * (f - 0.5) + sin(a));
-        piece.scale.set(s, s * 0.45, s * 3.8);
-        piece.rotation.set(-0.55 + sin(a + t) * 0.2, 0, a + t * 4);
+        piece.position.set(1.6 * cos(a), 0.4 + 2.6 * f, 7 * (f - 0.5) + sin(a + t));
+        piece.scale.set(0.04, 0.02, 0.28 + offset * 0.2);
+        piece.rotation.set(-0.4, a, t * 5);
+        tint = i % 2 ? 0xe8ffff : 0x53abc5;
       } else {
-        // Frost fans out from a narrow jet; its plume rises as the gust slows.
-        const r = 0.14 + f * (1.7 + 0.5 * cos(a * 3));
-        piece.position.set(r * cos(a), f * (6 - 2 * sin(phase)), r * sin(a) - f * f * 2);
-        piece.scale.set(s * 1.6, s * 2.7, s * 1.6);
+        const r = 0.12 + f * (1.4 + 0.4 * cos(a * 3));
+        piece.position.set(r * cos(a), 0.2 + f * (5.4 - 1.4 * sin(phase)), r * sin(a));
+        piece.scale.set(s * 1.3, s * 2.2, s * 1.3);
+        tint = i % 3 ? 0xf4ffff : 0x9fe5ff;
       }
       piece.updateMatrix();
       grains.setMatrixAt(i, piece.matrix);
@@ -137,7 +129,6 @@ export function createLocalWeather(world, root) {
       .setPosition(point.copy(up).multiplyScalar(world.radius + height));
     group.matrixWorldNeedsUpdate = true;
     group.visible = true;
-    // A shrinking funnel or plume shows how much is left to catch.
     const size = burst ? 1 : 1 - (0.6 * event.swept) / rules.catchSeconds;
     group.matrix.scale(point.setScalar(size));
     blow(event, colony.time - event.start, flash);
@@ -147,11 +138,11 @@ export function createLocalWeather(world, root) {
     update,
     dispose() {
       group.removeFromParent();
-      for (const mesh of [grains, funnel]) {
-        mesh.dispose();
-        mesh.geometry.dispose();
-        mesh.material.dispose();
-      }
+      grains.dispose();
+      grains.geometry.dispose();
+      grains.material.dispose();
+      funnel.geometry.dispose();
+      funnel.material.dispose();
     },
   };
 }

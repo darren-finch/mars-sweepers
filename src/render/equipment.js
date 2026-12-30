@@ -123,8 +123,8 @@ function tidyDrone() {
   return drone;
 }
 
-export function held(id) {
-  const tool = toolModel(id);
+export function held(id, hands = true) {
+  const tool = toolModel(id, hands);
   if (tool.disc) {
     tool.disc.removeFromParent();
     batchModel(tool.disc);

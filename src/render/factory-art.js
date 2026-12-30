@@ -169,26 +169,44 @@ function extraModel(kind) {
       band(g, 1.75, 2.2, WHITE);
       mk(g, cyl(1.65, 1.65, 0.03), DARK, 0, 2.2);
       break;
-    case 'bridge':
-      // Four corner posts and a top frame. Both belts run between them.
-      for (const x of [-0.92, 0.92]) {
-        for (const z of [-0.92, 0.92]) {
-          mk(g, box(0.16, 2.9, 0.16), BLUE, x, 1.4, z);
-          for (const y of [0.5, 2.3]) mk(g, box(0.19, 0.14, 0.19), WHITE, x, y, z);
-        }
-        mk(g, box(0.14, 0.16, 2), STEEL, x, 2.84);
-        mk(g, box(0.16, 0.07, 2.02), YEL, x, 2.95);
+    case 'bridge': {
+      // Posts sit on the outer hex corners, clear of the six belt lanes.
+      const corners = [
+        [-1.35, -0.78],
+        [-1.35, 0.78],
+        [1.35, -0.78],
+        [1.35, 0.78],
+        [0, -1.56],
+        [0, 1.56],
+      ];
+      for (const [x, z] of corners) {
+        mk(g, box(0.14, 2.9, 0.14), BLUE, x, 1.4, z);
+        for (const y of [0.5, 2.3]) mk(g, box(0.18, 0.12, 0.18), WHITE, x, y, z);
       }
-      for (const z of [-0.92, 0.92]) mk(g, box(2, 0.16, 0.14), STEEL, 0, 2.84, z);
+      for (const z of [-1.56, 1.56]) mk(g, box(2.7, 0.12, 0.12), STEEL, 0, 2.84, z);
+      mk(g, box(0.12, 0.12, 3.1), STEEL, -1.35, 2.84);
+      mk(g, box(0.12, 0.12, 3.1), STEEL, 1.35, 2.84);
+      mk(g, box(2.7, 0.06, 0.08), YEL, 0, 2.95, -1.56);
+      mk(g, box(2.7, 0.06, 0.08), YEL, 0, 2.95, 1.56);
       break;
-    case 'ramp':
-      for (const x of [-0.56, 0.56]) {
-        for (const z of [-0.36, 0.36]) mk(g, box(0.11, 2.5, 0.11), BLUE, x, 1.25, z);
-        for (const y of [0.5, 2.46]) mk(g, box(0.14, 0.12, 0.86), WHITE, x, y);
-        mk(g, box(0.06, 0.07, 1.28), YEL, x, 1.42).rotation.x = -PI / 4;
+    }
+    case 'ramp': {
+      // Four hex vertices beside the climb. A 60° belt passes between them.
+      for (const [x, z] of [
+        [-0.48, -0.42],
+        [0.48, -0.42],
+        [-0.48, 0.42],
+        [0.48, 0.42],
+      ]) {
+        mk(g, box(0.1, 2.5, 0.1), BLUE, x, 1.25, z);
+        mk(g, box(0.13, 0.1, 0.13), WHITE, x, 0.5, z);
+        mk(g, box(0.13, 0.1, 0.13), WHITE, x, 2.46, z);
       }
-      mk(g, box(1.22, 0.1, 0.12), RUST, 0, 2.48, 0.36);
+      mk(g, box(0.06, 0.07, 1.1), YEL, -0.48, 1.42).rotation.x = -PI / 4;
+      mk(g, box(0.06, 0.07, 1.1), YEL, 0.48, 1.42).rotation.x = -PI / 4;
+      mk(g, box(1.06, 0.1, 0.1), RUST, 0, 2.48, 0.42);
       break;
+    }
     case 'crate':
       mk(g, box(2.75, 1.95, 2.1), YEL, 0, 1.22);
       for (const x of [-1.16, 1.16]) mk(g, box(0.18, 2.03, 2.2), DARK, x, 1.24);

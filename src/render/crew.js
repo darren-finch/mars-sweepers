@@ -129,7 +129,7 @@ export function createCrew(world, root, pins) {
     const tool = choose(
       member.tools,
       player.tool === MONITOR ? null : id,
-      () => wearing(member.suit, () => held(id)),
+      () => wearing(member.suit, () => held(id, false)),
       hand,
     );
     if (tool) {

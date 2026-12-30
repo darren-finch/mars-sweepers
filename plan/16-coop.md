@@ -90,6 +90,8 @@ Interest stays the same as today: nearby buildings, nearby belt cargo and nearby
 - Title screen: **Play alone** and **Play together**.
 - Play together asks the player to sign in, or to create an account, before create or join.
 - Play together: create a co-op world, or join with an invite code. Show the region name once Stage 13 exists; in Stage 12 there is one server.
+- The invite code is not on the HUD. In a co-op world, the pause menu has a **Co-op** page with the world name, the invite code, the crew, and an open-microphone switch. The host can kick or ban, and can lift a ban. Bans stay on the world.
+- Join, leave, kick and ban appear in the chat log. Enter opens text chat. Hold the talk key, `C` by default, for voice. Nothing is filtered. Single player has no chat and does not ask for the microphone.
 - In the world, other contractors appear as suited figures with their display names, using the contractor model from Stage 4A. The orbit map and nearby radar mark them.
 - The HUD, backpack and shop always show the local player's kit. Hub stock, goals and the colony project stay shared.
 - If the invite is wrong, the world is full, the account is missing, or the save version is newer than the client, say so in a sentence and return to the title screen.

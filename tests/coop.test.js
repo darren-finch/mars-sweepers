@@ -50,7 +50,13 @@ async function join(place, name) {
   screen.client = await place.join(
     { account: name.toLowerCase(), name },
     {
-      send: bytes => (world ? read(bytes) : inbox.push(bytes)),
+      send: bytes => {
+        if (typeof bytes === 'string') {
+          screen.chat = [...(screen.chat ?? []), JSON.parse(bytes)];
+          return;
+        }
+        world ? read(bytes) : inbox.push(bytes);
+      },
       close: reason => (screen.closed = reason),
     },
   );
@@ -109,7 +115,7 @@ test('two contractors share the hub, the ground and research, but not their kit'
     ['Ada', 'Bo'],
   );
   assert.equal(ada.players[1].backpack, undefined, 'a backpack is private');
-  assert.ok(ada.notices.includes('Bo joined the crew.'));
+  assert.ok(ada.chat.some(line => line.kind === 'join' && line.name === 'Bo'));
 
   // Both walk out and sweep different ground.
   for (const [screen, yaw] of [
@@ -310,9 +316,14 @@ test('the server makes, lists, opens and restarts worlds over the network', asyn
       socket.on('open', () =>
         socket.send(JSON.stringify({ t: 'hello', protocol, token: `guest:${name}`, code })),
       );
-      socket.on('message', (data, binary) =>
-        resolve(binary ? { socket, ...unframe(data).message } : { reason: JSON.parse(data).reason }),
-      );
+      socket.on('message', (data, binary) => {
+        if (!binary) {
+          const message = JSON.parse(data);
+          if (message.t === 'chat' || message.t === 'signal') return;
+          return resolve({ reason: message.reason });
+        }
+        resolve({ socket, ...unframe(data).message });
+      });
     });
 
   assert.equal((await ask('GET', '/health')).data.ok, true);
@@ -341,4 +352,33 @@ test('the server makes, lists, opens and restarts worlds over the network', asyn
 
   for (let i = 1; i < COOP.worldsPerAccount; i++) await ask('POST', '/worlds', 'Ada', { size: 0 });
   assert.match((await ask('POST', '/worlds', 'Ada', { size: 0 })).data.error, /already own/);
+});
+
+test('chat, kick and ban stay with the crew and the host', async () => {
+  const place = room();
+  place.owner = 'ada';
+  const ada = await join(place, 'Ada');
+  const bo = await join(place, 'Bo');
+  place.receive(ada.client, { t: 'chat', text: '  Bring the hopper.  ' });
+  place.receive(bo.client, { t: 'chat', text: 'On my way.' });
+  assert.deepEqual(
+    ada.chat.filter(line => line.kind === 'talk').map(line => line.text),
+    ['Bring the hopper.', 'On my way.'],
+  );
+  const cy = await join(place, 'Cy');
+  assert.equal(
+    (cy.chat ?? []).some(line => line.kind === 'talk'),
+    false,
+    'a late arrival does not hear old chat',
+  );
+  assert.equal(bo.ask('kick', { id: ada.client.player.id }), 'Only the host can do that.');
+  assert.equal(ada.ask('kick', { id: bo.client.player.id }), undefined);
+  assert.equal(bo.closed, 'The host asked you to leave.');
+  assert.ok(ada.chat.some(line => line.kind === 'kick' && line.name === 'Bo'));
+  const again = await join(place, 'Bo');
+  assert.equal(ada.ask('ban', { id: again.client.player.id }), undefined);
+  await assert.rejects(() => join(place, 'Bo'), /banned/);
+  assert.equal(ada.ask('unban', { account: 'bo', name: 'Bo' }), undefined);
+  const back = await join(place, 'Bo');
+  assert.equal(back.players[0].name, 'Bo');
 });

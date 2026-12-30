@@ -100,9 +100,15 @@ export function drive(state, player, id) {
     player.p = [...vehicle.p];
     player.forward = [...vehicle.forward];
     player.pitch = 0;
+    player.speed = 0;
+    player.glance = 0;
   }
   player.vehicle = id;
   player.vehicleKind = vehicle?.kind ?? null;
+  if (id == null) {
+    player.speed = 0;
+    player.glance = 0;
+  }
   player.charge = 0;
   setParked(world, colony.vehicles);
 }

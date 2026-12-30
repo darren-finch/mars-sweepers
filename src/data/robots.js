@@ -86,6 +86,8 @@ export const ROBOT = {
   buffer: [0, 2000, 4000, 8000, 15000, 30000],
   radius: [0, 300, 330, 360, 400, 450],
   unloadSeconds: 3,
+  // However strong it is, a robot spends at least this long over a region, in seconds.
+  leastSweep: 1,
   // Hoppers, by Mk: capsules caught in a minute. Below Mk.3 they catch nothing.
   catches: [0, 0, 0, 40, 60, 90],
   // A robot that fires capsules keeps this many when nothing can take them.

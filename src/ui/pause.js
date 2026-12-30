@@ -62,7 +62,7 @@ function settingRow(field) {
   ];
 }
 
-export function createPauseMenu({ onOpen, onClose, save, quit, erase }) {
+export function createPauseMenu({ onOpen, onClose, save, quit, erase, coop }) {
   const dialog = get('menu');
   let inGame = false;
   let busy = false;
@@ -160,6 +160,7 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase }) {
       tab.tabIndex = selected ? 0 : -1;
     }
     if (name === GUIDE) return guide(body);
+    if (name === 'Co-op') return coopPage(body);
     for (const field of SETTINGS.find(p => p.page === name).fields) {
       if (field.id === 'fullscreen' && !document.fullscreenEnabled) continue;
       const [row, show] = settingRow(field);
@@ -182,7 +183,59 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase }) {
     refresh();
   }
 
-  for (const name of [...SETTINGS.map(p => p.page), GUIDE]) {
+  function coopPage(body) {
+    const info = coop?.();
+    if (!info) return;
+    const code = element('p', { textContent: `Invite code: ${info.code}` });
+    const copy = element('button', {
+      textContent: 'Copy invite code',
+      onclick: async () => {
+        try {
+          await navigator.clipboard.writeText(info.code);
+          copy.textContent = 'Copied';
+        } catch {
+          copy.textContent = info.code;
+        }
+      },
+    });
+    body.append(element('h3', { textContent: info.name }), code, copy, element('h3', { textContent: 'Crew' }));
+    for (const person of info.crew) {
+      const row = element('div', { className: 'set' }, element('span', { textContent: person.host ? `${person.name}, host` : person.name }));
+      if (person.id !== info.self) {
+        const mute = element('button', {
+          textContent: person.muted ? 'Unmute' : 'Mute',
+          onclick: () => info.mute(person.id, !person.muted),
+        });
+        row.append(mute);
+      }
+      if (info.host && person.id !== info.self) {
+        row.append(
+          element('button', { textContent: 'Kick', onclick: () => info.kick(person.id) }),
+          element('button', { className: 'danger', textContent: 'Ban', onclick: () => info.ban(person.id) }),
+        );
+      }
+      body.append(row);
+    }
+    const openMic = element('input', { type: 'checkbox', className: 'switch' });
+    openMic.checked = info.openMic;
+    openMic.onchange = () => info.setOpenMic(openMic.checked);
+    body.append(element('div', { className: 'set' }, element('span', { textContent: 'Open microphone' }), openMic));
+    if (info.mic === 'denied') body.append(element('p', { textContent: 'The microphone is off. Text chat still works.' }));
+    if (info.voiceFailed) body.append(element('p', { textContent: 'Voice could not connect to everyone. Text chat still works.' }));
+    if (info.host && info.bans.length) {
+      body.append(element('h3', { textContent: 'Banned' }));
+      for (const ban of info.bans) {
+        body.append(
+          element('div', { className: 'set' }, element('span', { textContent: ban.name }), element('button', {
+            textContent: 'Lift ban',
+            onclick: () => info.unban(ban),
+          })),
+        );
+      }
+    }
+  }
+
+  for (const name of [...SETTINGS.map(p => p.page), 'Co-op', GUIDE]) {
     const tab = element('button', { textContent: name, onclick: () => showPage(name) });
     tab.setAttribute('role', 'tab');
     get('tabs').append(tab);
@@ -191,7 +244,7 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase }) {
     const move = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
     if (!move) return;
     event.preventDefault();
-    const tabs = [...get('tabs').children];
+    const tabs = [...get('tabs').children].filter(tab => !tab.hidden);
     const next = tabs[(tabs.indexOf(document.activeElement) + move + tabs.length) % tabs.length];
     next.focus();
     next.click();
@@ -225,6 +278,9 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase }) {
     get('resume').textContent = playing ? 'Resume' : 'Done';
     dialog.querySelector('footer').hidden = !playing;
     get('saved').textContent = shared ?? '';
+    const coopTab = [...get('tabs').children].find(tab => tab.textContent === 'Co-op');
+    if (coopTab) coopTab.hidden = !coop?.();
+    if (page === 'Co-op' && !coop?.()) page = SETTINGS[0].page;
     showPage(page);
     dialog.showModal();
     get('resume').focus();

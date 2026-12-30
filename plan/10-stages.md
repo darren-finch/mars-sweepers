@@ -239,6 +239,8 @@ Stages 12 and 13 were built early, on 29 December 2026, at the owner's request. 
 
 **Risks:** leftover `players[0]` reads, and browser-only save code. Split save storage so Node and the browser share the same pack format.
 
+The co-op polish pass after Stage 12, including chat, voice, kick and ban, is in 20-coop-polish.md.
+
 ## Stage 13: co-op servers on OCI
 
 **Goal:** co-op worlds run on Terraform-managed OCI servers, starting on Always Free, with a clear path to more servers.

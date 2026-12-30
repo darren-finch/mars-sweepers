@@ -282,6 +282,53 @@ test('a receiving belt filter applies before a mixed load enters the connected r
   assert.deepEqual(hopper.output, { red: 100 });
 });
 
+test('a belt can start on an input and finish on an output', () => {
+  const { s, colony, build } = setup();
+  const hopper = build('hopper', 18);
+  const crate = build('crate', 36);
+  const input = docksOf(s.world, crate).inputs[0];
+  const output = docksOf(s.world, hopper).outputs[0];
+  const plan = route(s, {
+    from: crate.id,
+    fromCell: input.cell,
+    to: hopper.id,
+    toCell: output.cell,
+    start: 1,
+    end: 1,
+  });
+  assert.ok(plan.path, plan.reason);
+  const line = (() => {
+    act(s, {
+      id: 1,
+      type: 'route',
+      from: crate.id,
+      fromCell: input.cell,
+      to: hopper.id,
+      toCell: output.cell,
+      start: 1,
+      end: 1,
+    });
+    return colony.belts.at(-1);
+  })();
+  assert.equal(line.from, hopper.id);
+  assert.equal(line.to, crate.id);
+});
+
+test('a crate dropped on a belt splits the run and keeps the cargo', () => {
+  const { s, colony, build, line, total } = setup();
+  const hopper = build('hopper', 18);
+  const crate = build('crate', 48);
+  const original = line({ from: hopper.id, to: crate.id });
+  original.segments.forEach(part => (part.iron = 1));
+  const loaded = total('iron');
+  const mid = original.path[Math.floor(original.path.length / 2)];
+  const preview = placement(s, 'crate', mid, 0, { deck: 1 });
+  assert.ok(preview.splice, preview.colors.join());
+  act(s, { id: 1, type: 'build', kind: 'crate', cell: mid, rotation: 0 });
+  assert.equal(colony.belts.length, 2);
+  assert.equal(total('iron'), loaded);
+});
+
 test('a closed conveyor loop advances exactly one metre per tick without losing the load', () => {
   const { line, run, total } = setup();
   const a = line({ fromCell: at(20), toCell: at(38) });

@@ -158,13 +158,14 @@ export function createView(world) {
     feet.copy(up).multiplyScalar(radius + floor + player.altitude);
     cam.up.copy(up);
     forward.fromArray(player.forward);
+    if (player.glance) forward.applyAxisAngle(up, player.glance);
     if (kit.kind && VEHICLES[kit.kind].climbs) feet.addScaledVector(up, climbHeight(world, p));
     if (kit.kind && !building) {
       const size = VEHICLES[kit.kind].camera;
       const lift = size * (6.6 - 2.65 * player.pitch);
       const back = size * 9;
       eye.copy(feet).addScaledVector(up, lift).addScaledVector(forward, -back);
-      cam.lookAt(forward.multiplyScalar(back + 3).addScaledVector(up, 1 - lift));
+      cam.lookAt(forward.clone().multiplyScalar(back + 3).addScaledVector(up, 1 - lift));
     } else {
       eye.copy(feet).addScaledVector(up, LANDING.eye);
       forward.multiplyScalar(Math.cos(player.pitch));

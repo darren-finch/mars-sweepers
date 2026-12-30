@@ -246,6 +246,37 @@ function walk(world, player, input, speed = rules.walk, solid = true, climbs = f
   }
 }
 
+// Throttle, reverse and steer. A and D turn the vehicle; they do not slide it.
+function roll(world, player, input, kit, solid) {
+  const top = kit.speed;
+  const throttle = input.move || 0;
+  const want = throttle >= 0 ? throttle * top : throttle * top * kit.reverse;
+  const speed = player.speed || 0;
+  const rate = Math.abs(want) > Math.abs(speed) + 0.01 ? kit.accel : kit.brake;
+  player.speed = speed + clamp(want - speed, -rate * dt, rate * dt);
+  const steer = input.strafe || 0;
+  if (steer) {
+    const grip = 0.4 + 0.6 * Math.min(1, Math.abs(player.speed) / Math.max(0.8, top * 0.25));
+    const turn = steer * kit.turn * grip * dt;
+    player.forward = unit(rotate(player.forward, cross(player.forward, player.p), turn));
+  }
+  if (Math.abs(player.speed) < 0.02) {
+    player.speed = 0;
+    return;
+  }
+  const back = player.speed < 0;
+  const heading = back ? mix(player.forward, player.forward, -1, 0) : player.forward;
+  const angle = (Math.abs(player.speed) * dt) / world.radius;
+  const { p, forward } = player;
+  let next = depotWall(p, unit(rotate(p, heading, angle)), world.radius);
+  next = baseWall(world, p, next);
+  if (solid) next = block(world, p, next, kit.climbs);
+  const stepped = Math.hypot(next[0] - p[0], next[1] - p[1], next[2] - p[2]) * world.radius;
+  if (stepped < Math.abs(player.speed) * dt * 0.2) player.speed = 0;
+  player.forward = unit(mix(forward, mix(p, next, 1, 1), 1, -dot(forward, next) / (1 + dot(p, next))));
+  player.p = next;
+}
+
 export function walkLap(world) {
   const player = {};
   // The lap measures walking speed on a clear meridian. Props are tested separately.
@@ -307,7 +338,7 @@ function move(state, player, input, kit, pressed) {
       if (world.remaining[id] && tier <= kit.mk)
         speed = Math.min(speed, (kit.rate * tierBonus(kit.mk, tier)) / kit.width);
     }
-    walk(world, player, input, speed, true, kit.climbs);
+    roll(world, player, input, { ...kit, speed }, true);
     return;
   }
   const { modules } = player;
@@ -515,8 +546,38 @@ export function act(state, command) {
 }
 
 export function look(player, input) {
-  if (input.yaw) player.forward = rotate(player.forward, cross(player.forward, player.p), input.yaw);
+  if (player.vehicle != null) {
+    // The vehicle keeps its own heading. The mouse only looks around.
+    player.glance = clamp((player.glance || 0) + (input.yaw || 0), -Math.PI, Math.PI);
+  } else {
+    player.glance = 0;
+    if (input.yaw) player.forward = rotate(player.forward, cross(player.forward, player.p), input.yaw);
+  }
   player.pitch = clamp(player.pitch + (input.pitch || 0), -1.54, 1.54);
+}
+
+// Clear dust on this screen before the server answers. The tank, salvage and survey
+// still wait for the beat, so a wrong guess cannot pay twice.
+export function predictSweep(state, player, input) {
+  if (!input?.sweep || input.interact || player.ride) return [];
+  state.samples ??= new Map();
+  state.changed ??= new Set();
+  const carrier = carrierOf(state.colony, player);
+  const kit = equipment(state.colony, player);
+  if (kit.kind) {
+    if (!input.run)
+      brush(state, carrier, aim(state.world, player, kit), { ...kit, rate: Infinity }, undefined, true);
+  } else if (
+    player.tool != null &&
+    !kit.special &&
+    !state.full &&
+    player.altitude < kit.reach - rules.eye
+  ) {
+    brush(state, player, aim(state.world, player, kit), kit, undefined, true);
+  }
+  const ids = [...state.changed];
+  state.changed.clear();
+  return ids;
 }
 
 // One tick of the whole world. Each turn is what one contractor's hands are doing.

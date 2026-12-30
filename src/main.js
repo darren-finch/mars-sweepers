@@ -14,6 +14,8 @@ import { regionAt } from './world/grid.js';
 import { createAccount } from './net/account.js';
 import { createServers, loadConfig } from './net/servers.js';
 import { joinWorld } from './net/session.js';
+import { createVoice } from './net/voice.js';
+import { chatLine, createChat } from './ui/chat.js';
 import { createTogether } from './ui/together.js';
 
 const worker = new Worker(new URL('./sim/worker.js', import.meta.url), { type: 'module' });
@@ -39,9 +41,14 @@ const ui = createUI({
   feedback,
   view: () => view,
   removeWorld: deleteWorld,
-  shared: () => coop && `Invite code: ${coop.code}. This world saves itself.`,
+  shared: () => coop && `This world saves itself.`,
+  coop: () => coopPage(),
 });
 const sound = createSound();
+const muted = new Set();
+const chat = createChat({ send: text => coop?.talk(text) });
+let voice = null;
+let openMic = false;
 onSettings(configure);
 onSettings(({ fps }) => {
   document.getElementById('fps').hidden = !fps;
@@ -214,6 +221,16 @@ async function joinCoop(account, servers, code) {
     apply,
     status: text => ui.message(text),
     ended: reason => playing && leaveCoop(reason).catch(console.error),
+    dust: ids => {
+      for (const id of ids) view?.changed(id);
+    },
+    hear: message => {
+      if (message.t === 'signal') return voice?.hear(message);
+      const line = chatLine(message);
+      if (!line) return;
+      chat.add(line);
+      if (message.kind !== 'talk') ui.message(line);
+    },
   });
   try {
     await session.ready;
@@ -229,10 +246,63 @@ async function joinCoop(account, servers, code) {
   ui.setOrbit(false);
   view.draw(state, false);
   ui.update(state, false);
-  ui.message(`Invite code: ${code}`);
+  ui.message('Invite code is on the Co-op page of the pause menu.');
+  chat.show(true);
+  voice = createVoice({
+    signal: (to, data) => session.signal(to, data),
+    volume: () => settings.voice / 100,
+  });
+  voice.see(
+    state.players.map(player => player.id),
+    state.players[0].id,
+  );
+}
+function coopPage() {
+  if (!coop || !state) return null;
+  const self = state.players[0];
+  return {
+    code: coop.code,
+    name: state.worldName || 'Co-op world',
+    host: coop.host,
+    self: self.id,
+    bans: coop.bans,
+    crew: state.players.map(player => ({
+      id: player.id,
+      name: player.name,
+      host: !!player.host || (coop.host && player.id === self.id),
+      muted: muted.has(player.id),
+    })),
+    mic: voice?.mic ?? 'off',
+    openMic,
+    voiceFailed: voice?.failed() ?? false,
+    mute(id, on) {
+      if (on) muted.add(id);
+      else muted.delete(id);
+      voice?.mute(id, on);
+    },
+    setOpenMic(on) {
+      openMic = on;
+      voice?.setOpen(on);
+    },
+    kick: id => command({ type: 'kick', id }),
+    async ban(id) {
+      const person = state.players.find(player => player.id === id);
+      await command({ type: 'ban', id });
+      if (person) coop.setBans([...coop.bans, { name: person.name }]);
+    },
+    async unban(ban) {
+      await command({ type: 'unban', ...ban });
+      coop.setBans(coop.bans.filter(item => item.name !== ban.name && item.account !== ban.account));
+    },
+  };
 }
 async function leaveCoop(reason) {
   if (!coop) return;
+  voice?.stop();
+  voice = null;
+  openMic = false;
+  muted.clear();
+  chat.clear();
   coop.leave();
   coop = null;
   if (space) orbit();
@@ -287,9 +357,14 @@ function frame(now) {
   const ticks = Math.floor(elapsed);
   const input = ui.read(ticks);
   elapsed -= ticks;
-  if (coop) coop.step(ticks, space ? {} : input, ui.watching);
-  else if (ticks || input.yaw || input.pitch)
-    send('step', { ticks, input: space ? {} : input, watch: ui.watching }).catch(console.error);
+  if (coop) {
+    coop.step(ticks, space ? {} : input, ui.watching);
+    state.colony.drawTicks = (coop.drawn ?? state.colony.ticks) + elapsed;
+  } else {
+    state.colony.drawTicks = state.colony.ticks + elapsed;
+    if (ticks || input.yaw || input.pitch)
+      send('step', { ticks, input: space ? {} : input, watch: ui.watching }).catch(console.error);
+  }
   if (!space && input.sweep && now - lastHint > 2500) {
     const hint = sweepHint();
     if (hint) ui.message(hint);
@@ -309,6 +384,13 @@ function frame(now) {
     time: state.colony.time,
   });
   ui.update(state, space);
+  if (coop) {
+    chat.tick();
+    voice?.see(
+      state.players.map(player => player.id),
+      state.players[0].id,
+    );
+  }
   if (!coop && state.colony.time - lastSave >= LANDING.autosave) {
     lastSave = state.colony.time;
     save(true).catch(console.error);
@@ -318,6 +400,22 @@ function frame(now) {
 document.addEventListener('click', ({ target }) => {
   if (target.closest?.('button')) sound.cue('press');
 });
+document.addEventListener(
+  'keydown',
+  event => {
+    if (!coop || mode !== 'play') return;
+    if (event.code === 'Enter' && !chat.typing && !event.target.matches?.('input, textarea')) {
+      event.preventDefault();
+      chat.open();
+    }
+    if (event.code === settings.keys.talk && !chat.typing && !event.repeat) voice?.hold(true);
+  },
+  true,
+);
+document.addEventListener('keyup', event => {
+  if (event.code === settings.keys.talk) voice?.hold(false);
+});
+onSettings(() => voice?.setVolume());
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   sound.update({ playing: false });

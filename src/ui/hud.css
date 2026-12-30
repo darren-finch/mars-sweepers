@@ -27,6 +27,23 @@
   gap: 4px;
 }
 
+#invite {
+  position: absolute;
+  top: calc(var(--edge) + 92px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  pointer-events: auto;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  text-shadow: none;
+  font-weight: 600;
+  user-select: text;
+}
+
 /* Radar */
 #mini {
   --radar: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
@@ -317,6 +334,54 @@
 #bearings b {
   margin-left: auto;
   white-space: nowrap;
+}
+
+#chat {
+  position: absolute;
+  left: var(--edge);
+  bottom: calc(var(--edge) + 168px);
+  width: min(360px, 42vw);
+  display: grid;
+  gap: 6px;
+  pointer-events: none;
+}
+#chatLog {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  max-height: 9.5em;
+  overflow: hidden;
+}
+#chatLog li {
+  font-size: 15px;
+  line-height: 1.25;
+}
+#chatLog li.faded {
+  opacity: 0.35;
+}
+#chatForm,
+#bChat {
+  pointer-events: auto;
+}
+#chatText {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: 16px Barlow, sans-serif;
+}
+#speed {
+  grid-column: 1 / -1;
+  font: 700 22px/1 'Barlow Condensed', sans-serif;
+}
+.touch #chat {
+  bottom: calc(var(--edge) + 210px);
+  width: min(280px, 58vw);
 }
 
 /* Tool in hand and its tank */
@@ -770,6 +835,10 @@
   }
 }
 @media (max-width: 640px) {
+  #invite {
+    top: calc(var(--edge) + 128px);
+    max-width: calc(100vw - 2 * var(--edge));
+  }
   #project {
     padding: 5px 8px 6px;
     width: calc(100vw - 2 * var(--edge) - 30vw - 86px - 12px);

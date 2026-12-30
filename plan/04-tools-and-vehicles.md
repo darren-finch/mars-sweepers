@@ -114,4 +114,4 @@ Every vehicle can be upgraded through the Mk tiers once the colony reaches them.
 | Titan harvester | Frostline advancement | Mk.5 | A factory on tracks: 12 m intake that can launch capsules to catcher hoppers as it drives | 12 m | 50,000 kg | 12 m/s |
 | Transit pod | Westgate online | — | Not a vehicle you drive: rides between colony transit pads in 20 to 40 seconds | — | — | — |
 
-Vehicle controls carry over from the current build: brushes slow the vehicle in deep dust so it leaves a clean path, and Shift lifts the brushes to travel fast.
+Vehicles drive rather than strafe. W and S, or the stick’s forward and back, are throttle and reverse. A and D, or the stick’s left and right, steer. The mouse still looks around; the vehicle keeps its own heading. Reverse is slower than forward. Small vehicles speed up, turn and stop quickly. Heavy ones take longer and turn wider. A speedometer beside the tank shows speed and the vehicle’s top speed, and says Reverse when backing up. Brushes still slow the vehicle in deep dust so it leaves a clean path, and Shift lifts the brushes to travel fast. On foot, A and D still strafe.

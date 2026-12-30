@@ -50,11 +50,11 @@ export function beltReporter() {
   return ({ world, colony }, player) => {
     const tick = Math.floor(colony.ticks / (LANDING.hz / FACTORY.hz));
     const [x, y, z] = player.p;
-    if (
+    const rebuilt =
       colony !== lastColony ||
       version !== colony.layoutVersion ||
-      Math.hypot(x - origin[0], y - origin[1], z - origin[2]) * world.radius > SCENERY.rebuildDistance
-    ) {
+      Math.hypot(x - origin[0], y - origin[1], z - origin[2]) * world.radius > SCENERY.rebuildDistance;
+    if (rebuilt) {
       origin = [x, y, z];
       lastColony = colony;
       version = colony.layoutVersion;
@@ -69,14 +69,25 @@ export function beltReporter() {
           if ((c[j] - x) ** 2 + (c[j + 1] - y) ** 2 + (c[j + 2] - z) ** 2 < range2) nearby.push({ belt, i });
         }
       }
-    } else if (tick === previous || !nearby.length) return;
-    previous = tick;
-    data.length = 0;
-    const speed = 1 + (colony.research?.belt || 0) * FACTORY.beltSpeed;
-    for (const { belt, i } of nearby) {
-      const mask = cargoMask(belt.segments[i]);
-      if (!mask) continue;
-      data.push(belt.id, i, jammed(belt, i, speed) ? mask | blocked : mask);
+      previous = undefined;
+    }
+    if (!nearby.length) {
+      const had = data.length > 0 || rebuilt;
+      data.length = 0;
+      previous = tick;
+      return had ? new Uint32Array() : undefined;
+    }
+    // Factory flow is 10 Hz, but a co-op beat should still carry the latest loads
+    // so a late packet does not freeze the tread until the next factory tick.
+    if (tick !== previous) {
+      previous = tick;
+      data.length = 0;
+      const speed = 1 + (colony.research?.belt || 0) * FACTORY.beltSpeed;
+      for (const { belt, i } of nearby) {
+        const mask = cargoMask(belt.segments[i]);
+        if (!mask) continue;
+        data.push(belt.id, i, jammed(belt, i, speed) ? mask | blocked : mask);
+      }
     }
     return Uint32Array.from(data);
   };

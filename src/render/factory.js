@@ -283,7 +283,8 @@ export function createFactory(world, root, relief) {
       put(output ? 'output' : 'input', 1, shade ? 'port' : null, matrix);
       if (near) ports.push({ id: b.id, dock, matrix, color: output ? frameOut : frameIn });
     }
-    const shadeOf = (obj, fallback) => (preview ? fallback : obj.planned ? 'planned' : null);
+    // A finished building never uses the placement ghost, even if a stale flag arrives.
+    const shadeOf = (obj, fallback) => (preview ? fallback : obj.planned === true ? 'planned' : null);
 
     for (const b of buildings) {
       const distance = awayFrom(cellPoint(world, b.cell));
@@ -378,7 +379,7 @@ export function createFactory(world, root, relief) {
     }),
   };
   // A ring on the deck stays in view when looking down, unlike a tall post.
-  const markGeo = new T.TorusGeometry(0.58, 0.12, 8, 28);
+  const markGeo = new T.TorusGeometry(0.22, 0.045, 8, 24);
   markGeo.rotateX(Math.PI / 2);
   const marks = {
     from: new T.Mesh(markGeo, markPaint.from),
@@ -438,6 +439,12 @@ export function createFactory(world, root, relief) {
     site.visible = !orbit;
     map.update(colony, orbit && !title);
     if (orbit) return;
+    // The hammer ghost belongs to the local builder. Putting the hammer away clears it
+    // even if the build window forgot to.
+    if (!hammer && ghost) {
+      ghost = null;
+      dirty = true;
+    }
     point.fromArray(p);
     if (
       version !== colony.layoutVersion ||

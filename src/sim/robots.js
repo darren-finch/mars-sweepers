@@ -245,7 +245,7 @@ function sweep(state, robot, region) {
     state,
     robot,
     { type: 'sweep', region, k0: 0, k1: Math.ceil(cells * share), k: 0, kg, left: world.remaining[region] },
-    seconds(Math.max(1, (kg * share) / power)),
+    seconds(Math.max(ROBOT.leastSweep, (kg * share) / power)),
   );
 }
 

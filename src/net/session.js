@@ -4,7 +4,10 @@
 import { COOP } from '../data/coop.js';
 import { LANDING } from '../data/landing.js';
 import { restoreWorld } from '../save/pack.js';
-import { look, predict } from '../sim/commands.js';
+import { aim, look, predict, predictSweep } from '../sim/commands.js';
+import { rings } from '../sim/brush.js';
+import { regionAt } from '../world/grid.js';
+import { equipment } from '../sim/kit.js';
 import { setParked, setSolids } from '../sim/collide.js';
 import { initFinds } from '../sim/finds.js';
 import { decodeChanges, fingerprint, PROTOCOL, unframe } from './protocol.js';
@@ -24,7 +27,7 @@ function tidy(input) {
 
 // url() and token() are asked again for each try. apply(snapshot) shows a snapshot.
 // status(text) says what the connection is doing. ended(reason) means it is over.
-export function joinWorld({ code, url, token, state, apply, status, ended }) {
+export function joinWorld({ code, url, token, state, apply, status, ended, dust, hear }) {
   let socket;
   let seq = 0,
     orders = 0;
@@ -33,6 +36,11 @@ export function joinWorld({ code, url, token, state, apply, status, ended }) {
   let flushed = 0;
   let mine; // This contractor, as the server last described them.
   let clock = 0;
+  let host = false;
+  let bans = [];
+  let drawn = 0;
+  // Last masks the server confirmed, so a guessed sweep can be replayed without doubling.
+  const confirmed = new Map();
   let live = false,
     over = false,
     lostAt = 0;
@@ -70,7 +78,11 @@ export function joinWorld({ code, url, token, state, apply, status, ended }) {
     here.binaryType = 'arraybuffer';
     here.onopen = () => here.send(JSON.stringify({ t: 'hello', protocol: PROTOCOL, token: pass, code }));
     here.onmessage = ({ data }) => {
-      if (typeof data === 'string') return finish(JSON.parse(data).reason);
+      if (typeof data === 'string') {
+        const message = JSON.parse(data);
+        if (message.t === 'chat' || message.t === 'signal') return hear?.(message);
+        return finish(message.reason);
+      }
       // Unpacking the world takes a moment. Later messages wait their turn.
       inOrder = inOrder
         .then(() => (here === socket && !over ? receive(unframe(data)) : null))
@@ -95,7 +107,9 @@ export function joinWorld({ code, url, token, state, apply, status, ended }) {
     else if (message.t === 'beat' && live) beat(message, bytes);
   }
 
-  async function welcome({ print, depotOffsets, worldName, snapshot }, bytes) {
+  async function welcome({ print, depotOffsets, worldName, snapshot, host: owner, bans: listed }, bytes) {
+    host = !!owner;
+    bans = listed ?? [];
     const world = await restoreWorld(bytes);
     if (fingerprint(world) !== print)
       return finish('This browser draws a different Mars from the server. Try Chrome or Edge.');
@@ -111,6 +125,8 @@ export function joinWorld({ code, url, token, state, apply, status, ended }) {
     outbox = [];
     seq = 0;
     clock = snapshot.colony.time;
+    drawn = snapshot.colony.ticks ?? 0;
+    confirmed.clear();
     show({
       ...snapshot,
       world,
@@ -156,6 +172,7 @@ export function joinWorld({ code, url, token, state, apply, status, ended }) {
     clock += Math.abs(drift) > 0.5 ? drift : drift * 0.1;
     colony.time = clock;
     apply(snapshot);
+    for (const [id] of snapshot.changes ?? []) remember(state().world, id);
 
     const now = state();
     if (colony.buildings)
@@ -169,6 +186,47 @@ export function joinWorld({ code, url, token, state, apply, status, ended }) {
       if (!step.seen) look(player, step.input);
       predict(now, player, step.input, step.left, !step.seen);
     }
+    replayDust(now, player);
+    const serverTicks = now.colony.ticks ?? drawn;
+    const waiting = pending.reduce((sum, step) => sum + step.left, 0);
+    drawn = serverTicks + waiting;
+    now.colony.drawTicks = drawn;
+  }
+
+  // Save the server's dust before the local brush guesses, so a replay starts clean.
+  function guardDust(now, player) {
+    if (!player) return;
+    const kit = equipment(now.colony, player);
+    const point = aim(now.world, player, kit);
+    const id = regionAt(now.world, ...point);
+    for (const other of rings(now.world, id, 3)) if (!confirmed.has(other)) remember(now.world, other);
+  }
+
+  function remember(world, id) {
+    confirmed.set(id, {
+      remaining: world.remaining[id],
+      mask: world.masks.get(id)?.slice() ?? null,
+    });
+  }
+
+  function restoreDust(world) {
+    for (const [id, saved] of confirmed) {
+      world.remaining[id] = saved.remaining;
+      if (saved.mask) world.masks.set(id, saved.mask.slice());
+      else world.masks.delete(id);
+    }
+  }
+
+  function replayDust(now, player) {
+    restoreDust(now.world);
+    const touched = new Set();
+    for (const step of pending) {
+      for (let i = 0; i < step.left; i++) {
+        guardDust(now, player);
+        for (const id of predictSweep(now, player, step.input)) touched.add(id);
+      }
+    }
+    if (touched.size) dust?.([...touched]);
   }
 
   function flush() {
@@ -190,8 +248,16 @@ export function joinWorld({ code, url, token, state, apply, status, ended }) {
       const [player] = now.players;
       look(player, input);
       predict(now, player, input, ticks);
+      const touched = new Set();
+      for (let i = 0; i < ticks; i++) {
+        guardDust(now, player);
+        for (const id of predictSweep(now, player, input)) touched.add(id);
+      }
+      if (touched.size) dust?.([...touched]);
       clock += ticks / LANDING.hz;
+      drawn += ticks;
       now.colony.time = clock;
+      now.colony.drawTicks = drawn;
       pending.push({ seq: ++seq, left: ticks, input });
       outbox.push({ seq, ticks, input });
       watching = watch;
@@ -219,6 +285,24 @@ export function joinWorld({ code, url, token, state, apply, status, ended }) {
     },
     get pending() {
       return pending.length;
+    },
+    get drawn() {
+      return drawn;
+    },
+    get host() {
+      return host;
+    },
+    get bans() {
+      return bans;
+    },
+    setBans(next) {
+      bans = next;
+    },
+    talk(text) {
+      if (live && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ t: 'chat', text }));
+    },
+    signal(to, data) {
+      if (live && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ t: 'signal', to, data }));
     },
   };
 }

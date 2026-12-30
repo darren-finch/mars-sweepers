@@ -48,14 +48,79 @@ export const MONITOR = 24;
 export const VEHICLES = {
   // Size is the space a parked vehicle takes up, in metres from its middle. Camera is
   // how far back and up the driver's view sits, as a share of the Dune roller's.
-  scuttle: { ...tool('Scuttle ride-on', 1, 17, 2.6, 600, 1.7), speed: 9, size: 1.3, camera: 0.68 },
-  dash: { ...tool('Dash buggy', 2, 16, 1.8, 2500, 2.2), speed: 20, size: 1.9, camera: 0.85 },
-  quad: { ...tool('Twin-brush quad', 2, 36, 4.6, 2000, 2.6), speed: 11, size: 2, camera: 0.9 },
-  roller: { ...tool('Dune roller', 3, 48, 5.5, 5000, 3.4), speed: 11, size: 2.8, camera: 1 },
-  plow: { ...tool('Skim plow', 3, 78, 9, 8000, 3.6), speed: 14, size: 3.4, camera: 1.15 },
-  hauler: { ...tool('Olympus hauler', 4, 72, 6.5, 14000, 3.9), speed: 13, size: 3.6, camera: 1 },
+  // accel and brake are m/s². turn is radians a second. reverse is the share of top speed.
+  scuttle: {
+    ...tool('Scuttle ride-on', 1, 17, 2.6, 600, 1.7),
+    speed: 9,
+    size: 1.3,
+    camera: 0.68,
+    accel: 9,
+    brake: 12,
+    turn: 2.6,
+    reverse: 0.45,
+  },
+  dash: {
+    ...tool('Dash buggy', 2, 16, 1.8, 2500, 2.2),
+    speed: 20,
+    size: 1.9,
+    camera: 0.85,
+    accel: 11,
+    brake: 13,
+    turn: 2.8,
+    reverse: 0.4,
+  },
+  quad: {
+    ...tool('Twin-brush quad', 2, 36, 4.6, 2000, 2.6),
+    speed: 11,
+    size: 2,
+    camera: 0.9,
+    accel: 8,
+    brake: 11,
+    turn: 2.2,
+    reverse: 0.4,
+  },
+  roller: {
+    ...tool('Dune roller', 3, 48, 5.5, 5000, 3.4),
+    speed: 11,
+    size: 2.8,
+    camera: 1,
+    accel: 5.5,
+    brake: 7,
+    turn: 1.5,
+    reverse: 0.35,
+  },
+  plow: {
+    ...tool('Skim plow', 3, 78, 9, 8000, 3.6),
+    speed: 14,
+    size: 3.4,
+    camera: 1.15,
+    accel: 5,
+    brake: 6.5,
+    turn: 1.35,
+    reverse: 0.35,
+  },
+  hauler: {
+    ...tool('Olympus hauler', 4, 72, 6.5, 14000, 3.9),
+    speed: 13,
+    size: 3.6,
+    camera: 1,
+    accel: 3.2,
+    brake: 3.6,
+    turn: 0.85,
+    reverse: 0.3,
+  },
   // Climbs walks over rocks and landmarks. Floats goes over anything but a building.
-  crab: { ...tool('Crater crab', 4, 66, 6, 12000, 3.4), speed: 12, size: 3, camera: 1.1, climbs: true },
+  crab: {
+    ...tool('Crater crab', 4, 66, 6, 12000, 3.4),
+    speed: 12,
+    size: 3,
+    camera: 1.1,
+    climbs: true,
+    accel: 3.4,
+    brake: 4,
+    turn: 0.95,
+    reverse: 0.3,
+  },
   skimmer: {
     ...tool('Hover skimmer', 5, 120, 7, 16000, 3.4),
     speed: 26,
@@ -63,6 +128,10 @@ export const VEHICLES = {
     camera: 1.1,
     climbs: true,
     floats: true,
+    accel: 6,
+    brake: 5,
+    turn: 1.2,
+    reverse: 0.35,
   },
   // The Titan empties itself as it drives, one shot at a time.
   titan: {
@@ -73,7 +142,17 @@ export const VEHICLES = {
     shot: 800,
     range: 2000,
     seconds: 1,
+    accel: 2.2,
+    brake: 2.4,
+    turn: 0.62,
+    reverse: 0.28,
   },
+};
+
+// Dust flicked up while a brush is actually lifting it. Vehicles throw a wider, lower cloud.
+export const SWEEP_DUST = {
+  hand: { rate: 62, most: 150, up: 1.35, out: 1.25, size: 0.03, seconds: 0.62, burst: 8 },
+  vehicle: { rate: 96, most: 240, up: 0.8, out: 1.9, size: 0.046, seconds: 0.85, burst: 14 },
 };
 
 export const KIT = {

@@ -225,15 +225,17 @@ function connect(state, command) {
   const obj = {
     id: colony.nextId++,
     kind: 'belt',
-    from,
-    to,
     mk,
     filter,
     ...line,
+    from: line.from ?? from,
+    to: line.to ?? to,
     segments: [],
     planned: true,
     cost: costOf('belt', mk, line.path.length),
   };
+  if (obj.fromCell == null) delete obj.fromCell;
+  if (obj.toCell == null) delete obj.toCell;
   colony.belts.push(obj);
   activate(state, obj);
   return obj;
@@ -303,7 +305,10 @@ function relocate(state, { target, cell, rotation }) {
     !['bridge', 'ramp'].includes(obj.kind) || !colony.belts.some(b => rests(b, obj)),
     'Remove the belts running through this first.',
   );
-  const place = spot(state, obj.kind, cell, rotationOf(rotation), { deck: obj.deck, moving: obj.id });
+  const place = spot(state, obj.kind, cell, rotationOf(rotation), {
+    deck: obj.deck ?? 1,
+    moving: obj.id,
+  });
   check(obj.kind !== 'trap' || world.biome[place.region] <= obj.mk, 'Choose a trap rated for this dust.');
 
   // Try every new belt on a copy of the site first.
@@ -325,9 +330,11 @@ function relocate(state, { target, cell, rotation }) {
   check(edits, 'Disconnect the side belts first.');
   check(affordable(colony.hub, extra), 'More supplies needed for the longer belts.');
   applyTaps(edits);
-  Object.assign(obj, place);
+  const { splice, ...stood } = place;
+  Object.assign(obj, stood);
   transfer(colony.hub, extra, -1);
   lines.forEach((line, i) => relay(line, routes[i]));
+  if (splice) insertJunction(colony, obj, splice);
   settle(state);
 }
 

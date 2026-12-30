@@ -19,7 +19,8 @@ test('nearby cargo reports distinguish segments, mixed loads, plans and empty bu
   const report = beltReporter();
   const state = { world, colony };
   assert.deepEqual([...report(state, player)], [71, 0, cargoMask({ brick: 1, red: 1 })]);
-  assert.equal(report(state, player), undefined);
+  // A co-op beat repeats the last loads, so a late packet does not clear the belt.
+  assert.deepEqual([...report(state, player)], [71, 0, cargoMask({ brick: 1, red: 1 })]);
   colony.ticks += 6;
   belt.segments[0] = {};
   assert.deepEqual([...report(state, player)], []);

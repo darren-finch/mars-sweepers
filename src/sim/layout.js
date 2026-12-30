@@ -63,7 +63,6 @@ export const joins = (belt, id) => belt.from === id || belt.to === id;
 export const JUNCTIONS = ['splitter', 'merger', 'filter', 'priority', 'unloader'];
 // These stand on legs, so there may be dust or rock underneath.
 export const STILTS = ['ramp', 'pylon', 'tower'];
-export const INSERTABLE = JUNCTIONS.filter(kind => kind !== 'unloader');
 function decksOf({ kind, deck = 1 }) {
   if (JUNCTIONS.includes(kind)) return [deck];
   if (kind === 'ramp') return [deck, deck + 1];
@@ -190,7 +189,10 @@ export function placement(
   if (!cells) return { ...base, cells: [cell], regions: [base.region], colors: ['red'] };
   const site = moving === null ? colony : without(colony, moving);
   const { solid, lines, bridges } = occupancy(site);
-  const onRun = moving === null && insert && INSERTABLE.includes(kind) && lines.has(keyOf(cell, deck));
+  const run = insert && INSERTABLE.includes(kind) ? lines.get(keyOf(cell, deck)) : null;
+  const onRun = !!run;
+  // Slot 0 of a through-building sits on the belt it replaces.
+  if (onRun && !JUNCTIONS.includes(kind)) base.deck = deck;
   const decks = decksOf(base);
   const regions = new Map();
   const colors = cells.map(id => {
@@ -205,7 +207,7 @@ export function placement(
   });
   const place = { ...base, cells, regions: [...regions.keys()], colors };
   if (onRun && !colors.includes('red')) {
-    const splice = insertion(world, colony, place);
+    const splice = insertion(world, site, place);
     if (!splice) colors.fill('red');
     else place.splice = splice;
   }
@@ -252,6 +254,12 @@ const sides = {
 };
 // Which sides take goods in and which send them out.
 export const mouthsOf = kind => sides[kind] ?? [[3], [0]];
+// A building can drop onto a belt when goods can enter it and leave again.
+export const INSERTABLE = Object.keys(BUILDINGS).filter(kind => {
+  if (kind === 'hub' || kind === 'belt') return false;
+  const [ins, outs] = mouthsOf(kind);
+  return ins.length > 0 && outs.length > 0;
+});
 const docked = new WeakMap();
 
 // Where belts meet a building. Inputs are at the back, one deck for each
@@ -448,6 +456,50 @@ function aimed(world, b, which, cell) {
   return docks[which].filter(d => d.cell === cell);
 }
 
+// The first click may be an input. Goods still flow from an output, so the
+// hammer swaps the two clicks before it asks for a route.
+export function beltClick(state, spec) {
+  const { colony } = state;
+  const source = occupancy(colony).byId.get(spec.from);
+  if (source && !source.path && source.kind !== 'hub') {
+    const docks = docksOf(state.world, source);
+    const aimedIn = spec.fromCell != null && docks.inputs.some(dock => dock.cell === spec.fromCell);
+    const aimedOut = spec.fromCell != null && docks.outputs.some(dock => dock.cell === spec.fromCell);
+    if ((aimedIn && !aimedOut) || (!docks.outputs.length && docks.inputs.length))
+      return { sink: true, source };
+  }
+  return beltStart(state, spec);
+}
+
+// Put the clicks in flow order. Two inputs or two outputs cannot make a belt.
+export function beltEnds(state, first, second) {
+  const a = beltClick(state, first);
+  const b = beltClick(state, { from: second.to, fromCell: second.toCell, start: second.end, port: second.port });
+  if (a.sink && b.sink) return { reason: 'Both ends take goods in.' };
+  if (!a.sink && !b.sink && a.reason) return { reason: a.reason };
+  if (a.sink && !b.sink && b.reason) return { reason: b.reason };
+  if (!a.sink && b.sink === false && second.to != null) {
+    const dest = occupancy(state.colony).byId.get(second.to);
+    if (dest && !dest.path) {
+      const docks = docksOf(state.world, dest);
+      const aimedOut = second.toCell != null && docks.outputs.some(dock => dock.cell === second.toCell);
+      const aimedIn = second.toCell != null && docks.inputs.some(dock => dock.cell === second.toCell);
+      if (aimedOut && !aimedIn) return { reason: 'Both ends send goods out.' };
+    }
+  }
+  if (a.sink)
+    return {
+      from: second.to,
+      fromCell: second.toCell,
+      start: second.end,
+      to: first.from,
+      toCell: first.fromCell,
+      end: first.start,
+      port: second.port ?? null,
+    };
+  return { ...first, ...second };
+}
+
 // Check the first click independently so an occupied pad or an obstacle
 // never starts an impossible run.
 export function beltStart(
@@ -495,6 +547,12 @@ export function route(
   state,
   { from = null, to = null, cell, fromCell, toCell = cell, deck = 1, start = deck, end = deck, port = null },
 ) {
+  const lead = { from, fromCell, start, port };
+  if (beltClick(state, lead).sink) {
+    const ordered = beltEnds(state, lead, { to, toCell, end, port });
+    if (ordered.reason) return { reason: ordered.reason };
+    ({ from, fromCell, start, to, toCell, end, port } = ordered);
+  }
   const { world, colony } = state;
   const { byId, ramps } = occupancy(colony);
   let dest = byId.get(to);
@@ -575,7 +633,7 @@ export function route(
   }
   const { path, decks } = found;
   const first = starts.find(dock => dock.cell === path[0] && dock.deck === decks[0]);
-  return { path, decks, port: first.port, slot: found.end.slot ?? 0 };
+  return { path, decks, port: first.port, slot: found.end.slot ?? 0, from, to, fromCell, toCell };
 }
 
 // Where a belt's first and last pieces meet a building or another run.
@@ -653,8 +711,10 @@ function insertion(world, colony, place) {
     touched.set(belt, cut);
   }
   const main = lines.get(keyOf(cell, deck));
+  if (!main) return null;
   const ids = new Set([...touched.keys()].map(b => b.id));
   const at = main.path.indexOf(cell);
+  if (at < 0) return null;
   const ring = cellRing(world, cell);
   const back = ring.indexOf(main.path[at - 1]),
     front = ring.indexOf(main.path[at + 1]);

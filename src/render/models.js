@@ -93,7 +93,7 @@ function hammerHead(h) {
 }
 
 // tools: business end at the origin, handle running along +z toward the hand
-export function toolModel(id) {
+export function toolModel(id, hands = true) {
   // Keep the original nozzles, rotary head, blower, bomb and lance. Their
   // indices in the old parts kit are not the persistent equipment ids.
   const i = id < 4 ? id : { 7: 4, 9: 5, 11: 4, 14: 4, 15: 4, 17: 8, 19: 4, 20: 6, 21: 7 }[id];
@@ -112,6 +112,8 @@ export function toolModel(id) {
   };
   const glove = z => {
     g.grip = z;
+    // Other contractors already have suit arms. The first-person sleeve is only for the local view.
+    if (!hands) return;
     const a = mk(g, sph(0.085), cloth(WHITE), 0, 0.04, z);
     a.scale.set(1, 0.9, 1.3);
     const s = mk(g, cyl(0.075, 0.1, 0.5, 14), cloth(WHITE), 0.03, -0.02, z + 0.3);

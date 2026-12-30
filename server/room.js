@@ -36,11 +36,12 @@ function cleanInput(raw) {
 }
 
 // What the others can see of a contractor. Their backpack is their own business.
-function seen(client) {
+function seen(client, owner) {
   const { player, turn } = client;
   return {
     id: player.id,
     name: player.name,
+    host: player.account === owner,
     p: player.p,
     forward: player.forward,
     pitch: player.pitch,
@@ -55,12 +56,14 @@ function seen(client) {
 }
 
 export class Room {
-  constructor(code, state, { absent = [], name, owner } = {}) {
+  constructor(code, state, { absent = [], name, owner, bans = [] } = {}) {
     this.code = code;
     this.state = state;
     this.name = name;
     this.owner = owner;
+    this.bans = bans;
     this.absent = absent;
+    this.chatAt = new Map();
     this.clients = new Map();
     this.sent = new Map();
     state.players.length = 0;
@@ -104,6 +107,7 @@ export class Room {
       old.close('You joined from somewhere else.');
     }
     if (this.size >= COOP.players) throw new Error('This world is full. Four contractors is the limit.');
+    if (this.banned(account, name)) throw new Error('The host banned you from this world.');
     // Everyone's marks must match this.sent before a copy of the world is taken.
     this.broadcast();
 
@@ -135,7 +139,6 @@ export class Room {
     };
     this.clients.set(player.id, client);
     this.deliver(player);
-    this.announce(`${name} joined the crew.`, client);
 
     const terrain = snapshotWorld(state.world);
     const head = {
@@ -144,6 +147,8 @@ export class Room {
       print: fingerprint(state.world),
       depotOffsets: state.colony.depotOffsets,
       worldName: this.name,
+      host: account === this.owner,
+      bans: account === this.owner ? this.bans : [],
     };
     const json = `${JSON.stringify(head).slice(0, -1)},"snapshot":${this.snapshot(client, { full: true })}}`;
     const bytes = new Uint8Array(await gzip(terrain));
@@ -151,6 +156,8 @@ export class Room {
     send(frame(json, bytes));
     for (const waiting of client.held) send(waiting);
     client.held = null;
+    // Welcome goes first. A chat line before it would look like a refused join.
+    this.say({ kind: 'join', name });
     return client;
   }
 
@@ -162,13 +169,63 @@ export class Room {
     this.clients.delete(player.id);
     state.players.splice(state.players.indexOf(player), 1);
     this.absent.push(player);
-    this.announce(`${player.name} left the crew.`);
+    this.say({ kind: 'leave', name: player.name });
+  }
+
+  banned(account, name) {
+    return this.bans.some(ban => ban.account === account || (!account && ban.name === name));
+  }
+
+  say(line) {
+    const text = JSON.stringify({ t: 'chat', ...line });
+    for (const client of this.clients.values()) client.send(text);
+  }
+
+  tell(client, message) {
+    client.send(JSON.stringify(message));
   }
 
   receive(client, message) {
     if (this.clients.get(client.player.id) !== client) return;
     if (message.t === 'input') this.queueInput(client, message);
     else if (message.t === 'command') this.command(client, message);
+    else if (message.t === 'chat') this.chat(client, message);
+    else if (message.t === 'signal') this.signal(client, message);
+  }
+
+  chat(client, { text }) {
+    const line = String(text ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, COOP.chatLength);
+    if (!line) return;
+    const now = Date.now();
+    const recent = (this.chatAt.get(client.player.id) ?? []).filter(at => now - at < COOP.chatSeconds * 1000);
+    if (recent.length >= COOP.chatBurst) return;
+    recent.push(now);
+    this.chatAt.set(client.player.id, recent);
+    this.say({ kind: 'talk', name: client.player.name, text: line });
+  }
+
+  signal(client, { to, data }) {
+    const other = this.clients.get(to);
+    if (!other || other === client || data == null) return;
+    this.tell(other, { t: 'signal', from: client.player.id, data });
+  }
+
+  moderate(client, type, { id, account, name } = {}) {
+    if (client.player.account !== this.owner) throw new Error('Only the host can do that.');
+    if (type === 'unban') {
+      this.bans = this.bans.filter(ban => ban.account !== account && ban.name !== name);
+      return;
+    }
+    const other = [...this.clients.values()].find(entry => entry.player.id === id);
+    if (!other || other === client) throw new Error('Choose another contractor.');
+    if (type === 'ban')
+      this.bans.push({ account: other.player.account, name: other.player.name });
+    this.say({ kind: type, name: other.player.name });
+    other.close(type === 'ban' ? 'The host banned you from this world.' : 'The host asked you to leave.');
+    this.leave(other);
   }
 
   queueInput(client, { steps, watch }) {
@@ -185,8 +242,11 @@ export class Room {
   command(client, { n, type, args }) {
     let error;
     try {
-      if (!COMMANDS.has(type)) throw new Error('That is not something a contractor can do.');
-      act(this.state, { ...args, type, id: client.player.id });
+      if (type === 'kick' || type === 'ban' || type === 'unban') this.moderate(client, type, args);
+      else {
+        if (!COMMANDS.has(type)) throw new Error('That is not something a contractor can do.');
+        act(this.state, { ...args, type, id: client.player.id });
+      }
     } catch (failure) {
       // A mistake by the player reads as a sentence. A bug belongs in the log.
       const bug = failure.constructor !== Error;
@@ -253,7 +313,9 @@ export class Room {
     const { player, known } = client;
     const { colony, ...rest } = client.observe(state, player, { watch: client.watch, ...options });
     colony.packages = state.colony.packages;
-    const others = [...this.clients.values()].filter(other => other !== client).map(seen);
+    const others = [...this.clients.values()]
+      .filter(other => other !== client)
+      .map(other => seen(other, this.owner));
     // The browser treats the first player as its own.
     rest.players = [player, ...others];
     const fields = (source, prefix) => {
