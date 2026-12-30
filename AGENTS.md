@@ -6,27 +6,32 @@ Read this file first, every session. It tells you what the project is, where eve
 
 Mars Sweepers is a first-person 3D cleaning and factory game that runs in a web browser.
 The player cleans an entire round planet of Mars, region by region, across five biomes of dust. They start with a toothbrush and grow to a planet-wide factory with unlimited robots.
-There is no money: everything is built from resources.
+There is no money in play: everything is built from resources.
+The next story is BCI: a janitor sent to Mars, with Ledger as an assistant who types his lines. Until plan 25 is built, the game still shows the old Red Planet Sanitation story.
+The first release is Mars: campaign, Super Senior Janitor, then a long storm postgame and an infinite sandbox. CEO waits for the full solar-system release. Detail is in `plan/26-long-game.md`.
 
 The full design is in `plan/`. It is the source of truth. If the code and the plan disagree, the plan wins, unless the owner has changed a decision (see section 9).
 
 | Read this | When |
 |---|---|
 | `plan/00-overview.md` | Always, first |
-| `plan/10-stages.md` | Always: it defines your current stage, its tasks and its acceptance tests |
-| `plan/11-open-questions.md` | Before starting a stage. Each question has a default answer the plan assumes |
+| `plan/10-stages.md` | Always: the live roadmap |
+| `plan/11-open-questions.md` | Before starting current work. Each open question has a default answer |
 | `plan/09-technical.md` | Before writing any code: architecture, data model, performance budgets, file layout |
-| `plan/02` to `plan/08` | The design detail for whatever your stage touches |
-| `plan/12-capsule-controls-hud.md` | Before changing inventory, the hammer, the HUD or the backpack. Open every HUD URL in that file |
-| `plan/13-finish-panels-belts.md` | Before changing finish, sweeping look, building panels, storage, the shop, the research lab, the resources monitor, the goal HUD, the build grid or belts. Open every HUD URL in that file |
-| `plan/14-babylon.md` | Stage 10: Babylon.js renderer |
-| `plan/15-live-site.md` | Stage 11: public website |
-| `plan/16-coop.md` | Stage 12: co-op |
-| `plan/17-global-servers.md` | Stage 13: OCI Always Free co-op servers with Terraform |
-| `plan/18-kit-models.md` | Stage 4A: Kenney kit models, the contractor model and colony ruins |
-| `plan/19-recorded-sound.md` | Stage 4B: recorded sound |
-| `plan/20-coop-polish.md` | After co-op: preview ghosts, crew models, tick feel, belts, menus, chat, voice, vehicles, dust and weather |
-| `plan/21-main-menu.md` | Before changing the title screen or main menu. Open every picture in that file |
+| `plan/02` to `plan/08` | The design detail for whatever the work touches |
+| `plan/archive/12-capsule-controls-hud.md` | Before changing inventory, the hammer, the HUD or the backpack. Open every HUD URL in that file |
+| `plan/archive/13-finish-panels-belts.md` | Before changing finish, sweeping look, building panels, storage, the shop, the research lab, the resources monitor, the goal HUD, the build grid or belts. Open every HUD URL in that file |
+| `plan/14-babylon.md` | Parked: Babylon.js renderer. Do not start unless the owner asks |
+| `plan/15-live-site.md` | Parked live-site notes. OCI hosting is the next host job |
+| `plan/16-coop.md` | Co-op rules |
+| `plan/17-global-servers.md` | OCI co-op servers. Next host job after plan 25 |
+| `plan/archive/21-main-menu.md` | Before changing the title screen or main menu. Open every picture in that file |
+| `plan/22-story-intro.md` | Moved. The Mars lore pass now lives in plan 25 |
+| `plan/23-ai-models.md` | Parked, still planned: AI models pass. Do not start unless the owner asks |
+| `plan/24-solar-system-steam.md` | Later worlds, freight, Steam client. Not a lore pass. Mars BCI comes first |
+| `plan/25-bci-mars.md` | Next build and the Mars lore pass: opening, Ledger, Earth rocket, Super Senior Janitor, CEO later. Open every picture in `plan/style-refs/plan-25/` |
+| `plan/26-long-game.md` | First-release Mars postgame, Overtime Issue, later CEO |
+| `plan/archive/` | Finished stages and old prompts. Read only when a later change needs those notes |
 
 ## 2. Current state of the code
 
@@ -68,31 +73,39 @@ Both are written to fail safely when missing. In the new build, use IndexedDB sa
 |---|---|
 | Region | One hexagonal cell of the planet's grid, 12 m across. 12 of them are pentagons. Players never see the word "hex" |
 | Biome | A large patch of one kind of dust: red plains, rust fields, basalt flats, glass dunes, frost caps (at the poles) |
-| Dust layer | The single 22.5 cm layer covering a region, of its biome's dust |
-| Finished region | At least 99% of its dust removed; blue survey lines show. Only finished regions can be built on |
+| Dust layer | The dust covering a region, of its biome's dust. Open ground is about 22.5 cm. After plan 25 it piles around rocks and never sits under a collidable obstacle |
+| Finished region | At least 99% of its dust removed. After plan 25, survey lines show only while scan is toggled on with G. Today only finished regions can be built on. After plan 25, buildings may stand on dust, and placing one clears the dust under it. See plans 25 and 26 |
 | Landfall | The starting base, on the equator in red plains |
 | Colony level | Landing, Foundry, Quarry, Glassworks, Frostline. Each one unlocks one new kind of dust |
 | Mk.1 to Mk.5 | Technology generation, equal to dust tier. A Mk.N item can sweep dust tiers 1 to N |
 | Colony project | The three-phase delivery that raises the colony level |
 | Advancement | A smaller delivery that unlocks one thing within a level |
-| Research | Small speed and efficiency upgrades, capped per colony level |
+| Research | Small speed and efficiency upgrades, capped per colony level during the Mars campaign. Caps can lift later. See plan 26 |
 | Hub | Colony base storage: unlimited per resource, one inventory shared across all hubs |
 | Salvage | Resource earned by finishing regions |
 | Catcher hopper | Hopper Mk.3 or above. Catches capsules fired by Mother Mops, Orbital sweepers and launchers |
 | Job | One timed thing a robot is doing: drive, sweep, unload or refit. Near and far robots use the same jobs |
 | Crew | The Crumbs that belong to one robot dock |
-| Ledger | The depot's contract computer. The voice of memos, goals and the tutorial |
+| Ledger | Your BCI assistant. After plan 25 he has a body and a type-in dialogue box for memos, goals and the tutorial. Voice waits |
 | Robot dock | Home for Crumb robots: slots, buffer, power, an output. Fleet size is limited by docks, not price |
 | Ability | A level's signature tool or suit module, such as Dust tether or Ground pound |
 | Suit module | An ability slotted into the suit. 1 slot at Foundry, +1 per later level |
 | Transit pad | Player fast travel between pads: colony pads and, from Glassworks, buildable ones |
+| Earth rocket | Campaign ride home after Frostline. Flies to Earth for Super Senior Janitor |
+| Super Senior Janitor | Mars promotion, in the Earth office |
+| CEO | True ending, locked until the full solar-system release |
+| Dust pit | Infinite farmable dust source, in the Mars postgame |
+| Still Holding | Postgame achievement: stay at or above 95% clean for the hold window |
+| Overtime Issue | Mars postgame suit, worn to show the hold in co-op |
+| Throughput record | Infinite achievement for a good’s production rate. Starts in the Mars postgame sandbox |
+| Export quota | Repeating BCI goods order after CEO. Another infinite sink |
 
 ## 4. Rules
 
 ### Architecture
 - **Simulation in a Web Worker.** World state, robots, factory, power and progression run in a worker; the main thread renders and sends commands. JavaScript only; use WebAssembly (Rust) only for a hot spot that profiling proves needs it. See `plan/09-technical.md`. From Stage 12, co-op worlds run that same simulation on a dedicated Node server.
 - **No build step.** Plain ES modules loaded by the browser, using the folder layout in `plan/09-technical.md`.
-- **three.js** is pinned to an exact version through an import map, and only upgraded on purpose. Stage 10 replaces it with pinned, self-hosted `@babylonjs/core`.
+- **three.js** is pinned to an exact version through an import map, and only upgraded on purpose. Stay on three.js. Stage 10 Babylon.js is parked unless the owner asks.
 - **Every tunable number** lives in `src/data/`: prices, rates, recipes, research, projects, achievements and planet sizes. No balance numbers in logic files. This is what makes Stage 9 balancing possible.
 - **Deterministic simulation:** same save and same inputs give the same result. Use a seeded random generator for world generation and simulation, never `Math.random()` there. Visual effects can use `Math.random()`.
 - **No dead ends.** A player must never be able to lock themselves out of progress by using up a resource. Keep the budget rule test passing (see "Never running out" in `plan/06-factory.md`).
@@ -119,7 +132,7 @@ These are acceptance tests, not goals:
 - **Nothing from Moon Sweepers:** do not use its names or wording, including R.O.N.I., J.O.O.N.A.S., Capsule Catcher, Upgrade Matrix, Building Tool, Lunar Surface Department and LSD. Use this project's names from the plan.
 - **No real brands, companies or people** anywhere in the game.
 - **Source asset packs** live in `assets/`, which Git ignores. Never commit or publish them, and never load them from the game. Import chosen parts into `media/` with the scripts in `tools/`. From Stage 4 on, look in the packs first for any new model or sound; if nothing fits, make the model with a Blender script in `tools/models/` in the same style. Do not use the Sonniss sounds with any AI audio tool; their licence forbids it.
-- **Tone:** dry comedy (Ledger, the contract, the toothbrush) over a quiet mystery (the buried colony). See `plan/01-lore.md`.
+- **Tone:** dry comedy. Ledger is helpful and low-key insults you about half the time. See `plan/01-lore.md`.
 
 ### Interface and look
 
@@ -143,12 +156,12 @@ Keep the current build's look:
 
 ## 5. How to work through a stage
 
-1. Read `plan/10-stages.md` for your stage, then the plan documents it touches.
-2. Check `plan/11-open-questions.md` for questions marked as needed by your stage. If the owner has not answered, use the suggested default and say so in your summary.
+1. Read `plan/10-stages.md` for the current work, then the plan documents it touches.
+2. Check `plan/11-open-questions.md` for questions marked as needed by that work. If the owner has not answered, use the suggested default and say so in your summary.
 3. Write or extend tests first where the stage has testable rules (region math, factory flow, power, saves).
 4. Build the stage in small, working steps. The game must load and run after every step.
 5. Run the full test suite, the autopilot and the balance simulator.
-6. Check every "Done when" item in `plan/10-stages.md`. A stage is not done until all of them pass.
+6. Check every "Done when" item in the plan for that work. It is not done until all of them pass.
 7. Update `CHANGELOG.md` with what changed, what was tested and anything left over.
 8. Commit each stage, and each major feature within or between stages, as soon as it works and its tests pass. Don't start the next one on top of uncommitted work.
 9. Stop and report to the owner before starting the next stage.
@@ -166,29 +179,26 @@ Keep the current build's look:
 | Local server | Run the game from files | Any static server, for example `npx serve .` or `python -m http.server 8000`, then open `http://localhost:8000` |
 
 - **The owner works on Windows.** Scripts and commands must work in PowerShell. Use Node for scripts, not Bash-only shell tricks.
-- **Pacing targets** (from `plan/03-progression.md`): small 10 h, medium 30–40 h, large 60–90 h for a decent factory. A very efficient factory should be up to 40% faster.
-- **No-grind rule:** the next unlock is never more than 10, 15 or 20 minutes away on small, medium or large.
+- **Pacing targets** (from `plan/03-progression.md` and `plan/26-long-game.md`): Mars campaign about 10 h small, 35 h medium, 75 h large. Postgame 50+ h, 100+ h, 200+ h. CEO about 150 h, 300 h and 1,000 h. A very efficient factory should be up to 40% faster.
+- **No-grind rule:** during the Mars campaign the next unlock is never more than 10, 15 or 20 minutes away on small, medium or large. After Mars, see plan 26.
 
-## 7. Stage notes
+## 7. Current work notes
 
-These are pitfalls the plan does not spell out.
+These are pitfalls the live roadmap does not spell out. Notes for finished stages are in `plan/archive/`.
 
-- **Stage 0:** port the current build into the new folder layout with no change in behaviour, so later stages start from working code. Keep `current-build/` untouched as the reference.
-- **Stage 1 rendering:**
-  - **Precision:** draw relative to the camera; the large planet is 2.6 km in radius.
-  - **Near dust** is a 22.5 cm layer that meets cleanly at region edges, including pentagons. Far regions are a shader reading a per-region data texture, with biome colours blended across neighbours.
-  - **Look:** keep the Stage 0 lighting, sky, depot and models. Check Landfall, the starting tools, nearby dust, a pentagon, a biome edge and the orbit view in the browser on all three planets.
-  - **Gravity** is true Mars gravity, 3.71 m/s².
-  - **Prove performance early:** build the large planet first and test frame rates. Performance work still has to meet the look rules.
-- **Stage 1 lap test:** the autopilot walks a great circle through both poles at 4.5 m/s. The result must be 15, 30 or 60 minutes, within 5%.
-- **Stage 2:** remove money completely, including from the HUD, the data, saves and messages.
-- **Stage 3:** belts carry amounts per segment, not one object per item. Draw individual capsules only near the camera.
-- **Stage 4:** improve what exists; add no gameplay. Repaint every kit part, keep orange for inputs and blue for outputs, and keep the current 60° belts. Stop for the owner's approval of the contractor, the sample machine and the main sounds.
-- **Stage 5:** near and far robots run the same timed jobs in `src/sim/robots.js`. Keep the test that the two agree within 10%.
-- **Stage 6:** sunlight depends on each panel's position on the planet, so one side is always at night.
-- **Stage 9:** balance only by changing `src/data/`. If a number cannot be tuned there, move it there first.
-- **Co-op came early.** Stages 12 and 13 were built on 29 December 2026, before Stage 5, at the owner's request. Every later stage must keep co-op working: put new state in the world, colony or player it belongs to, add new commands to the list in `server/room.js`, send what the screen needs through `src/sim/snapshot.js`, and run `npm run coop-check`. Raise `PROTOCOL` in `src/net/protocol.js` when an old page could misread the server.
-- **Stages 10 and 11:** start only after Stage 9. Keep each stage separate. Stage 10 swaps the renderer and keeps the look. Stage 11 publishes the static game. Use the defaults in `plan/11-open-questions.md` unless the owner has answered.
+- **Keep `current-build/` untouched.** It is the reference and parts bin.
+- **Look:** keep the current lighting, sky, depot and models. Dust meets cleanly at region edges. Biome colours blend across neighbours.
+- **Money stays out of play.** Wages may be spoken in the BCI story only.
+- **Belts** carry amounts per segment. Draw individual capsules only near the camera.
+- **Robots:** near and far robots run the same timed jobs in `src/sim/robots.js`. Keep the test that the two agree within 10%.
+- **Power:** sunlight depends on each panel's position on the planet.
+- **Stage 9 is parked.** Full balance is likely one of the last jobs. Keep new costs in `src/data/` and keep the budget rule passing.
+- **Co-op:** every later change must keep co-op working: put new state in the world, colony or player it belongs to, add new commands to the list in `server/room.js`, send what the screen needs through `src/sim/snapshot.js`, and run `npm run coop-check`. Raise `PROTOCOL` in `src/net/protocol.js` when an old page could misread the server.
+- **Stage 10 is parked.** We do not know if the Babylon.js rewrite will happen. Stay on three.js unless the owner asks.
+- **Plan 23 is parked, still planned.** The AI models pass will be expensive. Plan 25 keeps today’s models and makes them feel as good as they can.
+- **Plan 25 is the next build and the Mars lore and feel pass.** BCI story, opening, Ledger type-in dialogue, Earth rocket, Super Senior Janitor, building on dust, Mars only. Keep today’s models as the base, and make cinematics, lighting, weather, vehicles, biomes and jump jets feel as good as they can. A new world has dust immediately outside the Landfall hub. Placing a building clears the dust under it. Dust piles around rocks and never sits under a collidable obstacle. Region survey lines show only while scan is toggled on with G. Keep campaign storm rules. After the promotion the player returns to Mars. Plan 22 now points here.
+- **Plan 24 is later worlds.** Do not add Venus or another planet, or start a Rust or Godot port, until the Mars first release is playable and the owner asks.
+- **Plan 26 is the long game.** First release later adds the Mars postgame, Still Holding, Overtime Issue, infinite research, and throughput records. Research caps lift and throughput records start in that postgame pass, after Super Senior Janitor. CEO waits for the full solar-system release. That release must not nerf a Mars save. Enemies wait for a later update.
 
 ## 8. Definition of done for any change
 
@@ -246,22 +256,32 @@ When the owner changes a design decision, record it here and update the matching
 | 30 Dec 2026 | A building or belt can be placed only when the hub already has the materials. The hammer still shows a preview while aiming. Older saves pay unpaid plans the hub can afford and remove the rest | 06, 09, 10, 20, AGENTS |
 | 30 Dec 2026 | Main menu rebuild keeps today’s globe as the background. Enable large planet is removed; Large is a normal size choice. Detail is in plan 21 | 21, AGENTS |
 | 30 Dec 2026 | Built plan 21. Home lists Play, New world, Multiplayer, Settings and Quit. Inner pages use the same big square menu rows and rust highlight. Title Settings is a panel page. Pause in a world stays the card | 09, 16, 20, 21, AGENTS |
+| 30 Dec 2026 | Story opening planned, not built. After Founding Day a bill comes and no ship; the player keeps playing. The prison line stays. The opening is an in-engine cinematic. Ledger is a voiced hub robot. Interact for a funny line; Hear the briefing replays the facts. Creative skips the intro. Computer voice is fine; the owner may record Ledger later. Detail is in plan 22 | 01, 22, AGENTS |
+| 30 Dec 2026 | AI models plan written. Kenney kits set aside for this pass; recorded sounds stay; Babylon.js stays later. The toothbrush is a real slim toothbrush. Port arrows are painted on the side of the port, orange pointing in and blue pointing out. Every redesigned asset has a side mockup and a top mockup in `plan/style-refs/assets/`. Detail is in plan 23 | 04, 06, 11, 13, 23, AGENTS |
+| 30 Dec 2026 | Later direction planned, not built. BCI janitor, solar-system cleaning, local hubs with freight, Ledger on every world, promotion ending at $15 to $20 an hour. Suggested Steam path is Godot or an Electron wrap, not a full Rust client. Lore and a second world come before any port. Questions 48 to 58 stay open. Detail is in plan 24 | 11, 24, AGENTS |
+| 30 Dec 2026 | Babylon.js rewrite parked; we do not know if we will do it. AI models pass parked, still planned. Stage 9 balance parked for near the end. Next build is BCI on Mars with today’s art: Earth opening, voiced Ledger, co-op guest welcome, Venus rocket from Quarry that cannot fly yet, no campaign ending until later worlds. Full Pluto-to-Earth office ending waits. Detail is in plans 01, 22, 24 and 25 | 00, 01, 03, 06, 08, 10, 11, 13, 14, 22, 23, 24, 25, AGENTS |
+| 30 Dec 2026 | Finished stages and old revision briefs moved to `plan/archive/` so the live roadmap only shows current, later and parked work | 00, 10, 11, AGENTS |
+| 30 Dec 2026 | Long game planned. Mars campaign ends at Super Senior Janitor. Rocket after Frostline. True ending is CEO. After Mars: restaining storms, dust pits, later weather modifiers. After CEO: infinite quotas and infinite research. Buildings may later stand on dust. Campaign 5–10 / 10–20 / 30–40 h. CEO about 150 / 300 / 1,000 h. Enemies later. Detail is in plan 26 | 00, 01, 02, 03, 04, 06, 07, 08, 10, 11, 22, 24, 25, 26, AGENTS |
+| 30 Dec 2026 | First release is Mars only. Earth rocket flies home, Super Senior Janitor, back to Mars. Postgame: huge storms, mining blueprints, dust pits, Still Holding at 95% for 10/20/30 min, Overtime Issue suit, skin shop. Campaign length stays about 10/35/75 h. Postgame 50+/100+/200+ h. CEO locked until the full solar-system release. Venus needs a new rocket and new Mars resources. No Mars weather modifiers. Detail is in plan 26 | 00, 01, 02, 03, 04, 06, 07, 08, 10, 11, 22, 24, 25, 26, AGENTS |
+| 30 Dec 2026 | After Still Holding, Mars keeps infinite research and infinite throughput achievements for each good. The solar-system release carries Mars progress forward and starts later worlds local. No Mars nerf. Detail is in plan 26 | 03, 08, 11, 24, 26, AGENTS |
+| 30 Dec 2026 | Lore leftovers locked. Research caps lift and throughput records start after Super Senior Janitor. Still Holding is the suit finish. Venus waits until the Mars first release is playable. Landfall keeps today’s plaza until build-on-dust. Plans 22 and 25 merged: plan 25 is the one Mars lore pass. Plan 24 stays later worlds and Steam | 00, 01, 03, 08, 10, 11, 22, 23, 24, 25, 26, AGENTS |
+| 30 Dec 2026 | The Earth rocket flies in plan 25. Super Senior Janitor is part of that lore pass. After the promotion the player returns to Mars. Huge storms, pits, and infinite research wait for the postgame pass | 00, 01, 03, 10, 11, 24, 25, 26, AGENTS |
+| 30 Dec 2026 | Plan 25 is also a feel pass. Keep today’s models. Make cinematics, animation, shading, emissive lights, vehicles, biome rocks, storms and whirlwinds feel as good as they can without plan 23. Ledger types his lines for now. Jump jets climb high and hover with H. If storms still look bad, ask the owner for reference photos | 00, 01, 02, 04, 10, 11, 23, 24, 25, 26, AGENTS |
+| 30 Dec 2026 | Plan 25 includes building on dust. A new world has dust immediately outside the Landfall hub. The old clean plaza goes away. Buildings may stand on dusty ground. Existing saves keep already-finished plaza ground | 00, 01, 02, 06, 10, 11, 25, 26, AGENTS |
+| 30 Dec 2026 | Placing a building clears the dust under it and sends that dust to the hub. Dust never sits under a collidable obstacle. Dust piles around rocks, including small ones, and can sit at differing heights so buried finds stay hidden until uncovered | 00, 02, 04, 06, 11, 25, 26, AGENTS |
+| 30 Dec 2026 | Region survey lines show only while scanning, similar to Moon Sweepers. Scan stays on G | 01, 02, 04, 10, 25, 26, AGENTS |
+| 30 Dec 2026 | Scan is a toggle. G turns survey lines on, and G again turns them off. The phone scan button also toggles | 01, 02, 04, 10, 25, AGENTS |
+| 30 Dec 2026 | Every cinematic is first person, from the player's own eyes. The player wears a work shirt and yellow rubber gloves on Earth, and puts the suit on in the rocket. The plan 25 storyboards and the Earth office picture were remade as Blender scenes in `tools/storyboards/`. The owner likes the look of `contractor-side`, `jump-jets`, `ledger-side`, `landfall-ramp` and `rockets-side` so much that it might become the final art direction; that is not decided yet | 25, AGENTS |
 
 ## 10. Starting prompts
 
-Detailed prompts for every stage are in `REVIEW-AND-PROMPTS.md`. The short versions below also work.
+Old stage prompts are in `plan/archive/REVIEW-AND-PROMPTS.md`. The live prompts are below.
 
-**Stage 0**
-> Read AGENTS.md, then plan/00-overview.md, plan/09-technical.md and the Stage 0 section of plan/10-stages.md. Set up the project structure and port current-build into it with no behaviour change. Set up the tests folder, the autopilot and the balance simulator. Stop when every "Done when" item for Stage 0 passes and report back.
+**BCI on Mars (next build)**
+> Read AGENTS.md, then plan/00-overview.md, plan/01-lore.md, plan/25-bci-mars.md and plan/26-long-game.md. Park Babylon.js, the AI models pass and Stage 9. Rewrite the story, add the opening and Ledger’s type-in dialogue, keep every current Mars system playable, fly the Earth rocket home after Frostline, and play Super Senior Janitor. Keep today’s models as the base. Make the cinematics, animations, and existing art feel as good as possible without a full production model pass, so gameplay can be judged before plan 23. Rebuild storms and whirlwinds; if they still look bad, ask for reference photos. Add emissive lights and better shading. Give vehicles a few more interesting bits. Give each biome more interesting rocks and landmarks. Fix jump jets so they feel good, go pretty high, and hover with H. Include building on dust. A new world has dust immediately outside the Landfall hub. Placing a building clears the dust under it. Dust piles around rocks, including small ones, never sits under a collidable obstacle, and can hide buried finds until the dust above them is cleared. Region survey lines show only while scanning. Scan is a toggle on G. Do not add restaining storms or dust pits in this run. Stop when every "Done when" item in plan 25 passes and report what you tested. Do not add Venus in the same run.
 
-**Any later stage (replace N)**
-> Read AGENTS.md, then plan/00-overview.md, the Stage N section of plan/10-stages.md, and every plan document it refers to. Check plan/11-open-questions.md for questions needed by Stage N and use the suggested defaults unless the decisions log in AGENTS.md says otherwise. Implement Stage N in small working steps, keep the performance budgets and save rules, and update CHANGELOG.md. Stop when every "Done when" item passes and report what you tested.
+**OCI hosting (after plan 25)**
+> Read AGENTS.md, then plan/16-coop.md and plan/17-global-servers.md. Check question 33 and use the suggested default unless the owner has answered. Move the co-op server and web app to OCI. Stop and report what you tested.
 
-**Balance check (any time)**
-> Read AGENTS.md and plan/03-progression.md. Run tools/balance-sim.js for all three planets and report total time, time per colony level and the longest gap between unlocks against the targets. Suggest changes to src/data only.
-
-**Stages 10 to 13**
-> Read AGENTS.md, then plan/00-overview.md, the Stage N section of plan/10-stages.md, and plan/14, 15, 16 or 17 for that stage. Questions 24 to 32 are answered. For Stage 13, check question 33 and use the suggested default unless the owner has answered. Stop when every "Done when" item passes and report what you tested. Do not start the next of these stages in the same run.
-
-**Stage 4 (models, then sound)**
-> Read AGENTS.md, then plan/00-overview.md, the Stage 4A or 4B section of plan/10-stages.md, and plan/18-kit-models.md or plan/19-recorded-sound.md. Check questions 34 to 38 and use the suggested defaults unless the owner has answered. Stop for owner approval where the plan says so. Stop when every "Done when" item passes and report what you tested. Do not start the next stage in the same run.
+**Balance check (any time, Stage 9 is parked)**
+> Read AGENTS.md and plan/03-progression.md. Run tools/balance-sim.js for all three planets and report total time, time per colony level and the longest gap between unlocks against the targets. Suggest changes to src/data only. Do not start the full Stage 9 pass unless the owner asks.

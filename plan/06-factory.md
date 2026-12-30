@@ -4,7 +4,7 @@
 
 - **Storage:** every colony hub (Landfall, and Westgate, Eastreach and the Vault once online) stores an unlimited amount of every resource.
 - **One shared inventory:** all hubs share it. Anything built anywhere draws from it, and the build menu always shows what you have.
-- **Landfall:** the hand chute stays inside. Belts meet six outdoor deposits, one per region face. Each has an orange intake and a neighbouring blue output. A hub output has no stacked slots. No belt passes through the hall.
+- **Landfall:** the hand chute stays inside. Belts meet six outdoor deposits, one per region face. Each has an orange intake and a neighbouring blue output. Each port carries a painted arrow on its side, pointing along the flow: orange into the building, blue out. A hub output has no stacked slots. No belt passes through the hall.
 - **Delivery:** hold E at the physical deposit station, or at a hopper, to unload every tool tank, everything stacked in the hotbar and backpack, and the current vehicle. A hopper keeps whatever will not fit. Hold E at a storage crate to empty only the tool in hand and the current vehicle. Belts, capsules, robots and the fitted Dust tether deliver automatically.
 - **Colony projects** take their goods from the hub automatically while a project is active. The project screen can pause deliveries for any item, so the factory can keep it.
 - **Resources monitor:** an interactable screen in the shop shows hub stock and production, the same views as the old Colony Hub stock and Production tabs. A remote resource monitor can be bought on Landing for 50 kg of red dust. It is a hotbar tool like the build hammer. With it in hand, right click shows the same stock and production rates from anywhere.
@@ -18,6 +18,7 @@ Dust is finite, so the game has safeguards against a player using up a resource 
 | Budget rule | — | Everything required to finish the game (colony projects, required advancements, the minimum gear) uses at most 35% of the planet's supply of each dust. Checked by the balance simulator as a hard test |
 | Reclaimer | Foundry advancement | Breaks any processed item back into the raw dust it came from at 50% return, slowly. A rescue, not a strategy |
 | Dust trap | Foundry advancement | Placed on a finished region, it gathers that biome's dust from the air forever: 0.3 kg a second, three times that during storms. Mk upgrades follow the biome's tier |
+| Dust pit | Mars postgame, later | Infinite farm of one biome's dust. See plan 26 |
 | Biome regrowth | Always on | The final guarantee. See below |
 
 ### Biome regrowth
@@ -44,10 +45,11 @@ This should only happen in exceptional cases. If it does, the player is never st
 
 ## Build rules
 
-- **Hex build grid:** buildings and belts snap to a 1 m hex grid, separate from the 12 m regions. Footprints are whole metres; see plan 13.
-- **Only on finished regions:** a building needs every region under it finished.
-- **Belts, gantries, pylons and transmission towers** may stand over unfinished regions. Robots and players clean underneath them, so long routes never wait for the land.
-- **Plenty of room:** red plains cover about 30% of the planet and can be finished from the start (see 02-world.md), and Landfall begins with 37 clean regions, so early building is never stuck.
+- **Hex build grid:** buildings and belts snap to a 1 m hex grid, separate from the 12 m regions. Footprints are whole metres; see archive/13-finish-panels-belts.md.
+- **Today, until plan 25 ships:** a building needs every region under it finished.
+- **After plan 25:** a building may stand on dusty ground. Placing it clears the dust under the footprint and sends that dust to the hub. The player never sweeps under a building. Placing a building does not by itself finish a region. Question 61 is answered yes.
+- **Belts, gantries, pylons and transmission towers** may stand over unfinished regions. Robots and players clean underneath them, so long routes never wait for the land. Dust under a belt stays until swept. Dust under a building is cleared when the building is placed.
+- **Plenty of room:** red plains cover about 30% of the planet and can be finished from the start (see 02-world.md). Today Landfall begins with 37 clean regions. After plan 25, a new world has dust immediately outside the hub, and the factory can start in that dirt.
 - **Removing** a building returns 100% of its materials, buffered items and connected belt cargo to the contractor’s free slots. Excess stays in a package on the ground. Press F to collect what fits; packages persist across saves until empty. Unpaid plans never issue refunds.
 
 ## Belts and logistics
@@ -62,7 +64,7 @@ This should only happen in exceptional cases. If it does, the player is never st
 | Belt Mk.4 | Glass | 250 kg/s | Glassworks |
 | Belt Mk.5 | Frost | 600 kg/s | Frostline |
 
-- **Routing:** belts run cell to cell on the 1 m hex build grid, so a belt can leave a cell in up to six directions. Standard deck heights are 1 m, 2 m, 3 m and 4 m. Stacked belts share a gantry. A ramp tower changes deck by 1 m. See plan 13.
+- **Routing:** belts run cell to cell on the 1 m hex build grid, so a belt can leave a cell in up to six directions. Standard deck heights are 1 m, 2 m, 3 m and 4 m. Stacked belts share a gantry. A ramp tower changes deck by 1 m. See archive/13-finish-panels-belts.md.
 - **Appearance:** treads move in the direction of travel. Nearby loads show recognizable goods or marked dust containers on the metre that actually holds them, moving at belt speed. A load stays one load until a splitter or merger handles it. Respect reduced motion.
 - **Placing:** start and end on open ground, a belt end, the side of a belt or an appropriate machine port. The first click may be either end: an input locks the destination, then the route runs from the source. Before the first click, the ghost is the first metre of belt. Goods move from the source to the sink and queue at open ends. The preview shows length, deck and cost. Drop any building that has both an input and an output onto a compatible run to splice it in, without losing cargo or paying for the belt twice. Splitters, mergers, filters and priority splitters still splice the same way.
 - **Upgrading:** select a belt line and choose Upgrade. The whole line is upgraded in one action if the hub has the parts.
@@ -101,7 +103,7 @@ This should only happen in exceptional cases. If it does, the player is never st
 
 - **What they are:** fast travel for the player through the colony's old tube network.
 - **Colony pads:** each base gets a pad when it comes back online, starting with Westgate. Landfall has one from the start, unused until a second pad exists.
-- **Buildable pads:** from Glassworks (an advancement), the player can build their own pads anywhere on finished regions, to reach far work areas. Each needs power.
+- **Buildable pads:** from Glassworks (an advancement), the player can build their own pads on legal building ground, to reach far work areas. Each needs power.
 - **The ride:** step on a pad, pick any other pad, and ride a pod for 20 to 40 seconds, depending on distance.
 - **People only:** pads carry players, never goods or vehicles. Moving goods is the factory's job.
 - **Recall:** the Recall module can teleport to any base or pad, so pads double as Recall points.
@@ -124,8 +126,9 @@ Recipes are in 07-resources.md.
 | Mixer | Frost | 4 m | Small |
 | Fabricator | Frost | 8 m | Large |
 | Rocket works | Frost | 12 m, the Vault only | Very large |
+| Earth rocket pad | Frostline, after plan 25 | Landfall | Ride home for Super Senior Janitor. The Venus rocket is a later ship |
 
-Every machine has visible input slots stacked on a feed column, one slot per ingredient, at the matching belt deck. The rocket works has four slots. Details are in plan 13.
+Every machine has visible input slots stacked on a feed column, one slot per ingredient, at the matching belt deck. The rocket works has four slots. Details are in archive/13-finish-panels-belts.md.
 
 - **Mk upgrades:** every machine can be upgraded to the current Mk. Each Mk adds 50% crafting speed and unlocks that tier's recipes in multi-tier machines (the Kiln makes bricks at Mk.1 and basalt tiles from Mk.3, for example).
 - **Recipe choice:** a machine runs the recipe you pick, or "auto": whatever its inputs allow, preferring higher value.
@@ -158,7 +161,7 @@ Opened from the resources monitor in the shop, or by right click with the handhe
 - **Categories:** Logistics · Production · Storage · Power · Transport · Robots · Colony.
 - **Each entry shows:** a picture, its Mk, its cost with your current amounts beside each ingredient, its power use, and what it unlocks next.
 - **Search** box, and number keys for the last nine items used.
-- **Placing:** a ghost preview snaps to the 1 m hex build grid and colours the regions under it green (buildable), yellow (needs finishing) or red (blocked). Belts and pylons show their route, deck and full cost. The wheel rotates a new placement. R is Move/Rotate: the building follows the cursor and the wheel turns it. X demolishes, T changes Mk or upgrades, middle click copies and right click cancels. Belt height steps through the four decks. The wheel still cycles hotbar slots when the hammer is idle.
+- **Placing:** a ghost preview snaps to the 1 m hex build grid and colours the regions under it green (buildable), yellow (needs finishing, until plan 25 ships) or red (blocked). After plan 25, dusty ground that is otherwise clear is green. Belts and pylons show their route, deck and full cost. The wheel rotates a new placement. R is Move/Rotate: the building follows the cursor and the wheel turns it. X demolishes, T changes Mk or upgrades, middle click copies and right click cancels. Belt height steps through the four decks. The wheel still cycles hotbar slots when the hammer is idle.
 - **Tools inside the menu:**
   - Upgrade, which works on one building or a whole selected line.
   - Copy and paste for any group of buildings, which saves layouts for reuse.

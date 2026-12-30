@@ -28,16 +28,30 @@ Regions are the same size on every planet, so bigger planets simply have more of
 
 ## Dust
 
-- **One dust layer:** every region is covered by a single layer of dust, 1/8 of the player's height (22.5 cm deep). It is a real 3D layer, so clearing it visibly lowers the ground. Neighbouring regions meet with no gaps or cracks, including the 12 pentagons.
+- **Dust layer:** open ground is covered by dust about 1/8 of the player's height (22.5 cm deep). It is a real 3D layer, so clearing it visibly lowers the ground. Neighbouring regions meet with no gaps or cracks, including the 12 pentagons.
 - **One kind per region:** each region holds one kind of dust, set by its biome.
-- **Amount:** a region holds 1 kg of dust per square metre, about 125 kg per region. These are game units, not real densities.
-- **Totals:** 5.2 million kg on small, 20.9 million on medium and 83.5 million on large.
+- **Amount:** a region holds 1 kg of dust per square metre on open ground, about 125 kg per region before rocks and buildings take their share. These are game units, not real densities. Dust never sits under a collidable obstacle.
+- **Totals:** 5.2 million kg on small, 20.9 million on medium and 83.5 million on large, before obstacle footprints are left out.
 - **Sweeping:**
   - The region being worked shows real brush marks, through a fine grid of 72 × 72 cells inside it. Brush marks are rounded, with soft banks and slightly rough edges. Sweeping kicks up dust in the biome’s colour. The cells never show.
-  - A pass clears the full height of the dust. Walking fast never leaves a thin film behind. A ring on the ground shows the brush footprint.
-  - Cleared cells show the bare ground underneath, with faint blue colony survey lines along the region's edges.
+  - On open ground, a Mk.1 pass still clears the ordinary dust height. Walking fast never leaves a thin film behind. A ring on the ground shows the brush footprint.
+  - Cleared cells show the bare ground underneath. The blue colony survey lines along a region's edges stay hidden until the player scans.
   - A region is **finished** when at least 99% of its dust is gone. The last crumbs vanish with a soft chime and a ring of light.
-- **Finishing a region** gives salvage (see 07-resources.md) and makes it buildable.
+- **Finishing a region** gives salvage (see 07-resources.md). After plan 25, a building may stand on dust. Finishing is no longer required to build.
+- **Survey lines** mark region edges only while scanning. Scan is a toggle. Press **G** to turn it on, and press G again to turn it off. G is the key it already uses, and it is rebindable. A phone uses the existing scan button, which also toggles. Scanning still shows biome, remaining dust, and the nearest patch of each biome. Turning scan off hides the survey lines again. The minimap and the globe may still draw region edges, because those are maps.
+
+### Dust, rocks, buildings and buried finds
+
+These rules ship in plan 25.
+
+- **Never under a collidable obstacle.** Dust does not occupy the ground under rocks, buildings, colony ruins, landmarks, or any other prop that blocks walking. That footprint is left out of the dust count.
+- **Piled around rocks.** Dust banks up around rocks, including small ones, and around other collidable props. The pile is higher against the obstacle and thins toward open ground.
+- **Differing height.** The player may have to clean dust at more than one height. Open ground stays the ordinary layer. Deeper banks take extra work. A pass lowers the dust; it does not have to finish a deep pile in one stroke.
+- **Buried finds.** Lost objects and other buried things sit in those piles. They stay hidden until the dust above them is cleared down far enough to uncover them. Then the player can walk up and collect them. Keep the 20, 40 and 80 counts.
+- **Buildings clear their footprint.** Placing a building removes the dust under it, so the player never has to sweep under a building. That dust goes to the hub. Placing a building does not by itself finish a region or pay salvage. If the rest of the region is already clean, the region can finish.
+- **Belts, gantries, pylons and towers** still stand over dusty ground. The player can sweep underneath them.
+- **Demolish** does not put the cleared dust back.
+- Keep region state in typed arrays and the existing sweep masks. Do not create a JavaScript object per region.
 
 ## Biomes
 
@@ -84,14 +98,14 @@ Each biome has its own scenery, generated from a seeded random generator and dra
 | Frost caps | Ice spires, frozen sheets, blue cracks, gas vents that puff frost into the air |
 
 - Most features are scenery on top of regions.
-- Large ones (big boulders, column clusters, ice spires) fill most of a region. Dust lies all around them and is swept like any other. Only the ground under the rock is left out of the count. The region cannot be built on, even when finished.
-- Prefer the seeded hidden features for buried finds, using accessible dust beside the rock. Place each object once: 20, 40 or 80 for small, medium or large. Clear its patch or finish the region, then walk up to collect it. The separate audio log total is unchanged.
+- Collidable rocks and props, large or small, keep dust off the ground under them. Dust piles around them. Large ones (big boulders, column clusters, ice spires) fill most of a region. The region cannot be built on, even when finished.
+- Buried finds sit in the dust around those features. Place each object once: 20, 40 or 80 for small, medium or large. Uncover it by clearing the dust above it, then walk up to collect it. The separate audio log total is unchanged.
 
 ## Colony sites
 
 | Site | Position | Biome | Footprint |
 |---|---|---|---|
-| Landfall (start) | On the equator | Red plains | 37 regions, already clean |
+| Landfall (start) | On the equator | Red plains | The depot floor stays walkable. After plan 25, a new world starts with dust immediately outside the hub |
 | Westgate | Equator, 90° west of Landfall | Basalt flats | 61 regions |
 | Eastreach | Equator, 90° east of Landfall | Glass dunes | 61 regions |
 | The Vault | South pole | Frost caps | 91 regions |
@@ -108,7 +122,8 @@ Each biome has its own scenery, generated from a seeded random generator and dra
 - **Storms:** every 15 to 25 minutes a storm crosses part of the planet, covering about a quarter of the surface for 2 minutes.
   - **Solar:** output inside a storm falls by 70%.
   - **Drift:** storms drop up to a third of a layer of the local biome's dust onto unfinished regions.
-  - **Never affected:** finished regions. Regions with buildings and regions inside a Static fence radius are also safe.
-  - **The one exception** is biome regrowth, an emergency safeguard described in 06-factory.md.
-- **Local weather** is separate from crossing storms. Daytime red plains have dust whirls, rust fields iron-sand squalls, basalt flats static grit storms, glass dunes glass-shard winds and frost caps frost-vent squalls. Chase and sweep them with suitable gear for salvage.
+  - **During the Mars campaign:** finished regions stay clean. Regions with buildings and regions inside a Static fence radius are also safe.
+  - **Mars postgame:** huge storms can restain finished regions. Buildings and Static fences stay safe. Detail is in plan 26.
+  - **The other exception** is biome regrowth, an emergency safeguard described in 06-factory.md.
+- **Local weather** is separate from crossing storms. Daytime red plains have dust whirls, rust fields iron-sand squalls, basalt flats static grit storms, glass dunes glass-shard winds and frost caps frost-vent squalls. Chase and sweep them with suitable gear for salvage. Plan 25 rebuilds the look of storms and whirlwinds. Campaign storm rules stay.
 - **Planet map:** M and the Landfall station open the same rotatable globe. Toggle Regions to distinguish untouched, partly swept and finished ground. Show named sites and your position, adding robots and other contractors when available.

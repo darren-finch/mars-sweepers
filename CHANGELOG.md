@@ -1,5 +1,125 @@
 # Changelog
 
+## 30 December 2026: First-person storyboards for plan 25
+
+- Remade all seven plan 25 storyboard sheets. Every frame is now what the player sees, with the line in the type-in box. The 33 single frames are in `plan/style-refs/plan-25/storyboards/frames/`.
+- The player wears work clothes on Earth. The space suit goes on in the rocket.
+- Replaced the Earth office picture. Added pictures of the boss, the boss's office and Ledger's faces.
+- The frames are Blender scenes in `tools/storyboards/`, so any shot can be changed and rendered again.
+- Plan 25 now says cinematics are first person. Game code is unchanged. No game tests were run.
+
+## 30 December 2026: Scan is a toggle
+
+- Scan stays a toggle. G turns survey lines on, and G again turns them off.
+- The phone scan button also toggles.
+- Game code is unchanged.
+
+## 30 December 2026: Survey lines only while scanning
+
+- Region survey lines stay hidden until the player scans.
+- Scan stays on G, the key it already uses.
+- Game code is unchanged.
+
+## 30 December 2026: Dust around rocks, and buildings clear their footprint
+
+- Placing a building now clears the dust under it and sends that dust to the hub. The player does not sweep under buildings.
+- Dust never sits under a collidable obstacle. It piles around rocks, including small ones.
+- Dust can sit at differing heights. Buried finds stay hidden until the dust above them is cleared.
+- Game code is unchanged.
+
+## 30 December 2026: Plan 25 includes building on dust
+
+- Plan 25 now includes building on dust. A new world has dust immediately outside the Landfall hub.
+- The old 37-region clean plaza goes away on a new world. The depot floor stays walkable.
+- Buildings may stand on dusty ground. Later the same day: placing a building clears the dust under it.
+- Existing saves keep already-finished plaza ground.
+- Game code is unchanged.
+
+## 30 December 2026: Plan 25 reference pictures
+
+- Added refined-prototype model refs and cinematic storyboards in `plan/style-refs/plan-25/`.
+- The pictures polish the current look. They are not the plan 23 production redesign.
+- Game code is unchanged.
+
+## 30 December 2026: Plan 25 feel pass
+
+- Plan 25 now includes a feel pass: cinematics, animation, shading, emissive lights, vehicles, biome rocks, storms and whirlwinds, without starting the plan 23 model pass.
+- Ledger types his lines in a dialogue box for now. Voice waits.
+- Jump jets must climb high, steer in the air, and hover with H.
+- If storms and whirlwinds still look bad after a first rebuild, the implementing agent asks the owner for reference photos.
+- Game code is unchanged.
+
+## 30 December 2026: Earth rocket flies in plan 25
+
+- Plan 25 now flies the Earth rocket home and plays Super Senior Janitor. The grounded-rocket cut is gone.
+- After the promotion the player returns to Mars. Campaign storm rules stay until the postgame pass.
+- Huge storms, dust pits, Still Holding, and infinite research still wait for that later pass.
+- Game code is unchanged.
+
+## 30 December 2026: One Mars lore pass
+
+- Folded the story, opening, Ledger, Super Senior Janitor and CEO scenes into `plan/25-bci-mars.md`. Plan 22 now points there.
+- Plan 24 stays the later-worlds and Steam brief. Venus waits until the Mars first release is playable.
+- Research caps lift and throughput records start after Super Senior Janitor. Still Holding stays the postgame suit finish.
+- Landfall keeps today’s clean plaza until the build-on-dust pass. The opening drop ship and the Frostline Earth rocket stay two ships.
+- Game code is unchanged.
+
+## 30 December 2026: Mars infinite sandbox
+
+- After Still Holding, the Mars release keeps going: infinite research and infinite throughput achievements for each good.
+- The solar-system release carries a Mars save forward and does not nerf that factory. Later worlds start local, so a huge Mars setup cannot skip Venus.
+- Game code is unchanged.
+
+## 30 December 2026: Mars first release and postgame
+
+- Revised `plan/26-long-game.md`. The first release is the Mars campaign plus a long storm postgame. CEO stays locked until the full solar-system release.
+- The campaign rocket is the Earth rocket. It flies home for Super Senior Janitor, then the boss sends the player back to Mars.
+- Postgame: huge storms, mining blueprints, dust pits, Still Holding at 95% clean for 10 / 20 / 30 minutes, Overtime Issue suit, and a skin shop. No Mars weather modifiers.
+- Campaign length stays about 10 / 35 / 75 hours. Postgame targets are 50+ / 100+ / 200+ hours.
+- The later Venus hop needs a new rocket and new resources spawned on Mars.
+- Game code is unchanged.
+
+## 30 December 2026: Long game plan
+
+- Wrote `plan/26-long-game.md`. The Mars campaign ends at Super Senior Janitor. The Venus rocket waits until Frostline. The true ending is CEO, after every required world is held Spotless. After CEO, export quotas and infinite research can run forever.
+- After Mars is Spotless, storms can restain finished ground, and dust pits become infinite farms. Buildings may later stand on dust. Enemies stay a later update.
+- New pacing targets: Mars campaign 5–10 h small, 10–20 h medium, 30–40 h large. CEO about 150 h, 300 h and 1,000 h.
+- Updated the lore, story, progression, factory, roadmap, and plan 25 so the next build uses the Frostline rocket and still has no Mars promotion scene.
+- Game code is unchanged.
+
+## 30 December 2026: Archive finished plans
+
+- Moved finished stage briefs, HUD and menu pictures, old prompts, and the old Vault opening boards into `plan/archive/`.
+- Rewrote `plan/10-stages.md` as the live roadmap: BCI on Mars, then OCI hosting, then later worlds, with balance, Babylon.js and AI models parked.
+- Trimmed `plan/11-open-questions.md` to current answers and still-open questions. Older answers are in `plan/archive/open-questions-answered.md`.
+- Game code is unchanged.
+
+## 30 December 2026: BCI lore plan
+
+- Parked the Babylon.js rewrite, the AI models pass, and the full Stage 9 balance pass. Babylon may never happen. Models stay planned for later. Balance is likely one of the last jobs.
+- Rewrote the lore plan for BCI: Earth opening, refused promotion, rocket to Mars, Ledger as a voiced assistant, co-op guest welcome, and a later Pluto-to-Earth office ending. Detail is in `plan/01-lore.md`, `plan/22-story-intro.md` and `plan/25-bci-mars.md`.
+- Mars stays the only world for the next build. The Venus rocket can be planned from Quarry with Mk.1 to Mk.3 goods and cannot fly until Venus exists. Mk.4 and Mk.5 stay farmable with Mars kit. There is no campaign ending until later worlds exist.
+- Game code is unchanged. The live game still shows the old Founding Day story until plan 25 is built.
+
+## 30 December 2026: Cleaner BCI look concepts
+
+- Regenerated the BCI look concepts in `plan/style-refs/bci-look/` with less rust, stain and grime. The new pictures are `bci-look-v3-first-person-outdoor.jpg`, `bci-look-v3-factory.jpg`, `bci-look-v3-luna-belts.jpg`, `bci-look-v3-ports.jpg` and `bci-look-v3-depot-hall.jpg`. The v2 pictures stay beside them for comparison.
+- Redrew the Luna belts picture so each wall port is a square socket with the belt plugged in, and one arrow sits on the side of the port: orange into the hall, blue out along the belt.
+- Game code is unchanged.
+
+## 30 December 2026: Solar system and Steam plan
+
+- Wrote `plan/24-solar-system-steam.md` for later work: a BCI janitor cleaning the solar system, Ledger on every world, local hubs with freight between planets, and a promotion ending at $15 to $20 an hour.
+- The plan keeps today’s cleaning, factory, colony and co-op systems. Players may leave a world before it is finished. Some unlocks need colony levels or sites on other worlds.
+- Suggested order is lore and a second world on the current engine first, then one port of the new game. A full Rust client is not the default Steam path; Godot or an Electron wrap is. Questions 48 to 58 are open, with defaults in plan 11.
+- Game code is unchanged. The current Mars story stays in force until the owner asks for this later work.
+
+## 30 December 2026: AI model mockups
+
+- Wrote the rest of the look references for `plan/23-ai-models.md`. Every redesigned asset now has a side mockup and a top mockup in `plan/style-refs/assets/`: 29 tools, 11 vehicles, 37 buildings, 11 places, 4 robots, 10 scenery pieces and 80 buried finds.
+- The toothbrush mockups show a real slim toothbrush. Port arrows are painted on the side of each orange or blue port, pointing along the flow. Scene refs `01` to `07` match that look.
+- Recorded the toothbrush, side-arrow and catalogue decisions in plan 23, questions 45 to 47, and the matching factory, tool and port notes. Game code is unchanged.
+
 ## 30 December 2026: Main menu
 
 - The title screen is a left panel over today’s live globe. Home lists Play, New world, Multiplayer, Settings and Quit. Play opens saved worlds. New world chooses Contract or Creative, then Create world. Multiplayer has its own page. Title Settings uses the same panel. Pause in a world still uses the card.

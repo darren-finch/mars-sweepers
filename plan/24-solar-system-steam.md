@@ -1,0 +1,250 @@
+# 24. Solar system, BCI, and a Steam client
+
+Owner request, 30 December 2026. This file is the later direction for other worlds, freight, and a Steam client. It is not a lore pass. The Mars lore pass is `plan/25-bci-mars.md`. The long climb to CEO and infinite quotas is in `plan/26-long-game.md`. Do not add Venus or another planet until the Mars first release is playable: BCI story, Super Senior Janitor, and the storm postgame.
+
+The owner wants the game to stand apart from Moon Sweepers, to clean the whole solar system, and later to ship as a standalone desktop game on Steam. Most of today’s systems stay: regions, dust, tools, the hammer, belts, hubs, robots, power, colony levels, co-op rules, and the look.
+
+## What stays, and what changes
+
+| Stays | Changes |
+|---|---|
+| First-person cleaning of round worlds, region by region | The job is the solar system, not only Mars |
+| No money as a play system. Everything is built from resources | Promotions are pay jokes. Wages never appear in the HUD |
+| Colony levels, Mk tiers, advancements, research, shop, lab | Advancements become a solar-system graph, not one Mars list |
+| Factory, belts, hoppers, robots, power, launchers, transit pads | Hubs stay local. Goods move between worlds by freight |
+| Ledger as the voice of goals, jokes and the tutorial | Ledger is your personal assistant on every world |
+| Human player, never a robot | You are a BCI janitor who wants a promotion |
+| Dry comedy | The quiet buried-colony mystery is no longer the spine |
+| Co-op as shared colony, personal kit, commands, stable ids | Players may stand on different worlds in one save |
+| Current art direction | Each world needs its own sky, ground and dust colours |
+
+Cleaning is still the goal. After Mars, getting there should feel like a factory sandbox: belts, power, robots, freight, restaining storms, and dust pits. Detail is in plan 26.
+
+## The new story
+
+You work for **Big Capitalist Incorporation**, or **BCI**. You are a janitor. You want a promotion.
+
+On Mars, the boss sends you to clean what you think is one colony. The blueprints cover the planet. Later postings open the rest of the solar system. BCI does not say why the dust has to go, or what the company will do with it. Ledger repeats the job, files the forms, and never quite answers the question.
+
+You have no idea what BCI will do with the resources. That is the joke, and the unease.
+
+### Promotions
+
+The first release is Mars: Earth rocket, Super Senior Janitor, **$15 to $20 an hour**, spoken only, then the storm postgame. The true ending is CEO, locked until the full solar-system release. After CEO, export quotas can run forever. Scenes are in `plan/25-bci-mars.md`. Hours and hold rules are in `plan/26-long-game.md`.
+
+Co-op guests stay crew. Raises and titles are spoken. They are not a currency.
+
+### What this replaces
+
+| Old beat | New beat |
+|---|---|
+| Red Planet Sanitation, last contractor | BCI janitor on a promotion track |
+| Earth stopped answering | BCI is loud, cheerful and useless |
+| Sleeping colonists, Clause 14, Founding Day | Later: Super Senior Janitor after Mars, CEO after the solar-system hold |
+| The bill from Earth | The $20 raise is the Mars punchline. CEO is the true ending |
+| Prison line and “why are you here?” | Dropped. The opening is the promotion talk |
+| Toothbrush as the equipment budget | Keep the toothbrush. BCI calls it a complete starter kit |
+
+Do not use Moon Sweepers names or wording. Do not use real company names. BCI is invented.
+
+Plan 25 is the Mars lore pass. Build that opening on Mars first. Do not build the old Founding Day cinematic and then throw it away.
+
+## Ledger
+
+Ledger stays. He is your personal assistant, not a depot computer that belongs to Mars.
+
+- Each world you land on has a Ledger unit in the local depot. It is the same assistant, with the same memory.
+- In the field he talks through the suit radio.
+- He still writes goals as short sentences, still treats disasters as paperwork, and still wants the promotion almost as much as you do.
+- He never explains BCI’s real plan, because he does not know it either.
+
+Plan 25 gives Ledger a type-in dialogue box. Voice waits for a later pass. The owner may record him later. Detail is in plan 25.
+
+## The solar system
+
+The Sun and the four giant planets have no ground to sweep. The job is every rocky world and moon BCI has put on the list. Gas giants appear in the sky and on the travel map. Their moons are the work.
+
+Suggested first list, until the owner cuts or adds bodies:
+
+| World | Role | Why it is here |
+|---|---|---|
+| Mars | Start | The game you already have. First BCI posting |
+| Venus | First hop after Mars | A new Venus rocket, with new Mars resources, flies here once this world exists. Optional tech can harvest Mk.4 and Mk.5 dust faster. Mars kit can still farm those dusts |
+| Luna | Later inner moon | Close, grey, low gravity |
+| Mercury | Heat and glare | New thermal rules, harsh day and night |
+| Ceres | Belt hub | Small, useful as a freight crossroads |
+| Europa | Ice moon | Frost tools, thin sky, Jupiter overhead |
+| Titan | Outer factory world | Thick air, unique dust, long freight times |
+| Pluto | Last posting | Small, cold, the promotion world |
+
+Phobos, Deimos, Ganymede, Io and Triton can wait for a later content pass. Earth is BCI headquarters on the travel map. It is not a world you clean.
+
+Each world keeps the current rules that already work:
+
+- Round Goldberg grid, regions 12 m across, 12 pentagons
+- One dust layer, finished at 99%, blue survey lines
+- Local colony, local hub, local robots, local power
+- True gravity for that world
+- Day and night from that world’s sun
+
+Each world gets its own dusts and biomes. Mars can keep red dust, iron sand, basalt grit, glass sand and deep frost. Other worlds need their own five, or fewer on small moons. Do not recolour Mars dust and call it Venus.
+
+World sizes stay a campaign choice: small, medium or large. A large Mars is already 676,002 regions. Eight large worlds cannot all keep that count. Suggested default: Mars keeps today’s three sizes. Other worlds use smaller grids. Pacing is in plan 26: Mars campaign about 35 hours on medium, postgame 100+ hours, CEO about 300 hours. The simulator sets the real numbers later.
+
+## Travel and freight
+
+The player may leave a world before it is finished. That is the explorer reward.
+
+**Player travel**
+
+- A drop ship or pad at the local depot. Pick a world BCI has opened.
+- The trip is a short ride, not a flight across real space.
+- Personal kit travels with you: tools, backpack, hotbar, suit modules.
+- Later-world dust needs that world’s tools. A Mars megabase does not finish a Venus campaign.
+- Other worlds keep running while you are away. Robots sweep. Factories craft. Freight flies.
+
+**Goods**
+
+Today every Mars hub shares one inventory. That cannot stay true across the solar system, or freight would be pointless.
+
+- Hubs on one world still share stock, as they do now.
+- Stock on Mars is not stock on Luna.
+- To use Luna glass on Mars, you launch freight, wait, and unload at the far depot.
+- Launchers, cargo rockets and later freighters are the Satisfactory part of the game.
+- The player can carry a backpack of goods on the drop ship. That is a start, not a factory.
+
+**Unlocks that reward exploring**
+
+A tool, vehicle, building or Mk is no longer only “Mars colony level 3”. Some stay local. Some need a mix:
+
+- a colony level on this world
+- a colony level on another world
+- a site found on another world
+- a freight good that only that world makes
+
+Mars Mk.4 and Mk.5 stay farmable with Mars kit. The campaign rocket is the Earth rocket, after Frostline. The Venus rocket is a later ship, with new resources spawned on Mars when the solar-system release opens.
+
+A player who never leaves the first release can still finish every Mars system, including the postgame, infinite research, and throughput records. Super Senior Janitor needs a clean Mars and the Earth flight. The solar-system release must not nerf that Mars save.
+
+No unlock may require finishing a whole world, except Super Senior Janitor, the CEO hold, and Spotless itself.
+
+## Colonies on every world
+
+Each world keeps the systems that already work, and must not be a recoloured Mars:
+
+- a starting depot
+- colony levels that open the next local dust
+- advancements, research, shop, lab
+- buried or remote sites that become extra hubs
+- local weather, local finds, local Ledger jokes
+- one pivotal gather unlock and one factory constraint the last world did not have
+
+Mars keeps Landfall, Westgate, Eastreach and the Vault as places. Their old colonist story becomes BCI survey ruins.
+
+The CEO ending needs the full solar-system release, every required world held for the hold window, and every required depot online. Optional moons can exist for explorers and extra freight. The Mars postgame already uses restaining storms and dust pits. Detail is in plan 26.
+
+## What must be designed before anyone codes
+
+These documents do not exist yet. Write them before the lore or world work starts:
+
+| New plan | Contents |
+|---|---|
+| Lore rewrite of `01` and `25` | Done as a plan on 30 December 2026. Build it with plan 25 |
+| Long game | Done as a plan on 30 December 2026. `plan/26-long-game.md` |
+| World list | Each body’s size, gravity, sky, biomes, dusts, sites, weather |
+| Progression graph | Per-world colony levels, cross-world unlocks, new advancements |
+| Resources | Which goods are local, which travel, freight recipes |
+| Freight and travel | Ships, pads, times, cargo limits, orbit map of the system |
+| Achievements | Keep 100, or grow the list. Promotion, hops, freight, each world |
+| Saves and co-op | Multi-world save, players on different worlds, protocol bump |
+
+Until those exist, this file is the direction, not a build brief.
+
+## Engine: do not start with a full Rust client
+
+The owner asked about a standalone Rust client, and about Godot.
+
+A Steam game needs a desktop window, stable graphics, audio, saves, and later Steamworks. Rust can do that. A full Rust rewrite of this game is still the slow path.
+
+**What this game actually is**
+
+About 130 JavaScript modules, a custom planet renderer, a factory HUD, co-op, and a simulation that already hits the current budgets in a browser. Most of the remaining work is design, models, UI and iteration.
+
+**Options**
+
+| Path | What you get | Cost |
+|---|---|---|
+| Keep the web game, wrap it for Steam | Fastest Steam build. Electron is the safer wrap for this WebGL game, because it ships Chromium. Tauri is smaller, but Mac and Linux use WebKit | The game can still feel like a browser title. Fine for a first Steam page |
+| Godot 4 client | Editor, UI, audio, animation, Windows/Mac/Linux export, GodotSteam. Better fit for a first-person factory game with many panels | Rewrite renderer, UI, input, audio. Keep the design and the data |
+| Full Rust + Bevy client | Strong simulation language. Bevy has shipped Steam games in 2026 | No real editor. UI and tools lag. APIs still move. You rebuild every panel |
+| Rust simulation, Godot or web client | One sim for single player and co-op servers | Two languages. Worth it only after the design is stable |
+
+**Recommendation**
+
+1. Do not port today’s Mars game to Rust, then change the lore. That is two rewrites.
+2. Do not pick a full Rust client as the default Steam path. Godot is the better standalone engine for this game.
+3. Use Rust later for hot simulation or the co-op server, if profiling or hosting needs it.
+4. If Steam is wanted before a native rewrite, wrap the current game. Prefer Electron over Tauri for this WebGL title, so every player runs the same Chromium.
+5. Change lore and add the solar system on the current engine first, if the owner wants to play the new game soon. Port once, to the new design.
+
+Godot is not free work. Custom planet shaders, 676,000-region typed arrays, and “no object per region” still have to be rebuilt. It is still less work than Bevy for this HUD-heavy game.
+
+Babylon.js Stage 10 is a browser renderer swap. If the destination is Steam and Godot, skip Babylon unless the owner still wants a public web build on that engine.
+
+## Order of work
+
+Mars BCI work starts with plan 25. Other worlds wait until the Mars first release is playable.
+
+| Step | Work | Why this order |
+|---|---|---|
+| 1 | Build plan 25 on Mars | Story, opening, Ledger, Earth rocket, Super Senior Janitor |
+| 2 | Owner moves co-op and the web app to OCI | Separate hosting job, after the Mars story pass |
+| 3 | Build on dust, if question 61 stays at the default | Factory can start around a dusty hub |
+| 4 | Mars postgame | Huge storms, pits, Still Holding, Overtime Issue |
+| 5 | Solar-system release: new Venus rocket, later worlds, freight | Each world its own campaign |
+| 6 | CEO hold and CEO ending | True ending, only with that full release |
+| 7 | Infinite export quotas | After CEO. Infinite research and throughput records already exist on Mars |
+| 8 | Enemies, if the owner asks | Later update |
+| 9 | Steam wrap, or a later client choice | Parked with Babylon. Not current work |
+| 10 | Co-op on more than one world | New snapshot problem |
+
+Parked, still later or unset: Stage 9 balance, Babylon.js, AI models, Steam.
+
+If the owner insists on a native client first, still skip a 1:1 Mars port. Build the new BCI game on Godot from the start, using the current game as the reference.
+
+## Saves, co-op, and the current game
+
+- Current Mars saves stay valid for the current game.
+- The solar-system game is a new save line. Suggested default: an old Mars save can be imported as a Mars posting inside a new campaign, with BCI lore swapped in. If that is too messy, old saves stay on a Legacy Contract menu entry.
+- Co-op still uses one dedicated server per world save. The server must tick every world someone has visited.
+- Raise the protocol when a snapshot holds more than one planet.
+- Single player stays offline.
+
+## Open questions
+
+Suggested defaults apply until the owner answers. They are also listed in `11-open-questions.md`.
+
+| # | Question | Suggested default |
+|---|---|---|
+| 48 | Which client ships on Steam? | Godot 4 for a native rewrite. Electron wrap if Steam is wanted before that rewrite. Not a full Rust/Bevy client |
+| 49 | Lore first, or client first? | Answered: lore on Mars first, current engine. Other worlds next. Client later |
+| 50 | Which worlds are in the first solar-system release? | Mars first. Next hop is Venus. Full list still suggested: Mars, Venus, Luna, Mercury, Ceres, Europa, Titan, Pluto. Earth is HQ only |
+| 51 | Where does a new game start? | Answered: Mars, with today’s Landfall |
+| 52 | Do hubs share stock across worlds? | No. Same-world hubs share. Other worlds need freight |
+| 53 | Campaign length on medium? | Mars campaign about 35 hours. Postgame 100+ hours. CEO about 300 hours. See plan 26 |
+| 54 | What happens to old Mars saves? | Import as a Mars posting if it stays reliable. Otherwise a Legacy Contract entry |
+| 55 | Does the browser game stay? | Yes, until a native client exists. After that, Steam is the main ship |
+| 56 | New title? | Needed. Mars Sweepers will not fit. Owner picks the name |
+| 57 | Keep any of the buried-colony mystery? | Answered: BCI survey ruins. The promotion joke is the spine |
+| 58 | Can co-op players stand on different worlds? | Yes. The server ticks every visited world |
+
+## Done when later worlds are ready to build
+
+This file is a direction for worlds after Mars. Venus is ready to design when:
+
+- the Mars first release is playable: plan 25, including Super Senior Janitor, and the storm postgame
+- the missing world, freight and resource docs above exist
+- `plan/26-long-game.md` is the long-game source of truth
+- `CHANGELOG.md` records the start of that later work
+
+Until then, agents build plan 25, then the remaining first-release passes, not a second planet.

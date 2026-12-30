@@ -69,6 +69,7 @@ Recipe format: inputs → output, then seconds per craft at Mk.1. Each machine M
 |---|---|---|---|
 | Raw dust | Reclaimer | Any processed item → half the raw dust its full recipe used, 10 s per item | Recovers from using up a resource |
 | Local biome dust | Dust trap | Gathered from the air, 0.3 kg a second, three times that in storms | A slow supply that never ends |
+| Pit dust | Dust pit, Mars postgame | Drawn forever from a pit of one biome | The postgame farm. See plan 26 |
 
 ## Design notes
 

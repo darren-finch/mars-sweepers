@@ -105,7 +105,7 @@ Mars Sweepers/
 
 ## After Stage 9
 
-Stages 10 to 13 are planned in 14-babylon.md, 15-live-site.md, 16-coop.md and 17-global-servers.md. Stage 4, models and sound, is in 18-kit-models.md and 19-recorded-sound.md. Their import scripts are authoring tools: the output is committed, so there is still no build step. The renderer may change. The command list, player list, stable ids and save split stay. A co-op server runs the same simulation in Node; single player keeps the browser worker.
+Stages 10 to 13 are planned in 14-babylon.md, 15-live-site.md, 16-coop.md and 17-global-servers.md. Stage 4, models and sound, is in archive/18-kit-models.md and archive/19-recorded-sound.md. Their import scripts are authoring tools: the output is committed, so there is still no build step. The renderer may change. The command list, player list, stable ids and save split stay. A co-op server runs the same simulation in Node; single player keeps the browser worker.
 
 ## Built for co-op later
 

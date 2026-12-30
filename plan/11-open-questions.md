@@ -1,56 +1,46 @@
 # 11. Open questions
 
-## Answered (28 December 2026)
+Older answered questions are in [`plan/archive/open-questions-answered.md`](archive/open-questions-answered.md). The answers below are the ones current work still uses.
+
+## Answered, still in force
 
 | # | Question | Answer |
 |---|---|---|
-| 1 | Same region size on every planet? | Yes: 12 m everywhere, giving 42,252, 169,002 and 676,002 regions |
-| 2 | Lap measured walking or running? | Walking, 4.5 m/s |
-| 3 | Where does each kind of dust occur? | One layer per region, 1/8 of the player's height. Each dust has its own biome with locality. Deep frost gathers at the poles. The start is on the equator, always in a red dust biome. Each biome has its own scenery |
-| 4 | How many layers? | Replaced by the answer to 3: one layer |
-| 5 | Do tall steps block movement? | No. True Mars gravity; steps never matter |
-| 6 | Storm drift? | Only on unfinished regions, never on finished ones. Hexes are called regions |
-| 7 | Buildings on unfinished regions? | No, but belts, pylons and towers can cross on stilts |
-| 8 | Full refund when removing? | Yes |
-| 9 | Robot upkeep? | No |
-| 10 | Big robots with no catcher in range? | Slow to 10%. Their firing ranges should be large |
-| 11 | A sell option? | No. Surplus stays in the hub and goes into colony projects |
-| 12 | Personal crafting? | A build hammer the player buys, which builds anything |
-| 13 | Multiplayer? | Not yet, but design for co-op now. Upgrades are grouped into shared and personal |
-
-| 14 | Biome shares | Red 30%, iron 22%, basalt 19%, glass 15%, frost 14%; the simulator may adjust them in Stage 9 |
-| 15 | North frost cap | A frozen weather station with two audio logs |
-| 16 | Breakable biome features | No. Large features fill their region permanently, and a few hide buried objects |
-| 17 | Co-op cost scaling | Personal items bought per player; colony costs stay the same. Revisit when co-op is built |
-| 18 | Build hammer upgrades | None. One hammer; colony level controls which buildings are available |
-| 19 | Can a player run out of a key resource? | The budget rule prevents it. If a required resource still runs out, a third of all finished regions of that biome type, across the whole planet, regrow (other biome types are untouched) and Ledger tells the player. No colony reserve. The reclaimer and dust traps stay as optional extras. See 06-factory.md |
-| 20 | Robot costs | Flat. Fleet size is limited by logistics: robot docks, catchers, power and belts. Dock capacity research added |
-| 21 | Tool variety | Two abilities per colony level that each remove a chore; suit modules in limited slots |
-| 22 | Transit pads | Colony pads plus buildable pads from Glassworks |
-| 23 | WebAssembly? | No full rewrite. JavaScript with the simulation in a Web Worker; WebAssembly only for hot spots that profiling shows need it |
-
-## Answered (29 December 2026)
-
-| # | Question | Answer |
-|---|---|---|
-| 24 | Must the Babylon.js stage keep the current look? | Yes. Same lighting, sky, Landfall, dust joins and procedural models |
-| 25 | WebGL or WebGPU for the Babylon move? | WebGL first. WebGPU only after the look matches |
-| 26 | Where should the live site be hosted? | Cloudflare static hosting, with Babylon and fonts served from the same origin |
-| 27 | Custom domain for the live site? | Use the host's HTTPS address until the owner supplies a domain |
 | 28 | How many players in one co-op world? | 4 |
-| 29 | Accounts for co-op? | Yes. Email login through Supabase. Single player stays playable without an account. Player-facing screens say Sign in, never the host's name |
+| 29 | Accounts for co-op? | Email login through Supabase. Single player needs no account |
 | 30 | Does pause stop a co-op world? | No. Escape still opens settings |
-| 31 | Co-op cost scaling? | Same as question 17: personal items per player, colony costs unchanged |
-| 32 | Which service should host the co-op servers? | OCI Always Free for now, created with Terraform, in the owner's home region. Start with one A1 machine and two Node processes. Add processes, machines or OCI regions later with the same Terraform module. Detail is in 17-global-servers.md |
-| 37 | Are the rest of the sound bundle and a footstep pack available? | Yes. Both are in `assets/` |
-| 39 | When does the art and sound work happen? | Now, as Stage 4, before robots. Later stages use the same packs |
+| 32 | Which service should host the co-op servers? | OCI Always Free, created with Terraform. Detail is in 17-global-servers.md |
+| 36 | Do Ledger and the survey logs get voices? | Plan 25 uses a type-in dialogue box. Voice waits for a later pass. Survey logs stay captions. The owner may record Ledger later |
+| 49 | Lore first, or client first? | BCI lore on Mars first, current engine. Other worlds next. Client later |
+| 51 | Where does a new game start? | Mars, at Landfall. After plan 25, dust starts immediately outside the hub |
+| 57 | Keep any of the buried-colony mystery? | BCI survey ruins. The promotion joke is the spine |
+| 59 | When can the campaign rocket be built on Mars? | Earth rocket after Frostline, Landfall pad. Plan 25 flies it home for Super Senior Janitor |
+| 60 | Does Mars have a campaign ending after the BCI rewrite? | Super Senior Janitor after the Earth flight. CEO waits for the full solar-system release |
+| 61 | Does plan 25 include building on dust and a dusty Landfall? | Yes. Buildings may stand on dust. Placing a building clears the dust under it. A new world has dust immediately outside the Landfall hub. The depot floor stays walkable |
 
 ## Still open
 
 | # | Question | Suggested default | Needed by |
 |---|---|---|---|
-| 33 | Can a world move between regions? | No. A co-op world is saved on the server that created it. Friends join that same server. Moving a world later would mean copying its save to another region and changing the invite | Stage 13 |
-| 34 | How far may the Kenney kits change the look? | Repaint the parts in the game's colours and add them to the current models. Replace a current model only when a side-by-side screenshot is better. The owner approves one sample machine first | Stage 4A |
-| 35 | What goes in the public GitHub repository? | Only imported kit models and short, compressed sounds. The source packs in `assets/` stay out of Git; imported parts go in `media/`. CC0 allows the models to be shared. The sound licence allows use in a game but not selling the sounds as they come, so make the repository private if the owner does not want even the edited sounds to be downloadable from it. The live site serves them either way | Stage 4A |
-| 36 | Do Ledger and the 24 audio logs get voices? | No. Text, radio static and a chirp for Ledger. The owner may record people later | Stage 4B |
-| 38 | How should models missing from the kits be made? | Build them in Blender from scripts, reusing Kenney parts and the shared palette. Use AI model generators only for reference pictures. See "How to make the missing models" in 18-kit-models.md | Stage 4A |
+| 33 | Can a world move between regions? | No. A co-op world is saved on the server that created it. Friends join that same server | OCI hosting |
+| 40 | How are the AI models made? | Opus 5.6 writes Blender 5.3 Python scripts in `tools/models/`. Each script exports GLB | AI models pass, parked |
+| 41 | What look should the AI models have? | Game-ready stylized, rustic Mars: cream, muted steel blue, terracotta, light dust and wear | AI models pass, parked |
+| 42 | Are the Kenney kits used in the AI models pass? | No. Kenney stays unused. Recorded Stage 4B sounds stay | AI models pass, parked |
+| 43 | Does the AI models pass switch to Babylon.js? | No. Stay on three.js. Stage 10 is parked | AI models pass, parked |
+| 44 | When does the owner approve the AI models? | After a sample set: glove and toothbrush, press, Scuttle with contractor, and one Landfall exterior | AI models pass, parked |
+| 48 | Which client ships on Steam? | Godot 4 for a native rewrite. Electron wrap if Steam is wanted before that rewrite | Plan 24 |
+| 50 | Which worlds are in the first solar-system release? | Mars first. Next hop is Venus. Full list still suggested: Mars, Venus, Luna, Mercury, Ceres, Europa, Titan, Pluto. Earth is HQ only | Plan 24 |
+| 52 | Do hubs share stock across worlds? | No. Same-world hubs share. Other worlds need freight | Plan 24 |
+| 53 | Campaign length on medium? | Mars campaign about 35 hours. Postgame 100+ hours. CEO about 300 hours. See plan 26 | Plan 24 |
+| 54 | What happens to old Mars saves? | Keep current saves loading. Swap the story to BCI. A later multi-world campaign can import a Mars posting | Plan 24, 25 |
+| 55 | Does the browser game stay? | Yes, until a native client exists. After that, Steam is the main ship | Plan 24 |
+| 56 | New title? | Needed. Mars Sweepers will not fit. Owner picks the name | Plan 24 |
+| 58 | Can co-op players stand on different worlds? | Yes. The server ticks every visited world | Plan 24 |
+| 62 | When do storms start restaining finished ground? | In the Mars postgame, after the player returns from Earth | Plan 26 |
+| 63 | When do dust pits open? | In the Mars postgame, with the boss mining blueprints | Plan 26 |
+| 64 | How long is the CEO hold window? | Same 95% rule as Mars, for 6 sols small, 12 medium, 24 large | Plan 26 |
+| 65 | When do research caps lift? | In the postgame pass, after Super Senior Janitor. Infinite throughput records start then too. Still Holding is the suit finish. Export quotas wait until after CEO | Plan 26 |
+| 66 | Where is the middle promotion on the climb to CEO? | After Ceres or Europa. Title only | Plan 26 |
+| 67 | What is the Mars postgame hold? | Stay at or above 95% clean for 10 / 20 / 30 minutes. Achievement: Still Holding | Plan 26 |
+| 68 | What is the Mars postgame suit called? | Overtime Issue | Plan 26 |
+| 69 | Does the solar-system release nerf a finished Mars factory? | No. Mars stays as built. Later worlds start local. Freight and local tools stop a skip | Plan 24, 26 |

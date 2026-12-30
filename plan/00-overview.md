@@ -1,26 +1,28 @@
 # Mars Sweepers: implementation plan
 
-Version 2, 28 December 2026. This folder holds the full plan for the next version of Mars Sweepers.
+Version 2, 28 December 2026, with the BCI rewrite planned on 30 December 2026. This folder holds the full plan for Mars Sweepers.
 The current playable build is in `current-build/` and is the starting point for Stage 0.
+
+Until plan 25 is built, the game still shows the old Red Planet Sanitation story. The paragraph below is the story that rewrite is for.
 
 ## The game in one paragraph
 
-You are Red Planet Sanitation's last contractor on Mars. Earth stopped answering years ago, but your contract still runs, and it says the colony site must be completely clean before anyone moves in.
+You are a janitor for Big Capitalist Incorporation. You sweep rooms on Earth for $15 an hour and you want a promotion. Your boss sends you to Mars. You thought that meant one colony site. The blueprints cover the whole planet.
 The whole planet is divided into hexagonal regions, each covered in a layer of dust. The kind of dust depends on the biome: red plains, rust fields, basalt flats, glass dunes and the frost caps at the poles.
-You start with a toothbrush and no money, because there is no money: everything is built from the dust you sweep and the goods your factory makes from it.
-Each kind of dust is a colony level with its own generation of technology, Mk.1 to Mk.5. Along the way you uncover three buried colony bases: Westgate, Eastreach and the Vault at the south pole.
-The game ends when every region on Mars is clean.
+You start with a toothbrush and no money in play: everything is built from the dust you sweep and the goods your factory makes from it.
+Each kind of dust is a colony level with its own generation of technology, Mk.1 to Mk.5. Along the way you uncover three buried BCI survey bases: Westgate, Eastreach and the Vault at the south pole.
+Ledger, your BCI assistant, talks you through the job. The first release is Mars. After Frostline you build an Earth rocket, fly home, and become Super Senior Janitor. The boss sends you back for a long storm postgame. CEO waits until the full solar-system release. Detail is in plan 26.
 
 ## Decisions made so far
 
 | Topic | Decision | Detail in |
 |---|---|---|
-| End condition | Every region on the planet cleaned | 01, 03 |
-| Lore | Last contractor; four colony bases; the colonists wake on Founding Day | 01 |
-| Money | Removed, with no sell option. Everything costs resources from the hub | 03, 07 |
+| End condition, now | First release: Mars campaign, Super Senior Janitor, then the storm postgame. CEO waits for the full solar-system release | 01, 03, 25, 26 |
+| Lore | BCI janitor, refused promotion, Ledger, whole-planet blueprints, later Super Senior Janitor and CEO | 01, 22, 25, 26 |
+| Money | Removed from play, with no sell option. Everything costs resources from the hub. Wages are spoken in the story only | 03, 07 |
 | Planet size | Small 15 min, medium 30 min, large 60 min to walk a full lap | 02 |
 | Regions | Hexagonal cells called regions, the same size on every planet (12 m across): 42,252, 169,002 and 676,002 | 02 |
-| Dust | One layer per region, 1/8 of the player's height, one kind per region set by its biome | 02 |
+| Dust | Open ground is about 1/8 of the player's height. After plan 25, dust piles around rocks, never sits under collidable obstacles, and can hide buried finds. One kind per region, set by its biome | 02, 25 |
 | Biomes | Five biomes with their own scenery; deep frost at the poles; the start is always in red plains on the equator | 02 |
 | Gravity | True Mars gravity; steps never block movement; large props do | 02 |
 | Colony levels | Landing (red dust), Foundry (iron sand), Quarry (basalt grit), Glassworks (glass sand), Frostline (deep frost) | 03 |
@@ -28,23 +30,27 @@ The game ends when every region on Mars is clean.
 | Between levels | Smaller advancements unlock buildings and systems; the shop sells tools, vehicles and suit modules; research adds speed and efficiency. Upgrades happen at the hub. A handheld monitor tool can show stock and production from the field | 03, 13 |
 | Tools | A required tool family for every dust, four sizes per family | 04 |
 | Abilities | Two per colony level that each remove a chore (Dust tether, Ground pound, Recall, Heat aura and more); suit modules in limited slots | 04 |
-| Buried colonies | Westgate in the basalt flats, Eastreach in the glass dunes, the Vault under the south frost cap | 02 |
+| Buried bases | Westgate in the basalt flats, Eastreach in the glass dunes, the Vault under the south frost cap. BCI survey ruins | 02, 01 |
 | Robots | No limit on numbers; flat costs; limited by logistics (robot docks, catchers, power, belts); no upkeep; upgraded with the colony and never before | 05 |
 | Mother Mop and Orbital sweepers | Fire dust capsules at catcher hoppers over long ranges; Orbital sweepers only at Frostline | 05 |
 | Hub | Stores an unlimited amount of every resource; field storage for buffering | 06 |
-| Building | With a build hammer the player buys early; snaps to a 1 m hex grid; only on finished regions; belts and pylons may cross unfinished ones on gantries; full refunds | 06, 13 |
+| Building | With a build hammer the player buys early; snaps to a 1 m hex grid; full refunds. After plan 25, buildings may stand on dust, placing one clears the dust under it, and a new world has dust immediately outside the Landfall hub. Belts and pylons may cross unfinished ground on gantries | 06, 13, 25, 26 |
 | Factory | Belts with capacity, splitters, mergers, filters, storage, machines, production stats, build menu | 06 |
 | Power and transport | Solar with real day and night, batteries, grid links, capsule launchers; transit pads for the player, buildable from Glassworks | 06 |
-| Technology | JavaScript with the simulation in a Web Worker; WebAssembly only for measured hot spots. After Stage 9 the renderer moves to Babylon.js | 09, 14 |
+| Earth rocket | Buildable after Frostline. Flies home for Super Senior Janitor. The Venus rocket is a later ship | 03, 25, 26 |
+| Long game | First release is Mars campaign, storm postgame, then infinite research and throughput records. CEO later. Solar-system release does not nerf Mars | 26 |
+| Technology | JavaScript with the simulation in a Web Worker; WebAssembly only for measured hot spots. Stay on three.js. Babylon.js is parked | 09, 14 |
 | Milestones | 100 achievements, colony projects, advancements, research; no long grind | 03, 08 |
-| Multiplayer | Designed in from the start. Built after Stage 9: email accounts, co-op for up to 4 players, then OCI servers created with Terraform, starting on Always Free and able to grow | 03, 09, 16, 17 |
-| Live site | After Stage 9 the single-player game is published on a public HTTPS address | 15 |
+| Multiplayer | Designed in from the start. Email accounts, co-op for up to 4 players, OCI servers created with Terraform | 03, 09, 16, 17 |
+| Live site | The co-op machine can serve the game. Stage 11 stays parked with Babylon unless the owner asks | 15 |
+| Next build | Plan 25: the Mars lore and feel pass. BCI story, opening, Ledger type-in dialogue, Earth rocket, Super Senior Janitor, current look made to feel good, building on dust, dusty Landfall, Mars only | 25 |
+| Parked | Stage 9 balance, Stage 10 Babylon.js, plan 23 AI models | 10, 14, 23 |
 
 ## Documents
 
 | File | What it covers |
 |---|---|
-| 01-lore.md | Story, the four colonies, tone, how lore supports every system |
+| 01-lore.md | BCI story, Ledger, the four Mars bases, tone |
 | 02-world.md | Planet sizes, regions, dust, biomes and their scenery, colony sites, storms |
 | 03-progression.md | Colony levels, Mk tiers, projects, advancements, research, shared and personal upgrades, pacing, the no-grind rules |
 | 04-tools-and-vehicles.md | All 20 core tools, abilities and suit modules, special tools, 10 vehicles |
@@ -53,38 +59,28 @@ The game ends when every region on Mars is clean.
 | 07-resources.md | All raw and processed resources, recipes, what each is used for |
 | 08-achievements.md | The 100 achievements |
 | 09-technical.md | Architecture for 676,000 regions, unlimited robots and later co-op |
-| 10-stages.md | The build order in fourteen stages, with tasks, acceptance tests and risks |
-| 11-open-questions.md | Answered questions and the few still open |
-| 12-capsule-controls-hud.md | Capsule inventory, hammer as a tool, Moon Sweepers HUD references |
-| 13-finish-panels-belts.md | 99% finish, sweep dust, machine and storage panels, shop, research lab, resources monitor, goal HUD, 12 m regions, 1 m hex building, gantries and stacked machine slots |
-| 14-babylon.md | Stage 10: replace three.js with Babylon.js and keep the look |
-| 15-live-site.md | Stage 11: publish the single-player game on a public HTTPS address |
-| 16-coop.md | Stage 12: dedicated-server co-op for up to 4 players |
-| 17-global-servers.md | Stage 13: OCI Always Free co-op servers with Terraform, ready to add more servers later |
-| 18-kit-models.md | Stage 4A: repainted Kenney kit parts, moving machines and the contractor, and which parts later stages use |
-| 19-recorded-sound.md | Stage 4B: mix recorded sounds with the current code-made ones |
-| 20-coop-polish.md | After co-op: bugs from play, belt tools, menus, chat, voice, vehicles, dust and weather |
-| 21-main-menu.md | Main menu layout and flow, with Moon Sweepers references and Mars mockups. Keeps the live globe. Large is always available |
+| 10-stages.md | The live roadmap: now, later, parked |
+| 11-open-questions.md | Current answers and the questions still open |
+| 14-babylon.md | Parked: replace three.js with Babylon.js. Do not start unless the owner asks |
+| 15-live-site.md | Parked live-site notes. OCI hosting is the next host job |
+| 16-coop.md | Dedicated-server co-op for up to 4 players |
+| 17-global-servers.md | OCI Always Free co-op servers with Terraform |
+| 22-story-intro.md | Moved. The Mars lore pass now lives in 25-bci-mars.md |
+| 23-ai-models.md | Parked, still planned: AI models pass |
+| 24-solar-system-steam.md | Later worlds, freight, Steam client. Not a lore pass. Mars comes first |
+| 25-bci-mars.md | Next build and the Mars lore pass: opening, Ledger, Earth rocket, Super Senior Janitor, CEO later. Refs in style-refs/plan-25 |
+| 26-long-game.md | First-release Mars postgame, Overtime Issue, later CEO |
+| archive/ | Finished stage briefs, HUD pictures, menu pictures, and old prompts |
 
-## Stages at a glance
+## Roadmap
 
-| Stage | Result | Save reset? |
-|---|---|---|
-| 0 | Project set up in this folder; test and balance tools | No |
-| 1 | New world: big planets, biomes, 3D dust regions, Mars gravity | Yes, the last one |
-| 2 | Resources instead of money, hub, tools Mk.1 to Mk.5, colony levels and research | No |
-| 3 | Factory: build hammer, build menu, belts, logistics, machines, production stats | No |
-| 4 | Models and sound: better machines, Landfall, ruins, contractor and recorded sounds | No |
-| 5 | Robots: unlimited Crumbs, retrofits, pathfinding, Mother Mop | No |
-| 6 | Solar power and long-distance capsule launchers | No |
-| 7 | Buried colonies, lore, Orbital sweepers, the ending | No |
-| 8 | 100 achievements and the milestone screens | No |
-| 9 | Full balance pass on all three planets, phone support, polish | No |
-| 10 | Babylon.js renderer, same look and saves | No |
-| 11 | Single-player game on a public HTTPS site | No |
-| 12 | Co-op for up to 4 players on one dedicated server | No |
-| 13 | Co-op servers on OCI Always Free, with Terraform ready to add more | No |
+| Order | Work |
+|---|---|
+| Now | Plan 25: BCI on Mars |
+| Next | Move co-op and the web app to OCI |
+| Later | Mars postgame, then the solar-system release and CEO |
+| Parked | Balance, Babylon.js, AI models |
 
-Stage 1 changes the save format completely, so current saves cannot carry over. Every later stage keeps saves working. Stages 10 to 13 start only after Stage 9 is done.
+Finished stages 0 to 8 and 12 to 13 are in `plan/archive/`. Saves from Stage 1 onward keep working.
 
-All numbers in these documents are first-pass values. Stage 0 builds a balance simulator, and every stage ends by checking pacing with it.
+All numbers in these documents are first-pass values. The full Stage 9 balance pass is parked.

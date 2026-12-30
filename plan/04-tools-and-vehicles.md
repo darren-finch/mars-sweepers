@@ -2,11 +2,13 @@
 
 ## Tool rules
 
+Most Mk ranks can stay small. Each colony level, and later each new world, needs at least one pivotal unlock that changes play: a new chore removed, a large gather jump, or a new supply such as pits or freight. A faster broom with no new logistics is a rank, not a pivotal unlock. Detail is in plan 26.
+
 - A tool can sweep any dust at or below its tier. Dust below its tier gets the over-tier bonus: +60% speed per tier of difference.
 - Every tool family has four sizes, bought in order: a small hand tool, a wide tool, a backpack vacuum and one specialist size.
 - **Tank:** sizes are set so that early tools hold about a quarter of a region's dust and late tools hold many regions' worth. Hold E at a hub or a hopper to empty every tool and your backpack. A storage crate takes only the tool in hand. Walking past does not unload. Dust tether remains automatic.
 - **Backpack and hotbar:** Tab opens the backpack, including while building. The shop and research lab open only at the hub. It is a slot grid with the hotbar on the same screen, for moving tools and stacks between the two. A slot holds one tool, or up to 10 capsules or parts of one kind. Start with 10 backpack slots (upgrades to 20, 30 and 40) and two hotbar slots (up to nine), paid with hub resources. A tool cleared from the hotbar goes to the backpack, or to the shop rack if the backpack is full.
-- **Shop:** tools, suit modules, the resource monitor and vehicles are bought at the Landfall shop. A carried tool can be put back on the shop rack. A bought vehicle parks outside the shop. Vehicles can be recalled to free pads in front of the shop and never stack on each other.
+- **Shop:** tools, suit modules, the resource monitor and vehicles are bought at the Landfall shop. A later wardrobe page lets the player change unlocked suits, including Overtime Issue. See plan 26. A carried tool can be put back on the shop rack. A bought vehicle parks outside the shop. Vehicles can be recalled to free pads in front of the shop and never stack on each other.
 - **Tanks:** every cleaning tool keeps its own tank and dust. The tank of the tool in hand shows bottom left, and each tool on the hotbar has a fill ring. The backpack screen never shows tanks.
 - **Capsules:** Q packs the held tool's dust into 1 kg capsules of one dust type. With a stack in hand, Q drops it. F picks up capsules and packages nearby.
 - **Region size:** tool widths are scaled for the new regions. The target is that a new player finishes their first region in about one minute.
@@ -14,13 +16,13 @@
 
 ## Core tools: 20
 
-Mk.1 brushes clear the full dust layer in one pass. Width and tank size are what separate them. Later tool families still list a sweep rate (kg a second on dust of their own tier), plus width and tank size.
+On open ground, Mk.1 brushes clear the ordinary dust layer in one pass. Width and tank size are what separate them. After plan 25, deeper banks around rocks can take extra work. Later tool families still list a sweep rate (kg a second on dust of their own tier), plus width and tank size.
 
 ### Mk.1 Brushes (red dust): Landing
 
 | Tool | How you get it | Width | Tank | Note |
 |---|---|---|---|---|
-| Toothbrush | Start | 0.6 m | 25 kg | The contract's equipment budget |
+| Toothbrush | Start | 0.6 m | 25 kg | The contract's equipment budget. Looks like a real slim toothbrush |
 | Hand scrubber | Advancement | 0.9 m | 50 kg | |
 | Push broom | Advancement | 1.4 m | 90 kg | |
 | Wide broom | Advancement | 2.2 m | 140 kg | Best red dust stripper on foot |
@@ -66,10 +68,10 @@ Mk.1 brushes clear the full dust layer in one pass. Width and tank size are what
 | Tool | Unlocked | What it does | Mk upgrades |
 |---|---|---|---|
 | Build hammer | First Landing advancement | A hotbar tool with no tank. With it in hand, B opens the Build window and places anything you can afford from the hub. See 06-factory.md | — |
-| Resource monitor | Shop, Landing, 50 kg red dust | A hotbar tool with no tank. With it in hand, right click opens hub stock and production rates. See 13-finish-panels-belts.md | — |
+| Resource monitor | Shop, Landing, 50 kg red dust | A hotbar tool with no tank. With it in hand, right click opens hub stock and production rates. See archive/13-finish-panels-belts.md | — |
 | Leaf blower | Landing | See Abilities below | Mk.1 to Mk.5: blows any dust it is rated for |
 | Vacuum bomb | Foundry | Thrown. Clears the dust from every region within 3 regions and fires it to the nearest hopper. Recharges in 20 s | Mk.2 to Mk.5: bigger circle, can clear higher-tier dust |
-| Survey scanner | Landing (free) | Shows each region's biome and remaining dust in a radius, and points to the nearest patch of each biome | — |
+| Survey scanner | Landing (free) | G toggles scan. Shows region survey lines, each region's biome and remaining dust in a radius, and points to the nearest patch of each biome. The lines stay hidden until you scan, and hide again when you toggle scan off | — |
 
 ## Abilities and suit modules
 
@@ -86,7 +88,7 @@ The four tools in each family get faster and wider, but the real reason to reach
 | Landing | Leaf blower | Tool | Pushes dust ahead of you without filling your tank. Dust blown into a hopper, dock or hub counts as delivered | Trips back to empty early on |
 | Landing | Build hammer | Tool | Opens the build menu and builds anything you can afford | — |
 | Foundry | Dust tether | Module | Within 60 m of a hopper, dock or hub, a hose drains your tank as you work (80 m at Mk.3, 100 m at Mk.4, 120 m at Mk.5) | Walking back to empty your tank |
-| Foundry | Jump jets | Module | Boosted leaps in Mars gravity: hold jump to fly up to 40 m forward per boost | Slow travel on foot |
+| Foundry | Jump jets | Module | Climb high in Mars gravity: hold Jump to rise, steer in the air, hover with H. Plan 25 retunes this so it feels good and goes pretty high | Slow travel on foot, and reaching high ground |
 | Quarry | Ground pound | Module | Slam down from a jump to blast the dust off the whole region you land on, plus a ring of neighbours at higher levels. 20 s cooldown | Sweeping region by region |
 | Quarry | Tidy drone | Module | A small drone follows you and finishes any region you've swept past 80% | Chasing the last crumbs |
 | Glassworks | Sonic pulse | Tool | Charge for 2 s, then clear everything in a 15 m cone in front of you. 6 s cooldown | Narrow sweeping |

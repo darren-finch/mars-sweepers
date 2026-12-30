@@ -1,8 +1,8 @@
 # 14. Babylon.js renderer
 
-Stage 10. This stage replaces three.js with Babylon.js and keeps the Stage 9 game, look, saves and performance budgets. Gameplay, simulation, the interface and the save format stay as they are.
+**Parked, 30 December 2026.** The owner does not know if this rewrite will happen. Stay on three.js. Do not start this stage unless the owner asks.
 
-Do not start this stage until every Stage 9 "Done when" item has passed.
+Stage 10. This stage replaces three.js with Babylon.js and keeps the current game, look, saves and performance budgets. Gameplay, simulation, the interface and the save format stay as they are.
 
 ## Why this is a renderer swap
 

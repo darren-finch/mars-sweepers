@@ -1,11 +1,11 @@
 # 08. Achievements
 
-100 achievements, spread so new ones keep arriving from the first minute to the last.
+100 achievements, spread so new ones keep arriving from the first minute to the last. The Mars postgame adds **Still Holding**, separate from campaign Spotless. After Super Senior Janitor, infinite throughput records track each good. Still Holding is the suit finish. See plan 26.
 
 - **Rewards:** most give a small salvage bundle, and a few unlock suit colours or depot paint.
 - **Scaling:** the counts below are for the small planet. Counts tied to planet size (regions, belt length, throughput) scale with the planet, and the rest stay fixed.
 - **Screen:** achievements are grouped by category, with progress bars on counting achievements and the next three closest shown on the HUD's goal panel. Every achievement goal shows current progress against its target.
-- **Feedback:** an achievement plays one cue when it is earned. When a new priority achievement is assigned to the HUD goal panel, play the assignment cue from plan 13.
+- **Feedback:** an achievement plays one cue when it is earned. When a new priority achievement is assigned to the HUD goal panel, play the assignment cue from archive/13-finish-panels-belts.md.
 - **Scaled counts:** 4, 5, 6 and 16 multiply by 1, 4 and 14. 72 needs 100, 250 or 600 kg/s and 73 needs 1,000, 2,500 or 5,000 kg/s.
 - **Who earns it:** the team earns most of them. 14, 15, 21, 22, 26 to 29, 36 to 45, 48, 49, 99 and 100 belong to one contractor, and pay the colony only the first time.
 - **State of the Art** needs a fleet of at least ten. **Ahead of Schedule** is the only one that can be missed.
@@ -24,7 +24,7 @@
 | 7 | Quarter Planet | Finish 25% of all regions |
 | 8 | Halfway There | Finish 50% of all regions |
 | 9 | Three Quarters | Finish 75% of all regions |
-| 10 | Spotless | Finish every region on Mars |
+| 10 | Spotless | Finish every region on Mars once. The postgame hold is a separate achievement, Still Holding. See plan 26 |
 | 11 | Sector Certified | Finish every region in one sector |
 | 12 | Ten Sectors | Certify 10 sectors |
 | 13 | Northern Lights | Certify every sector in the northern hemisphere |
@@ -138,7 +138,7 @@
 | 86 | Quarry Opened | Reach Quarry |
 | 87 | Glassworks Lit | Reach Glassworks |
 | 88 | Frostline Crossed | Reach Frostline |
-| 89 | Founding Day | Wake the colonists |
+| 89 | Ride Home | Build the Earth rocket after Frostline |
 | 90 | Scholar | Complete 10 research levels |
 | 91 | Professor | Complete 60 research levels |
 | 92 | Ahead of Schedule | Reach Foundry within 45 minutes (small), 2 h (medium) or 4 h (large) |
@@ -150,8 +150,8 @@
 |---|---|---|
 | 94 | Junk Drawer | Dig up your first buried object |
 | 95 | Lost and Found | Collect every buried object on this planet (20, 40 or 80) |
-| 96 | Dear Diary | Find your first audio log |
-| 97 | The Full Story | Find all 24 audio logs |
+| 96 | Dear Diary | Find your first survey log |
+| 97 | The Full Story | Find all 24 survey logs |
 | 98 | Memo Received | Read 50 of Ledger's memos |
 | 99 | Storm Chaser | Catch 10 local weather events, in any combination of biomes |
 | 100 | Toothbrush Purist | Finish 100 regions using only the toothbrush |

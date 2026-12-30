@@ -22,7 +22,7 @@ Progress has three speeds, so there is always something close:
 | 2 | Quarry | Basalt grit | Mk.3 | Breakers |
 | 3 | Glassworks | Glass sand | Mk.4 | Sonics |
 | 4 | Frostline | Deep frost | Mk.5 | Thermals |
-| End | Founding Day | — | — | Every region finished |
+| — | Mars posting | — | — | Every region can be finished. Super Senior Janitor follows. Then the Mars postgame. See plan 26 |
 
 Reaching a level never sweeps anything by itself. It makes the next Mk available to build and to upgrade into. Robots, tools and vehicles keep their old Mk until you upgrade them.
 
@@ -30,9 +30,9 @@ Reaching a level never sweeps anything by itself. It makes the next Mk available
 
 ## Colony projects
 
-Each level-up is one colony project in three phases, delivered from the hub. Every phase is a large delivery of goods. Finishing a phase gives an immediate reward, so a level-up is three milestones, not one. The current phase stays on a large progress bar at the top middle of the HUD. Phases 1 and 2 play the normal advancement sounds. Completing phase 3 raises the colony level, plays a celebration sound and rains confetti around the player. See [`plan/13-finish-panels-belts.md`](13-finish-panels-belts.md).
+Each level-up is one colony project in three phases, delivered from the hub. Every phase is a large delivery of goods. Finishing a phase gives an immediate reward, so a level-up is three milestones, not one. The current phase stays on a large progress bar at the top middle of the HUD. Phases 1 and 2 play the normal advancement sounds. Completing phase 3 raises the colony level, plays a celebration sound and rains confetti around the player. See [`plan/archive/13-finish-panels-belts.md`](archive/13-finish-panels-belts.md).
 
-Costs below are small-planet first-pass numbers. Medium multiplies by 4 and large by 14. The simulator tunes all of these in Stage 9.
+Costs below are small-planet first-pass numbers. Medium multiplies by 4 and large by 14. The full Stage 9 balance pass is parked; keep new costs inside the budget rule until then.
 
 ### Foundry (level 0 → 1)
 
@@ -66,19 +66,23 @@ Costs below are small-planet first-pass numbers. Medium multiplies by 4 and larg
 | 2. Wire the colony | 8,000 circuits, 6,000 solar panels | Solar output +15% |
 | 3. Thaw the line | 4,000 motors, 4,000 circuits, 2,500 salvage | **Frostline**: deep frost, Mk.5, Thermal tools |
 
-### Founding Day (the end)
+### Mars posting
 
-- The end condition is every region finished with the Vault online, because the colonists sleep there. No delivery is needed.
-- The world stays open afterwards.
-- The final screen shows a "Founding Day ceremony" with planet statistics.
+- Founding Day is removed when plan 25 is built. Do not wake colonists, issue an occupancy certificate, or roll Founding Day credits.
+- Every region can still be finished. Spotless still means that. After Super Senior Janitor the world stays open.
+- The Earth rocket unlocks at Frostline. It stands at Landfall. It flies home when Mars is clean. Plan 25 includes that flight.
+- Glassworks, Frostline, Mk.4 and Mk.5 sit on the road to the rocket.
 - From 90% finished onward, the remaining dirty regions glow on the orbit map so the last cleanup is never a hunt.
+- Super Senior Janitor plays on Earth. The boss sends you back to Mars. Detail is in plan 25 and plan 26.
+- The Mars postgame adds huge storms, dust pits, Still Holding, and Overtime Issue. Those systems are not part of plan 25.
+- The Venus rocket and CEO wait for the solar-system release.
 
 ## Advancements
 
 - Advancements are smaller projects that open during a level.
 - Each one costs goods of that level and earlier, and unlocks one thing.
 - Within a level they form a short chain, so there is always one open.
-- The research lab holds colony projects, advancements and research. Tool, vehicle and suit-module unlocks are bought in the shop. Both stations open only with E at the hub. There is no remote upgrade panel. See [`plan/13-finish-panels-belts.md`](13-finish-panels-belts.md).
+- The research lab holds colony projects, advancements and research. Tool, vehicle and suit-module unlocks are bought in the shop. Both stations open only with E at the hub. There is no remote upgrade panel. See [`plan/archive/13-finish-panels-belts.md`](archive/13-finish-panels-belts.md).
 - **Bold** entries are the level's abilities (see 04-tools-and-vehicles.md). The Grit pick, the first breaker tool, now comes free with Quarry.
 
 | Level | Advancements, in suggested order |
@@ -87,11 +91,13 @@ Costs below are small-planet first-pass numbers. Medium multiplies by 4 and larg
 | Foundry | Smelter and press · **Dust tether** · Reclaimer and dust trap · Magnet rake · **Jump jets** · Solar power (panels, battery, pylon) · Vacuum bomb · Filter splitter · Dash buggy · Capsule launcher · Magnetic backpack vac · Twin-brush quad |
 | Quarry | Spinner and assembler · **Ground pound** · Belt bridge · Dune roller · Skim plow · Silo · **Westgate online** (after finding it) · Mother Mop · **Tidy drone** · Crusher vac |
 | Glassworks | Refinery · **Sonic pulse** · Sonic broom · Long-shot sonic vac · Olympus hauler · Crater crab · **Eastreach online** · **Recall** · Transmission tower · Buildable transit pad · Long-range launcher |
-| Frostline | Melter, electrolyzer and mixer · **Heat aura** · Steam lance · Fabricator · Hover skimmer · Titan harvester · **Vault online** · Rocket works · Satellite launch · **Orbital strike** · Orbital sweeper |
+| Frostline | Melter, electrolyzer and mixer · **Heat aura** · Steam lance · Fabricator · Hover skimmer · Titan harvester · **Vault online** · Rocket works · Satellite launch · **Orbital strike** · Orbital sweeper · **Earth rocket** (Landfall pad, ride home) |
 
 ## Research
 
 - **Rules:** levels of speed and efficiency, bought with goods of the current tier and the one below. Each line has a level cap that rises with the colony level, and every research takes effect immediately. Research lives at the research lab. Tool unlocks that used to sit on the Research tab are bought in the shop.
+- **Campaign:** research stays capped per colony level, as it is today.
+- **Postgame:** caps lift in the postgame pass, after Super Senior Janitor. Infinite research and throughput records start then. Still Holding is the suit finish. Detail is in plan 26. The postgame also adds pit and recovery unlocks.
 - **Steady steps:** research is the smallest step and is tuned so the next affordable research is usually 3 to 8 minutes away.
 
 | Line | Per level | Levels per colony level |
@@ -100,7 +106,7 @@ Costs below are small-planet first-pass numbers. Medium multiplies by 4 and larg
 | Bristle width (tools) | +6% width | 2 |
 | Tank size (tools and vehicles) | +20% capacity | 3 |
 | Suit servos | +8% walk and run speed | 2 |
-| Jump jets | Fuel and thrust | 1 (from Foundry) |
+| Jump jets | Climb height, fuel and thrust. Plan 25 also adds hover | 1 (from Foundry) |
 | Ability tuning | −10% cooldowns, +10% radius | 2 (from Quarry) |
 | Dock capacity | +1 slot in every robot dock | 2 |
 | Engines (vehicles) | +8% speed, +6% sweep rate | 3 |
@@ -131,22 +137,21 @@ Co-op is built in Stage 12. Every upgrade already belongs to a group, so that st
 
 ## Pacing targets
 
-The targets are for a player with a decent factory. A very efficient factory should beat them by up to about 40%.
+The targets are for a player with a decent factory. A very efficient factory should beat them by up to about 40%. Stage 9 retunes the colony-level split. Today’s Mars campaign length stays.
 
-| Phase | Small | Medium | Large |
+| Goal | Small | Medium | Large |
 |---|---|---|---|
-| Landing | 0.8 h | 2.5 h | 5 h |
-| Foundry | 1.4 h | 5 h | 10 h |
-| Quarry | 2 h | 7 h | 15 h |
-| Glassworks | 2.5 h | 8.5 h | 18 h |
-| Frostline and the final cleanup | 3.3 h | 12 h | 27 h |
-| **Total** | **10 h** | **35 h** | **75 h** |
+| Mars campaign, Super Senior Janitor | about 10 h | about 35 h | about 75 h |
+| Mars postgame hold | 50+ h | 100+ h | 200+ h |
+| CEO, later | about 150 h | about 300 h | about 1,000 h |
+
+Until Stage 9, keep new costs inside the budget rule. Do not retune the live Mars numbers during plan 25.
 
 ## No-grind rules
 
 These are hard requirements, checked by the simulator and the autopilot playtests in Stages 0 and 9:
 
-1. **Always a next step:** some research, advancement, project phase or achievement is always reachable within 10 minutes (small), 15 (medium) or 20 (large).
+1. **Always a next step:** during the Mars campaign, some research, advancement, project phase or achievement is always reachable within 10 minutes (small), 15 (medium) or 20 (large). After Mars, a longer stretch is allowed when the next unlock is pivotal and the HUD shows it. See plan 26.
 2. **Gaps between big steps:** no more than 1.5 h between colony project phases on small (4 h medium, 8 h large).
 3. **Something to aim for:** the HUD always shows the next unlock with current progress, written as a short sentence, and the current colony project as a large progress bar at the top middle of the screen. Every goal in the shop, research lab and other progression trees also shows current progress. The player can keep working in the field and still know what to do next. Buying and fitting still happen at the hub.
 4. **Partial deliveries count.** Goods go into a project as soon as they reach the hub, with a live progress bar.
