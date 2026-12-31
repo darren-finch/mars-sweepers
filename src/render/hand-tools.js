@@ -224,14 +224,15 @@ const BUILD = {
     return 0.18;
   },
   8(g, { h, rod, handle }) {
-    mk(h, box(0.3, 0.17, 0.19), STEEL, 0, AXIS);
-    mk(h, box(0.12, 0.2, 0.22), RUST, 0, AXIS);
-    for (const s of [-1, 1]) {
-      const spike = mk(h, cyl(0.008, 0.095, 0.38, 6), DARK, s * 0.34, AXIS);
-      spike.rotation.z = (-s * PI) / 2;
-      mk(h, cyl(0.1, 0.1, 0.03, 6), YEL, s * 0.15, AXIS).rotation.z = PI / 2;
-    }
-    mk(h, box(0.1, 0.02, 0.09), 0xffffff, 0, 0.158, 0, GLOW);
+    // The head crosses the handle: a long point below, curved back towards the hand, and a
+    // chisel above.
+    mk(h, box(0.12, 0.19, 0.17), RUST, 0, AXIS);
+    for (const s of [-1, 1]) mk(h, box(0.132, 0.03, 0.182), YEL, 0, AXIS + s * 0.085);
+    mk(h, cyl(0.064, 0.05, 0.2, 6), STEEL, 0, -0.13, 0.012).rotation.x = -0.12;
+    mk(h, cyl(0.05, 0.005, 0.29, 6), DARK, 0, -0.355, 0.062).rotation.x = -0.27;
+    mk(h, cyl(0.05, 0.064, 0.16, 6), STEEL, 0, 0.21, 0.01).rotation.x = 0.12;
+    mk(h, box(0.14, 0.13, 0.036), DARK, 0, 0.33, 0.034).rotation.x = 0.24;
+    mk(h, box(0.05, 0.05, 0.012), 0xffffff, 0, AXIS, -0.089, GLOW);
     rod(0.036, 0.66, 0xb98a5c, 0.06);
     along(mk(g, cyl(0.05, 0.05, 0.06), RUST, 0, AXIS, 0.2));
     handle(0.66, 0.042, 0.28);
@@ -262,19 +263,19 @@ const BUILD = {
   },
   // The leaf blower: a round engine with a pull cord and a long nozzle.
   20(g, { h, handle }) {
-    along(mk(h, cyl(0.1, 0.075, 0.58), YEL, 0, AXIS, 0.12));
-    along(mk(h, cyl(0.12, 0.1, 0.09), DARK, 0, AXIS, -0.19));
-    along(mk(h, cyl(0.085, 0.085, 0.02), 0x000000, 0, AXIS, -0.235));
-    for (const z of [0.02, 0.22]) along(mk(h, cyl(0.112, 0.105, 0.03), WHITE, 0, AXIS, z));
-    mk(g, box(0.27, 0.32, 0.4), RUST, 0, 0.06, 0.6);
-    mk(g, box(0.28, 0.07, 0.41), DARK, 0, -0.04, 0.6);
+    along(mk(h, cyl(0.085, 0.07, 0.85), YEL, 0, AXIS, 0.145));
+    // The end flattens into a wide lip, so it is plain which way the air goes.
+    mk(h, box(0.3, 0.1, 0.17), DARK, 0, AXIS, -0.33);
+    mk(h, box(0.26, 0.06, 0.02), 0x000000, 0, AXIS, -0.418);
+    for (const z of [-0.18, 0.06, 0.3]) along(mk(h, cyl(0.094, 0.09, 0.035), WHITE, 0, AXIS, z));
+    // The engine hangs below the pipe, where it hides nothing.
+    mk(g, box(0.25, 0.25, 0.36), RUST, 0, -0.12, 0.56);
+    mk(g, box(0.26, 0.06, 0.37), DARK, 0, -0.2, 0.56);
     for (const s of [-1, 1]) {
-      mk(g, cyl(0.13, 0.13, 0.05), DARK, s * 0.15, 0.09, 0.6).rotation.z = PI / 2;
-      mk(g, cyl(0.055, 0.055, 0.07), YEL, s * 0.16, 0.09, 0.6).rotation.z = PI / 2;
+      mk(g, cyl(0.105, 0.105, 0.05), DARK, s * 0.14, -0.1, 0.56).rotation.z = PI / 2;
+      mk(g, cyl(0.045, 0.045, 0.07), YEL, s * 0.15, -0.1, 0.56).rotation.z = PI / 2;
     }
-    mk(g, box(0.05, 0.05, 0.36), DARK, 0, 0.29, 0.64);
-    for (const z of [0.48, 0.8]) mk(g, box(0.05, 0.1, 0.05), DARK, 0, 0.25, z);
-    mk(g, box(0.09, 0.025, 0.05), 0xffffff, 0, 0.235, 0.46, AMBER);
+    mk(g, box(0.09, 0.025, 0.05), 0xffffff, 0, 0.135, 0.5, AMBER);
     handle(0.95, 0.038, 0.24);
     return 0.95;
   },
@@ -393,10 +394,19 @@ function wand(g, { h, rod, ring, handle }, id) {
   if (heat) {
     mk(h, box(0.2, 0.17, 0.26), RUST, 0, AXIS, 0.36);
     for (let k = 0; k < 4; k++) mk(h, box(0.205, 0.1, 0.018), DARK, 0, AXIS, 0.28 + k * 0.05);
-    mk(h, box(0.09, 0.2, 0.12), DARK, 0, -0.09, 0.44).rotation.x = -0.3;
   }
   handle(0.69, 0.045, 0.27);
   return 0.69;
+}
+
+// Tools that are swung instead of pushed. `chop` lifts them slowly, from 0 to 1, and drops
+// them fast.
+const CHOP = 0.85; // Seconds.
+export const SWUNG = new Set([8]);
+export function chop(time) {
+  const t = (time / CHOP) % 1;
+  if (t < 0.6) return (1 - cos((PI * t) / 0.6)) / 2;
+  return t < 0.76 ? 1 - ((t - 0.6) / 0.16) ** 2 : 0;
 }
 
 export function toolModel(id, hands = true) {

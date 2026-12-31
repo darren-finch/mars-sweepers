@@ -5,6 +5,7 @@
 // They are drawn in a frame where Y is up and Z follows the wind.
 import * as T from 'three';
 import { LOCAL_WEATHER as rules, WEATHERS } from '../data/local-weather.js';
+import { hash } from '../world/biomes.js';
 import { regionAt } from '../world/grid.js';
 import { heightAt } from '../world/surface.js';
 import { createPuffs } from './clouds.js';
@@ -13,6 +14,10 @@ const { cos, floor, max, min, PI, sin } = Math;
 const tau = 2 * PI;
 const part = v => v - floor(v);
 const GOLD = 0.618034;
+// Six dice for each grain. Steps of one fixed angle line up into neat spirals; these do not.
+const CHANCE = Array.from({ length: rules.particles }, (_, i) =>
+  [1, 2, 3, 4, 5, 6].map(n => hash(4711, i, n, 7)),
+);
 
 /* ---------- The whirl's own column ---------- */
 
@@ -215,17 +220,30 @@ export function createLocalWeather(world, root) {
         }
       }
       for (let i = 0; i < grains.count; i++) {
-        const h = part(i * GOLD + t * (0.16 + (i % 5) * 0.02));
-        const spin = i * 2.4 + t * (5.4 - 2.4 * h);
-        const out = foot * 1.15 + (head * 1.2 - foot) * h ** 1.3 + (i % 5) * 0.14;
-        const size = 0.035 + 0.06 * (1 - h);
+        // Every grain is thrown by itself: its own climb, reach, speed and tumble. Each time
+        // it comes round again it starts from another side.
+        const [a, b, c, d, e, f] = CHANCE[i];
+        const age = a + t * (0.1 + 0.16 * b);
+        const h = part(age);
+        const lap = part(floor(age) * 0.7548777 + c);
+        const spin = tau * lap + t * (2.6 + 3.6 * d) * (1 - 0.45 * h) + 0.5 * sin(t * (1 + 2 * e) + tau * f);
+        const wide = foot * 0.7 + (head * 1.15 - foot) * h ** 1.3;
+        const out =
+          wide * (0.55 + 1.15 * e) + (d > 0.8 ? 1.6 * f : 0) + 0.25 * sin(t * (2 + 3 * b) + tau * c);
+        const tall = height * (0.22 + 0.68 * f * f) * h ** (0.65 + 0.7 * d);
+        const [sx, sz] = [sin(h * 3.6 - t * 1.15) * h * head * 0.5, cos(h * 2.9 - t * 0.9) * h * head * 0.5];
+        const size = (0.036 + 0.1 * c ** 2) * min(1, 9 * h, 5 * (1 - h));
         put(
           grains,
           i,
-          [cos(spin) * out, 0.1 + h * height * 0.8, sin(spin) * out],
-          [size * 1.8, size, size],
-          [0, -spin, 0],
-          colors[i % 3],
+          [
+            cos(spin) * out + sx,
+            0.08 + tall + 0.3 * h * sin(t * (1.5 + 3 * e) + tau * a),
+            sin(spin) * out + sz,
+          ],
+          [size * (0.7 + 1.5 * d), size * (0.5 + 0.8 * e), size * (0.6 + 0.9 * f)],
+          [tau * a + t * (1 + 6 * b), tau * b + t * (5 * c - 2), tau * c + t * 4 * e],
+          colors[floor(3 * f)],
         );
       }
     },
@@ -384,14 +402,14 @@ export function createLocalWeather(world, root) {
         );
       }
       for (let i = 0; i < grains.count; i++) {
-        const [n, m] = [part(i * GOLD), part(i * 0.5698403)];
-        const go = part(n + t * (0.4 + 0.2 * m));
-        const [x, y, z] = path(go, (m - 0.5) * 1.5, 0.8 + 0.6 * m);
+        const [n, m, a, b] = CHANCE[i];
+        const go = part(n + t * (0.36 + 0.26 * a));
+        const [x, y, z] = path(go, (m - 0.5) * 1.6, 0.65 + 0.8 * b);
         const flash = i % 5 === 0;
         put(
           grains,
           i,
-          [x, max(0.05, y - 1.6 * go * go), z],
+          [x + 0.6 * (a - 0.5), max(0.05, y - 1.6 * go * go), z + 0.9 * (b - 0.5) * go],
           flash ? [0.05, 0.11, 0.05] : [0.022, 0.06, 0.022],
           [t * 2 + i, i, t],
           flash ? 0xffffff : colors[1],
