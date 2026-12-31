@@ -9,6 +9,17 @@ const TAU = 2 * Math.PI;
 const { PI, abs, cos, max, min, sin, sqrt } = Math;
 const v3 = (...a) => new T.Vector3(...a);
 
+// How many sides an arm has. Any fewer and it looks like a pencil beside the hands.
+const ROUND = 16;
+// A round limb from the origin along `way`, through [how far along, radius].
+function limb(g, color, way, ...rings) {
+  g.at(along(way)).loft(
+    color,
+    rings.map(([d, r]) => [0, 0, d, r, r]),
+    ROUND,
+  );
+}
+
 /* ---------- Hands ---------- */
 
 // Glove, cuff, sleeve and stripe for each outfit. The suit can be dyed.
@@ -106,17 +117,24 @@ export function hand(
   const back = v3(...elbow).applyMatrix4(whole.clone().invert());
   const arm = back.length();
   back.normalize();
-  const on = d => back.clone().multiplyScalar(d).toArray();
   if (wear === 'earth') {
-    g.tube(cuff, on(-0.012), on(0.1), 0.034, 0.052, 9);
-    g.tube(cuff, on(0.095), on(0.115), 0.056, 0.056, 9, 0.004);
-    g.tube(sleeve, on(0.11), on(arm), 0.047, 0.068, 9);
-    g.tube(stripe, on(0.15), on(0.175), 0.0525, 0.054, 9);
+    // A rubber gauntlet with a rolled edge, over a sleeve that creases where it bends.
+    limb(g, cuff, back, [-0.012, 0.034], [0.03, 0.0365], [0.055, 0.0415], [0.098, 0.052]);
+    limb(g, cuff, back, [0.094, 0.053], [0.098, 0.0565], [0.11, 0.0565], [0.115, 0.053]);
+    const folds = [0.0485, 0.051, 0.0495, 0.055, 0.0535, 0.059].map((r, i) => [0.11 + i * 0.045, r]);
+    limb(g, sleeve, back, ...folds.filter(([d]) => d < arm - 0.03), [arm, 0.068]);
+    limb(g, stripe, back, [0.148, 0.0535], [0.153, 0.0555], [0.174, 0.0555], [0.179, 0.0535]);
   } else {
-    g.tube(sleeve, on(-0.01), on(0.07), 0.036, 0.047, 10);
-    g.tube(cuff, on(0.055), on(0.105), 0.057, 0.06, 10, 0.006);
-    g.tube(sleeve, on(0.1), on(max(0.12, arm)), 0.054, 0.078, 10);
-    g.tube(stripe, on(0.17), on(0.205), 0.066, 0.068, 10, 0.004);
+    // Padded cloth: soft rolls below a stiff cuff, smooth again by the elbow.
+    limb(g, sleeve, back, [-0.01, 0.035], [0.02, 0.0405], [0.045, 0.043], [0.07, 0.048]);
+    limb(g, cuff, back, [0.052, 0.054], [0.059, 0.059], [0.1, 0.0615], [0.107, 0.0565]);
+    const rolls = [0.055, 0.0605, 0.0575, 0.0635, 0.0635, 0.068, 0.0655, 0.0715].map((r, i) => [
+      0.1 + i * 0.027,
+      r,
+    ]);
+    const end = max(0.12, arm);
+    limb(g, sleeve, back, ...rolls.filter(([d]) => d < end - 0.02), [end, 0.078]);
+    limb(g, stripe, back, [0.166, 0.0645], [0.172, 0.0685], [0.203, 0.07], [0.209, 0.066]);
   }
   return g;
 }
@@ -371,14 +389,14 @@ const PIECES = {
     f.box('headlamp', [0, -0.075, 0.392], [0.05, 0.014, 0.02], 0.003);
   },
   upperArm(f, { suit }) {
-    f.blob(suit, [0, 0, 0], [0.098, 0.1, 0.095], 0, 0, 2);
-    f.tube(suit, [0, 0, 0.02], [0, 0, -0.28], 0.088, 0.074, 8);
+    f.blob(suit, [0, 0, 0], [0.098, 0.1, 0.095], 0, 0, 3);
+    f.tube(suit, [0, 0, 0.02], [0, 0, -0.28], 0.088, 0.074, ROUND);
     for (const z of [-0.1, -0.21])
-      f.tube('rust', [0, 0, z], [0, 0, z - 0.04], 0.089 + z * 0.02, 0.086 + z * 0.02, 8);
+      f.tube('rust', [0, 0, z], [0, 0, z - 0.04], 0.089 + z * 0.02, 0.086 + z * 0.02, ROUND);
   },
   foreArm(f, { suit, glove, side }) {
-    f.tube(suit, [0, 0, 0.02], [0, 0, -0.19], 0.074, 0.068, 8);
-    f.tube(suit, [0, 0, -0.15], [0, 0, -0.23], 0.083, 0.08, 8, 0.012);
+    f.tube(suit, [0, 0, 0.02], [0, 0, -0.19], 0.074, 0.068, ROUND);
+    f.tube(suit, [0, 0, -0.15], [0, 0, -0.23], 0.083, 0.08, ROUND, 0.012);
     hand(
       f,
       axes([0, -0.005, -0.215], [0, side === 'L' ? -1 : 1, 0], [0, 0, -1], [side === 'L' ? 1 : -1, 0, 0]),
@@ -781,7 +799,7 @@ export function bossModel({ mug = false, board = false } = {}) {
   chest.box('orange', [0, -0.108, 1.45], [0.05, 0.034, 0.042], 0.008, [0, 0, 0], [1.2, 1]);
   for (const s of [-1, 1]) {
     chest.box('white', [s * 0.052, -0.088, 1.462], [0.075, 0.026, 0.045], 0.006, [0.35, s * 0.55, s * 0.25]);
-    chest.blob('white', [s * 0.225, 0, 1.375], 0.082, 0, 0, 2);
+    chest.blob('white', [s * 0.225, 0, 1.375], 0.082, 0, 0, 3);
   }
   chest.box('paper', [0.118, -0.193, 1.235], [0.08, 0.012, 0.055], 0.003, [-0.16, 0, 0.26]);
   chest.box('blue', [0.118, -0.2, 1.252], [0.08, 0.008, 0.02], 0.002, [-0.16, 0, 0.26]);
@@ -806,10 +824,14 @@ export function bossModel({ mug = false, board = false } = {}) {
       sleeve = chest.joint(),
       fore = chest.joint(),
       knob = chest.joint();
-    upper.tube('white', [0, 0, 0], [0, 0, 1], 0.07, 0.055, 8);
-    sleeve.tube('white', [0, 0, 0], [0, 0, 1], 0.08, 0.084, 8);
-    fore.tube('skin', [0, 0, 0], [0, 0, 1], 0.053, 0.033, 8);
-    knob.blob('skin', [0, 0, 0], 0.054, 0, 0, 2);
+    const down = v3(0, 0, 1);
+    limb(upper, 'white', down, [0, 0.07], [1, 0.055]);
+    // Short sleeves with a crease and a hem.
+    limb(sleeve, 'white', down, [0, 0.08], [0.35, 0.082], [0.5, 0.079], [0.72, 0.0835], [0.9, 0.083]);
+    limb(sleeve, 'white', down, [0.88, 0.085], [0.9, 0.087], [0.98, 0.087], [1, 0.085]);
+    // Thickest just below the elbow.
+    limb(fore, 'skin', down, [0, 0.05], [0.22, 0.054], [0.5, 0.0475], [0.8, 0.037], [1, 0.033]);
+    knob.blob('skin', [0, 0, 0], 0.0515, 0, 0, 3);
     for (const curl of ['rest', 'open', 'flat', 'point', 'hold']) {
       const palm = chest.joint();
       hand(palm, new T.Matrix4(), {
