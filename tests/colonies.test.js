@@ -415,7 +415,7 @@ test('the Earth rocket stands on clear ground by Landfall and flies once Mars is
   s.events.length = 0;
   act(s, { id: 1, type: 'flyHome' });
   assert.equal(colony.promoted.by, 1);
-  assert.deepEqual(s.events.at(-1), { type: 'flight', first: true });
+  assert.deepEqual(s.events.at(-1), { type: 'flight', first: true, all: true });
   // Asking again only replays the story, and only for whoever asked.
   const { promoted } = colony;
   act(s, { id: 1, type: 'flyHome' });

@@ -50,7 +50,7 @@ export function bringOnline(state, site, quiet = false) {
   });
   colony.layoutVersion++;
   settle(state);
-  if (!quiet) state.events.push({ type: 'online', site, name: BASES[site].name });
+  if (!quiet) state.events.push({ type: 'online', site, name: BASES[site].name, all: true });
 }
 
 export function initBases(state) {
@@ -111,7 +111,7 @@ export function flyHome(state, player) {
     colony.promoted = { time: colony.time, by: player.id };
     count(colony, 'promoted');
   }
-  state.events.push({ type: 'flight', first, ...(first ? {} : { player: player.id }) });
+  state.events.push({ type: 'flight', first, ...(first ? { all: true } : { player: player.id }) });
 }
 
 // Standing by the controls of a base that has been uncovered but not restored.

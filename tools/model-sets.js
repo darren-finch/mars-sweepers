@@ -34,7 +34,7 @@ Object.assign(SETS, {
     const T = await import('three');
     const paint = factoryPaint();
     return Object.keys(BUILDINGS)
-      .filter(kind => kind !== 'hub')
+      .filter(kind => kind !== 'hub' && kind !== 'earth')
       .map(kind => {
         const mesh = new T.Mesh(factoryGeometry(kind, BUILDINGS[kind].tier, true), paint);
         mesh.castShadow = mesh.receiveShadow = true;

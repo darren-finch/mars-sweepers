@@ -91,7 +91,7 @@ export class Room {
     }
     if (!state.events.length) return;
     for (const event of state.events.splice(0)) {
-      const id = event.player ?? player?.id;
+      const id = event.all ? null : (event.player ?? player?.id);
       for (const client of id == null ? this.clients.values() : [this.clients.get(id)])
         client?.events.push(event);
     }

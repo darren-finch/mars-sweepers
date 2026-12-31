@@ -27,7 +27,7 @@ const pictures = new Map();
 // readback, no second WebGL context and no changes to the visible canvas.
 export function buildingPicture(kind) {
   if (pictures.size) return pictures.get(kind);
-  const kinds = Object.keys(BUILDINGS);
+  const kinds = Object.keys(BUILDINGS).filter(kind => kind !== 'earth');
   const tile = 128,
     columns = Math.ceil(Math.sqrt(kinds.length));
   const size = columns * tile;

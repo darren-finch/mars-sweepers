@@ -4,6 +4,8 @@
 //   --lag=60      milliseconds each way
 //   --planet=0    0 small, 1 medium, 2 large
 //   --headed      show the windows
+import { homebound, raiseRocket } from '../src/sim/bases.js';
+import { cellPoint } from '../src/world/lattice.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -111,12 +113,22 @@ try {
   await ada.click(`#planets button:nth-child(${+options.planet + 1})`);
   await ada.screenshot({ path: path.join(out, 'coop-title.png') });
   await ada.click('#createWorld');
+  // The host has just been sent to Mars. The world runs on behind the opening.
+  await ada.waitForFunction(() => window.marsSweepers.cinema.playing);
+  const start = await ada.evaluate(() => window.marsSweepers.state.colony.ticks);
+  await pause(1500);
+  assert.ok((await ada.evaluate(() => window.marsSweepers.state.colony.ticks)) > start + 40, 'time goes on');
+  await ada.keyboard.press('Escape');
   await playing(ada);
+  assert.equal(await ada.evaluate(() => window.marsSweepers.cinema.playing), false);
   const code = await ada.evaluate(() => window.marsSweepers.coop.code);
   for (const page of pages.slice(1)) {
     await page.fill('#together [name=code]', code.toLowerCase());
     await page.click('#together form button[type=submit]');
     await playing(page);
+    // Everyone else is crew: no Earth, only Ledger rolling out to say hello.
+    assert.equal(await page.evaluate(() => window.marsSweepers.cinema.playing), false);
+    await page.waitForFunction(() => /janitor crew/.test(document.querySelector('#talk .hidden').textContent));
   }
   await pause(500 + 2 * lag);
   assert.equal((await look(ada)).players.length, names.length);
@@ -243,6 +255,28 @@ try {
   await bo.keyboard.up('KeyW');
   assert.ok(metres((await look(bo)).players[0].p, again.players[0].p, radius) > 1, 'can still walk');
   console.log('Everyone came back by themselves after a server restart.');
+  for (const page of pages) assert.equal(await page.evaluate(() => window.marsSweepers.cinema.playing), false);
+
+  // The last region is clean and the host flies home. The crew watch the rocket go.
+  {
+    const { state } = [...coop.rooms.values()][0].live.room;
+    state.world.remaining.fill(0);
+    state.world.masks.clear();
+    state.colony.finished = state.world.count;
+    raiseRocket(state);
+    const rocket = homebound(state.colony);
+    for (const player of state.players) player.p = cellPoint(state.world, rocket.cell);
+    await pause(1200);
+    await ada.evaluate(() => window.marsSweepers.command({ type: 'flyHome' }));
+    await Promise.all(pages.map(page => page.waitForFunction(() => window.marsSweepers.cinema.playing)));
+    const shots = await Promise.all(pages.map(page => page.evaluate(() => window.marsSweepers.cinema.story.length)));
+    assert.ok(shots[0] > 5 && shots.slice(1).every(n => n === 2), `${shots}`);
+    await pause(2500);
+    await bo.screenshot({ path: path.join(out, 'coop-crew-goodbye.png') });
+    for (const page of pages) await page.keyboard.press('Escape');
+    await Promise.all(pages.map(playing));
+    console.log('The host was promoted, and the crew saw the rocket leave.');
+  }
 
   // Leave, and play alone with no server at all.
   await bo.keyboard.press('Escape');
@@ -254,6 +288,8 @@ try {
   await bo.click('#modeContract');
   await bo.waitForSelector('#createWorld', { state: 'visible' });
   await bo.click('#createWorld');
+  await bo.waitForFunction(() => window.marsSweepers.cinema.playing);
+  await bo.keyboard.press('Escape');
   await bo.waitForFunction(() => !window.marsSweepers.coop && !document.querySelector('#hud').hidden);
   assert.equal((await look(bo)).players.length, 1);
   console.log('Single player still works with the server off.');

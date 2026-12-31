@@ -1184,6 +1184,9 @@ export function createStory({ story, state, view, out, name, frame }) {
     get index() {
       return index;
     },
+    get length() {
+      return shots.length;
+    },
     // For the storyboard check: hold one moment of one shot.
     hold(n, time) {
       begin(n);

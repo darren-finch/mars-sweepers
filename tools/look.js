@@ -154,7 +154,7 @@ try {
         const { ren } = await import('/src/render/renderer.js');
         const { factoryGeometry, factoryPaint } = await import('/src/render/factory-art.js');
         const { BUILDINGS } = await import('/src/data/factory.js');
-        const kinds = only ?? Object.keys(BUILDINGS).filter(kind => kind !== 'hub');
+        const kinds = only ?? Object.keys(BUILDINGS).filter(kind => kind !== 'hub' && kind !== 'earth');
         const [w, h, columns] = only ? [640, 560, Math.min(3, only.length)] : [420, 380, 5];
         const sheet = document.createElement('canvas');
         sheet.width = w * columns;
@@ -263,7 +263,7 @@ try {
       const game = window.marsSweepers;
       const { offsetCell } = await import('/src/world/lattice.js');
       const { BUILDINGS } = await import('/src/data/factory.js');
-      const skip = ['hub', 'belt', 'ramp', 'bridge', 'rocket'];
+      const skip = ['hub', 'earth', 'belt', 'ramp', 'bridge', 'rocket'];
       const kinds = Object.keys(BUILDINGS).filter(kind => !skip.includes(kind));
       const wide = kinds.filter(kind => BUILDINGS[kind].size > 4);
       const rest = kinds.filter(kind => !wide.includes(kind));
@@ -680,37 +680,6 @@ try {
     await page.evaluate(() => window.marsSweepers.step(0.1, { sweep: true }));
     await page.waitForTimeout(500);
     await shoot('strike');
-  }
-
-  if (wanted('founding')) {
-    await page.addStyleTag({ content: 'body.ui > *:not(#none) { visibility: visible !important; }' });
-    await setup(({ saved }) => {
-      const { world, colony } = saved;
-      world.remaining.fill(0);
-      world.masks.clear();
-      colony.finished = world.count;
-      colony.time = 0;
-    });
-    await page.evaluate(() => document.body.classList.add('ui'));
-    for (const [name, wait] of [
-      ['founding-1', 4500],
-      ['founding-2', 8000],
-      ['founding-3', 7500],
-      ['founding-4', 9000],
-    ]) {
-      await page.waitForTimeout(wait);
-      await page.screenshot({ path: path.join(out, `${name}.png`) });
-    }
-    await page.click('#founding .skip');
-    await page.waitForTimeout(500);
-    await page.screenshot({ path: path.join(out, 'founding-figures.png') });
-    await page.click('#founding [data-next]');
-    await page.waitForTimeout(200);
-    await page.screenshot({ path: path.join(out, 'founding-bill.png') });
-    await page.click('#founding [data-done]');
-    await page.waitForTimeout(700);
-    await page.screenshot({ path: path.join(out, 'founding-after.png') });
-    await page.evaluate(() => document.body.classList.remove('ui'));
   }
 
   if (wanted('rocket')) {
