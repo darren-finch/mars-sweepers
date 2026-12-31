@@ -2,7 +2,7 @@
 
 Owner request, 30 December 2026. This file is the later direction for other worlds, freight, and a Steam client. It is not a lore pass. The Mars lore pass is `plan/25-bci-mars.md`. The long climb to CEO and infinite quotas is in `plan/26-long-game.md`. Do not add Venus or another planet until the Mars first release is playable: BCI story, Super Senior Janitor, and the storm postgame.
 
-The owner wants the game to stand apart from Moon Sweepers, to clean the whole solar system, and later to ship as a standalone desktop game on Steam. Most of today’s systems stay: regions, dust, tools, the hammer, belts, hubs, robots, power, colony levels, co-op rules, and the look.
+The owner wants the game to stand apart from Moon Sweepers, to clean the whole solar system, and later to ship as a Windows desktop game on Steam. The Steam client is a Tauri wrap of the current JavaScript game, using WebView2. Most of today’s systems stay: regions, dust, tools, the hammer, belts, hubs, robots, power, colony levels, co-op rules, and the look.
 
 ## What stays, and what changes
 
@@ -160,36 +160,46 @@ These documents do not exist yet. Write them before the lore or world work start
 
 Until those exist, this file is the direction, not a build brief.
 
-## Engine: do not start with a full Rust client
+## Engine: keep the JavaScript game, wrap it for Windows
 
-The owner asked about a standalone Rust client, and about Godot.
+The owner is targeting Windows. The Steam client is a Tauri app that shows the current game in WebView2. The game stays JavaScript, three.js, and the current folder layout.
 
-A Steam game needs a desktop window, stable graphics, audio, saves, and later Steamworks. Rust can do that. A full Rust rewrite of this game is still the slow path.
+A Steam game needs a desktop window, stable graphics, audio, saves, and later Steamworks. Tauri supplies the window. WebView2 is the Chromium view already used by Edge on Windows, so this WebGL game can keep its workers, IndexedDB saves, and co-op voice.
 
 **What this game actually is**
 
 About 130 JavaScript modules, a custom planet renderer, a factory HUD, co-op, and a simulation that already hits the current budgets in a browser. Most of the remaining work is design, models, UI and iteration.
 
-**Options**
+**Chosen Steam path**
 
-| Path | What you get | Cost |
-|---|---|---|
-| Keep the web game, wrap it for Steam | Fastest Steam build. Electron is the safer wrap for this WebGL game, because it ships Chromium. Tauri is smaller, but Mac and Linux use WebKit | The game can still feel like a browser title. Fine for a first Steam page |
-| Godot 4 client | Editor, UI, audio, animation, Windows/Mac/Linux export, GodotSteam. Better fit for a first-person factory game with many panels | Rewrite renderer, UI, input, audio. Keep the design and the data |
-| Full Rust + Bevy client | Strong simulation language. Bevy has shipped Steam games in 2026 | No real editor. UI and tools lag. APIs still move. You rebuild every panel |
-| Rust simulation, Godot or web client | One sim for single player and co-op servers | Two languages. Worth it only after the design is stable |
+| Piece | Choice |
+|---|---|
+| Platform | Windows 10 and Windows 11 |
+| Shell | Tauri |
+| View | WebView2 |
+| Game code | The current JavaScript, three.js, HUD, saves and co-op |
+| Browser game | Stays, for the live site and for anyone who opens the page |
+| Mac, Linux, phones | Out of scope for the Steam client |
 
-**Recommendation**
+The wrap loads the same files the browser already runs. It does not rewrite the renderer, the simulation, or the panels. The installer should make sure the WebView2 runtime is present. Single-player saves stay in IndexedDB inside that app. Co-op still talks to the dedicated server. Voice still uses the same WebRTC path as the browser.
 
-1. Do not port today’s Mars game to Rust, then change the lore. That is two rewrites.
-2. Do not pick a full Rust client as the default Steam path. Godot is the better standalone engine for this game.
-3. Use Rust later for hot simulation or the co-op server, if profiling or hosting needs it.
-4. If Steam is wanted before a native rewrite, wrap the current game. Prefer Electron over Tauri for this WebGL title, so every player runs the same Chromium.
-5. Change lore and add the solar system on the current engine first, if the owner wants to play the new game soon. Port once, to the new design.
+**Other paths, only if the owner asks later**
 
-Godot is not free work. Custom planet shaders, 676,000-region typed arrays, and “no object per region” still have to be rebuilt. It is still less work than Bevy for this HUD-heavy game.
+| Path | Why it is not the Steam plan |
+|---|---|
+| Electron | Heavier install and memory. It was the old wrap suggestion, before the owner chose Windows and Tauri |
+| Godot 4 or a Rust client | A rewrite of renderer, UI, input and audio. Keep this parked unless the owner asks for a native client |
+| Mac or Linux Tauri | Those builds use WebKit. The owner is targeting Windows, so they are not part of this wrap |
 
-Babylon.js Stage 10 is a browser renderer swap. If the destination is Steam and Godot, skip Babylon unless the owner still wants a public web build on that engine.
+**Rules for the wrap**
+
+1. Keep the game in JavaScript. Do not port it to Rust, Godot or Bevy for Steam.
+2. Use Tauri with WebView2 on Windows. Do not use Electron unless the owner changes this decision.
+3. Use Rust only inside Tauri’s own shell, or later for a measured simulation hot spot or the co-op server.
+4. Change lore and add the solar system on the current engine first. Wrap the game that already plays.
+5. Do not start the wrap until the Mars first release is playable and the owner asks.
+
+Babylon.js Stage 10 stays parked. The Steam wrap uses the current three.js renderer.
 
 ## Order of work
 
@@ -205,12 +215,12 @@ Mars BCI work starts with plan 25. Other worlds wait until the Mars first releas
 | 6 | CEO hold and CEO ending | True ending, only with that full release |
 | 7 | Infinite export quotas | After CEO. Infinite research and throughput records already exist on Mars |
 | 8 | Enemies, if the owner asks | Later update |
-| 9 | Steam wrap, or a later client choice | Parked with Babylon. Not current work |
+| 9 | Windows Steam wrap: Tauri with WebView2 | Parked with Babylon. Not current work |
 | 10 | Co-op on more than one world | New snapshot problem |
 
 Parked, still later or unset: Stage 9 balance, Babylon.js, AI models, Steam.
 
-If the owner insists on a native client first, still skip a 1:1 Mars port. Build the new BCI game on Godot from the start, using the current game as the reference.
+If the owner later asks for a native client, still skip a 1:1 Mars port. Build that later game from the current design, using the current game as the reference. The Steam plan until then is the Windows Tauri wrap.
 
 ## Saves, co-op, and the current game
 
@@ -226,14 +236,14 @@ Suggested defaults apply until the owner answers. They are also listed in `11-op
 
 | # | Question | Suggested default |
 |---|---|---|
-| 48 | Which client ships on Steam? | Godot 4 for a native rewrite. Electron wrap if Steam is wanted before that rewrite. Not a full Rust/Bevy client |
+| 48 | Which client ships on Steam? | Answered: Windows Tauri wrap with WebView2. Keep the current JavaScript game |
 | 49 | Lore first, or client first? | Answered: lore on Mars first, current engine. Other worlds next. Client later |
 | 50 | Which worlds are in the first solar-system release? | Mars first. Next hop is Venus. Full list still suggested: Mars, Venus, Luna, Mercury, Ceres, Europa, Titan, Pluto. Earth is HQ only |
 | 51 | Where does a new game start? | Answered: Mars, with today’s Landfall |
 | 52 | Do hubs share stock across worlds? | No. Same-world hubs share. Other worlds need freight |
 | 53 | Campaign length on medium? | Mars campaign about 35 hours. Postgame 100+ hours. CEO about 300 hours. See plan 26 |
 | 54 | What happens to old Mars saves? | Import as a Mars posting if it stays reliable. Otherwise a Legacy Contract entry |
-| 55 | Does the browser game stay? | Yes, until a native client exists. After that, Steam is the main ship |
+| 55 | Does the browser game stay? | Yes. The live site stays. Steam is the Windows Tauri wrap of the same game |
 | 56 | New title? | Needed. Mars Sweepers will not fit. Owner picks the name |
 | 57 | Keep any of the buried-colony mystery? | Answered: BCI survey ruins. The promotion joke is the spine |
 | 58 | Can co-op players stand on different worlds? | Yes. The server ticks every visited world |

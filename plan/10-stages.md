@@ -19,7 +19,7 @@ Do not add Venus or another planet until the Mars first release is playable and 
 |---|---|
 | Mars postgame, Overtime Issue, skin shop | [26-long-game.md](26-long-game.md) |
 | Solar-system release, new Venus rocket, later worlds, CEO, infinite quotas | [24-solar-system-steam.md](24-solar-system-steam.md), [26-long-game.md](26-long-game.md) |
-| Steam client | [24-solar-system-steam.md](24-solar-system-steam.md) |
+| Steam client: Windows Tauri wrap with WebView2 | [24-solar-system-steam.md](24-solar-system-steam.md) |
 | Enemies that attack factories | Later update. [26-long-game.md](26-long-game.md) |
 
 ## Parked

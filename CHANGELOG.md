@@ -1,5 +1,11 @@
 # Changelog
 
+## 30 December 2026: Steam client planned as a Windows Tauri wrap
+
+- Plan 24 now ships Steam as a Windows desktop app: Tauri with WebView2, wrapping the current JavaScript game.
+- Electron, Godot and a Rust rewrite are no longer the Steam path. Mac, Linux and phones are out of scope for that client. The browser game stays.
+- Question 48 is answered. Game code is unchanged. The wrap stays later work, after the Mars first release is playable.
+
 ## 30 December 2026: Plan 25 built. BCI sends you to Mars
 
 **Story**

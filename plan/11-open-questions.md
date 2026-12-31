@@ -11,6 +11,7 @@ Older answered questions are in [`plan/archive/open-questions-answered.md`](arch
 | 30 | Does pause stop a co-op world? | No. Escape still opens settings |
 | 32 | Which service should host the co-op servers? | OCI Always Free, created with Terraform. Detail is in 17-global-servers.md |
 | 36 | Do Ledger and the survey logs get voices? | Plan 25 uses a type-in dialogue box. Voice waits for a later pass. Survey logs stay captions. The owner may record Ledger later |
+| 48 | Which client ships on Steam? | Windows Tauri wrap with WebView2. Keep the current JavaScript game. Mac, Linux and phones are out of scope for that Steam client. Detail is in plan 24 |
 | 49 | Lore first, or client first? | BCI lore on Mars first, current engine. Other worlds next. Client later |
 | 51 | Where does a new game start? | Mars, at Landfall. After plan 25, dust starts immediately outside the hub |
 | 57 | Keep any of the buried-colony mystery? | BCI survey ruins. The promotion joke is the spine |
@@ -28,12 +29,11 @@ Older answered questions are in [`plan/archive/open-questions-answered.md`](arch
 | 42 | Are the Kenney kits used in the AI models pass? | No. Kenney stays unused. Recorded Stage 4B sounds stay | AI models pass, parked |
 | 43 | Does the AI models pass switch to Babylon.js? | No. Stay on three.js. Stage 10 is parked | AI models pass, parked |
 | 44 | When does the owner approve the AI models? | After a sample set: glove and toothbrush, press, Scuttle with contractor, and one Landfall exterior | AI models pass, parked |
-| 48 | Which client ships on Steam? | Godot 4 for a native rewrite. Electron wrap if Steam is wanted before that rewrite | Plan 24 |
 | 50 | Which worlds are in the first solar-system release? | Mars first. Next hop is Venus. Full list still suggested: Mars, Venus, Luna, Mercury, Ceres, Europa, Titan, Pluto. Earth is HQ only | Plan 24 |
 | 52 | Do hubs share stock across worlds? | No. Same-world hubs share. Other worlds need freight | Plan 24 |
 | 53 | Campaign length on medium? | Mars campaign about 35 hours. Postgame 100+ hours. CEO about 300 hours. See plan 26 | Plan 24 |
 | 54 | What happens to old Mars saves? | Keep current saves loading. Swap the story to BCI. A later multi-world campaign can import a Mars posting | Plan 24, 25 |
-| 55 | Does the browser game stay? | Yes, until a native client exists. After that, Steam is the main ship | Plan 24 |
+| 55 | Does the browser game stay? | Yes. The live site stays. Steam is the Windows Tauri wrap of the same game | Plan 24 |
 | 56 | New title? | Needed. Mars Sweepers will not fit. Owner picks the name | Plan 24 |
 | 58 | Can co-op players stand on different worlds? | Yes. The server ticks every visited world | Plan 24 |
 | 62 | When do storms start restaining finished ground? | In the Mars postgame, after the player returns from Earth | Plan 26 |
