@@ -160,6 +160,7 @@ export const RECORDED = {
       ['latch', 0.25, 0.1],
     ],
   },
+  packing: { keep: 0.6, play: [['cloth', 0.3]] },
   drop: { keep: 0.6, play: [['box', 0.45]] },
   pickup: { keep: 0.8, play: [['cloth', 0.3]] },
   deny: { keep: 0, play: [['deny', 0.4]] },

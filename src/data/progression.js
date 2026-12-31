@@ -513,6 +513,7 @@ export const RESEARCH = [
   ),
   line('width', 'Bristle width', 'Sweep a 6% wider path with your hand tools.', 2),
   line('tank', 'Tank size', 'Tool and vehicle tanks hold 20% more dust.', 3),
+  line('packing', 'Packing speed', 'Pack a tank into capsules 12% sooner.', 1),
   line('servos', 'Suit servos', 'Walk and run 8% faster.', 2),
   line('jets', 'Jump jets', 'Climb 20% higher and carry 20% more fuel.', 1, 1),
   line('tuning', 'Ability tuning', 'Cut recharge times by 10% and extend ability range by 10%.', 2, 2),

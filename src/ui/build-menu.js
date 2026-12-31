@@ -1157,6 +1157,10 @@ export function createBuilder(hooks) {
   window.addEventListener('keydown', onKey, true);
 
   return {
+    // The building under the hammer, while it is aiming.
+    get looking() {
+      return panel.hidden || page !== 'aim' ? null : look?.id;
+    },
     show(next, job) {
       state = next;
       version = state.colony.layoutVersion;

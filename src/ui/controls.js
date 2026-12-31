@@ -317,7 +317,8 @@ export function createControls({
   interact?.addEventListener('pointerdown', e => {
     if (mode !== 'ground' || interactId !== undefined) return;
     interactId = e.pointerId;
-    interact.setPointerCapture(interactId);
+    // The browser refuses this while it holds the mouse.
+    if (!locked()) interact.setPointerCapture(interactId);
     pressed = performance.now();
   });
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])

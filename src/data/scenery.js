@@ -201,6 +201,17 @@ export const LITTER = {
   ],
 };
 
+// Glowing lines from the sources of a grid to what they feed, while someone looks at it.
+export const FEEDS = {
+  most: 120, // Lines at once, the nearest first.
+  range: 260, // Metres at which a line has faded away.
+  opacity: 0.62,
+  arch: 0.05, // How high the middle rises, for the length.
+  archMost: 5,
+  radius: 0.035,
+  walk: 4, // Metres before the fade is worked out again.
+};
+
 // Detailed dust around the player. Distances in metres.
 export const DUST = {
   range: 52,

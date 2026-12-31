@@ -10,10 +10,18 @@ import { act, begin } from '../src/sim/commands.js';
 import { settle } from '../src/sim/construction.js';
 import { topMk } from '../src/sim/layout.js';
 import { linkProblem, targetsFor } from '../src/sim/launchers.js';
-import { capacityOf, connectorAt, gridsOf, groundMetres, powerView, sunlight } from '../src/sim/power.js';
+import {
+  capacityOf,
+  connectorAt,
+  feedsOf,
+  gridsOf,
+  groundMetres,
+  powerView,
+  sunlight,
+} from '../src/sim/power.js';
 import { FLAGS, generate } from '../src/world/generate.js';
 import { regionAt } from '../src/world/grid.js';
-import { cellAt, cellOf, cellPoint, regionOf } from '../src/world/lattice.js';
+import { cellAt, cellOf, cellPoint, regionOf, walk } from '../src/world/lattice.js';
 import { direction, unit } from '../src/world/surface.js';
 
 const world = generate(0);
@@ -348,4 +356,34 @@ test('the same colony gives the same power twice', () => {
     return JSON.stringify([powerView(s), s.colony.buildings.map(b => [b.power, b.charge, b.output])]);
   });
   assert.equal(totals[0], totals[1]);
+});
+
+test('looking at a machine shows its sources, and looking at a source shows what its grid feeds', () => {
+  const b = (id, kind, mk, metres, extra = {}) => {
+    const cell = walk(world, cellOf(world, world.sites[0].id), 0, metres).cell;
+    return { id, kind, mk, cell, cells: [cell], region: 0, rotation: 0, input: [], output: {}, ...extra };
+  };
+  const colony = {
+    layoutVersion: 1,
+    buildings: [
+      b(1, 'hub', 1, 0),
+      b(2, 'smelter', 2, 30),
+      b(3, 'pylon', 2, 45),
+      b(4, 'solar', 2, 60),
+      b(5, 'press', 2, 70),
+      b(6, 'smelter', 2, 200), // Out of everyone's reach.
+      b(7, 'smelter', 2, 40, { planned: true }),
+    ],
+  };
+  const pairs = id =>
+    feedsOf(world, colony, id)
+      .map(({ from, to }) => `${from.b.id}>${to.b.id}`)
+      .sort();
+  assert.deepEqual(pairs(2), ['1>2', '4>2']);
+  assert.deepEqual(pairs(3), ['1>2', '1>5', '4>2', '4>5']);
+  assert.deepEqual(pairs(4), pairs(3));
+  assert.deepEqual(pairs(1), pairs(3));
+  assert.deepEqual(pairs(6), []);
+  assert.deepEqual(pairs(7), []);
+  assert.deepEqual(pairs(99), []);
 });

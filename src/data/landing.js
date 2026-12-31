@@ -1,8 +1,8 @@
 export const BRUSHES = [
-  { name: 'Toothbrush', width: 0.6, tank: 25 },
-  { name: 'Hand scrubber', width: 0.9, tank: 50 },
-  { name: 'Push broom', width: 1.4, tank: 90 },
-  { name: 'Wide broom', width: 2.2, tank: 140 },
+  { name: 'Toothbrush', width: 0.6, tank: 2 },
+  { name: 'Hand scrubber', width: 0.9, tank: 8 },
+  { name: 'Push broom', width: 1.4, tank: 20 },
+  { name: 'Wide broom', width: 2.2, tank: 45 },
 ];
 
 export const LANDING = {

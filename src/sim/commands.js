@@ -16,7 +16,7 @@ import { direction, unit, cross, dot, mix } from '../world/surface.js';
 import { brush, clearRegions, drift, preparePulse, rings } from './brush.js';
 import { carrierOf, equipment, radiusBonus, ready, recharge, slot, tierBonus } from './kit.js';
 import { colonyCommand, deposit, initColony, ship, tickColony } from './colony.js';
-import { handleGoods } from './inventory.js';
+import { handleGoods, keepPacking } from './inventory.js';
 import { block, blocked, openBases, roomAbove, standHeight } from './collide.js';
 import { flyHome, initBases, tickBases } from './bases.js';
 import { initMemos, tickMemos } from './memos.js';
@@ -550,7 +550,7 @@ function sweep(state, player, carrier, input, kit) {
     if (input.run) return 0;
     return brush(state, carrier, aim(world, player, kit), { ...kit, rate: Infinity });
   }
-  const idle = player.tool == null || kit.special === 'hammer' || kit.special === 'monitor';
+  const idle = player.tool == null || player.packing || kit.special === 'hammer' || kit.special === 'monitor';
   if (idle || !input.sweep || input.interact || player.altitude >= kit.reach - rules.eye) {
     player.charge = 0;
     return 0;
@@ -597,6 +597,7 @@ function harvest(state, player, vehicle) {
 
 function unload(state, player, input) {
   if (player.ride) return;
+  keepPacking(state, player);
   if (player.shipment?.tank) ship(state, player.shipment);
   const vehicle = carrierOf(state.colony, player);
   if (VEHICLES[vehicle.kind]?.shot) harvest(state, player, vehicle);
@@ -690,7 +691,7 @@ export function look(player, input) {
 export function predictSweep(state, player, input) {
   if (!input || player.ride) return [];
   const kit = equipment(state.colony, player);
-  if (!kit.kind && (!input.sweep || input.interact)) return [];
+  if (!kit.kind && (!input.sweep || input.interact || player.packing)) return [];
   state.samples ??= new Map();
   state.changed ??= new Set();
   const carrier = carrierOf(state.colony, player);
@@ -698,7 +699,9 @@ export function predictSweep(state, player, input) {
     if (!input.run)
       brush(state, carrier, aim(state.world, player, kit), { ...kit, rate: Infinity }, undefined, true);
   } else if (player.tool != null && !kit.special && !state.full && player.altitude < kit.reach - rules.eye) {
-    brush(state, player, aim(state.world, player, kit), kit, undefined, true);
+    // Guess the tank as well, or a small one goes on sweeping here after it has filled up
+    // on the server. The next message replaces the whole contractor.
+    player.tank += brush(state, player, aim(state.world, player, kit), kit, undefined, true);
   }
   const ids = [...state.changed];
   state.changed.clear();

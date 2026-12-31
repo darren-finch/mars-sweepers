@@ -102,7 +102,7 @@ test('research is capped, shared and charged from the hub only once per command'
   assert.equal(line().cap, 5);
 });
 
-test('all eighteen research lines respect their starting level and final caps', () => {
+test('all nineteen research lines respect their starting level and final caps', () => {
   const { colony, view } = setup();
   const ranks = () =>
     Object.fromEntries(
@@ -122,6 +122,7 @@ test('all eighteen research lines respect their starting level and final caps', 
     speed: 16,
     width: 11,
     tank: 16,
+    packing: 6,
     servos: 11,
     jets: 5,
     tuning: 6,

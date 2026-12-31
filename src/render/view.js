@@ -77,7 +77,7 @@ export function createView(world) {
   const models = createOrbitScenery(world, root, planet.relief);
   const factory = createFactory(world, root, planet.relief);
   const { cabinets } = depotDocks(world);
-  let lookId;
+  let lookId, gridId;
   const equipment = createEquipment(root, world);
   const effects = createEffects(world, root);
   const localWeather = createLocalWeather(world, root);
@@ -464,7 +464,7 @@ export function createView(world) {
     parcels.update(orbit ? null : state.colony.packages, observer.p, cam);
     const hammer = player.tool === HAMMER && player.vehicle == null;
     // The factory icons and enlarged landmarks would cover entire regions.
-    factory.update(state.colony, observer.p, orbit, title || regions, hammer, lookId, state.sites);
+    factory.update(state.colony, observer.p, orbit, title || regions, hammer, lookId, state.sites, gridId);
     models.update(orbit && !regions, state, bases.online);
     halo.position.copy(root.position);
     for (let i = flashes.length - 1; i >= 0; i--) {
@@ -504,6 +504,10 @@ export function createView(world) {
     pick,
     highlightPorts(id) {
       lookId = id;
+    },
+    // Draw what feeds this building, or what it feeds. Null puts the lines away.
+    showGrid(id) {
+      gridId = id ?? null;
     },
     preview: factory.preview,
     focus(id) {

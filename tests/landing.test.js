@@ -58,7 +58,7 @@ test('brush, storm, tier protection, automatic finish and mask eviction', () => 
   const points = maskPoints(world, id);
   for (let i = 0; i < points.length && world.remaining[id]; i += 3) {
     // The wide broom overlaps adjacent regions along the perimeter.
-    if (player.tank > 130) {
+    if (player.tank > 40) {
       act(state, { type: 'visit', id: player.id, label: 'landfall' });
       act(state, { type: 'step', id: player.id, ticks: 150, input: { move: 1, run: true } });
       act(state, { type: 'step', id: player.id, ticks: 60, input: { interact: true } });
