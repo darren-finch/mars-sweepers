@@ -1,0 +1,57 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Mars Sweepers",
+  "version": "0.3.0",
+  "identifier": "app.marssweepers.desktop",
+  "build": {
+    "beforeDevCommand": "node tools/desktop-dev.js",
+    "devUrl": "http://localhost:8000",
+    "beforeBuildCommand": "node tools/desktop-prepare.js",
+    "frontendDist": "../desktop/dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Mars Sweepers",
+        "width": 1600,
+        "height": 900,
+        "minWidth": 960,
+        "minHeight": 540,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self' https://cdn.jsdelivr.net",
+        "style-src": "'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src": "'self' https://fonts.gstatic.com",
+        "img-src": "'self' data: blob:",
+        "media-src": "'self'",
+        "worker-src": "'self'",
+        "connect-src": "'self' ipc: http://ipc.localhost http: https: ws: wss:",
+        "frame-src": "'none'"
+      },
+      "dangerousDisableAssetCspModification": ["style-src"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      }
+    }
+  }
+}

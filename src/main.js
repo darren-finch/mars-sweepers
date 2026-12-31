@@ -23,6 +23,7 @@ import { createServers, loadConfig } from './net/servers.js';
 import { joinWorld } from './net/session.js';
 import { chatLine, createChat } from './ui/chat.js';
 import { createTogether } from './ui/together.js';
+import { bindDesktop } from './desktop.js';
 
 const worker = new Worker(new URL('./sim/worker.js', import.meta.url), { type: 'module' });
 const requests = new Map();
@@ -433,6 +434,7 @@ if (config) {
   document.getElementById('coopNote').textContent =
     'Multiplayer needs this page to be served by npm start, and the co-op server running.';
 }
+bindDesktop();
 window.marsSweepers = {
   choose,
   setup: choose,

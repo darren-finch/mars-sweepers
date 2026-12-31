@@ -197,7 +197,7 @@ The wrap loads the same files the browser already runs. It does not rewrite the 
 2. Use Tauri with WebView2 on Windows. Do not use Electron unless the owner changes this decision.
 3. Use Rust only inside Tauri’s own shell, or later for a measured simulation hot spot or the co-op server.
 4. Change lore and add the solar system on the current engine first. Wrap the game that already plays.
-5. Do not start the wrap until the Mars first release is playable and the owner asks.
+5. The owner asked on 30 December 2026 to start the wrap in parallel with the remaining Mars work. Do not add Venus in that wrap.
 
 Babylon.js Stage 10 stays parked. The Steam wrap uses the current three.js renderer.
 
@@ -215,10 +215,10 @@ Mars BCI work starts with plan 25. Other worlds wait until the Mars first releas
 | 6 | CEO hold and CEO ending | True ending, only with that full release |
 | 7 | Infinite export quotas | After CEO. Infinite research and throughput records already exist on Mars |
 | 8 | Enemies, if the owner asks | Later update |
-| 9 | Windows Steam wrap: Tauri with WebView2 | Parked with Babylon. Not current work |
+| 9 | Windows Steam wrap: Tauri with WebView2 | Started early because the owner asked. Steamworks later |
 | 10 | Co-op on more than one world | New snapshot problem |
 
-Parked, still later or unset: Stage 9 balance, Babylon.js, AI models, Steam.
+Parked, still later or unset: Stage 9 balance, Babylon.js, AI models. The Windows wrap has started; Steamworks has not.
 
 If the owner later asks for a native client, still skip a 1:1 Mars port. Build that later game from the current design, using the current game as the reference. The Steam plan until then is the Windows Tauri wrap.
 
@@ -237,7 +237,7 @@ Suggested defaults apply until the owner answers. They are also listed in `11-op
 | # | Question | Suggested default |
 |---|---|---|
 | 48 | Which client ships on Steam? | Answered: Windows Tauri wrap with WebView2. Keep the current JavaScript game |
-| 49 | Lore first, or client first? | Answered: lore on Mars first, current engine. Other worlds next. Client later |
+| 49 | Lore first, or client first? | Answered: lore on Mars first, current engine. Other worlds next. The owner later asked to start the Windows wrap in parallel |
 | 50 | Which worlds are in the first solar-system release? | Mars first. Next hop is Venus. Full list still suggested: Mars, Venus, Luna, Mercury, Ceres, Europa, Titan, Pluto. Earth is HQ only |
 | 51 | Where does a new game start? | Answered: Mars, with today’s Landfall |
 | 52 | Do hubs share stock across worlds? | No. Same-world hubs share. Other worlds need freight |

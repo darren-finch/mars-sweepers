@@ -76,7 +76,7 @@ Ledger, your BCI assistant, talks you through the job. The first release is Mars
 
 | Order | Work |
 |---|---|
-| Now | Plan 25: BCI on Mars |
+| Now | Plan 25: BCI on Mars. Windows Tauri wrap started because the owner asked |
 | Next | Move co-op and the web app to OCI |
 | Later | Mars postgame, then the solar-system release and CEO |
 | Parked | Balance, Babylon.js, AI models |

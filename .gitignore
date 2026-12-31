@@ -12,3 +12,8 @@ tools/storyboards/out/
 /infra/.terraform/
 /infra/*.tfstate*
 /infra/*.tfplan
+
+# Desktop wrap: compiled Rust and the copied game files.
+/src-tauri/target/
+/src-tauri/gen/
+/desktop/dist/

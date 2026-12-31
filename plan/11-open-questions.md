@@ -12,7 +12,7 @@ Older answered questions are in [`plan/archive/open-questions-answered.md`](arch
 | 32 | Which service should host the co-op servers? | OCI Always Free, created with Terraform. Detail is in 17-global-servers.md |
 | 36 | Do Ledger and the survey logs get voices? | Plan 25 uses a type-in dialogue box. Voice waits for a later pass. Survey logs stay captions. The owner may record Ledger later |
 | 48 | Which client ships on Steam? | Windows Tauri wrap with WebView2. Keep the current JavaScript game. Mac, Linux and phones are out of scope for that Steam client. Detail is in plan 24 |
-| 49 | Lore first, or client first? | BCI lore on Mars first, current engine. Other worlds next. Client later |
+| 49 | Lore first, or client first? | BCI lore on Mars first, current engine. Other worlds next. The owner later asked to start the Windows wrap in parallel |
 | 51 | Where does a new game start? | Mars, at Landfall. After plan 25, dust starts immediately outside the hub |
 | 57 | Keep any of the buried-colony mystery? | BCI survey ruins. The promotion joke is the spine |
 | 59 | When can the campaign rocket be built on Mars? | Earth rocket after Frostline, Landfall pad. Plan 25 flies it home for Super Senior Janitor |

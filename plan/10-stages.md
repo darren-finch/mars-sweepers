@@ -10,6 +10,7 @@ Each change still ends with a playable build, tests, and a short changelog. Save
 |---|---|---|
 | 1 | Owner playtest of plan 25, then merge it into `main` | [25-bci-mars.md](25-bci-mars.md) |
 | 2 | Move the co-op server and web app to OCI | [17-global-servers.md](17-global-servers.md) |
+| 3 | Windows Tauri wrap, started because the owner asked | [24-solar-system-steam.md](24-solar-system-steam.md) |
 
 Do not add Venus or another planet until the Mars first release is playable and the owner asks.
 
@@ -19,7 +20,7 @@ Do not add Venus or another planet until the Mars first release is playable and 
 |---|---|
 | Mars postgame, Overtime Issue, skin shop | [26-long-game.md](26-long-game.md) |
 | Solar-system release, new Venus rocket, later worlds, CEO, infinite quotas | [24-solar-system-steam.md](24-solar-system-steam.md), [26-long-game.md](26-long-game.md) |
-| Steam client: Windows Tauri wrap with WebView2 | [24-solar-system-steam.md](24-solar-system-steam.md) |
+| Steamworks, after the Windows wrap plays | [24-solar-system-steam.md](24-solar-system-steam.md) |
 | Enemies that attack factories | Later update. [26-long-game.md](26-long-game.md) |
 
 ## Parked

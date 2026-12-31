@@ -31,6 +31,8 @@ Mars Sweepers/
   tools/
     balance-sim.js     simulator: plays a planet with a model player and reports the unlock timeline and gaps
     autopilot.js       drives the real game headless for measured rates
+    desktop-prepare.js copies the game into desktop/dist for the Windows wrap
+  src-tauri/           Tauri shell for the Windows desktop window. The game stays in src/
   media/               imported kit models and sounds, from Stage 4. Committed and published
   assets/              source packs. Ignored by Git, never published or loaded by the game
   tests/               region math, biomes, factory flow, power, saves

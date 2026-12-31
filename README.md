@@ -13,6 +13,17 @@ npm start
 
 Then open http://localhost:8000. Any static server works too, for example `npx serve .`. The game must be served over http, not opened as a file, because it uses ES modules.
 
+## Windows desktop window
+
+The Steam path is a Tauri wrap of this same game. You need Rust, the Microsoft C++ tools and WebView2.
+
+```powershell
+npm install
+npm run desktop
+```
+
+`npm run desktop-build` writes an installer. Single-player saves stay in that app. Co-op still uses the dedicated server. The browser game is unchanged.
+
 ## Surveying Mars and building a factory
 
 Choose a small, medium or large planet. A new Contract world opens with the story, which you can skip with Escape. You start outside Landfall, on dust. Hold the mouse button or X to sweep, then go to the deposit station inside and hold E to unload.
@@ -107,6 +118,8 @@ After that, every push to `main` is live about a minute later. Worlds are saved 
 | `node tools/model-sheet.js` | Photographs one set of models, such as `--set=vehicles` |
 | `npm run import-sound` | Rebuilds `media/sound/` from the recordings in `assets/`. Needs [ffmpeg](https://ffmpeg.org). Only needed after changing `tools/sound-manifest.js` |
 | `npm run listen` | Plays the game in Chrome and measures how loud each moment is |
+| `npm run desktop` | Opens the game in a Windows Tauri window |
+| `npm run desktop-build` | Builds the Windows installer |
 | `npm run format` | Formats the code with Prettier |
 
 Before the first autopilot run, install the test browser once:
@@ -132,7 +145,8 @@ npx playwright install chromium
 | `server/` | The co-op server: rooms, saved worlds and sign-in checks |
 | `infra/` | Terraform for the live machine, and the scripts that run on it |
 | `tests/` | Node unit tests |
-| `tools/` | Static server, balance simulator, autopilot |
+| `src-tauri/` | Windows Tauri shell. The game itself stays in `src/` |
+| `tools/` | Static server, balance simulator, autopilot, desktop wrap |
 | `plan/` | Design and build plan |
 | `legacy/` | The previous single-file build, kept for comparison |
 

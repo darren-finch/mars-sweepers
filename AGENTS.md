@@ -179,6 +179,7 @@ Keep the current build's look:
 | `npm run story` | Photographs every shot of the opening and the promotion | Run it after changing a story scene, a character or Landfall |
 | `npm run weather` | Photographs the storm and the local weathers | Run it after changing weather or lighting |
 | `npm run listen` | Plays the game in Chrome and measures the loudness of each moment | Run it after changing any sound. It cannot judge how something sounds; `tools/audition.html` lets the owner do that |
+| `npm run desktop` | Opens the game in a Windows Tauri window | Needs Rust, MSVC and WebView2. `npm run desktop-build` makes the installer |
 | Local server | Run the game from files | Any static server, for example `npx serve .` or `python -m http.server 8000`, then open `http://localhost:8000` |
 
 - **The owner works on Windows.** Scripts and commands must work in PowerShell. Use Node for scripts, not Bash-only shell tricks.
@@ -201,7 +202,7 @@ These are pitfalls the live roadmap does not spell out. Notes for finished stage
 - **Plan 23 is parked, still planned.** The AI models pass will be expensive. Plan 25 keeps today’s models and makes them feel as good as they can.
 - **Plan 25 is built.** Story lines are in `src/data/story.js` and `src/data/memos.js`; never change an id. Scenes are in `src/render/story.js` and their rooms in `story-sets.js`. Ledger and the Earth rocket at Landfall are in `src/render/home.js`. Ground that can never hold dust is decided in `src/world/cover.js`, and dust depth in `src/world/drifts.js`. The hub and the Earth rocket are fixed buildings: check `isFixed` before letting the hammer touch one.
 - **Events for the whole crew** need `all: true`. An event raised by one contractor's command otherwise goes only to them.
-- **Plan 24 is later worlds.** Do not add Venus or another planet, or start a Tauri, Rust or Godot client, until the Mars first release is playable and the owner asks. The Steam plan is a Windows Tauri wrap with WebView2. Keep the game in JavaScript.
+- **Plan 24 is later worlds.** Do not add Venus or another planet until the Mars first release is playable and the owner asks. The owner asked on 30 December 2026 to start the Windows Tauri wrap in parallel. Keep the game in JavaScript. Steamworks is later.
 - **Plan 26 is the long game.** First release later adds the Mars postgame, Still Holding, Overtime Issue, infinite research, and throughput records. Research caps lift and throughput records start in that postgame pass, after Super Senior Janitor. CEO waits for the full solar-system release. That release must not nerf a Mars save. Enemies wait for a later update.
 
 ## 8. Definition of done for any change
@@ -279,6 +280,7 @@ When the owner changes a design decision, record it here and update the matching
 | 30 Dec 2026 | Plan 25 redoes every model in the game, in the low-poly look of the plan 25 concept art, good enough to ship. Only the lost-property finds keep their shapes. Footprints, ports and collision sizes stay the same. This replaces the rule that plan 25 keeps today's models as its base | 25, AGENTS |
 | 30 Dec 2026 | Built plan 25. The owner asked for every model to be rebuilt by hand except the finds, so the imported kits are gone. Details settled while building: the Earth rocket is placed by its advancement on the nearest free ground to Landfall; the first flight earns the promotion and later ones only replay it; in co-op the host sees the office and the crew see the rocket leave; new co-op contractors still arrive outside Landfall and Ledger rolls out to them; achievements 89, 96 and 97 keep their save keys; the first goal stays until about 5 kg is swept; a storm's front takes about half a minute to spread | 01, 09, 10, 25, AGENTS |
 | 30 Dec 2026 | Steam client is a Windows Tauri wrap with WebView2. Keep the current JavaScript game. Electron, Godot and a Rust rewrite are not the Steam path. Mac, Linux and phones are out of scope for that client. The browser game stays. Question 48 is answered. Detail is in plan 24 | 11, 24, AGENTS |
+| 30 Dec 2026 | The owner asked to start the Windows Tauri wrap in parallel with the remaining Mars work. The wrap does not add Venus. Steamworks stays later | 00, 09, 10, 11, 24, AGENTS |
 
 ## 10. Starting prompts
 

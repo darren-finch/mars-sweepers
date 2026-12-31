@@ -17,9 +17,13 @@
     "story": "node tools/story.js",
     "weather": "node tools/weather.js",
     "coop-check": "node tools/coop-check.js",
-    "infra": "node tools/infra.js"
+    "infra": "node tools/infra.js",
+    "desktop": "tauri dev",
+    "desktop-build": "tauri build"
   },
   "devDependencies": {
+    "@tauri-apps/api": "2.13.0",
+    "@tauri-apps/cli": "2.13.1",
     "playwright": "1.63.0",
     "prettier": "3.4.2",
     "three": "0.160.0"

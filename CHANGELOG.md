@@ -1,5 +1,12 @@
 # Changelog
 
+## 30 December 2026: Windows desktop wrap started
+
+- The owner asked to start the Plan 24 Tauri wrap now, beside the other Mars work. The game stays JavaScript. The browser page stays.
+- `npm run desktop` opens the current game in a Windows window. `npm run desktop-build` makes an NSIS installer that can fetch WebView2 if it is missing.
+- The wrap copies the game files, uses local three.js and Barlow fonts, and writes `config.json` so co-op can still find a server. Quit on the title screen closes the window.
+- **Checked:** 310 unit tests, a release build, the title screen and a small Creative world in the Tauri window, the browser game on localhost, the balance simulator, and the autopilot. Steamworks is later.
+
 ## 30 December 2026: Steam client planned as a Windows Tauri wrap
 
 - Plan 24 now ships Steam as a Windows desktop app: Tauri with WebView2, wrapping the current JavaScript game.
