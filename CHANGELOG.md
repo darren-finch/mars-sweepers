@@ -1,11 +1,48 @@
 # Changelog
 
+## 30 December 2026: Playtest fixes
+
+**Co-op**
+- Other contractors, vehicles, robots and belts move smoothly. They are drawn a moment behind the server instead of guessing ahead and jumping back. Goods in front of a full machine now simply stop.
+- Dust you sweep no longer flickers back. The browser was replaying your sweeps from where you ended up, not along the way.
+- Voice chat is gone. Text chat fits itself between Ledger's card and the tank, or under the colony bar when there is no room.
+- Co-op protocol is 8. **Restart the co-op server** after updating.
+
+**Building and factory**
+- A belt can start at a machine's input or at one of Landfall's. Look at the side of the machine with the orange port. Ending such a belt on open ground works too.
+- The wheel and R turn a belt that starts on the ground or on another belt, and the hotbar stays put.
+- Colony projects share the hub's goods. Everything counts, you can still build with it, and it is only used when the whole phase is ready.
+
+**Robots**
+- They sweep only where dust is left, turn back when someone else finishes their region, and no longer dash or jump between jobs.
+
+**Hands, story and Ledger**
+- Hands are rebuilt. Fingers close around each handle, the thumb is on the correct side, and gloves are the same size with every tool. Long tools and vacuums take two hands.
+- The boss opens the annex without his arm going behind him, and points and gestures with a natural wrist. The helmet goes on the right way round and nothing cuts through it.
+- Ledger's wheels stand on the floor and on the dust.
+
+**Rocks**
+- Dust banks right up to large and medium rocks. Slabs have undersides, and large rocks reach down into uneven ground.
+- Medium rocks stop you on foot. Jump over them, or drive.
+- Saves are version 17. Older saves open.
+
+**New tools:** `npm run hands` and `npm run rocks` take photographs.
+
+**Tested:** all unit tests, with new ones for each fix; the old client fails the new dust test. The four-window co-op check, the autopilot on all three planets with 2,000 robots, the opening played through, and belts laid with the real hammer in Chrome. Nobody has played co-op on two real networks with it yet.
+
 ## 30 December 2026: Windows desktop wrap started
 
 - The owner asked to start the Plan 24 Tauri wrap now, beside the other Mars work. The game stays JavaScript. The browser page stays.
 - `npm run desktop` opens the current game in a Windows window. `npm run desktop-build` makes an NSIS installer that can fetch WebView2 if it is missing.
 - The wrap copies the game files, uses local three.js and Barlow fonts, and writes `config.json` so co-op can still find a server. Quit on the title screen closes the window.
 - **Checked:** 310 unit tests, a release build, the title screen and a small Creative world in the Tauri window, the browser game on localhost, the balance simulator, and the autopilot. Steamworks is later.
+
+## 30 December 2026: Menu music, menu sounds and a random space playlist
+
+- The title screen loops **Contract Call**, a brighter original track. Hover, press and Back on the menu have their own sounds.
+- In a world, ten space tracks of about two and a half minutes play one at a time, at random, never the same twice running, with silence between them. The old drone stays if the files cannot load.
+- The tracks live in `media/music/` and stream, so they are not decoded into memory. `node tools/compose-music.js` rebuilds them. `tools/audition.html` can play them.
+- **Checked:** music and sound unit tests, the title screen and a creative world in Chrome, `npm run listen`, the balance simulator, and the desktop autopilot on all three planets. Title music measured −41.8 dB average. One dust-bank test was already failing in the other bug-fix work. `npm run listen` still printed two three.js `sigmaRadians` warnings. Phone-layout autopilot passed small, then missed medium simulation time and large fleet memory while that other work was still in the tree.
 
 ## 30 December 2026: Steam client planned as a Windows Tauri wrap
 

@@ -30,7 +30,7 @@ Reaching a level never sweeps anything by itself. It makes the next Mk available
 
 ## Colony projects
 
-Each level-up is one colony project in three phases, delivered from the hub. Every phase is a large delivery of goods. Finishing a phase gives an immediate reward, so a level-up is three milestones, not one. The current phase stays on a large progress bar at the top middle of the HUD. Phases 1 and 2 play the normal advancement sounds. Completing phase 3 raises the colony level, plays a celebration sound and rains confetti around the player. See [`plan/archive/13-finish-panels-belts.md`](archive/13-finish-panels-belts.md).
+Each level-up is one colony project in three phases, paid from the hub. Every phase needs a large amount of goods, and shares them with everything else until it completes. Finishing a phase gives an immediate reward, so a level-up is three milestones, not one. The current phase stays on a large progress bar at the top middle of the HUD. Phases 1 and 2 play the normal advancement sounds. Completing phase 3 raises the colony level, plays a celebration sound and rains confetti around the player. See [`plan/archive/13-finish-panels-belts.md`](archive/13-finish-panels-belts.md).
 
 Costs below are small-planet first-pass numbers. Medium multiplies by 4 and large by 14. The full Stage 9 balance pass is parked; keep new costs inside the budget rule until then.
 
@@ -154,7 +154,7 @@ These are hard requirements, checked by the simulator and the autopilot playtest
 1. **Always a next step:** during the Mars campaign, some research, advancement, project phase or achievement is always reachable within 10 minutes (small), 15 (medium) or 20 (large). After Mars, a longer stretch is allowed when the next unlock is pivotal and the HUD shows it. See plan 26.
 2. **Gaps between big steps:** no more than 1.5 h between colony project phases on small (4 h medium, 8 h large).
 3. **Something to aim for:** the HUD always shows the next unlock with current progress, written as a short sentence, and the current colony project as a large progress bar at the top middle of the screen. Every goal in the shop, research lab and other progression trees also shows current progress. The player can keep working in the field and still know what to do next. Buying and fitting still happen at the hub.
-4. **Partial deliveries count.** Goods go into a project as soon as they reach the hub, with a live progress bar.
+4. **Everything counts at once.** Goods count towards a project as soon as they reach the hub, with a live progress bar. They are only used when the whole phase is ready, so building something else moves the bar back.
 5. **A shrinking end:** the final cleanup speeds up rather than slowing down. The last regions glow, robots get an end-game bonus once 90% is finished (+50% speed) and the Titan, Hover skimmer and Orbital sweepers make the final percent quick.
 6. **No dead time:** waiting is never the best play. Machines never sit idle for want of a button press.
 7. **No dead ends:** a player can never lock themselves out of progress by using up a resource. See "Never running out" in 06-factory.md.

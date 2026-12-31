@@ -91,6 +91,7 @@ Moon Sweepers' end game can be won by buying lots of R.O.N.I.s and capsule catch
 
 ## Simulating hundreds of robots
 
+- **Always at the dust:** a robot sweeps only the patches of a region that still hold dust, and drives straight over the bare ground between them. When someone else finishes the region it is heading for, it looks for more from where it stands. Every job starts where the last one ended, so a robot never jumps.
 - **One rule everywhere:** every robot works through timed jobs: drive, sweep, unload and refit. A job is worked out once when it starts, so a robot costs almost nothing while it is busy. There are no separate crews for far sectors, and nothing has to be handed over when the player arrives.
 - **Near the player:** robots within 280 m are drawn one by one, and those within 90 m cut real brush marks as they go. The screen works out each robot's movement from its job.
 - **Far away:** the same jobs run, and a region's dust comes off when the job ends.

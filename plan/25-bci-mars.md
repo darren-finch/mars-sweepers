@@ -423,6 +423,7 @@ This ships in plan 25. Detail is also in `plan/26-long-game.md`. Question 61 is 
 - Finished regions still matter: salvage, campaign Spotless, and the survey lines that appear while scanning.
 - The ghost preview no longer asks the player to finish the ground first. Green means the footprint is clear. Red means blocked.
 - Existing saves keep already-finished ground, including the old plaza. New placements on those saves may stand on dust. Dust already under a standing building is cleared on load.
+- Medium rocks, 0.6 m and up, stop people on foot. They can be jumped, and vehicles roll over them.
 - Dust never sits under a collidable obstacle. It piles around rocks, including small ones. Detail is in `plan/02-world.md`.
 - If the save version must rise, add a migration and a test. Co-op must see the same dusty Landfall and the same placement rule.
 

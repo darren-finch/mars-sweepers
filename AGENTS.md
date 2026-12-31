@@ -123,7 +123,7 @@ These are acceptance tests, not goals:
 - **Loading:** a large save opens in at most 3 s.
 
 ### Saves
-- **Format:** every save has a version number. Version 16 is the BCI story and dust that never lies under anything solid. Version 15 clears unpaid building and belt plans. Version 14 adds achievements. Version 13 adds restored bases, satellites, memos and the ending. Version 12 adds power and launcher links. Version 11 adds robots. Version 10 migrates version 9 belts to exterior hub ports and adds open belts and discoveries. Version 9 rebuilt every region id, so only saves older than 9 are deleted when the game opens.
+- **Format:** every save has a version number. Version 17 takes the dust out from under medium rocks, which are now solid. Version 16 is the BCI story and dust that never lies under anything solid. Version 15 clears unpaid building and belt plans. Version 14 adds achievements. Version 13 adds restored bases, satellites, memos and the ending. Version 12 adds power and launcher links. Version 11 adds robots. Version 10 migrates version 9 belts to exterior hub ports and adds open belts and discoveries. Version 9 rebuilt every region id, so only saves older than 9 are deleted when the game opens.
 - **No breaking changes** to the save format after Stage 1 without a migration in `src/save/migrate.js` and a test for it.
 - **Storage:** IndexedDB, compressed with the browser's `CompressionStream`. Each world has its own save. Autosave every 5 minutes overwrites that world's current save. From Stage 12, co-op worlds save on the dedicated server, using the same versioned format.
 
@@ -176,6 +176,8 @@ Keep the current build's look:
 | `tools/balance-sim.js` | Simulates a whole game per planet and reports the unlock timeline, the longest gap between unlocks and the total time | Port and extend `current-build/tools/balance-sim.js` for the new design |
 | `npm run look` | Photographs every building and the main places from fixed spots, to compare art before and after | Use `-- --tag=name` and `-- --only=gallery,factory` |
 | `npm run coop-check` | Plays co-op in four Chrome windows with a slow network and a server restart | Run it after changing the simulation, the snapshot, the server or `src/net/` |
+| `npm run hands` | Photographs every tool in the player's hands, at rest and at work | Run it after changing a tool, a glove or `grip` in `src/render/cast.js` |
+| `npm run rocks` | Photographs a rock of every biome in dust and half swept | Run it after changing rocks, dust depth or `src/world/cover.js` |
 | `npm run story` | Photographs every shot of the opening and the promotion | Run it after changing a story scene, a character or Landfall |
 | `npm run weather` | Photographs the storm and the local weathers | Run it after changing weather or lighting |
 | `npm run listen` | Plays the game in Chrome and measures the loudness of each moment | Run it after changing any sound. It cannot judge how something sounds; `tools/audition.html` lets the owner do that |
@@ -281,6 +283,7 @@ When the owner changes a design decision, record it here and update the matching
 | 30 Dec 2026 | Built plan 25. The owner asked for every model to be rebuilt by hand except the finds, so the imported kits are gone. Details settled while building: the Earth rocket is placed by its advancement on the nearest free ground to Landfall; the first flight earns the promotion and later ones only replay it; in co-op the host sees the office and the crew see the rocket leave; new co-op contractors still arrive outside Landfall and Ledger rolls out to them; achievements 89, 96 and 97 keep their save keys; the first goal stays until about 5 kg is swept; a storm's front takes about half a minute to spread | 01, 09, 10, 25, AGENTS |
 | 30 Dec 2026 | Steam client is a Windows Tauri wrap with WebView2. Keep the current JavaScript game. Electron, Godot and a Rust rewrite are not the Steam path. Mac, Linux and phones are out of scope for that client. The browser game stays. Question 48 is answered. Detail is in plan 24 | 11, 24, AGENTS |
 | 30 Dec 2026 | The owner asked to start the Windows Tauri wrap in parallel with the remaining Mars work. The wrap does not add Venus. Steamworks stays later | 00, 09, 10, 11, 24, AGENTS |
+| 30 Dec 2026 | Voice chat is removed. Text chat stays. Colony projects share the hub's goods: everything in the hub counts, stays free to build with, and is used only when a whole phase is ready. A belt can start at any input, including Landfall's, and the wheel or R turns a belt that starts on the ground or on another belt. Medium rocks of 0.6 m and up stop people on foot; they can be jumped, and vehicles roll over them. In co-op, everyone and everything a screen cannot predict is drawn a moment behind the server. Robots sweep only patches that still hold dust, and turn back at once when someone else finishes a region | 03, 05, 06, 09, 16, 25, AGENTS |
 
 ## 10. Starting prompts
 

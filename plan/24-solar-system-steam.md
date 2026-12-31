@@ -164,7 +164,7 @@ Until those exist, this file is the direction, not a build brief.
 
 The owner is targeting Windows. The Steam client is a Tauri app that shows the current game in WebView2. The game stays JavaScript, three.js, and the current folder layout.
 
-A Steam game needs a desktop window, stable graphics, audio, saves, and later Steamworks. Tauri supplies the window. WebView2 is the Chromium view already used by Edge on Windows, so this WebGL game can keep its workers, IndexedDB saves, and co-op voice.
+A Steam game needs a desktop window, stable graphics, audio, saves, and later Steamworks. Tauri supplies the window. WebView2 is the Chromium view already used by Edge on Windows, so this WebGL game can keep its workers, IndexedDB saves, and co-op.
 
 **What this game actually is**
 
@@ -181,7 +181,7 @@ About 130 JavaScript modules, a custom planet renderer, a factory HUD, co-op, an
 | Browser game | Stays, for the live site and for anyone who opens the page |
 | Mac, Linux, phones | Out of scope for the Steam client |
 
-The wrap loads the same files the browser already runs. It does not rewrite the renderer, the simulation, or the panels. The installer should make sure the WebView2 runtime is present. Single-player saves stay in IndexedDB inside that app. Co-op still talks to the dedicated server. Voice still uses the same WebRTC path as the browser.
+The wrap loads the same files the browser already runs. It does not rewrite the renderer, the simulation, or the panels. The installer should make sure the WebView2 runtime is present. Single-player saves stay in IndexedDB inside that app. Co-op still talks to the dedicated server.
 
 **Other paths, only if the owner asks later**
 

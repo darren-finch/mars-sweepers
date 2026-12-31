@@ -39,7 +39,7 @@ Choose a small, medium or large planet. A new Contract world opens with the stor
 - The resource monitor costs 50 kg of red dust at the shop. With it in hand, right click checks hub stock and production from anywhere.
 - Take the build hammer in hand. Right click or B opens the blueprints. V lays a belt, R moves or rotates a building, and X demolishes. Pick a card, aim at a clean spot, scroll to rotate and click or press Enter to place. In Move/Rotate, the building follows your aim and scroll turns it. Scroll still changes hotbar slots when you are not placing or moving. T changes Mk or upgrades, middle click copies and right click goes back while placing. [ and ] choose belt height from 1 to 4 m. A machine has one input slot for each ingredient, stacked at those heights. Only a ramp tower changes a belt’s height. Tap E at a machine, crate, silo or belt to choose recipes and filters. For bricks, connect Landfall to a kiln with a red dust belt, then run a return belt to the hub.
 - Far from Landfall, hold E at a hopper to empty every tool and your backpack. A belt carries the goods home. A storage crate takes only the tool in hand.
-- Landfall has six outside belt stations. Rust ports take goods in, blue ports send them out. Start or end a belt on the ground or another belt. Open ends hold cargo. Place a splitter or merger directly on a clear stretch to connect it.
+- Landfall has six outside belt stations. Rust ports take goods in, blue ports send them out. Start a belt at a blue port, an orange port, the ground or another belt. Goods always run towards the orange port. On the ground, the wheel or R turns it. Open ends hold cargo. Place a splitter or merger directly on a clear stretch to connect it.
 - Demolition packs the refunded materials and cargo. Anything that won’t fit stays in a package. Press F to take what fits, and come back after depositing.
 - With Jump jets fitted, hold Space to climb, steer with the move keys, and press H to hover. Ctrl uses Ground pound in midair and R uses Recall when those modules are fitted. Hold Shift when driving to lift the brushes.
 - G turns the scanner on and off. It shows the survey lines and bearings to the five biomes. M or the depot map opens a globe. Drag to spin, scroll to zoom, and toggle **Regions** for cleaning progress.
@@ -113,6 +113,8 @@ After that, every push to `main` is live about a minute later. Worlds are saved 
 | `npm run autopilot` | Chromium checks laps, active frame times, memory estimates, sweeping and reloads on all sizes. Options: `-- --planet=large`, `-- --shots` (contact sheets), `-- --mobile` (emulation), `-- --headed`, `-- --offline`. Reports and images go to `tools/autopilot/out/` |
 | `npm run coop-check` | Plays co-op in Chrome windows with a slow network and a server restart. Options: `-- --players=2`, `-- --planet=2`, `-- --lag=100`, `-- --headed` |
 | `npm run look` | Photographs every building and the main places from fixed spots. Options: `-- --tag=name`, `-- --only=gallery,factory`. Pictures go to `tools/autopilot/out/look/` |
+| `npm run hands` | Photographs every tool in the player's hands |
+| `npm run rocks` | Photographs a rock of every biome, in dust and half swept |
 | `npm run story` | Photographs every shot of the story scenes. Options: `-- --only=opening:3`, `-- --play=opening` |
 | `npm run weather` | Photographs a crossing storm and the five local weathers |
 | `node tools/model-sheet.js` | Photographs one set of models, such as `--set=vehicles` |

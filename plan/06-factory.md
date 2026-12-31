@@ -6,7 +6,7 @@
 - **One shared inventory:** all hubs share it. Anything built anywhere draws from it, and the build menu always shows what you have.
 - **Landfall:** the hand chute stays inside. Belts meet six outdoor deposits, one per region face. Each has an orange intake and a neighbouring blue output. Each port carries a painted arrow on its side, pointing along the flow: orange into the building, blue out. A hub output has no stacked slots. No belt passes through the hall.
 - **Delivery:** hold E at the physical deposit station, or at a hopper, to unload every tool tank, everything stacked in the hotbar and backpack, and the current vehicle. A hopper keeps whatever will not fit. Hold E at a storage crate to empty only the tool in hand and the current vehicle. Belts, capsules, robots and the fitted Dust tether deliver automatically.
-- **Colony projects** take their goods from the hub automatically while a project is active. The project screen can pause deliveries for any item, so the factory can keep it.
+- **Colony projects** share the hub. Everything in it counts towards the current phase and stays free to build with. The goods are used in one go, when the whole phase is ready and the project is running. The project screen can hold any item, which stops the phase from using it.
 - **Resources monitor:** an interactable screen in the shop shows hub stock and production, the same views as the old Colony Hub stock and Production tabs. A remote resource monitor can be bought on Landing for 50 kg of red dust. It is a hotbar tool like the build hammer. With it in hand, right click shows the same stock and production rates from anywhere.
 
 ## Never running out
@@ -55,6 +55,9 @@ This should only happen in exceptional cases. If it does, the player is never st
 ## Belts and logistics
 
 ### Belts
+
+- **Either end first:** a belt can start at any output or input, including Landfall’s. Looking at the side of a machine means the port on that side. Goods always run towards the input.
+- **Turning:** the wheel or R points the first metre of a belt that starts on the ground or on another belt. A port decides for itself. The wheel never changes tools while a belt is being laid.
 
 | Belt | Tier | Capacity | Unlocked |
 |---|---|---|---|
