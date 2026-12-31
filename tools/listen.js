@@ -179,9 +179,21 @@ try {
     'strike',
     'liftoff',
     'founding',
+    'typeLedger',
+    'typeVoice',
+    'ledgerHello',
+    'sweepStroke',
+    'officeStep',
+    'doorOpen',
+    'clatter',
+    'rumble',
+    'suitSeal',
+    'hatchOpen',
+    'paper',
+    'tick',
   ])
     await measure(`cue: ${cue}`, () => page.evaluate(cue => window.marsSweepers.cue(cue), cue), 0.6),
-      await pause({ celebrate: 2500, liftoff: 9000, founding: 9000 }[cue] ?? 500);
+      await pause({ celebrate: 2500, liftoff: 9000, founding: 9000, rumble: 7000 }[cue] ?? 500);
 
   // Hand the mouse back first, as a browser does on a real Escape.
   await page.evaluate(() => document.exitPointerLock());

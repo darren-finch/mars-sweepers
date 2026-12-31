@@ -191,7 +191,7 @@ export function createLocalWeather(world, root) {
           const spin = i + t * 2.2;
           const out = (foot + (head - foot) * h ** 1.45) * 0.95;
           const [sx, sz] = [sin(h * 3.6 - t * 1.15) * h * head * 0.62, cos(h * 2.9 - t * 0.9) * h * head * 0.62];
-          puffs.set(i, [cos(spin) * out + sx, h * height, sin(spin) * out + sz], 0.7 + 1.5 * h, t + i, colors[2], 0.62 * sin(PI * h));
+          puffs.set(i, [cos(spin) * out + sx, h * height, sin(spin) * out + sz], 0.7 + 1.5 * h, t + i, 0xd48a58, 0.6 * sin(PI * h));
         }
       }
       for (let i = 0; i < grains.count; i++) {

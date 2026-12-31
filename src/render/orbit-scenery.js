@@ -56,9 +56,14 @@ export function createOrbitScenery(world, root, relief) {
   function place(model, id, scale, depth = 0) {
     model.matrixAutoUpdate = false;
     model.matrix.copy(stand(id, scale * radius, depth));
+    // A lamp in the hall means nothing from space, and one that cast shadows would draw the
+    // whole planet six more times.
+    const lamps = [];
     model.traverse(part => {
-      part.castShadow = part.receiveShadow = true;
+      if (part.isLight) lamps.push(part);
+      else part.castShadow = part.receiveShadow = true;
     });
+    for (const lamp of lamps) lamp.removeFromParent();
     group.add(model);
     return model;
   }
