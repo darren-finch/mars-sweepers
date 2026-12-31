@@ -21,7 +21,7 @@ const COMMANDS = new Set(
 );
 
 const number = (value, limit) => (Number.isFinite(value) ? Math.max(-limit, Math.min(limit, value)) : 0);
-const HELD = ['jump', 'holdJump', 'pound', 'recall', 'interact', 'sweep', 'run'];
+const HELD = ['jump', 'holdJump', 'hover', 'pound', 'recall', 'interact', 'sweep', 'run'];
 
 // Nothing from a browser reaches the simulation without passing through here.
 function cleanInput(raw) {
@@ -46,6 +46,8 @@ function seen(client, owner) {
     forward: player.forward,
     pitch: player.pitch,
     altitude: player.altitude,
+    burning: !!player.burning,
+    jets: !!player.modules?.includes('jets'),
     tool: player.tool,
     suit: player.suit,
     vehicle: player.vehicle,

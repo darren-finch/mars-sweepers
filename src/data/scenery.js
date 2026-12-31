@@ -32,6 +32,16 @@ export const padAt = n => (n % 2 ? -1 : 1) * (PADS.first + PADS.step * Math.floo
 // Ground the depot stands on, which belts and buildings must go around. Metres
 // from the middle of the hall, in the depot model's own axes: z is north, x is west.
 export const DEPOT = {
+  // Nothing gathers on the deck, or under the comms plinth and the solar posts.
+  deck: 10.75,
+  yard: [
+    [9, -10, 2.4],
+    [7.6, -11.4, 1.1],
+    [10.9, -11.2, 0.9],
+    [-12.1, 11, 1],
+    [-13.4, 11, 1],
+    ...[9, 13].flatMap(z => [-14.5, -11.5].map(x => [x, z, 0.5])),
+  ],
   door: 1.25,
   wall: 1.1,
   indoors: 10.2,
@@ -115,6 +125,19 @@ export const DUST = {
   stepMs: 70,
   bare: 0.14,
   full: 0.95,
+};
+
+// Untouched dust, in metres and shares of the usual layer. It rolls in long swells and
+// short ripples, never thins below `least`, and banks up against rocks.
+export const DRIFTS = {
+  ripple: 3.2,
+  ripples: 0.45,
+  swell: 13,
+  swells: 0.4,
+  least: 0.5,
+  smallRise: 0.3,
+  largeRise: 0.72,
+  largeWidth: 2.4,
 };
 
 // The planet seen from orbit is a model: relief, rocks and buildings are drawn

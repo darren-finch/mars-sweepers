@@ -1,5 +1,6 @@
 import { LANDSCAPE as L, PLANETS, SITES } from '../data/planet.js';
 import { createGrid, neighbours, regionAt } from './grid.js';
+import { coverOf } from './cover.js';
 import { fillBiomes, hash, noise, smooth } from './biomes.js';
 
 export const FLAGS = { building: 1, colony: 2, ruin: 4, large: 8, hidden: 16, fenced: 32 };
@@ -28,8 +29,7 @@ function placeSites(world) {
     for (const r of regions) {
       if (site.biome) biome[r] = site.biome;
       if (index < 4) flags[r] |= FLAGS.colony;
-      if (index === 0) remaining[r] = 0;
-      else flags[r] |= FLAGS.ruin;
+      if (index > 0) flags[r] |= FLAGS.ruin;
     }
     return { name: site.name, id, regions };
   });
@@ -154,5 +154,7 @@ export function generate(size, seed = PLANETS[size].seed) {
   assignSectors(world, sectors);
   shapeTerrain(world);
   placeFeatures(world, sectors, start);
+  // Dust starts right outside the hall. Only ground wholly under the deck is clean.
+  for (const id of world.sites[0].regions) if (coverOf(world, id)?.open === 0) world.remaining[id] = 0;
   return world;
 }

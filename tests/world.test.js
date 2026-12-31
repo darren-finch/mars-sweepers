@@ -1,3 +1,4 @@
+import { coverOf } from '../src/world/cover.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LANDING } from '../src/data/landing.js';
@@ -118,7 +119,7 @@ function checkSites(world) {
     for (const r of regions) {
       if (i !== 4) assert.equal(biome[r], [1, 3, 4, 5, 0, 5][i]);
       assert.equal(features[r], 0);
-      assert.equal(remaining[r], i === 0 ? 0 : 65535);
+      assert.equal(remaining[r], coverOf(world, r)?.open === 0 ? 0 : 65535);
       if (i < 4) assert.ok(flags[r] & 2);
       if (i > 0) assert.ok(flags[r] & 4);
     }
@@ -172,7 +173,7 @@ function checkTerrain(world) {
       hidden++;
       assert.equal(features[id], 2);
     }
-    assert.equal(remaining[id], flags[id] === 2 ? 0 : 65535);
+    assert.equal(remaining[id], id === world.sites[0].id ? 0 : 65535);
   }
   assert.ok(hidden > 0);
   assert.equal(types.size, 10);

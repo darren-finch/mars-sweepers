@@ -178,7 +178,7 @@ test('the colony bar names the level, the phase and what is delivered, then coun
   colony.level = 4;
   const last = projectLine(progressView(state, player), colony, world.count);
   assert.equal(last.title, 'Founding Day');
-  assert.equal(last.detail, '37 of 42,252 regions are clean.');
+  assert.equal(last.detail, '1 of 42,252 regions are clean.');
 });
 
 test('backpack slots can only be bought at Landfall, and count as a milestone', () => {

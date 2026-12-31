@@ -7,6 +7,7 @@
 //   Frost caps   blue-shadowed blocks of ice, and vents that steam
 import * as T from 'three';
 import { LANDING } from '../data/landing.js';
+import { rockSize } from '../world/drifts.js';
 import { cyl } from './models.js';
 import { rockGeo } from './renderer.js';
 
@@ -220,7 +221,7 @@ export function createRocks(group, seed, capacity) {
     random();
     const lift = large ? 0 : LANDING.depth;
     const angle = random() * PI * 2;
-    const r = large ? 4.5 : 0.45 + 0.9 * random();
+    const r = rockSize(seed, id, large);
     return build[kind](r, large, lift, angle) === true;
   }
 

@@ -1,5 +1,7 @@
 import { neighbours } from './grid.js';
 import { LANDING } from '../data/landing.js';
+import { coverOf } from './cover.js';
+import { dustDepth } from './drifts.js';
 
 export function direction(world, id) {
   const i = 3 * id,
@@ -137,5 +139,7 @@ export const bareHeight = (world, id, p) => groundUnder(world, id, p).value;
 export function heightAt(world, id, p) {
   const { value, cell } = groundUnder(world, id, p);
   const mask = world.masks.get(id);
-  return value + LANDING.depth * (mask ? mask[cell] / 255 : world.remaining[id] / 65535);
+  let share = mask ? mask[cell] / 255 : world.remaining[id] / 65535;
+  if (share && !mask && coverOf(world, id)?.covered[cell]) share = 0;
+  return share ? value + share * dustDepth(world, id, unit(p)) : value;
 }

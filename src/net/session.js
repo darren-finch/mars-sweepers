@@ -13,7 +13,7 @@ import { initFinds } from '../sim/finds.js';
 import { decodeChanges, fingerprint, PROTOCOL, unframe } from './protocol.js';
 
 const FLUSH_MS = 30;
-const HELD = ['jump', 'holdJump', 'pound', 'recall', 'interact', 'sweep', 'run'];
+const HELD = ['jump', 'holdJump', 'hover', 'pound', 'recall', 'interact', 'sweep', 'run'];
 const short = n => Math.round((n || 0) * 1e5) / 1e5;
 
 // Both sides must work from exactly the same numbers.

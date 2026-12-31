@@ -1128,11 +1128,7 @@ export function createBuilder(hooks) {
         if (linking !== null && !byId(linking)) linking = null;
         return refresh();
       }
-      // A brush or a storm may have changed the dust under the ghost.
-      const dusty = (ghost?.regions ?? []).some(id => state.world.remaining[id]);
-      if (ghost?.regions && !ghost.colors.includes('red') && ghost.colors.includes('yellow') !== dusty)
-        refresh();
-      else describe();
+      describe();
     },
   };
 }

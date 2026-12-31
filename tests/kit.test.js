@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ACHIEVEMENTS } from '../src/data/achievements.js';
 import { LANDING } from '../src/data/landing.js';
-import { TOOLS, VEHICLES } from '../src/data/kit.js';
+import { JETS, TOOLS, VEHICLES } from '../src/data/kit.js';
+import { PROPS } from '../src/data/scenery.js';
 import { park } from '../src/sim/fleet.js';
 import { generate } from '../src/world/generate.js';
 import { neighbours, regionAt } from '../src/world/grid.js';
@@ -53,7 +54,9 @@ test('one rate budget per tick, +60% per tier, distinct cargo delivered to the h
   equip(19);
   const resources = ['red', 'iron', 'basalt', 'glassSand', 'frost'];
   for (let tier = 1; tier <= 5; tier++) {
-    const id = world.biome.findIndex((b, i) => b === tier && !world.features[i] && world.remaining[i]);
+    const id = world.biome.findIndex(
+      (b, i) => i > 11 && b === tier && !world.features[i] && !world.flags[i] && world.remaining[i],
+    );
     const kg = brush(state, p, direction(world, id));
     const expected = (70 / hz) * (1 + 0.6 * (5 - tier));
     assert.ok(Math.abs(kg - expected) < 0.001, `${tier}: ${kg} vs ${expected}`);
@@ -176,15 +179,72 @@ test('a parked vehicle is solid', () => {
   assert.ok(gap(world, p.p, car.p) > VEHICLES.roller.size * 0.85);
 });
 
-test('hold jump for a single 40 m boost, then land under Mars gravity', () => {
-  const { p, world, step, visit } = setup(1);
+const metres = (world, a, b) => Math.acos(Math.min(1, dot(a, b))) * world.radius;
+
+test('jump jets climb to their ceiling, steer, run dry and land softly', () => {
+  const { p, world, step, visit, colony } = setup(1);
   p.modules.push('jets');
   visit('dust');
   const start = p.p;
-  step({ jump: true, holdJump: true }, 3 * hz);
+  step({ jump: true, holdJump: true }, 4 * hz);
+  assert.ok(p.altitude > 17 && p.altitude < JETS.height + 1, `${p.altitude} m up`);
+  assert.ok(metres(world, start, p.p) < 0.01, 'climbing alone goes nowhere');
+  // Steering in the air is quicker than walking, and works in any direction.
+  step({ holdJump: true, strafe: 1 }, hz);
+  assert.ok(Math.abs(metres(world, start, p.p) - JETS.air) < 0.1);
+  // A full tank does not last for ever.
+  let ran = 0;
+  while (p.fuel && ran++ < 20 * hz) step({ holdJump: true });
+  assert.equal(p.fuel, 0);
+  step({ holdJump: true }, hz);
+  assert.ok(p.altitude < JETS.height);
+  step({}, 12 * hz);
   assert.equal(p.altitude, 0);
-  const distance = Math.acos(dot(start, p.p)) * world.radius;
-  assert.ok(Math.abs(distance - 40) < 0.01, `boosted ${distance} m`);
+  assert.equal(p.fuel, 1);
+  // Research goes higher.
+  colony.research.jets = 2;
+  step({ jump: true, holdJump: true }, 6 * hz);
+  assert.ok(p.altitude > JETS.height * 1.25);
+});
+
+test('H holds a height, the move keys still work, and H again lets go', () => {
+  const { p, world, step, visit } = setup(1);
+  p.modules.push('jets');
+  visit('dust');
+  step({ hover: true });
+  assert.equal(p.hovering, false, 'nothing to hover over from the ground');
+  step({ jump: true, holdJump: true }, 2 * hz);
+  step({ hover: true });
+  step({}, hz);
+  const { altitude, p: from } = p;
+  step({ move: 1 }, 3 * hz);
+  assert.ok(p.hovering && Math.abs(p.altitude - altitude) < 0.01, `${altitude} m became ${p.altitude} m`);
+  assert.ok(metres(world, from, p.p) > 3 * JETS.air - 0.5);
+  assert.ok(p.fuel > 0.5, 'hovering is cheap');
+  step({ hover: true });
+  step({}, 0.5 * hz);
+  assert.ok(!p.hovering && p.altitude < altitude);
+  // Falling is never faster than the glide while there is fuel.
+  assert.ok(p.velocity >= -JETS.glide);
+});
+
+test('a ground pound works from a hover, and nobody lands inside a rock', () => {
+  const { p, world, step, visit, equip } = setup(3);
+  equip(15); // Big enough to hold a whole region.
+  p.modules.push('jets', 'pound');
+  visit('dust');
+  step({ jump: true, holdJump: true }, 2 * hz);
+  step({ hover: true });
+  step({ pound: true });
+  assert.ok(p.pounding && !p.hovering);
+  step({}, 2 * hz);
+  assert.ok(!p.altitude && p.tank > 0, 'the landing swept dust');
+  const rock = world.features.findIndex((f, i) => f === 2 && world.biome[i] === 1);
+  p.p = direction(world, rock);
+  Object.assign(p, { altitude: 15, velocity: 0, fuel: 1, hovering: false });
+  step({}, 8 * hz);
+  assert.equal(p.altitude, 0);
+  assert.ok(metres(world, p.p, direction(world, rock)) > PROPS.large[1]);
 });
 
 test('the leaf blower icon and help text describe a hopper delivery', async () => {

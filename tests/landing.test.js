@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { generate } from '../src/world/generate.js';
 import { neighbours, regionAt } from '../src/world/grid.js';
 import { corners, maskPoints, heightAt, unit, direction, dot } from '../src/world/surface.js';
+import { dustDepth } from '../src/world/drifts.js';
 import { begin, act, walkLap } from '../src/sim/commands.js';
 import { brush, drift, touch } from '../src/sim/brush.js';
 import { blocked } from '../src/sim/collide.js';
@@ -39,7 +40,7 @@ test('one foot lap crosses both poles; jump uses 3.71 m/s²', () => {
 });
 
 test('brush, storm, tier protection, automatic finish and mask eviction', () => {
-  const id = world.biome.findIndex((b, i) => b === 1 && !world.flags[i] && world.remaining[i] === 65535);
+  const id = world.biome.findIndex((b, i) => i > 11 && b === 1 && !world.flags[i] && world.remaining[i] === 65535);
   const point = Array.from(world.centres.slice(3 * id, 3 * id + 3));
   assert.equal(regionAt(world, ...point), id);
   const before = world.remaining[id];
@@ -82,7 +83,7 @@ test('brush, storm, tier protection, automatic finish and mask eviction', () => 
 test('a region at 98% swept is unfinished; at 99% it finishes and pays salvage', () => {
   const w = generate(0);
   const s = begin(w);
-  const id = w.biome.findIndex((b, i) => b === 2 && !w.flags[i] && !w.features[i]);
+  const id = w.biome.findIndex((b, i) => i > 11 && b === 2 && !w.flags[i] && !w.features[i]);
   const total = LANDING.maskSize ** 2;
   const mask = touch(s, id);
   w.remaining[id] = 60000;
@@ -232,9 +233,11 @@ test('large rocks and landmarks stop the player', () => {
   assert.equal(blocked(w, direction(w, marker)), true);
 });
 
-test('a bare brush cell lowers the walking surface by exactly 22.5 cm', () => {
+test('a bare brush cell lowers the walking surface by the depth of the dust there', () => {
   const w = generate(0);
-  const id = w.biome.findIndex((type, i) => type === 1 && w.remaining[i] === 65535);
+  const id = w.biome.findIndex((type, i) => i > 11 && type === 1 && !w.flags[i] && !w.features[i]);
+  let least = Infinity,
+    most = 0;
   const points = maskPoints(w, id);
   w.masks = new Map();
   const mask = new Uint8Array(LANDING.maskSize ** 2).fill(255);
@@ -243,9 +246,13 @@ test('a bare brush cell lowers the walking surface by exactly 22.5 cm', () => {
     const p = unit(points.slice(k * 3, k * 3 + 3));
     const before = heightAt(w, id, p);
     mask[k] = 0;
-    assert.ok(Math.abs(before - heightAt(w, id, p) - 0.225) < 1e-6, `mask cell ${k}`);
+    const depth = before - heightAt(w, id, p);
+    assert.ok(Math.abs(depth - dustDepth(w, id, p)) < 1e-6, `mask cell ${k}`);
+    least = Math.min(least, depth);
+    most = Math.max(most, depth);
     mask[k] = 255;
   }
+  assert.ok(least > 0.1 && most > least + 0.02, `from ${least} to ${most} m`);
 });
 
 test('storm movement replays identically after reload and leaves buildings and finished regions alone', () => {
@@ -253,6 +260,7 @@ test('storm movement replays identically after reload and leaves buildings and f
   const s = begin(w);
   const id = w.sites[0].id;
   const [bare, building, dust] = neighbours(w, id);
+  w.remaining[bare] = 0;
   w.remaining[building] = w.remaining[dust] = 32000;
   w.flags[building] |= 1;
   const p = direction(w, dust);

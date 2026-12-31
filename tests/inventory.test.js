@@ -38,6 +38,8 @@ function setup() {
 
 function builder() {
   const game = setup();
+  // Swept beforehand, so moving a kiln does not also bring in dust.
+  for (const id of game.state.world.sites[0].regions) game.state.world.remaining[id] = 0;
   game.p.owned.push(HAMMER);
   game.send('equip', { tool: HAMMER });
   game.colony.advancements.push('logistics', 'crate', 'kiln');

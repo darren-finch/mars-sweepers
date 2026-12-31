@@ -52,7 +52,7 @@ export function createCrew(world, root, pins) {
   function enter(player) {
     const body = new T.Group();
     const { suit } = player;
-    const figure = wearing(suit, () => contractorFigure({ jets: true }));
+    const figure = wearing(suit, () => contractorFigure({ jets: !!player.jets }));
     const hand = new T.Group();
     body.add(figure, hand);
     const tag = nameTag(player.name);

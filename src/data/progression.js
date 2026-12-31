@@ -188,7 +188,7 @@ export const ADVANCEMENTS = [
       'Pick up iron sand twice as fast as the Fridge magnet.',
       'smelter',
     ),
-    suit('jets', 'Jump jets', 'Hold Jump to fly forward.', { gear: 35, wire: 90 }, 'tether'),
+    suit('jets', 'Jump jets', 'Hold Jump to climb, steer in the air, and press H to hover.', { gear: 35, wire: 90 }, 'tether'),
     tool(
       'bomb',
       21,
@@ -497,7 +497,7 @@ export const RESEARCH = [
   line('width', 'Bristle width', 'Sweep a 6% wider path with your hand tools.', 2),
   line('tank', 'Tank size', 'Tool and vehicle tanks hold 20% more dust.', 3),
   line('servos', 'Suit servos', 'Walk and run 8% faster.', 2),
-  line('jets', 'Jump jets', 'Jump higher and travel farther on each boost.', 1, 1),
+  line('jets', 'Jump jets', 'Climb 20% higher and carry 20% more fuel.', 1, 1),
   line('tuning', 'Ability tuning', 'Cut recharge times by 10% and extend ability range by 10%.', 2, 2),
   line('docks', 'Dock capacity', 'Fit one more Crumb in each dock.', 2),
   line('engines', 'Engines', 'Drive 8% faster and sweep 6% faster.', 3),

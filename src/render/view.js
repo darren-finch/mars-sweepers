@@ -86,6 +86,8 @@ export function createView(world) {
   const ride = createRide();
   let covered = []; // What hung on the helmet before the pod door closed.
   let showRegions = false;
+  let scanning = false,
+    lines = 0;
   let suit; // What the contractor on this screen is wearing.
   const ring = new T.Mesh(
     new T.RingGeometry(0.86, 1, 64),
@@ -409,6 +411,8 @@ export function createView(world) {
     planet.glow(share >= LAST_REGIONS && share < 1 ? pulse : 0);
     const regions = orbit && !title && showRegions;
     robots.update(state, orbit, title || regions);
+    lines = calm ? +scanning : lines + (+scanning - lines) * 0.16;
+    planet.scan(lines);
     planet.update(observer.p, orbit, regions);
     pins.update(orbit && !title ? state : null, eye, regions);
     scenery.update(
@@ -459,6 +463,10 @@ export function createView(world) {
     },
     orbitAt,
     addMapPin: pins.add,
+    // Survey lines on the ground, while the scanner is on.
+    scan(enabled) {
+      scanning = enabled;
+    },
     setRegions(enabled) {
       showRegions = enabled;
     },

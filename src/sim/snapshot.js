@@ -95,6 +95,7 @@ export function createObserver() {
         founded: colony.founded,
         paint: colony.paint,
         finished: colony.finished,
+        yard: colony.yard,
         level: colony.level,
         research: colony.research,
         solarBonus: colony.solarBonus,

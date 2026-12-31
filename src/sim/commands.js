@@ -1,5 +1,5 @@
 import { LANDING as rules } from '../data/landing.js';
-import { CREATIVE, KIT, RAW_DUST, TOOLS, VEHICLES } from '../data/kit.js';
+import { CREATIVE, JETS, KIT, RAW_DUST, TOOLS, VEHICLES } from '../data/kit.js';
 import { ITEMS } from '../data/factory.js';
 import { ADVANCEMENTS, RESEARCH, STARTERS } from '../data/progression.js';
 import { stash } from './slots.js';
@@ -7,6 +7,7 @@ import { BASE } from '../data/colonies.js';
 import { HALL, STATIONS } from '../data/scenery.js';
 import { basePoint, baseSpot } from '../world/bases.js';
 import { LOOK_METRES } from '../data/interface.js';
+import { FLAGS } from '../world/generate.js';
 import { regionAt, neighbours } from '../world/grid.js';
 import { direction, unit, cross, dot, mix } from '../world/surface.js';
 import { brush, clearRegions, drift, preparePulse, rings } from './brush.js';
@@ -78,7 +79,7 @@ export function begin(world, saved, meta = {}) {
     if (!world.remaining[i]) finished++;
     // Count a guaranteed minimum while the arrays are already hot. Regions
     // with boulders need the more expensive precise check only at shortage.
-    else if (world.features[i] !== 2) supply[world.biome[i]] += (world.remaining[i] * rules.kg) / 65535;
+    else if (world.features[i] !== 2 && !(world.flags[i] & FLAGS.colony)) supply[world.biome[i]] += (world.remaining[i] * rules.kg) / 65535;
   }
   const colony = saved?.colony ?? {
     time: 0,
@@ -88,6 +89,8 @@ export function begin(world, saved, meta = {}) {
     rng: world.seed >>> 0,
     weather: null,
   };
+  // How much was clean on the first day. Older worlds began with a swept plaza.
+  colony.yard ??= saved ? world.sites[0].regions.length : finished;
   const players = saved?.players ?? meta.players ?? [{ id: 1, tool: 0, owned: [0], tank: 0, cargo: {} }];
   if (!saved) {
     schedule(colony);
@@ -157,7 +160,7 @@ function place(player, p, forward, pitch) {
   player.forward = tangent(player.p, forward);
   player.pitch = pitch;
   player.altitude = player.velocity = 0;
-  player.pounding = false;
+  player.pounding = player.hovering = player.burning = false;
 }
 
 // Inspection locations are selected from the generated world, never
@@ -344,9 +347,8 @@ function move(state, player, input, kit, pressed) {
   const { modules } = player;
   if (pressed && input.recall && modules.includes('recall') && ready(state, player, 'recall'))
     return goHome(state, player);
-  const jets = modules.includes('jets') && input.holdJump;
-  const thrust = rules.jump * (1 + KIT.jetThrust * (colony.research.jets || 0));
-  if (pressed && input.jump && !player.altitude) player.velocity = jets ? thrust : rules.jump;
+  const jets = modules.includes('jets');
+  if (pressed && input.jump && !player.altitude) player.velocity = rules.jump;
   if (
     pressed &&
     input.pound &&
@@ -355,22 +357,69 @@ function move(state, player, input, kit, pressed) {
     ready(state, player, 'pound')
   ) {
     player.pounding = true;
+    player.hovering = false;
     player.velocity = -KIT.poundSpeed;
   }
-  if (jets && !player.pounding && (player.altitude || player.velocity)) {
-    const range = KIT.jetRange * (1 + KIT.jetFuel * (colony.research.jets || 0));
-    const flightTicks = Math.ceil((2 * thrust) / (rules.gravity * dt));
-    walk(world, player, { move: 1 }, range / (flightTicks * dt));
-  } else if (!player.pounding) {
-    const speed = (input.run ? rules.run : rules.walk) * (1 + KIT.servos * (colony.research.servos || 0));
-    const boost = player.coffeeUntil > colony.time ? 1 + rules.coffeeBoost : 1;
-    walk(world, player, input, speed * boost);
+  const airborne = jets && !player.pounding && (player.altitude > 0 || player.velocity > 0);
+  let speed = (input.run ? rules.run : rules.walk) * (1 + KIT.servos * (colony.research.servos || 0));
+  if (player.coffeeUntil > colony.time) speed *= 1 + rules.coffeeBoost;
+  if (airborne) speed = Math.max(speed, input.run ? JETS.airRun : JETS.air);
+  const over = airborne && player.altitude > JETS.clear;
+  if (!player.pounding) walk(world, player, input, speed, !over);
+  if (jets) fly(world, player, input, pressed, colony.research.jets || 0);
+  else player.burning = player.hovering = false;
+  fall(world, player, jets);
+}
+
+// Burn fuel to climb or to hold a height. Everything here is also run by the browser of
+// a co-op player, so it may only read the contractor, the ground and the research.
+function fly(world, player, input, pressed, rank) {
+  const more = 1 + JETS.rankHeight * rank;
+  player.fuel ??= 1;
+  player.burning = false;
+  if (!player.altitude && player.velocity <= 0) {
+    player.hovering = false;
+    player.fuel = Math.min(1, player.fuel + dt / JETS.refill);
+    return;
   }
-  if (player.velocity || player.altitude) {
-    player.altitude += dt * (player.velocity - (rules.gravity * dt) / 2);
-    player.velocity -= rules.gravity * dt;
-    if (player.altitude <= 0) player.altitude = player.velocity = 0;
+  if (player.pounding) return;
+  if (pressed && input.hover) player.hovering = !player.hovering && player.fuel > 0;
+  const climbing = input.holdJump && player.fuel > 0;
+  if (!player.fuel) player.hovering = false;
+  if (climbing) {
+    // Ease off near the top instead of bumping into it.
+    const room = clamp((JETS.height * more - player.altitude) / 2.5, -1, 1);
+    player.velocity = Math.min(player.velocity + JETS.push * dt, JETS.climb * room);
+  } else if (player.hovering) {
+    const slow = JETS.brake * dt;
+    // Half a tick of gravity, so the average over a tick is exactly level.
+    player.velocity = clamp((-rules.gravity * dt) / 2, player.velocity - slow, player.velocity + slow);
   }
+  player.burning = climbing || player.hovering;
+  if (!player.burning) return;
+  // Held up by the jets, so gravity is already paid for.
+  player.velocity += rules.gravity * dt;
+  const burn = climbing ? 1 : JETS.hoverBurn;
+  player.fuel = Math.max(0, player.fuel - (burn * dt) / (JETS.seconds * more));
+}
+
+function fall(world, player, jets) {
+  if (!player.velocity && !player.altitude) return;
+  player.altitude += dt * (player.velocity - (rules.gravity * dt) / 2);
+  player.velocity -= rules.gravity * dt;
+  if (jets && !player.pounding && player.fuel > 0) player.velocity = Math.max(player.velocity, -JETS.glide);
+  if (jets && player.altitude < JETS.clear) {
+    // Coming down on a rock or a roof: slide off its edge rather than land inside it.
+    const { p } = player;
+    const out = block(world, p, p);
+    const metres = Math.hypot(...mix(out, p, 1, -1)) * world.radius;
+    if (metres > 1e-3) {
+      const share = player.altitude <= 0 ? 1 : Math.min(1, (JETS.slide * dt) / metres);
+      player.p = unit(mix(p, out, 1 - share, share));
+      player.forward = tangent(player.p, player.forward);
+    }
+  }
+  if (player.altitude <= 0) player.altitude = player.velocity = 0;
 }
 
 function special(state, player, kit) {

@@ -8,13 +8,15 @@ export function count(who, key, n = 1) {
   who.tally ??= {};
   who.tally[key] = (who.tally[key] || 0) + n;
 }
+// Regions that were clean on the first day, so nobody is paid for them.
+export const yardOf = (world, colony) => colony.yard ?? world.sites[0].regions.length;
 export const tallied = (who, key) => who?.tally?.[key] || 0;
 
 const standing = (colony, test) => colony.buildings.reduce((n, b) => n + (!b.planned && test(b) ? 1 : 0), 0);
 
 const QUESTIONS = {
   // Regions someone has actually cleaned. Landfall's own yard came clean.
-  finished: ({ world, colony }) => Math.max(0, colony.finished - world.sites[0].regions.length),
+  finished: ({ world, colony }) => Math.max(0, colony.finished - yardOf(world, colony)),
   share: ({ world, colony }) => (100 * colony.finished) / world.count,
   level: ({ colony }) => colony.level,
   phase: ({ colony }) => 3 * colony.level + colony.project.index,

@@ -1038,3 +1038,35 @@
     padding: 6px;
   }
 }
+
+/* Jump jet fuel, beside the tank. */
+#jets {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font:
+    600 15px/1 'Barlow Condensed',
+    sans-serif;
+}
+#jets[hidden] {
+  display: none;
+}
+#fuel {
+  width: 104px;
+  height: 7px;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #f4efe933;
+  accent-color: var(--sky);
+}
+#fuel::-webkit-progress-bar {
+  background: #f4efe933;
+}
+#fuel::-webkit-progress-value {
+  background: var(--sky);
+}
+#jets.low #fuel::-webkit-progress-value {
+  background: #ff9b6a;
+}

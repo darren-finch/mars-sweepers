@@ -203,7 +203,7 @@ export function placement(
       const key = keyOf(id, d);
       if (solid.has(key) || (kind !== 'bridge' && !onRun && lines.has(key))) return 'red';
     }
-    return !STILTS.includes(kind) && world.remaining[region] ? 'yellow' : 'green';
+    return 'green';
   });
   const place = { ...base, cells, regions: [...regions.keys()], colors };
   if (onRun && !colors.includes('red')) {
@@ -214,11 +214,8 @@ export function placement(
   return place;
 }
 
-// Reasons the ghost is red or yellow, in the same words on both sides.
-export function refusal({ colors }) {
-  if (colors.includes('red')) return 'That space is taken.';
-  return colors.includes('yellow') ? 'Finish every region under it first.' : null;
-}
+// Why the ghost is red, in the same words on both sides.
+export const refusal = ({ colors }) => (colors.includes('red') ? 'That space is taken.' : null);
 
 // Turn a copied offset and heading to match where the layout is going.
 export function pasted(world, cell, rotation, { offset, rotation: own }) {

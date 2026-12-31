@@ -171,9 +171,6 @@ export const KIT = {
   boardRange: 5.5,
   modules: ['tether', 'jets', 'pound', 'drone', 'recall', 'aura'],
   tetherRange: [0, 60, 80, 100, 120],
-  jetRange: 40,
-  jetThrust: 0.1,
-  jetFuel: 0.1,
   poundSpeed: 24,
   poundRings: [0, 0, 0, 1, 1],
   droneThreshold: 0.8,
@@ -183,6 +180,23 @@ export const KIT = {
   recallDistance: 7,
   cooldown: { bomb: 20, pound: 20, recall: 180, pulse: 6, strike: 45 },
   tuning: 0.1,
+};
+
+// Jump jets. Hold Jump to climb, steer with the move keys, and hover to stay put.
+export const JETS = {
+  height: 20, // Metres over the ground.
+  rankHeight: 0.2, // Each rank of research adds this share, to the height and the fuel.
+  climb: 7.5, // Metres a second, and how hard they push to get there (m/s²).
+  push: 17,
+  air: 9.5, // Steering speed in the air, and with Run held.
+  airRun: 13.5,
+  seconds: 9, // How long a full tank climbs for.
+  hoverBurn: 0.22, // Share of the climbing burn used to stay level.
+  refill: 2.6, // Seconds on the ground to fill up again.
+  glide: 5.5, // Falling is never faster than this while there is fuel.
+  brake: 14, // How quickly a hover stops rising or falling (m/s²).
+  clear: 8, // Above this many metres they pass over rocks and buildings.
+  slide: 9, // Coming down on something solid, how fast they are eased off it (m/s).
 };
 
 // Creative worlds start at Frostline with a full warehouse so every machine can run.

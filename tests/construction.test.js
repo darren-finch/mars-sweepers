@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generate } from '../src/world/generate.js';
 import { neighbours } from '../src/world/grid.js';
-import { cellOf, regionOf, walk } from '../src/world/lattice.js';
-import { direction } from '../src/world/surface.js';
+import { cellOf, cellPoint, regionOf, walk } from '../src/world/lattice.js';
+import { bareHeight, direction, heightAt } from '../src/world/surface.js';
 import { begin, act } from '../src/sim/commands.js';
 import { blocked } from '../src/sim/collide.js';
 import { buildCost, DECKS } from '../src/data/factory.js';
@@ -27,6 +27,8 @@ const facing = (heading, metres, turn) => (walk(world, at(home), heading, metres
 
 function setup(level = 0) {
   const s = begin(structuredClone(world));
+  // Swept beforehand, so these tests count only what is built and paid for.
+  for (const id of s.world.sites[0].regions) s.world.remaining[id] = 0;
   s.players[0].owned.push(HAMMER);
   act(s, { type: 'equip', id: 1, tool: HAMMER });
   s.colony.level = level;
@@ -40,22 +42,27 @@ function setup(level = 0) {
   return { s, send, build, colony: s.colony, world: s.world };
 }
 
-test('a building needs every region under it finished, and the hub must have the supplies', () => {
+test('a building stands on dust, clears what is under it, and needs its supplies at the hub', () => {
   const { s, send, build, colony, world: w } = setup();
   colony.hub = {};
   // Straddle the line between two regions.
   const edge = out(2, 18);
   const place = placement(s, 'kiln', edge);
   assert.ok(place.regions.length > 1);
-  w.remaining[place.regions[1]] = 1;
-  assert.ok(placement(s, 'kiln', edge).colors.includes('yellow'));
-  assert.throws(() => build('kiln', edge), /Finish/);
-  assert.ok(!placement(s, 'ramp', edge).colors.includes('yellow'), 'ramps may stand on dust');
-  w.remaining[place.regions[1]] = 0;
+  for (const id of place.regions) w.remaining[id] = 65535;
+  assert.ok(placement(s, 'kiln', edge).colors.every(color => color === 'green'));
   assert.throws(() => build('kiln', edge), /supplies/);
+  assert.ok(place.regions.every(id => w.remaining[id] === 65535), 'a refused building moves no dust');
   assert.equal(colony.buildings.length, 1);
   Object.assign(colony.hub, buildCost('kiln', 1));
+  const finished = colony.finished;
   const machine = build('kiln', edge);
+  // About a disc of dust, 4.7 m across, went to the hub. No region was finished by it.
+  const area = Math.PI * 2.35 ** 2;
+  assert.ok(Math.abs(colony.hub.red / area - 1) < 0.06, `${colony.hub.red} kg from ${area} m²`);
+  assert.ok(place.regions.every(id => w.remaining[id] > 0 && w.remaining[id] < 65535));
+  assert.equal(colony.finished, finished);
+  assert.ok(heightAt(w, regionOf(w, edge), cellPoint(w, edge)) - bareHeight(w, regionOf(w, edge), cellPoint(w, edge)) < 1e-9);
   assert.equal(machine.cells.length, 13);
   assert.throws(() => build('kiln', edge), /taken/);
   assert.equal(machine.planned, false);

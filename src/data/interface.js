@@ -39,6 +39,7 @@ export const ACTIONS = [
   { id: 'scan', label: 'Scan for dust', key: 'KeyG' },
   { id: 'map', label: 'Map', key: 'KeyM' },
   { id: 'pound', label: 'Ground pound', key: 'ControlLeft' },
+  { id: 'hover', label: 'Hover, with jump jets', key: 'KeyH' },
   { id: 'recall', label: 'Recall', key: 'KeyR' },
   { id: 'records', label: 'Colony records', key: 'KeyJ' },
   { id: 'talk', label: 'Hold to talk, in co-op', key: 'KeyC' },

@@ -119,7 +119,7 @@ const finished = share => game => game.clean(r => r % 100 < share);
 const count =
   n =>
   ({ colony }) => {
-    colony.finished = n + world.sites[0].regions.length;
+    colony.finished = n + colony.yard;
   };
 const at =
   (...places) =>
@@ -445,7 +445,7 @@ test('real sweeping, a real brush and a real finish are what is counted', () => 
   assert.ok('cleanSlate' in colony.earned && 'firstSweep' in colony.earned);
   // Each finished region pays its own salvage, and each achievement pays once.
   const prizes = Object.keys(colony.earned).reduce((n, key) => n + byKey[key].salvage, 0);
-  assert.equal(colony.hub.salvage, colony.finished - world.sites[0].regions.length + prizes);
+  assert.equal(colony.hub.salvage, colony.finished - colony.yard + prizes);
 });
 
 test('personal ones are each contractor’s own, but pay the colony once', () => {
@@ -552,7 +552,7 @@ test('the running totals of clean ground match a fresh count', () => {
   const step = (ticks, input = {}) => act(state, { type: 'step', id: player.id, ticks, input });
   step(10, { jump: true });
   step(60, { pound: true });
-  assert.ok(colony.finished > world.sites[0].regions.length + 3);
+  assert.ok(colony.finished > colony.yard + 3);
   const asks = [['biome', 1], ['biomeShare', 1], ['bestSector'], ['north'], ['frostCap'], ['sectors']];
   const running = asks.map(ask => measure(state, player, ask));
   state.census = null;

@@ -43,6 +43,7 @@ export function createControls({
     slotCount = 1;
   let jets = false,
     pound = false,
+    hover = false,
     recall = false;
   // Escape always drops pointer lock. Building asks to take it back afterwards.
   let resumeLock = false;
@@ -66,7 +67,7 @@ export function createControls({
     centreStick();
     mouseId = interactId = undefined;
     jumpUntil = 0;
-    jets = pound = recall = false;
+    jets = pound = hover = recall = false;
     yaw = pitch = zoom = dragX = dragY = 0;
     sweeping = running = false;
     byId('tRun').setAttribute('aria-pressed', 'false');
@@ -155,6 +156,7 @@ export function createControls({
       if (code === keys.pack) return pack();
       if (code === keys.pickup) return pickUp();
       if (poundCode(code)) pound = true;
+      if (code === keys.hover) hover = true;
       if (code === keys.recall) {
         if (chooseRecall()) return;
         recall = true;
@@ -340,6 +342,9 @@ export function createControls({
   byId('tPound').onclick = () => {
     pound = true;
   };
+  byId('tHover').onclick = () => {
+    hover = true;
+  };
   byId('tRecall').onclick = () => {
     if (chooseRecall()) return;
     recall = true;
@@ -366,6 +371,7 @@ export function createControls({
       jump: walking && lastRead < jumpUntil,
       holdJump: walking && (jets || down('jump')),
       pound: ground && pound,
+      hover: walking && hover,
       recall: ground && recall,
       interact,
       sweep:
@@ -381,7 +387,7 @@ export function createControls({
       dragY,
     };
     lastRead = now;
-    if (ticks) pound = recall = false;
+    if (ticks) pound = hover = recall = false;
     yaw = pitch = zoom = dragX = dragY = 0;
     return input;
   }

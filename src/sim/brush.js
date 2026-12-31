@@ -1,10 +1,10 @@
 import { LANDING as rules } from '../data/landing.js';
 import { RAW_DUST } from '../data/kit.js';
-import { LANDSCAPE } from '../data/planet.js';
 import { noise } from '../world/biomes.js';
+import { coverOf, openCells } from '../world/cover.js';
 import { FLAGS } from '../world/generate.js';
 import { neighbours, regionAt } from '../world/grid.js';
-import { centre, maskPoints } from '../world/surface.js';
+import { maskPoints } from '../world/surface.js';
 import { equipment, tierBonus } from './kit.js';
 import { sweepOrder } from './robot-motion.js';
 import { count } from './tally.js';
@@ -15,35 +15,21 @@ const dregs = Math.round(rules.dregs * 255);
 const smooth = t => t * t * (3 - 2 * t);
 
 // Only cache sample positions in brush reach, never a grid of the planet.
-// A region-sized rock covers the cells beneath it: they hold no dust to sweep.
+// Covered cells hold no dust, so there is nothing there to sweep.
 function samples(state, id) {
   const { samples: cache, world } = state;
   let entry = cache.get(id);
   if (entry) return entry;
   // Four contractors in different places each need their own neighbourhood.
   if (cache.size >= 16 * Math.max(1, state.players?.length ?? 1)) cache.delete(cache.keys().next().value);
-  const points = maskPoints(world, id);
-  entry = { points, covered: null, open: cells };
-  if (world.features?.[id] === 2) {
-    const o = centre(world, id);
-    entry.covered = new Uint8Array(cells);
-    const cover2 = LANDSCAPE.largeCover ** 2;
-    for (let i = 0; i < cells; i++) {
-      const x = points[3 * i] - o[0],
-        y = points[3 * i + 1] - o[1],
-        z = points[3 * i + 2] - o[2];
-      if (x * x + y * y + z * z < cover2) {
-        entry.covered[i] = 1;
-        entry.open--;
-      }
-    }
-  }
+  const cover = coverOf(world, id);
+  entry = { points: maskPoints(world, id), covered: cover?.covered ?? null, open: cover?.open ?? cells };
   cache.set(id, entry);
   return entry;
 }
 
-// The share of a region that can be swept: all of it, unless a large rock stands on it.
-export const openShare = (world, id) => samples({ world, samples: new Map() }, id).open / cells;
+// The share of a region that can be swept: all of it, unless something stands on it.
+export const openShare = (world, id) => openCells(world, id) / cells;
 
 export function touch(state, id) {
   const { world, changed } = state;
@@ -56,10 +42,12 @@ export function touch(state, id) {
       masks.delete(oldest);
       changed.add(oldest);
     }
-    // Covered cells stay full. They are out of sight and never counted.
+    const cover = coverOf(world, id);
+    const covered = cover?.covered;
+    const open = cover?.open ?? cells;
     mask = new Uint8Array(cells).fill(255);
+    if (covered) for (let i = 0; i < cells; i++) if (covered[i]) mask[i] = 0;
     if (world.remaining[id] < 65535) {
-      const { covered, open } = samples(state, id);
       const units = Math.round((world.remaining[id] * open * 255) / 65535);
       const level = Math.floor(units / open);
       // Distribute the remainder so eviction never creates a whole fresh layer.
@@ -84,12 +72,10 @@ function finish(state, id) {
 
 function update(state, id, mask, visual = false) {
   const { world, changed } = state;
-  const large = world.features?.[id] === 2;
-  const { covered, open } = large ? samples(state, id) : { open: cells };
+  const open = openCells(world, id);
   const full = open * 255;
   let units = 0;
   for (let i = 0; i < cells; i++) units += mask[i];
-  if (covered) units -= (cells - open) * 255;
   if (units <= full * (1 - rules.finish)) {
     if (!visual) return finish(state, id);
     world.remaining[id] = Math.max(1, Math.round((units * 65535) / full));
@@ -150,7 +136,7 @@ export function clearRegions(state, ids, carrier, mk, capacity) {
   for (const id of ids) {
     const tier = world.biome[id];
     if (!world.remaining[id] || tier > mk) continue;
-    const open = world.features[id] === 2 ? samples(state, id).open : cells;
+    const open = openCells(world, id);
     const mass = (world.remaining[id] / 65535) * rules.kg * (open / cells);
     if (mass > capacity - carrier.tank) continue;
     collect(state, carrier, tier, mass);
@@ -283,26 +269,25 @@ export function brush(state, carrier, point, tool = equipment(state.colony, carr
 
 /* Robots */
 
-// Large rocks hide some of a region's cells. Robots ask about many regions, so this
-// keeps its own short memory instead of pushing the player's surroundings out.
-const covers = new WeakMap();
-function coverOf(state, id) {
-  const { world } = state;
-  if (world.features[id] !== 2) return null;
-  if (!covers.has(world)) covers.set(world, new Map());
-  const known = covers.get(world);
-  let entry = known.get(id);
-  if (!entry) {
-    if (known.size >= 256) known.delete(known.keys().next().value);
-    const { covered, open } = samples({ world, samples: new Map() }, id);
-    known.set(id, (entry = { covered, open }));
-  }
-  return entry;
+export function regionKg(state, id) {
+  const open = openCells(state.world, id);
+  return ((state.world.remaining[id] / 65535) * rules.kg * open) / cells;
 }
 
-export function regionKg(state, id) {
-  const open = coverOf(state, id)?.open ?? cells;
-  return ((state.world.remaining[id] / 65535) * rules.kg * open) / cells;
+// Which part of its strips a robot should sweep to pick up so many kilograms. Strips
+// that are already clean are skipped, or a robot with little room would go over the
+// same bare ground on every trip and never reach the rest.
+export function stripsFor(state, kind, id, kg, share) {
+  const mask = state.world.masks.get(id);
+  if (!mask) return [0, Math.ceil(cells * share)];
+  const order = sweepOrder(kind);
+  let from = 0;
+  while (from < cells - 1 && !mask[order[from]]) from++;
+  let units = (kg * share) / kgPerUnit;
+  let to = from;
+  while (to < cells && units > 0) units -= mask[order[to++]];
+  // Finish the region when what is left over would not be worth another trip.
+  return [from, share >= 1 ? cells : to];
 }
 
 // A robot has swept from job.k to k along its strips. Far from any contractor only the
@@ -324,7 +309,7 @@ export function clearCells(state, kind, job, k, detailed) {
     if (state.supply) state.supply[world.biome[id]] -= kg;
     return kg;
   }
-  const cover = coverOf(state, id);
+  const cover = coverOf(world, id);
   const covered = cover?.covered,
     open = cover?.open ?? cells;
   const order = sweepOrder(kind);
@@ -354,10 +339,9 @@ export function settleRegion(state, id) {
   if (!world.remaining[id]) return false;
   const mask = world.masks.get(id);
   if (mask) {
-    const cover = coverOf(state, id);
-    const open = cover?.open ?? cells;
+    const open = openCells(world, id);
     let units = 0;
-    for (let i = 0; i < cells; i++) if (!cover?.covered[i]) units += mask[i];
+    for (let i = 0; i < cells; i++) units += mask[i];
     world.remaining[id] = Math.round((units * 65535) / (open * 255));
   }
   if (world.remaining[id] > 65535 * (1 - rules.finish)) return false;
@@ -375,6 +359,38 @@ export function drift(state, id, fraction) {
   if (!world.remaining[id] || world.remaining[id] === 65535 || world.flags[id] & sheltered) return;
   const mask = touch(state, id),
     amount = Math.floor(Math.min(rules.drift, fraction) * 255);
-  for (let i = 0; i < cells; i++) mask[i] = Math.min(255, mask[i] + amount);
+  const covered = coverOf(world, id)?.covered;
+  for (let i = 0; i < cells; i++) if (!covered?.[i]) mask[i] = Math.min(255, mask[i] + amount);
   update(state, id, mask);
+}
+
+// Lift the dust out from under a new building and send it to the hub. This never
+// finishes a region: only sweeping earns the survey and its salvage.
+export function digOut(state, p, radius) {
+  const { world, colony } = state;
+  for (const id of rings(world, regionAt(world, ...p), 1)) {
+    if (!world.remaining[id] || outside(world, id, p, radius, null, 0)) continue;
+    const { points } = samples(state, id);
+    const reach2 = radius * radius;
+    let mask = world.masks.get(id);
+    let units = 0;
+    for (let i = 0; i < cells; i++) {
+      const [x, y, z] = [points[3 * i], points[3 * i + 1], points[3 * i + 2]];
+      const up = x * p[0] + y * p[1] + z * p[2];
+      if (x * x + y * y + z * z - up * up > reach2) continue;
+      mask ??= touch(state, id);
+      units += mask[i];
+      mask[i] = 0;
+    }
+    if (!units) continue;
+    const full = openCells(world, id) * 255;
+    const left = Math.max(1, world.remaining[id] - Math.round((units * 65535) / full));
+    const kg = units * kgPerUnit;
+    if (state.supply) state.supply[world.biome[id]] -= kg;
+    world.remaining[id] = left;
+    state.changed.add(id);
+    const item = RAW_DUST[world.biome[id]];
+    colony.hub[item] = (colony.hub[item] || 0) + kg;
+    state.stockChanged = true;
+  }
 }

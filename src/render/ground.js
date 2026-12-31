@@ -66,7 +66,7 @@ export function groundMaterials(world) {
         varying float line;
         ${far ? atlas + 'attribute vec2 region;' : 'attribute vec4 tint; attribute float border;'}
         ${globe ? 'attribute float relief; varying float lie;' : ''}
-        ${field ? dustGLSL + 'uniform vec3 dustEast,dustNorth; uniform float dustHalf; varying vec2 dustUv;' : ''}
+        ${field ? dustGLSL + 'uniform vec3 dustEast,dustNorth; uniform float dustHalf; varying vec2 dustUv; attribute float lift; varying float deep;' : ''}
       `,
         )
         .replace(
@@ -92,7 +92,8 @@ export function groundMaterials(world) {
           field
             ? `
           dustUv=vec2(dot(position,dustEast),dot(position,dustNorth))/(2.*dustHalf)+.5;
-          transformed+=objectNormal*dustHeight(dustAt(dustUv))*${LANDING.depth};
+          deep=lift;
+          transformed+=objectNormal*dustHeight(dustAt(dustUv))*lift;
         `
             : ''
         }
@@ -124,7 +125,7 @@ export function groundMaterials(world) {
         }
         ${far ? atlas : ''}
         ${globe ? 'varying float lie;' : ''}
-        ${field ? dustGLSL + 'uniform vec3 dustEast,dustNorth; uniform float dustHalf; varying vec2 dustUv;' : ''}
+        ${field ? dustGLSL + 'uniform vec3 dustEast,dustNorth; uniform float dustHalf; varying vec2 dustUv; varying float deep;' : ''}
         float tri(vec3 w,float s) {
           return dot(w,vec3(texture2D(grain,groundPos.yz/s).r,
             texture2D(grain,groundPos.xz/s).r,texture2D(grain,groundPos.xy/s).r));
@@ -160,7 +161,7 @@ export function groundMaterials(world) {
           vec2 slope=vec2(
             dustHeight(dustAt(dustUv+vec2(texel,0.)))-dustHeight(dustAt(dustUv-vec2(texel,0.))),
             dustHeight(dustAt(dustUv+vec2(0.,texel)))-dustHeight(dustAt(dustUv-vec2(0.,texel)))
-          )*${LANDING.depth}/(4.*texel*dustHalf);
+          )*deep/(4.*texel*dustHalf);
           float rim=.04+fwidth(surface.a);
           float present=smoothstep(.012,.012+rim,surface.a);
         `
@@ -208,6 +209,8 @@ export function groundMaterials(world) {
           '#include <normal_fragment_maps>',
           `
           ${field ? 'normal=normalize(normal-mat3(viewMatrix)*(dustEast*slope.x+dustNorth*slope.y)*present);' : ''}
+          ${field ? `vec3 shape=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
+          normal=normalize(mix(normal,shape*sign(dot(shape,normal)),.55*present));` : ''}
           normal=normalize(normal+mat3(viewMatrix)*lean);
           vec3 sx=dFdx(vViewPosition),sy=dFdy(vViewPosition);
           vec3 r1=cross(sy,normal),r2=cross(normal,sx);

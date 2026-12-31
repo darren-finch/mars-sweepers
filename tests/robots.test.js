@@ -1,3 +1,5 @@
+import { openShare, regionKg, stripsFor, touch } from '../src/sim/brush.js';
+import { coverOf } from '../src/world/cover.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LANDING } from '../src/data/landing.js';
@@ -101,10 +103,9 @@ test('Crumbs sweep around their dock and every kilogram is accounted for', () =>
   run(s, 240);
   let kg = 0;
   for (let id = 0; id < s.world.count; id++)
-    kg += ((before[id] - s.world.remaining[id]) / 65535) * LANDING.kg;
+    kg += ((before[id] - s.world.remaining[id]) / 65535) * LANDING.kg * openShare(s.world, id);
   assert.ok(kg > 1000, `${kg} kg`);
-  // Large rocks hide some ground, so counting whole regions is only nearly right.
-  assert.ok(Math.abs(kg / s.colony.swept - 1) < 0.1);
+  assert.ok(Math.abs(kg / s.colony.swept - 1) < 0.02, `${kg} kg gone, ${s.colony.swept} kg swept`);
   assert.ok(Math.abs(s.colony.swept - mass(dock.output) - held(s)) < 0.01);
   assert.equal(s.colony.robots.filter(r => r.dock === dock.id).length, 8);
   assert.ok(s.colony.hub.salvage > 0, 'finished regions earn salvage');
@@ -166,6 +167,8 @@ test('nearby and far-away robots do the same work', () => {
 
 test('a contractor who arrives mid-job sees the strips already swept', () => {
   const s = setup({ far: true });
+  // Beyond Landfall's yard, where a region is dust from edge to edge.
+  for (const id of s.world.sites[0].regions) s.world.remaining[id] = 0;
   put(s, 'dock');
   const [robot] = add(s, 'crumb', 1);
   while (robot.job.type !== 'sweep') run(s, 0.1);
@@ -175,10 +178,26 @@ test('a contractor who arrives mid-job sees the strips already swept', () => {
   s.players[0].p = direction(s.world, region);
   run(s, 0.5);
   const mask = s.world.masks.get(region);
-  const share = mask.reduce((n, v) => n + (v ? 0 : 1), 0) / mask.length;
+  const covered = coverOf(s.world, region)?.covered;
+  const open = mask.filter((_, i) => !covered?.[i]);
+  const share = open.reduce((n, v) => n + (v ? 0 : 1), 0) / open.length;
   assert.ok(share > 0.25 && share < 0.45, `${share} swept`);
   const p = robotSpot(s.world, robot, s.colony.ticks);
   assert.ok(Math.acos(Math.min(1, dot(p, direction(s.world, region)))) * s.world.radius < 8);
+});
+
+test('a robot with little room goes on where it stopped, instead of over bare ground', () => {
+  const s = setup();
+  const region = s.world.biome.findIndex(
+    (tier, id) => id > 5000 && tier === 1 && !s.world.features[id] && !s.world.flags[id],
+  );
+  const order = sweepOrder('crumb');
+  const mask = touch(s, region);
+  for (let n = 0; n < 2000; n++) mask[order[n]] = 0;
+  s.world.remaining[region] = Math.round((65535 * (order.length - 2000)) / order.length);
+  const [from, to] = stripsFor(s, 'crumb', region, regionKg(s, region), 0.25);
+  assert.equal(from, 2000);
+  assert.ok(Math.abs(to - from - 0.25 * (order.length - 2000)) < 3);
 });
 
 test('no two robots sweep one region, and none sweeps dust above its Mk', () => {

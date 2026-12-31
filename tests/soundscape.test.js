@@ -81,10 +81,11 @@ test('steps come at a walking pace and match the ground', () => {
       steps.push(...listen({ ...scene(north((4.5 * i) / 60, from)), time: i / 60 }).hits.map(h => h.name));
     return steps;
   };
-  const bare = walk(12);
+  // Across Landfall's own deck.
+  const bare = walk(0.5);
   assert.ok(bare.length >= 4 && bare.length <= 7, `${bare.length} steps in two seconds`);
   assert.deepEqual([...new Set(bare)], ['groundStep']);
-  // Far enough out to be off the clean plaza, in a red plain.
+  // Out on the red plain.
   const start = 90;
   assert.ok(cellOf(world, world.sites[0].id) >= 0);
   assert.ok(

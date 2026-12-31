@@ -599,6 +599,7 @@ export function createUI({
     get('survey').hidden = !scanning;
     get('hud').classList.toggle('scanning', scanning);
     get('bScan').setAttribute('aria-pressed', String(scanning));
+    view()?.scan(scanning);
     refresh = 0;
   }
 
@@ -898,6 +899,8 @@ export function createUI({
       );
     else if (player().tool === MONITOR) rows.push([['rightClick'], 'Open the monitor']);
     else if (kit.mk) rows.push([['leftClick'], 'Sweep']);
+    if (!vehicle && player().modules.includes('jets'))
+      rows.push(player().altitude ? [['hover'], player().hovering ? 'Stop hovering' : 'Hover'] : [['jump'], 'Hold to fly']);
     if (!vehicle && stack) rows.push([['pack'], 'Drop']);
     else if (!vehicle && inv.packable)
       rows.push([['pack'], `Pack ${inv.packable} ${inv.packable === 1 ? 'capsule' : 'capsules'}`]);
@@ -957,9 +960,9 @@ export function createUI({
       return 'Take the dust to a base and {hold interact} at the deposit station.';
     if (load > 0) return 'Keep sweeping until your tank is full.';
     if (latest.progress.goal?.ready) return 'Head to Landfall. There is something waiting for you.';
-    return colony.finished > world.sites[0].regions.length
+    return colony.finished > (colony.yard ?? 1)
       ? 'Sweep more dust. Every finished region pays salvage.'
-      : 'Find red dust beyond the blue lines. The depot floor is clean enough.';
+      : 'Sweep the dust outside Landfall.';
   }
 
   // The three nearest achievements. The rows stay put, so only their words change.
@@ -1063,6 +1066,11 @@ export function createUI({
     get('bBelt').hidden = get('bMove').hidden = get('bDemolish').hidden = !hammerOut;
     get('bMonitor').hidden = p.tool !== MONITOR || !!vehicle;
     get('tPound').hidden = !p.modules.includes('pound');
+    const jets = p.modules.includes('jets') && !vehicle;
+    get('tHover').hidden = get('jets').hidden = !jets;
+    get('tHover').setAttribute('aria-pressed', String(!!p.hovering));
+    get('fuel').value = p.fuel ?? 1;
+    get('jets').classList.toggle('low', (p.fuel ?? 1) < 0.2);
     get('tRecall').hidden = !p.modules.includes('recall');
     updateTank(state, load);
     updateToolState(state);

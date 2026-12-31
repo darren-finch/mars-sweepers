@@ -6,6 +6,7 @@ import { TOOLS } from '../data/kit.js';
 import { cellOf, cellPoint, footprint, offsetSpot, offsetTo, siteOf } from '../world/lattice.js';
 import { direction, dot } from '../world/surface.js';
 import { nearVault } from './bases.js';
+import { digOut } from './brush.js';
 import { setSolids } from './collide.js';
 import { emptySlots, isMachine } from './flow.js';
 import {
@@ -27,6 +28,9 @@ import {
 } from './layout.js';
 import { linkProblem } from './launchers.js';
 import { nearest } from './paths.js';
+
+// Metres of clean ground left around a new building.
+const FOOTING = 0.35;
 
 function check(condition, reason) {
   if (!condition) throw new Error(reason);
@@ -101,16 +105,23 @@ function activate(state, obj) {
   if (obj.path) {
     if (colony.buildings.some(b => (b.id === obj.from || b.id === obj.to) && b.planned)) return;
     obj.segments = obj.path.map(() => ({}));
-  } else if (!STILTS.includes(obj.kind) && obj.regions.some(id => world.remaining[id])) return;
+  } else if (!STILTS.includes(obj.kind)) (state.footings ??= []).push(obj);
   transfer(colony.hub, obj.cost, -1);
   obj.planned = false;
   colony.layoutVersion++;
   settle(state);
 }
 
+// Clear the dust from under whatever has just been put down.
+function digFootings(state) {
+  for (const b of state.footings?.splice(0) ?? [])
+    digOut(state, cellPoint(state.world, b.cell), BUILDINGS[b.kind].size / 2 + FOOTING);
+}
+
 export function buildPlans(state) {
   for (const obj of state.colony.buildings) if (obj.planned) activate(state, obj);
   for (const obj of state.colony.belts) if (obj.planned) activate(state, obj);
+  digFootings(state);
 }
 
 // Older saves could leave unpaid ghosts. Pay what the hub can, then take the rest down.
@@ -355,6 +366,7 @@ function relocate(state, { target, cell, rotation }) {
   transfer(colony.hub, extra, -1);
   lines.forEach((line, i) => relay(line, routes[i]));
   if (splice) insertJunction(colony, obj, splice);
+  if (!STILTS.includes(obj.kind)) (state.footings ??= []).push(obj);
   settle(state);
 }
 
@@ -475,6 +487,7 @@ function paste(state, player, { cell, rotation = 0 }) {
     Object.assign(colony.hub, originalStock);
     colony.nextId = first;
     colony.layoutVersion = version;
+    state.footings = [];
     settle(state);
     throw error;
   }
@@ -533,5 +546,6 @@ export function construct(state, player, command) {
     default:
       throw new Error('Unknown construction command.');
   }
+  digFootings(state);
   colony.layoutVersion++;
 }

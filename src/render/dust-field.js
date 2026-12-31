@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { LANDING } from '../data/landing.js';
 import { DUST } from '../data/scenery.js';
+import { coverOf } from '../world/cover.js';
+import { dustDepth } from '../world/drifts.js';
 import { centre, corners, maskPoints, tiles, cross, unit } from '../world/surface.js';
 import { ren } from './renderer.js';
 
@@ -22,7 +24,7 @@ export const dustGLSL = `
   float dustHeight(float s) { return smoothstep(${DUST.bare.toFixed(3)},${DUST.full.toFixed(3)},s); }
 `;
 
-const stride = 8;
+const stride = 9;
 function patch(world, id, n, palette) {
   const o = centre(world, id);
   o.push(...palette[world.biome[id] - 1], 1, 0);
@@ -40,6 +42,9 @@ function patch(world, id, n, palette) {
           k = Math.abs(x - y) / n;
         for (let j = 0; j < 7; j++) data[i + j] = origin[j] + (d[j] - origin[j]) * k + (b[j] - origin[j]) * w;
         data[i + 7] = Math.max(x, y) / n;
+        // How high the dust stands here when nobody has swept it.
+        const long = Math.hypot(data[i], data[i + 1], data[i + 2]);
+        data[i + 8] = dustDepth(world, id, [data[i] / long, data[i + 1] / long, data[i + 2] / long]);
       }
   });
   return data;
@@ -101,8 +106,10 @@ export function createDustField(world, palette) {
   function fill(id) {
     const at = slots.get(id) * cells;
     const mask = world.masks.get(id);
-    if (mask) amounts.array.set(mask, at);
-    else amounts.array.fill(Math.ceil(world.remaining[id] / 257), at, at + cells);
+    if (mask) return amounts.array.set(mask, at);
+    amounts.array.fill(Math.ceil(world.remaining[id] / 257), at, at + cells);
+    const covered = coverOf(world, id)?.covered;
+    if (covered) for (let i = 0; i < cells; i++) if (covered[i]) amounts.array[at + i] = 0;
   }
   function paint(x, y, w, h) {
     target.scissor.set(x, y, w, h);
@@ -152,6 +159,7 @@ export function createDustField(world, palette) {
     geometry.setAttribute('position', new T.InterleavedBufferAttribute(buffer, 3, 0));
     geometry.setAttribute('tint', new T.InterleavedBufferAttribute(buffer, 4, 3));
     geometry.setAttribute('border', new T.InterleavedBufferAttribute(buffer, 1, 7));
+    geometry.setAttribute('lift', new T.InterleavedBufferAttribute(buffer, 1, 8));
     geometry.setIndex(new T.BufferAttribute(index, 1));
     return geometry;
   }

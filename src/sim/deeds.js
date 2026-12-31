@@ -11,7 +11,7 @@ import { direction, dot, mix, unit } from '../world/surface.js';
 import { isMachine } from './flow.js';
 import { linkMetres } from './launchers.js';
 import { gridsOf } from './power.js';
-import { count, tallied } from './tally.js';
+import { count, tallied, yardOf } from './tally.js';
 
 const hz = LANDING.hz;
 const sol = LANDING.sol;
@@ -279,12 +279,11 @@ export function tickDeeds(state) {
 /* The questions, asked through measure() in tally.js */
 
 const share = (part, whole) => (whole ? (100 * part) / whole : 0);
-const landfallYard = world => world.sites[0].regions.length;
 
 export const DEED_QUESTIONS = {
   swept: ({ colony }, player, item) => tallied(colony, item ? `swept ${item}` : 'swept'),
   biome: (state, player, tier) =>
-    censusOf(state).biomes.done[tier] - (tier === 1 ? landfallYard(state.world) : 0),
+    censusOf(state).biomes.done[tier] - (tier === 1 ? yardOf(state.world, state.colony) : 0),
   biomeShare(state, player, tier) {
     const { done, total } = censusOf(state).biomes;
     return share(done[tier], total[tier]);

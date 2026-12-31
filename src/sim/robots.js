@@ -7,7 +7,7 @@ import { LANDING } from '../data/landing.js';
 import { FLEET_COST, ROBOT, ROBOT_PARTS, ROBOTS } from '../data/robots.js';
 import { siteOf } from '../world/lattice.js';
 import { direction, dot } from '../world/surface.js';
-import { clearCells, regionKg, settleRegion } from './brush.js';
+import { clearCells, regionKg, settleRegion, stripsFor } from './brush.js';
 import { receive, record, room } from './flow.js';
 import { tierBonus } from './kit.js';
 import { metresBetween, nearest, route } from './paths.js';
@@ -15,7 +15,6 @@ import { robotSpot } from './robot-motion.js';
 import { count } from './tally.js';
 
 const { hz } = LANDING;
-const cells = LANDING.maskSize ** 2;
 const seconds = n => Math.max(1, Math.round(n * hz));
 const mass = stock => Object.values(stock).reduce((sum, n) => sum + n, 0);
 
@@ -240,11 +239,12 @@ function sweep(state, robot, region) {
     robot.note = slow ? 'No hopper in range' : '';
   } else robot.note = '';
   const share = Math.min(1, space / kg);
+  const [k0, k1] = stripsFor(state, robot.kind, region, kg, share);
   robot.at = region;
   start(
     state,
     robot,
-    { type: 'sweep', region, k0: 0, k1: Math.ceil(cells * share), k: 0, kg, left: world.remaining[region] },
+    { type: 'sweep', region, k0, k1, k: k0, kg, left: world.remaining[region] },
     seconds(Math.max(ROBOT.leastSweep, (kg * share) / power)),
   );
 }
