@@ -155,7 +155,7 @@ export const ADVANCEMENTS = [
     blueprint(
       'smelter',
       'Smelter, press and recycler',
-      'Turn iron sand into plates, gears and wire. Recycle salvage into photocells.',
+      'Turn iron sand into plates, gears and wire. These machines need power. Landfall can run the first ones.',
       { iron: 300, brick: 200 },
       'kiln',
       true,
@@ -170,7 +170,7 @@ export const ADVANCEMENTS = [
     blueprint(
       'solar',
       'Solar power',
-      'Build panels, batteries and pylons. Landfall can only power a few machines.',
+      'Build panels, batteries and pylons. Landfall’s own supply only reaches machines beside the hub.',
       { photocell: 12, plate: 30, wire: 30 },
       'smelter',
     ),

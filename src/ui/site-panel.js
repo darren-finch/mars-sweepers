@@ -11,13 +11,26 @@ import { siteOf } from '../world/lattice.js';
 import { describeSlot, icon } from './icons.js';
 import { moveFocus } from './inventory.js';
 import { cap } from './keycap.js';
+import { heldIn, slotLine, slotMismatch, slotTitle } from './machine-slots.js';
 import { controlText, settings } from './settings.js';
+
+export { slotLine, slotMismatch, slotTitle };
 
 const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const num = n => format.format(n || 0);
 const total = stock => Object.values(stock).reduce((n, v) => n + v, 0);
 const unitOf = item => (DUST.includes(item) ? ' kg' : '');
+const batchAmount = (item, n) =>
+  DUST.includes(item)
+    ? `${num(n)} kg ${goods(item)}`
+    : `${num(n)} ${n === 1 ? ITEMS[item].toLowerCase() : goods(item)}`;
+const recipeLine = (item, rule) => {
+  const takes = Object.entries(rule.inputs)
+    .map(([key, n]) => batchAmount(key, n))
+    .join(' and ');
+  return `${takes} makes ${batchAmount(item, rule.amount)} in ${num(rule.seconds)} seconds.`;
+};
 // Rated draw, and what share of it the grid can give right now.
 export function powerText(kind, mk, share) {
   const kw = drawOf(kind, mk);
@@ -30,7 +43,8 @@ const REASONS = {
   'Blocked output': 'The output is full. Connect a belt to carry it away.',
   'Catcher full': 'This is full. Connect a belt to carry the goods away.',
   'Belt at capacity': 'This belt is carrying all it can.',
-  'No power': 'There is no power here. Build a pylon within 40 m of this and of a powered building.',
+  'No power':
+    'There is no power here. Landfall powers machines within 60 m. Unlock Solar power to build panels and pylons.',
   'Not linked': 'Choose where this launcher sends its capsules.',
   'Receiver full': 'The receiver is full. Connect a belt there to carry the goods away.',
   'Out of range': 'The receiver is out of range. Move one of them closer or upgrade this launcher.',
@@ -145,7 +159,8 @@ export function createSitePanel({ send, close, feedback }) {
       ([, r]) => b.kind === 'reclaimer' || (r.machine === b.kind && r.tier <= b.mk),
     );
     const { item } = live();
-    const rule = RECIPES[item];
+    const rule = RECIPES[item] ?? (recipes.length === 1 ? recipes[0][1] : null);
+    const shown = item ?? (recipes.length === 1 ? recipes[0][0] : null);
     const buttons =
       recipes.length > 1
         ? `<div class="s-recipes" role="group" aria-label="Recipe">${[
@@ -159,19 +174,32 @@ export function createSitePanel({ send, close, feedback }) {
             .join('')}</div>`
         : '';
     // Until a machine on Auto has made something, any of its ingredients may arrive.
-    const slots = b.kind === 'reclaimer' ? [item].filter(Boolean) : Object.keys(rule?.inputs ?? {});
+    const slots = b.kind === 'reclaimer' ? [shown].filter(Boolean) : Object.keys(rule?.inputs ?? {});
     const count = live().input?.length ?? slots.length;
     const takes = Array.from({ length: count }, (_, k) => {
       const key = slots[k];
-      const spare = item && !key;
+      const spare = shown && !key;
+      const need = key && rule?.inputs[key];
+      const held = live().input?.[k];
+      const title = spare ? 'Not needed' : slotTitle(held, key);
+      const picture = heldIn(held)[0]?.[0] ?? key;
       return `<li class="${spare ? 'idle' : ''}">
-        <i>${key ? icon(key) : ''}</i>
-        <div><b data-live="in${k}-name">${key ? ITEMS[key] : spare ? 'Not needed' : 'Any ingredient'}</b><small>Slot at ${k + 1} m</small>
+        <i data-live="in${k}-icon">${picture ? icon(picture) : ''}</i>
+        <div><b data-live="in${k}-name">${title}</b><small data-live="in${k}-need">${
+          spare ? `Slot at ${k + 1} m` : slotLine(held, key, need, k + 1)
+        }</small>
         <progress data-live="in${k}-bar" max="1"></progress></div>
         <span data-live="in${k}"></span></li>`;
     }).join('');
-    const makes = b.kind === 'reclaimer' ? 'Half its raw materials' : item ? ITEMS[item] : 'Nothing yet';
+    const makes = b.kind === 'reclaimer' ? 'Half its raw materials' : shown ? ITEMS[shown] : 'Nothing yet';
+    const recipe =
+      b.kind === 'reclaimer'
+        ? `Each batch takes ${FACTORY.reclaimSeconds} seconds and gives back half the raw materials.`
+        : rule
+          ? recipeLine(shown, rule)
+          : 'Pick a recipe to see what each batch takes and how long it runs.';
     return `${buttons}
+      <p class="s-recipe">${recipe}</p>
       <div class="s-status"><p data-live="status"></p><progress data-live="work" max="1"></progress></div>
       <dl class="s-facts">
         <div><dt>Output rate</dt><dd data-live="rate"></dd></div>
@@ -181,8 +209,12 @@ export function createSitePanel({ send, close, feedback }) {
       <div class="s-flow">
         <section><h3>Takes</h3><ul>${takes}</ul></section>
         <span aria-hidden="true">›</span>
-        <section><h3>Makes</h3><ul><li><i>${item && b.kind !== 'reclaimer' ? icon(item) : ''}</i>
-          <div><b>${makes}</b><small>Output at 1 m</small><progress data-live="out-bar" max="1"></progress></div>
+        <section><h3>Makes</h3><ul><li><i>${shown && b.kind !== 'reclaimer' ? icon(shown) : ''}</i>
+          <div><b>${makes}</b><small>${
+            rule && b.kind !== 'reclaimer'
+              ? `${batchAmount(shown, rule.amount)} each batch · output at 1 m`
+              : 'Output at 1 m'
+          }</small><progress data-live="out-bar" max="1"></progress></div>
           <span data-live="out"></span></li></ul></section>
       </div>`;
   }
@@ -190,18 +222,32 @@ export function createSitePanel({ send, close, feedback }) {
   function machineLive(b) {
     const now = live();
     const unit = unitOf(now.item);
+    const needs = Object.keys(RECIPES[now.item]?.inputs ?? {});
+    const mismatch = slotMismatch(now.input, needs);
     fill(
       'status',
-      problemOf(now.reason) || (now.working ? `Making ${goods(now.item)}.` : 'Ready for ingredients.'),
+      mismatch ||
+        problemOf(now.reason) ||
+        (now.working ? `Making ${goods(now.item)}.` : 'Ready for ingredients.'),
     );
-    body.querySelector('.s-status')?.classList.toggle('bad', !!now.reason);
+    body.querySelector('.s-status')?.classList.toggle('bad', !!now.reason || !!mismatch);
     fill('work', undefined, now.progress || 0);
     fill('power', powerText(b.kind, b.mk, now.power));
     fill('rate', now.perMinute ? `${num(now.perMinute)}${unit} a minute` : 'Not running');
     fill('batch', now.seconds ? `${num(now.seconds)} s` : 'Not chosen');
     (now.input ?? []).forEach((slot, k) => {
-      const held = Object.entries(slot).filter(([, n]) => n > 0);
+      const held = heldIn(slot);
       const most = Math.max(0, ...held.map(([, n]) => n));
+      const need = needs[k];
+      const amount = need && RECIPES[now.item]?.inputs[need];
+      fill(`in${k}-name`, slotTitle(slot, need));
+      fill(`in${k}-need`, slotLine(slot, need, amount, k + 1));
+      const picture = held[0]?.[0] ?? need;
+      const mark = body.querySelector(`[data-live="in${k}-icon"]`);
+      if (mark && picture && mark.dataset.item !== picture) {
+        mark.dataset.item = picture;
+        mark.innerHTML = icon(picture);
+      }
       fill(`in${k}`, `${num(most)} of ${FACTORY.inputPerItem}${unitOf(held[0]?.[0])}`);
       fill(`in${k}-bar`, undefined, most / FACTORY.inputPerItem);
     });

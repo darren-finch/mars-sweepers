@@ -411,7 +411,7 @@ export function toolModel(id, hands = true) {
           ? wideHead(g, parts, id)
           : [12, 16, 22].includes(id)
             ? wand(g, parts, id)
-            : BUILD[id](g, parts);
+            : (id === 23 ? BUILD.hammer : BUILD[id])(g, parts);
   g.grip = z;
   if (hands) addHands(g, id, z, g.thick ?? 0.012);
   return g;

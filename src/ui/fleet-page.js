@@ -82,6 +82,7 @@ export function robotCards({ fleet }) {
     const row = fleet.kinds[kind];
     return {
       key: kind,
+      preview: `robot:${kind}`,
       name: ROBOTS[kind].name,
       picture: kitIcon(kind),
       help: ROBOTS[kind].description,

@@ -5,8 +5,8 @@ import { neighbours } from '../src/world/grid.js';
 import { cellOf, cellPoint, regionOf, walk } from '../src/world/lattice.js';
 import { bareHeight, direction, heightAt } from '../src/world/surface.js';
 import { begin, act } from '../src/sim/commands.js';
-import { blocked } from '../src/sim/collide.js';
-import { buildCost, DECKS } from '../src/data/factory.js';
+import { blocked, standHeight } from '../src/sim/collide.js';
+import { buildCost, DECKS, ROOFS } from '../src/data/factory.js';
 import { docksOf, placement, route } from '../src/sim/layout.js';
 import { checkSupply } from '../src/sim/recovery.js';
 import { progressView } from '../src/sim/progression.js';
@@ -196,6 +196,31 @@ test('a belt can start or finish on a ramp tower or belt bridge cell', () => {
   assert.ok(across.decks.every(deck => deck === 2));
 });
 
+test('a belt can leave the end of a run that climbs a ramp, and goods cross the join', () => {
+  const { s, send, build, colony, world: w } = setup(1);
+  w.remaining.fill(0);
+  const rampCell = out(1, 22);
+  build('ramp', rampCell, { deck: 1, rotation: walk(w, at(home), 1, 22).heading });
+  send('route', { from: null, fromCell: out(1, 16), to: null, toCell: out(1, 26), start: 1, end: 2 });
+  const climb = colony.belts.at(-1);
+  assert.ok(climb.path.includes(rampCell));
+  const onward = route(s, {
+    from: climb.id,
+    fromCell: climb.path.at(-1),
+    toCell: out(1, 32),
+    start: 2,
+    end: 2,
+  });
+  assert.ok(onward.path, onward.reason);
+  send('route', { from: climb.id, toCell: out(1, 32), start: 2, end: 2 });
+  const join = colony.belts.at(-1);
+  assert.equal(join.from, climb.id);
+  assert.equal(join.port, climb.path.length - 1);
+  const beside = walk(w, climb.path[0], (walk(w, at(home), 1, 16).heading + 1) % 6, 4).cell;
+  const feed = route(s, { fromCell: beside, to: climb.id, toCell: climb.path[0], start: 1, end: 1 });
+  assert.ok(feed.path, feed.reason);
+});
+
 test('decks pass over each other; a bridge lets two belts cross on the same deck', () => {
   const { s, send, build, colony, world: w } = setup(2);
   // Leave several metres of belt between the bridge and the exterior dock.
@@ -358,4 +383,140 @@ test('shortage regrows one patch of red plains, protects buildings and restores 
   assert.equal(outstanding, 0);
   assert.equal(colony.hub.red, 0);
   assert.equal(progressView(s, p).phase.cost.brick, 6000);
+});
+
+test('a press takes plates on the 1 m input and photocells on the 2 m input', () => {
+  const { s, send, build, colony, world: w } = setup(1);
+  colony.advancements.push('smelter');
+  colony.hub.plate = 40;
+  colony.hub.photocell = 20;
+  const press = build('press', out(1, 22), { rotation: facing(1, 22, 4) });
+  send('configure', { target: press.id, recipe: 'panel2' });
+  send('route', { from: 1, to: press.id, deck: 1, filter: 'plate' });
+  send('route', { from: 1, to: press.id, deck: 2, filter: 'photocell' });
+  send('route', { from: press.id, to: 1 });
+  send('step', { ticks: 60 * 12, input: {} });
+  assert.ok(press.input[0].plate > 0, 'plates never reached the lower slot');
+  assert.ok(press.input[1].photocell > 0 || colony.hub.panel2 > 0, 'photocells never reached the upper slot');
+  assert.ok(colony.hub.panel2 > 0, 'the press did not make a solar panel');
+  const mixed = setup(1);
+  mixed.colony.advancements.push('smelter');
+  mixed.colony.hub.plate = 40;
+  mixed.colony.hub.photocell = 20;
+  const one = mixed.build('press', out(1, 22), { rotation: facing(1, 22, 4) });
+  mixed.send('configure', { target: one.id, recipe: 'panel2' });
+  mixed.send('route', { from: 1, to: one.id, deck: 1 });
+  mixed.send('step', { ticks: 120, input: {} });
+  assert.ok(one.input[0].plate > 0);
+  assert.equal(one.input[1].photocell, undefined);
+  assert.equal(mixed.colony.hub.photocell, 20);
+  assert.equal(one.reason, 'Starved of input');
+  assert.equal(docksOf(w, press).inputs[1].deck, 2);
+  assert.equal(s.colony.buildings.includes(press), true);
+});
+
+test('a contractor can land on a machine or a ramp tower and walk off the edge', () => {
+  const { s, send, build, world: w } = setup(1);
+  const kiln = build('kiln', out(1, 18), { rotation: facing(1, 18, 4) });
+  const ramp = build('ramp', out(2, 16), { deck: 1 });
+  const player = s.players[0];
+  const roof = ROOFS.kiln;
+  player.p = cellPoint(w, kiln.cell);
+  player.altitude = roof + 1.2;
+  player.velocity = -3;
+  send('step', { ticks: 40, input: {} });
+  assert.ok(Math.abs(player.altitude - roof) < 0.05, `landed at ${player.altitude} m`);
+  assert.equal(blocked(w, player.p), true, 'the kiln still blocks walking on the ground');
+  assert.ok(standHeight(w, player.p) >= roof - 0.01);
+  send('step', { ticks: 1, input: { jump: true } });
+  assert.ok(player.altitude > roof + 0.05, 'a jump from the roof should leave it');
+  player.altitude = roof;
+  player.velocity = 0;
+  const start = player.p;
+  for (let i = 0; i < 90 && standHeight(w, player.p) > 0.1; i++) send('step', { ticks: 1, input: { move: 1 } });
+  send('step', { ticks: 120, input: {} });
+  assert.ok(player.altitude < 0.05, `still at ${player.altitude} m after walking off`);
+  assert.ok(player.p !== start);
+  player.p = cellPoint(w, ramp.cell);
+  const rampRoof = standHeight(w, player.p);
+  player.altitude = rampRoof + 1;
+  player.velocity = -3;
+  send('step', { ticks: 40, input: {} });
+  assert.ok(rampRoof > 2, `ramp roof ${rampRoof} m`);
+  assert.ok(Math.abs(player.altitude - rampRoof) < 0.08, `ramp landing at ${player.altitude} m`);
+});
+
+test('a contractor can land on a splitter, a merger and every other building except a belt', () => {
+  const { s, send, build, world: w } = setup(1);
+  s.colony.advancements.push('filter', 'crumb', 'solar', 'silo', 'pads');
+  const splitter = build('splitter', out(1, 22), { rotation: facing(1, 22, 0) });
+  const merger = build('merger', out(2, 22), { rotation: facing(2, 22, 0) });
+  const player = s.players[0];
+  for (const [kind, piece] of [
+    ['splitter', splitter],
+    ['merger', merger],
+  ]) {
+    const roof = ROOFS[kind];
+    player.p = cellPoint(w, piece.cell);
+    player.altitude = roof + 1.2;
+    player.velocity = -3;
+    const start = player.p;
+    send('step', { ticks: 40, input: {} });
+    assert.ok(Math.abs(player.altitude - roof) < 0.05, `${kind} landed at ${player.altitude} m`);
+    assert.ok(standHeight(w, player.p) >= roof - 0.01, `${kind} has no roof underfoot`);
+    assert.ok(
+      Math.hypot(player.p[0] - start[0], player.p[1] - start[1], player.p[2] - start[2]) * w.radius < 0.2,
+      `${kind} shoved the contractor off while landing`,
+    );
+    // Jump from beside it, then drift over the top and come down.
+    player.p = cellPoint(w, piece.cell);
+    player.altitude = player.velocity = 0;
+    const away = player.forward;
+    for (let i = 0; i < 40; i++) send('step', { ticks: 1, input: { move: -1 } });
+    send('step', { ticks: 1, input: { jump: true, move: 1 } });
+    for (let i = 0; i < 50; i++) send('step', { ticks: 1, input: { move: 1 } });
+    send('step', { ticks: 80, input: {} });
+    assert.ok(
+      Math.abs(player.altitude - roof) < 0.08,
+      `${kind} jump landing at ${player.altitude} m, not ${roof} m`,
+    );
+    player.forward = away;
+  }
+  const hub = s.colony.buildings.find(b => b.kind === 'hub');
+  const roof = standHeight(w, cellPoint(w, hub.cell));
+  player.p = cellPoint(w, hub.cell);
+  player.altitude = roof + 1.2;
+  player.velocity = -3;
+  send('step', { ticks: 50, input: {} });
+  assert.ok(roof > 1, `hub roof ${roof} m`);
+  assert.ok(Math.abs(player.altitude - roof) < 0.08, `hub landed at ${player.altitude} m`);
+});
+
+test('landing on the rim of a splitter or merger stays on the roof', () => {
+  const { s, send, build, world: w } = setup(1);
+  const splitter = build('splitter', out(1, 22), { rotation: facing(1, 22, 0) });
+  const merger = build('merger', out(2, 22), { rotation: facing(2, 22, 0) });
+  const player = s.players[0];
+  for (const [kind, piece] of [
+    ['splitter', splitter],
+    ['merger', merger],
+  ]) {
+    const centre = cellPoint(w, piece.cell);
+    const roof = ROOFS[kind];
+    // 1.5 m is past the old stand disk and still inside the solid rim.
+    player.p = centre.slice();
+    player.p[0] += 1.5 / w.radius;
+    const n = Math.hypot(...player.p);
+    player.p = player.p.map(v => v / n);
+    player.altitude = roof + 1.2;
+    player.velocity = -3;
+    const start = player.p.slice();
+    send('step', { ticks: 50, input: {} });
+    assert.ok(Math.abs(player.altitude - roof) < 0.08, `${kind} rim landed at ${player.altitude} m`);
+    send('step', { ticks: 1, input: { move: 1 } });
+    const shoved =
+      Math.hypot(player.p[0] - start[0], player.p[1] - start[1], player.p[2] - start[2]) * w.radius;
+    assert.ok(player.altitude > roof - 0.08, `${kind} shoved the contractor off the rim to ${player.altitude} m`);
+    assert.ok(shoved < 0.4, `${kind} teleported the contractor ${shoved.toFixed(2)} m`);
+  }
 });

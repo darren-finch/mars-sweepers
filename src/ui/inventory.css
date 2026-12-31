@@ -84,10 +84,13 @@
   background: #e5f4ff;
 }
 #inventoryPanel [data-index] svg,
-.inv-ghost svg {
+#inventoryPanel [data-index] img,
+.inv-ghost svg,
+.inv-ghost img {
   width: 100%;
   height: 100%;
   max-width: 46px;
+  object-fit: contain;
   pointer-events: none;
 }
 #inventoryPanel [data-index] b {
@@ -170,7 +173,7 @@
 #inventoryPanel .inv-upgrades .met {
   color: #12547c;
 }
-#inventoryPanel .inv-upgrades svg {
+#inventoryPanel .inv-upgrades :is(svg, img) {
   width: 18px;
 }
 #inventoryPanel .inv-rack {

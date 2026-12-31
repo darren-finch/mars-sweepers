@@ -1,4 +1,5 @@
 import { BELT_RATES, BUILDINGS, DUST, FACTORY as F, ITEMS, RECIPES, SLOTS } from '../data/factory.js';
+import { JUNCTIONS } from './layout.js';
 import { LANDING } from '../data/landing.js';
 import { drawOf, LAUNCHER } from '../data/power.js';
 import { ROBOT } from '../data/robots.js';
@@ -110,9 +111,9 @@ export function room(b, item, slot = 0) {
 export function receive({ colony }, b, cargo, slot = 0) {
   if (b.planned) return;
   const dest = b.kind === 'hub' ? colony.hub : machines[b.kind] ? b.input[slot] : b.output;
-  const picky = b.kind === 'crate' || b.kind === 'silo';
+  const picky = b.kind === 'crate' || b.kind === 'silo' || !!machines[b.kind];
   for (const item in cargo) {
-    if (picky && !accepts(b, item)) continue;
+    if (picky && !accepts(b, item, slot)) continue;
     const n = Math.min(cargo[item], room(b, item, slot));
     if (n > 0) move(cargo, dest, item, n);
   }
@@ -239,12 +240,30 @@ function advance(state, route, speed) {
   }
 }
 
-function available(b, line, item) {
+function wantedLeft(line, stock) {
+  if (!line.gate) return false;
+  for (const item in stock)
+    if (stock[item] > 0 && accepts(line.gate.dest, item, line.gate.slot)) return true;
+  return false;
+}
+
+function fillAnyway(dest) {
+  // Multi-slot machines keep each ingredient on its own belt. A one-slot
+  // machine can still fill that belt to the last tile with goods it refuses.
+  return !dest || !machines[dest.kind] || (SLOTS[dest.kind] ?? 1) <= 1;
+}
+
+function available(b, line, item, stock) {
   if (line.free <= epsilon || line.conflict || (line.filter && line.filter !== item)) return 0;
   if (b.kind === 'filter' && line.port !== (item === b.filter ? 0 : 1)) return 0;
-  if (line.gate && !accepts(line.gate.dest, item, line.gate.slot)) return 0;
-  if (!line.inbound) return line.free;
-  return Math.min(line.free, room(line.dest, item, line.slot) - (line.inbound[item] || 0));
+  if (line.gate && !accepts(line.gate.dest, item, line.gate.slot)) {
+    // Junctions and belt joins keep carrying whatever is already on the run.
+    // A store holds a wrong ingredient back from a multi-slot machine, and
+    // holds it back from a one-slot machine while a wanted item is still there.
+    if (JUNCTIONS.includes(b.kind)) return line.free;
+    if (!fillAnyway(line.gate.dest) || wantedLeft(line, stock)) return 0;
+  }
+  return line.free;
 }
 
 function dispatch(colony, b, lines) {
@@ -261,7 +280,7 @@ function dispatch(colony, b, lines) {
         for (let k = 0; k < lines.length; k++) {
           const i = (start + k) % lines.length;
           const line = lines[i];
-          const space = available(b, line, item);
+          const space = available(b, line, item, stock);
           if (space <= epsilon) continue;
           const n = Math.min(space, stock[item]);
           move(stock, line.first, item, n);
@@ -277,7 +296,7 @@ function dispatch(colony, b, lines) {
       continue;
     }
     for (const line of lines) {
-      const space = available(b, line, item);
+      const space = available(b, line, item, stock);
       if (space <= epsilon) continue;
       const n = Math.min(space, stock[item]);
       move(stock, line.first, item, n);

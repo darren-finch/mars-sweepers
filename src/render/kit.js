@@ -7,7 +7,10 @@ import { FIGURES, partGeometry } from './parts.js';
 // Vertex colours, plus lamps that shine by themselves. One material serves every
 // machine and every shared part.
 export const paintedMaterial = (dust = 0.45) =>
-  surface(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }), { dust, painted: true });
+  surface(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.58, metalness: 0.04 }), {
+    dust,
+    painted: true,
+  });
 
 let paint;
 export const kitPaint = () => (paint ??= paintedMaterial(0));

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { contractorFigure } from '../src/render/cast.js';
 import { kitFigure } from '../src/render/kit.js';
+import { finish } from '../src/render/look.js';
 import { FIGURES, partGeometry, partNames, SIZE } from '../src/render/parts.js';
 import { softBox, softDrum } from '../src/render/soft-shapes.js';
 
@@ -98,6 +99,15 @@ test('soft shapes are closed, keep their size and lose only their edges', () => 
     const share = volume(drum) / exact;
     assert.ok(share > 0.88 && share < 1.0001, `drum kept ${share}`);
   }
+});
+
+test('iron, copper, glass, rubber and paint keep different finishes', () => {
+  assert.ok(finish(0xb0c5d8).metalness > 0.8 && finish(0xb0c5d8).roughness < 0.35, 'iron plate');
+  assert.ok(finish(0xcad6e5).metalness > 0.8, 'iron ingot');
+  assert.ok(finish(0xe97c39).metalness > 0.7, 'copper');
+  assert.ok(finish(0x71e0eb).roughness < 0.12, 'glass');
+  assert.ok(finish(0x33272e).roughness > 0.9 && finish(0x33272e).metalness === 0, 'rubber');
+  assert.ok(finish(0xf4efe9).metalness < 0.1 && finish(0xf4efe9).roughness > 0.5, 'cream paint');
 });
 
 test('the game never loads the source packs', async () => {

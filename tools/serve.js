@@ -55,6 +55,6 @@ export function startServer(port = 8000) {
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = +process.argv[2] || 8000;
   startServer(port).then(() =>
-    console.log(`Mars Sweepers is running at http://localhost:${port}  (Ctrl+C to stop)`),
+    console.log(`I Want A Promotion is running at http://localhost:${port}  (Ctrl+C to stop)`),
   );
 }

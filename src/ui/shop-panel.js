@@ -2,6 +2,7 @@ import { TOOLS, VEHICLES } from '../data/kit.js';
 import { STARTERS } from '../data/progression.js';
 import { equipment } from '../sim/kit.js';
 import { rackOf } from '../sim/slots.js';
+import { createInspector } from '../render/kit-preview.js';
 import { robotCards, robotDetail } from './fleet-page.js';
 import { icon, kitIcon, toolIcon } from './icons.js';
 import { cap } from './keycap.js';
@@ -29,6 +30,7 @@ function placeOf(p, tool) {
 
 export function createShop({ send, close }) {
   const picked = { tools: null, suit: null, vehicles: null, robots: null };
+  const inspector = createInspector();
 
   // A wall of cards on the left and the chosen one, in full, on the right.
   function wall(tab, cards, detail, heading = '') {
@@ -44,10 +46,12 @@ export function createShop({ send, close }) {
           `<button data-pick="${card.key}" aria-pressed="${card.key === chosen.key}" class="${card.locked ? 'locked' : ''} ${card.ready ? 'ready' : ''}" title="${card.help || card.name}">
             <span class="b-tag">${card.tag}</span>${card.picture}<b>${card.name}</b></button>`,
       )
-      .join('')}</div><aside data-scroll>${detail(chosen)}</aside></div>`;
+      .join(
+        '',
+      )}</div><aside data-scroll><div class="inspect" data-inspect="${chosen.preview}"><p>Drag to turn</p></div>${detail(chosen)}</aside></div>`;
   }
   const about = (card, note) =>
-    `<div class="about">${card.picture}<div><h3>${card.name}</h3><small>${note}</small></div></div>`;
+    `<div class="about"><div><h3>${card.name}</h3><small>${note}</small></div></div>`;
 
   function buy(card, { state, button }) {
     const { row } = card;
@@ -79,6 +83,7 @@ export function createShop({ send, close }) {
       const affordable = !owned && !row.waits && covers(row.cost, state.colony.hub);
       return {
         key: String(id),
+        preview: `tool:${id}`,
         id,
         row,
         owned,
@@ -135,6 +140,7 @@ export function createShop({ send, close }) {
         const fitted = p.modules.includes(row.ability);
         return {
           key: row.key,
+          preview: `suit:${row.key}`,
           row,
           owned,
           fitted,
@@ -176,6 +182,7 @@ export function createShop({ send, close }) {
         const car = colony.vehicles.find(v => v.kind === row.vehicle);
         return {
           key: row.key,
+          preview: `vehicle:${row.vehicle}`,
           row,
           car,
           name: row.name,
@@ -210,6 +217,11 @@ export function createShop({ send, close }) {
     tabs: { tools: 'Tools', suit: 'Suit', vehicles: 'Vehicles', robots: 'Robots' },
     pages: { tools, suit, vehicles, robots },
     close,
+    afterDraw(page) {
+      const mount = page.querySelector('[data-inspect]');
+      if (mount) inspector.mount(mount, mount.dataset.inspect);
+      else inspector.stop();
+    },
     async onCommand(command, state) {
       const { name, ...order } = command;
       await send(order);
@@ -236,6 +248,7 @@ export function createShop({ send, close }) {
       return `${row.name} is yours. ${place.text}.`;
     },
   });
+  station.dialog.addEventListener('close', () => inspector.stop());
   station.dialog.addEventListener('click', event => {
     const { pick } = event.target.closest('button')?.dataset ?? {};
     const tab = station.dialog.querySelector('[data-tab][aria-pressed="true"]').dataset.tab;

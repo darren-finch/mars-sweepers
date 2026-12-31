@@ -5,6 +5,7 @@ import { arcHeight } from '../sim/launchers.js';
 import { gridsOf, groundMetres } from '../sim/power.js';
 import { cellGround, cellPoint } from '../world/lattice.js';
 import { slerp } from '../world/surface.js';
+import { surface } from './look.js';
 import { cable, tieHeight } from './power-art.js';
 
 const ARC_STEPS = 56;
@@ -30,7 +31,7 @@ export function arcPoints(world, a, b, steps = ARC_STEPS) {
 export function powerLines(site) {
   const group = new T.Group();
   site.add(group);
-  const wire = new T.MeshStandardMaterial({ color: 0x33272e, roughness: 0.8 });
+  const wire = surface(new T.MeshStandardMaterial({ color: 0x33272e, roughness: 0.94, metalness: 0 }));
   const arc = new T.LineBasicMaterial({
     color: 0x7cc8ff,
     transparent: true,

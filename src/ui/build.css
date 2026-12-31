@@ -234,7 +234,7 @@
 .b-cost .met {
   color: #12547c;
 }
-.b-cost svg {
+.b-cost :is(svg, img) {
   width: 24px;
 }
 .b-cost b {

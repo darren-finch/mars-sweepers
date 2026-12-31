@@ -546,7 +546,7 @@ export function beltStart(
   ground = openGround(state),
 ) {
   const { world, colony } = state;
-  const { byId, ramps } = occupancy(colony);
+  const { byId } = occupancy(colony);
   const source = byId.get(from);
   if (!validDeck(start)) return { reason: 'Choose a height from 1 to 4 m.' };
   if (from != null ? !source : !validCell(world, fromCell)) return { reason: 'Choose a starting point.' };
@@ -558,7 +558,7 @@ export function beltStart(
   } else if (source.path) {
     const sourceIndex = source.path.indexOf(fromCell ?? source.path.at(-1));
     if (sourceIndex < 0) return { reason: 'Aim at a cell on the belt.' };
-    if (ramps.has(source.path[sourceIndex])) return { reason: 'Join the belt on a level stretch.' };
+    if (sourceIndex !== source.path.length - 1) return { reason: 'Start this belt at the end of the run.' };
     starts = taps(world, source, sourceIndex).map(d => ({ ...d, port: sourceIndex }));
   } else {
     const outputs = aimed(world, source, 'outputs', fromCell);
@@ -635,7 +635,7 @@ export function route(
   if (dest) {
     const destIndex = dest.path?.indexOf(toCell ?? dest.path[0]);
     if (destIndex < 0) return { reason: 'Aim at a cell on the belt.' };
-    if (dest.path && ramps.has(dest.path[destIndex])) return { reason: 'Join the belt on a level stretch.' };
+    if (dest.path && destIndex !== 0) return { reason: 'Join this belt at its start.' };
     const inputs = dest.path ? taps(world, dest, destIndex) : aimed(world, dest, 'inputs', toCell);
     if (!inputs.length) return { reason: `${name(dest)} has no input.` };
     const level = inputs.filter(dock => dock.deck === end);

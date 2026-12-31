@@ -14,6 +14,7 @@ Older answered questions are in [`plan/archive/open-questions-answered.md`](arch
 | 48 | Which client ships on Steam? | Windows Tauri wrap with WebView2. Keep the current JavaScript game. Mac, Linux and phones are out of scope for that Steam client. Detail is in plan 24 |
 | 49 | Lore first, or client first? | BCI lore on Mars first, current engine. Other worlds next. The owner later asked to start the Windows wrap in parallel |
 | 51 | Where does a new game start? | Mars, at Landfall. After plan 25, dust starts immediately outside the hub |
+| 56 | New title? | I Want A Promotion |
 | 57 | Keep any of the buried-colony mystery? | BCI survey ruins. The promotion joke is the spine |
 | 59 | When can the campaign rocket be built on Mars? | Earth rocket after Frostline, Landfall pad. Plan 25 flies it home for Super Senior Janitor |
 | 60 | Does Mars have a campaign ending after the BCI rewrite? | Super Senior Janitor after the Earth flight. CEO waits for the full solar-system release |
@@ -34,7 +35,6 @@ Older answered questions are in [`plan/archive/open-questions-answered.md`](arch
 | 53 | Campaign length on medium? | Mars campaign about 35 hours. Postgame 100+ hours. CEO about 300 hours. See plan 26 | Plan 24 |
 | 54 | What happens to old Mars saves? | Keep current saves loading. Swap the story to BCI. A later multi-world campaign can import a Mars posting | Plan 24, 25 |
 | 55 | Does the browser game stay? | Yes. The live site stays. Steam is the Windows Tauri wrap of the same game | Plan 24 |
-| 56 | New title? | Needed. Mars Sweepers will not fit. Owner picks the name | Plan 24 |
 | 58 | Can co-op players stand on different worlds? | Yes. The server ticks every visited world | Plan 24 |
 | 62 | When do storms start restaining finished ground? | In the Mars postgame, after the player returns from Earth | Plan 26 |
 | 63 | When do dust pits open? | In the Mars postgame, with the boss mining blueprints | Plan 26 |

@@ -1,13 +1,30 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDINGS, buildCost, goods, ITEMS, RECIPES, isFixed } from '../src/data/factory.js';
+import { BUILDINGS, buildCost, goods, ITEMS, RECIPES, ROOFS, isFixed } from '../src/data/factory.js';
 import { TOOLS, VEHICLES } from '../src/data/kit.js';
-import { ACTIONS } from '../src/data/interface.js';
+import { ACTIONS, pickSplash, SPLASHES } from '../src/data/interface.js';
 import { BIOMES, PLANETS } from '../src/data/planet.js';
 import { ORBIT, SCENERY } from '../src/data/scenery.js';
 
 test('ground pound defaults to Ctrl', () => {
   assert.equal(ACTIONS.find(action => action.id === 'pound').key, 'ControlLeft');
+});
+
+test('the title screen has a pile of splash jokes and never repeats the last one', () => {
+  assert.ok(SPLASHES.length >= 20);
+  assert.equal(new Set(SPLASHES).size, SPLASHES.length);
+  assert.ok(SPLASHES.includes('Promotions come with a price'));
+  assert.ok(SPLASHES.includes('Check blueprint sizes next time'));
+  for (const line of SPLASHES) {
+    assert.ok(line.length > 8 && line.length <= 42, line);
+    assert.doesNotMatch(line, /BCI sent you to Mars/);
+  }
+  let last = SPLASHES[0];
+  for (let i = 0; i < 40; i++) {
+    const next = pickSplash(last, () => 0);
+    assert.notEqual(next, last);
+    last = next;
+  }
 });
 
 test('goods read naturally in a sentence', () => {
@@ -68,4 +85,19 @@ test('all construction and Mk upgrades have positive resource costs', () => {
       for (const [item, n] of cost) assert.ok(ITEMS[item] && n > 0, `${kind} needs ${item}`);
     }
   }
+});
+
+test('every building except a belt has a height a contractor can stand on', () => {
+  for (const kind of Object.keys(BUILDINGS)) {
+    if (kind === 'belt') {
+      assert.equal(ROOFS[kind], undefined);
+      continue;
+    }
+    assert.ok(ROOFS[kind] > 0, `${kind} has no stand height`);
+  }
+});
+
+test('every vehicle has a height a contractor can stand on', () => {
+  for (const [kind, car] of Object.entries(VEHICLES))
+    assert.ok(car.roof > 0, `${kind} has no stand height`);
 });

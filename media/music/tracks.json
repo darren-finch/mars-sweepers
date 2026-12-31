@@ -1,0 +1,70 @@
+{
+  "menu": {
+    "id": "menu",
+    "title": "Contract Call",
+    "seconds": 97.72,
+    "loop": true
+  },
+  "tracks": [
+    {
+      "id": "red-dust-run",
+      "title": "Red Dust Run",
+      "seconds": 151.9,
+      "loop": false
+    },
+    {
+      "id": "sweep-line",
+      "title": "Sweep Line",
+      "seconds": 156.32,
+      "loop": false
+    },
+    {
+      "id": "belt-parade",
+      "title": "Belt Parade",
+      "seconds": 149.77,
+      "loop": false
+    },
+    {
+      "id": "low-orbit",
+      "title": "Low Orbit",
+      "seconds": 164.28,
+      "loop": false
+    },
+    {
+      "id": "glass-dunes",
+      "title": "Glass Dunes",
+      "seconds": 152.63,
+      "loop": false
+    },
+    {
+      "id": "night-shift",
+      "title": "Night Shift",
+      "seconds": 160.2,
+      "loop": false
+    },
+    {
+      "id": "hopper-hop",
+      "title": "Hopper Hop",
+      "seconds": 148.47,
+      "loop": false
+    },
+    {
+      "id": "frost-cap",
+      "title": "Frost Cap",
+      "seconds": 165.41,
+      "loop": false
+    },
+    {
+      "id": "long-haul",
+      "title": "Long Haul",
+      "seconds": 155.49,
+      "loop": false
+    },
+    {
+      "id": "clean-horizon",
+      "title": "Clean Horizon",
+      "seconds": 150.47,
+      "loop": false
+    }
+  ]
+}

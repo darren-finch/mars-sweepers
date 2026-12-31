@@ -1,10 +1,10 @@
-# Mars Sweepers: briefing for coding agents
+# I Want A Promotion: briefing for coding agents
 
 Read this file first, every session. It tells you what the project is, where everything lives, the rules for changing it, and how to finish each stage.
 
 ## 1. What you are building
 
-Mars Sweepers is a first-person 3D cleaning and factory game that runs in a web browser.
+I Want A Promotion is a first-person 3D cleaning and factory game. The first posting is Mars. The project folder is still named Mars Sweepers.
 The player cleans an entire round planet of Mars, region by region, across five biomes of dust. They start with a toothbrush and grow to a planet-wide factory with unlimited robots.
 There is no money in play: everything is built from resources.
 The story is BCI: a janitor sent to Mars, with Ledger as an assistant who types his lines.
@@ -181,10 +181,11 @@ Keep the current build's look:
 | `npm run story` | Photographs every shot of the opening and the promotion | Run it after changing a story scene, a character or Landfall |
 | `npm run weather` | Photographs the storm and the local weathers | Run it after changing weather or lighting |
 | `npm run listen` | Plays the game in Chrome and measures the loudness of each moment | Run it after changing any sound. It cannot judge how something sounds; `tools/audition.html` lets the owner do that |
-| `npm run desktop` | Opens the game in a Windows Tauri window | Needs Rust, MSVC and WebView2. `npm run desktop-build` makes the installer |
+| `npm run desktop` | Opens the game in a Windows Tauri window | Needs Rust, MSVC and WebView2. `npm run desktop-build` makes the installer. Playtesting and interactive checks go through this window |
 | Local server | Run the game from files | Any static server, for example `npx serve .` or `python -m http.server 8000`, then open `http://localhost:8000` |
 
 - **The owner works on Windows.** Scripts and commands must work in PowerShell. Use Node for scripts, not Bash-only shell tricks.
+- **Playtesting goes through the Tauri window.** Open it with `npm run desktop`. Unit tests still run in Node.
 - **Pacing targets** (from `plan/03-progression.md` and `plan/26-long-game.md`): Mars campaign about 10 h small, 35 h medium, 75 h large. Postgame 50+ h, 100+ h, 200+ h. CEO about 150 h, 300 h and 1,000 h. A very efficient factory should be up to 40% faster.
 - **No-grind rule:** during the Mars campaign the next unlock is never more than 10, 15 or 20 minutes away on small, medium or large. After Mars, see plan 26.
 
@@ -283,7 +284,10 @@ When the owner changes a design decision, record it here and update the matching
 | 30 Dec 2026 | Built plan 25. The owner asked for every model to be rebuilt by hand except the finds, so the imported kits are gone. Details settled while building: the Earth rocket is placed by its advancement on the nearest free ground to Landfall; the first flight earns the promotion and later ones only replay it; in co-op the host sees the office and the crew see the rocket leave; new co-op contractors still arrive outside Landfall and Ledger rolls out to them; achievements 89, 96 and 97 keep their save keys; the first goal stays until about 5 kg is swept; a storm's front takes about half a minute to spread | 01, 09, 10, 25, AGENTS |
 | 30 Dec 2026 | Steam client is a Windows Tauri wrap with WebView2. Keep the current JavaScript game. Electron, Godot and a Rust rewrite are not the Steam path. Mac, Linux and phones are out of scope for that client. The browser game stays. Question 48 is answered. Detail is in plan 24 | 11, 24, AGENTS |
 | 30 Dec 2026 | The owner asked to start the Windows Tauri wrap in parallel with the remaining Mars work. The wrap does not add Venus. Steamworks stays later | 00, 09, 10, 11, 24, AGENTS |
+| 30 Dec 2026 | The main menu has its own looping track and hover, press and back sounds. In a world, ten space tracks of about two to three minutes play one at a time, at random, with silence between them | 09, AGENTS |
 | 30 Dec 2026 | Voice chat is removed. Text chat stays. Colony projects share the hub's goods: everything in the hub counts, stays free to build with, and is used only when a whole phase is ready. A belt can start at any input, including Landfall's, and the wheel or R turns a belt that starts on the ground or on another belt. Medium rocks of 0.6 m and up stop people on foot; they can be jumped, and vehicles roll over them. In co-op, everyone and everything a screen cannot predict is drawn a moment behind the server. Robots sweep only patches that still hold dust, and turn back at once when someone else finishes a region | 03, 05, 06, 09, 16, 25, AGENTS |
+| 30 Dec 2026 | The game is named I Want A Promotion. Question 56 is answered. Playtesting and interactive checks go through the Tauri window | 11, 24, AGENTS |
+| 30 Dec 2026 | A new belt may leave only the end of a run and join only the start of a run. Splitters and mergers make branches. Ramp towers change height; belt bridges cross at the same height | 06, AGENTS |
 
 ## 10. Starting prompts
 

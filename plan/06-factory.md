@@ -69,7 +69,7 @@ This should only happen in exceptional cases. If it does, the player is never st
 
 - **Routing:** belts run cell to cell on the 1 m hex build grid, so a belt can leave a cell in up to six directions. Standard deck heights are 1 m, 2 m, 3 m and 4 m. Stacked belts share a gantry. A ramp tower changes deck by 1 m. See archive/13-finish-panels-belts.md.
 - **Appearance:** treads move in the direction of travel. Nearby loads show recognizable goods or marked dust containers on the metre that actually holds them, moving at belt speed. A load stays one load until a splitter or merger handles it. Respect reduced motion.
-- **Placing:** start and end on open ground, a belt end, the side of a belt or an appropriate machine port. The first click may be either end: an input locks the destination, then the route runs from the source. Before the first click, the ghost is the first metre of belt. Goods move from the source to the sink and queue at open ends. The preview shows length, deck and cost. Drop any building that has both an input and an output onto a compatible run to splice it in, without losing cargo or paying for the belt twice. Splitters, mergers, filters and priority splitters still splice the same way.
+- **Placing:** start and end on open ground, the end of a belt, the start of a belt, or an appropriate machine port. A new belt cannot tap the middle or the side of a run; use a splitter or merger for that. The first click may be either end: an input locks the destination, then the route runs from the source. Before the first click, the ghost is the first metre of belt. Goods move from the source to the sink and queue at open ends. The preview shows length, deck and cost. Drop any building that has both an input and an output onto a compatible run to splice it in, without losing cargo or paying for the belt twice. Splitters, mergers, filters and priority splitters still splice the same way.
 - **Upgrading:** select a belt line and choose Upgrade. The whole line is upgraded in one action if the hub has the parts.
 
 ### Logistics buildings
@@ -81,7 +81,8 @@ This should only happen in exceptional cases. If it does, the player is never st
 | Merger | Landing | Up to three inputs, one output |
 | Filter splitter | Foundry | Sends chosen items one way and everything else another |
 | Priority splitter | Foundry | Fills one output first, overflow to the others |
-| Belt bridge | Quarry | Lets one belt cross over another |
+| Ramp tower | Landing | Lifts or lowers one belt by 1 m. The belt runs straight through it |
+| Belt bridge | Quarry | Lets one belt hop over another at the same height. It does not change height |
 | Unloader | Quarry | Takes items out of a crate, silo or hub onto a belt, so goods stored in a hub can feed a factory |
 | Robot dock | Landing (with the Crumb robot) | Home for Crumb robots: 8 slots at Mk.1 up to 24 at Mk.5, a dust buffer, needs power and a belt or launcher out. See 05-robots.md |
 | Priority beacon | Landing | Tells robots where to work first |

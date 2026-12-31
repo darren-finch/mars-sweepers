@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Mars Sweepers</title>
+    <title>I Want A Promotion</title>
     <meta
       name="description"
       content="BCI sent you to Mars, and the blueprints cover the whole planet. Explore five biomes and clean every region, starting with one toothbrush."
@@ -83,7 +83,9 @@
           <b id="kg"></b>
           <span id="capacity"></span>
         </div>
-        <div id="jets" hidden><span>Jets</span><progress id="fuel" max="1" value="1" aria-label="Jump jet fuel"></progress></div>
+        <div id="jets" hidden>
+          <span>Jets</span><progress id="fuel" max="1" value="1" aria-label="Jump jet fuel"></progress>
+        </div>
         <div id="recharge" hidden></div>
         <div id="toolBlock" hidden></div>
         <div id="speed" hidden></div>
@@ -130,10 +132,8 @@
       <aside class="titlePanel">
         <div id="homeScreen" class="titleScreen">
           <div class="agency"><i></i> Big Capitalist Incorporation</div>
-          <h1>Mars<br />Sweepers</h1>
-          <p class="lead">
-            BCI sent you to Mars. The blueprints cover the whole planet. You have one toothbrush.
-          </p>
+          <h1>I Want A<br />Promotion</h1>
+          <p class="lead" id="splash">Promotions come with a price</p>
           <div class="titleMenu" role="menu">
             <button id="bPlay" type="button" class="on">Play</button>
             <button id="bNew" type="button">New world</button>
@@ -141,7 +141,6 @@
             <button id="bSettings" type="button">Settings</button>
             <button id="bQuit" type="button">Quit</button>
           </div>
-          <p class="foot">Saves stay in this browser, on this address.</p>
         </div>
         <div id="worldsScreen" class="titleScreen" hidden>
           <h2>Saved worlds</h2>
@@ -179,15 +178,9 @@
             >World name <input id="worldName" maxlength="40" placeholder="Red plains"
           /></label>
           <div id="planets">
-            <button id="pl_small" type="button">
-              <b>Small planet</b><small></small>
-            </button>
-            <button id="pl_medium" type="button">
-              <b>Medium planet</b><small></small>
-            </button>
-            <button id="pl_large" type="button">
-              <b>Large planet</b><small></small>
-            </button>
+            <button id="pl_small" type="button"><b>Small planet</b><small></small></button>
+            <button id="pl_medium" type="button"><b>Medium planet</b><small></small></button>
+            <button id="pl_large" type="button"><b>Large planet</b><small></small></button>
           </div>
           <div class="titleActs">
             <button id="createWorld" type="button" class="on">Create world</button>

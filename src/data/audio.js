@@ -97,6 +97,28 @@ export const MUSIC = {
   ],
 };
 
+// Streamed tracks in media/music/. The menu piece loops. In a world, one of the
+// others plays, then silence, then another at random, never the same twice running.
+export const PLAYLIST = {
+  menu: 'menu',
+  tracks: [
+    'red-dust-run',
+    'sweep-line',
+    'belt-parade',
+    'low-orbit',
+    'glass-dunes',
+    'night-shift',
+    'hopper-hop',
+    'frost-cap',
+    'long-haul',
+    'clean-horizon',
+  ],
+  firstMin: 8,
+  firstMax: 18,
+  gapMin: 45,
+  gapMax: 120,
+};
+
 // Recorded sounds, mixed with the code-made ones above. Names match media/sound/.
 export const SAMPLES = {
   wander: 0.045, // How far pitch may drift from one play to the next.
@@ -108,6 +130,9 @@ export const SAMPLES = {
 // of the code-made cue stays underneath once they are loaded.
 export const RECORDED = {
   press: { keep: 0, play: [['press', 0.22]] },
+  menuHover: { keep: 0, play: [['menuHover', 0.16]] },
+  menuPress: { keep: 0, play: [['menuPress', 0.28]] },
+  menuBack: { keep: 0, play: [['menuBack', 0.26]] },
   bag: { keep: 0, play: [['bag', 0.5]] },
   place: {
     keep: 0.5,

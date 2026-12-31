@@ -9,6 +9,7 @@ import { generate } from '../src/world/generate.js';
 import { neighbours, regionAt } from '../src/world/grid.js';
 import { direction, dot, unit } from '../src/world/surface.js';
 import { begin, act, aim } from '../src/sim/commands.js';
+import { standHeight } from '../src/sim/collide.js';
 import { equipment } from '../src/sim/kit.js';
 import { brush } from '../src/sim/brush.js';
 
@@ -179,6 +180,18 @@ test('a parked vehicle is solid', () => {
   assert.ok(gap(world, p.p, car.p) > VEHICLES.roller.size * 0.85);
 });
 
+test('a contractor can land on a parked vehicle', () => {
+  const { p, step, world, cars } = fleet(['roller']);
+  const [car] = cars;
+  const roof = VEHICLES.roller.roof;
+  p.p = [...car.p];
+  p.altitude = roof + 1.2;
+  p.velocity = -3;
+  step({}, 50);
+  assert.ok(Math.abs(p.altitude - roof) < 0.08, `landed at ${p.altitude} m`);
+  assert.ok(standHeight(world, p.p) >= roof - 0.01);
+});
+
 const metres = (world, a, b) => Math.acos(Math.min(1, dot(a, b))) * world.radius;
 
 test('jump jets climb to their ceiling, steer, run dry and land softly', () => {
@@ -243,8 +256,10 @@ test('a ground pound works from a hover, and nobody lands inside a rock', () => 
   p.p = direction(world, rock);
   Object.assign(p, { altitude: 15, velocity: 0, fuel: 1, hovering: false });
   step({}, 8 * hz);
-  assert.equal(p.altitude, 0);
-  assert.ok(metres(world, p.p, direction(world, rock)) > PROPS.large[1]);
+  const roof = standHeight(world, p.p);
+  assert.ok(roof > 1, `rock roof ${roof} m`);
+  assert.ok(Math.abs(p.altitude - roof) < 0.08, `landed at ${p.altitude} m, not on the rock`);
+  assert.ok(metres(world, p.p, direction(world, rock)) < 0.2, 'the landing slid off the rock');
 });
 
 test('the leaf blower icon and help text describe a hopper delivery', async () => {

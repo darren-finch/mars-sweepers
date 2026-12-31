@@ -1,5 +1,55 @@
 # Changelog
 
+## 31 December 2026: Press goods, roofs and metal wear
+
+**Factory**
+- Joined belts, including through splitters and mergers, fill to the last tile behind a machine. A store still holds a wrong ingredient back from a press or other multi-slot machine.
+- A merger now sends goods the next machine cannot take all the way to the last tile of the outgoing belt, instead of piling them in the merger.
+- A working press shows the goods of the current batch on the anvil, under the hammer.
+- A machine panel names the goods actually sitting in each slot. If a leftover from the last recipe cannot be used, the panel says what the current recipe needs.
+
+**Movement**
+- You can land on machines, hoppers, ramps, splitters, mergers and every other raised thing except a belt, jump from them, and walk off the edge.
+- Landing on the rim of a splitter or merger stays on the roof. Parked vehicles, rocks, landmarks and Landfall cabinets have a stand height as well.
+
+**Look**
+- Worn spots on large metal faces wander at several sizes, so the same blot no longer tiles every metre.
+- Tools, suit modules, vehicles, robots and goods show pictures of their 3D models. The build hammer is included. Jump-jet nozzles point down.
+
+**Tested:** 326 unit tests, the balance simulator, the autopilot on all three planets, and `npm run coop-check`. In Chrome: a jump onto a splitter and a merger that stayed on the roof; shop Tools, Suit, Vehicles and Robots with 3D pictures; Jump jets with the nozzles down; small, medium and large worlds with no console errors.
+
+## 30 December 2026: Factory playtest fixes
+
+**Belts**
+- Goods fill every joined belt to the last tile when a machine is full or cannot take the item. The machine still refuses the wrong goods.
+- A belt may leave only the end of a run and join only the start of a run. Side taps are gone; splitters and mergers still splice onto a run.
+- Ramp towers and belt bridges can start or finish a join at those ends, including on the climb. Goods keep moving through a ramp onto the next belt.
+- The blueprints and look-at lines say what a ramp tower and a belt bridge each do.
+
+**Machines and power**
+- A machine panel shows how much each batch takes, what it makes, and how many seconds it runs.
+- Foundry now says the new machines need power, and that Landfall can run the first ones beside the hub.
+
+**Look**
+- Paint, rubber, glass, copper and iron now use different finishes. Iron plates and other bare metal catch the light, with rougher worn spots, while the models stay low poly.
+
+**Tested:** 315 unit tests, the balance simulator, `npm run look`, `npm run rocks`, and the autopilot on all three planets. In Chrome: small, medium and large Creative worlds; the press recipe line; ramp tower and belt bridge look-at and blueprint text; iron plates, ingots, copper wire, glass and brick up close.
+
+## 30 December 2026: I Want A Promotion
+
+- The game is now called **I Want A Promotion**. The title screen, window and desktop app use that name.
+- The title screen no longer says saves stay in this browser.
+- The line under the title is now a random joke, such as “Promotions come with a price.”
+- Tools, vehicles, robots and suit modules now show pictures of their 3D models on the hotbar, in the backpack and in the shop.
+- The shop has a 3D view on the right. Drag it to turn the selected kit.
+- The old drone no longer plays under the new tracks.
+- The new music is slower and more spacious, with a light pulse still under it.
+
+## 30 December 2026: Desktop wrap finds Cargo in an old terminal
+
+- `npm run desktop` now looks in the usual Cargo folder if that terminal cannot see `cargo` yet.
+- The desktop window stays open when the game is already being served on port 8000.
+
 ## 30 December 2026: Playtest fixes
 
 **Co-op**

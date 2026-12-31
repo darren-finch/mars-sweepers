@@ -20,8 +20,12 @@ const PAINT = new Map([
   [0x18303f, 0x14222c],
   [0x57c9d3, 0x4f9ba1],
 ]);
-const METALS = new Set([0x9aa0ab, 0x989fab, 0x565b6b]);
-const GLASS = new Set([0x183949, 0x18303f]);
+const METALS = new Set([
+  0x9aa0ab, 0x989fab, 0x565b6b, 0xb0c5d8, 0xcad6e5, 0x8d9096, 0x69788b, 0x68617d, 0xa29ca8, 0x8c8a8c,
+]);
+const GLASS = new Set([0x183949, 0x18303f, 0x71e0eb]);
+const RUBBER = new Set([0x33272e, 0x3b3639]);
+const COPPER = new Set([0xe97c39, 0xffac51]);
 
 export function tone(hex) {
   const known = PAINT.get(hex);
@@ -36,10 +40,14 @@ export function tone(hex) {
 // How a paint reflects light, unless a model says otherwise.
 export const finish = hex =>
   METALS.has(hex)
-    ? { metalness: 0.55, roughness: 0.46 }
-    : GLASS.has(hex)
-      ? { metalness: 0.35, roughness: 0.14 }
-      : { roughness: 0.78 };
+    ? { metalness: 0.88, roughness: 0.28 }
+    : COPPER.has(hex)
+      ? { metalness: 0.8, roughness: 0.34 }
+      : GLASS.has(hex)
+        ? { metalness: 0.08, roughness: 0.08 }
+        : RUBBER.has(hex)
+          ? { metalness: 0, roughness: 0.94 }
+          : { metalness: 0.04, roughness: 0.58 };
 
 /* ---------- Surfaces ---------- */
 
@@ -78,6 +86,19 @@ export function surface(material, { dust = 0, painted = false } = {}) {
         uniform sampler2D grain;
         float worn(vec3 w,vec3 p) {
           return dot(w,vec3(texture2D(grain,p.yz).r,texture2D(grain,p.xz).r,texture2D(grain,p.xy).r));
+        }
+        // Large metal faces used to show the same blot every metre. Warp the grain
+        // and mix sizes that never line up, so the worn patches wander.
+        float blot(vec3 w,vec3 p) {
+          float warp=worn(w,p*.041+1.9);
+          vec3 q=p+(warp-.5)*2.8;
+          vec3 r=vec3(q.x*.71-q.z*.70,q.y*.97+q.x*.11,q.x*.70+q.z*.71);
+          vec3 s=vec3(q.z*.83+q.x*.19,q.y*.91-q.z*.07,-q.x*.83+q.z*.56);
+          float a=worn(w,q*.173+1.7);
+          float b=worn(w,r*.097+8.1);
+          float c=worn(w,s*.061+4.6);
+          float d=worn(w,q*.029+11.2);
+          return a*.27+b*.26+c*.25+d*.22;
         }`,
       )
       .replace(
@@ -85,7 +106,7 @@ export function surface(material, { dust = 0, painted = false } = {}) {
         `#include <color_fragment>
         vec3 side=pow(abs(normalize(face)),vec3(4.));
         side/=side.x+side.y+side.z;
-        float wash=worn(side,made*.13),scuff=worn(side,made*.9+.37);
+        float wash=worn(side,made*.13),scuff=blot(side,made);
         // Seams between panels: courses of plates, some of them split.
         vec2 sheet=side.y>.5 ? made.xz : side.x>.5 ? made.zy : made.xy;
         vec2 fine=fwidth(sheet);
@@ -94,10 +115,17 @@ export function surface(material, { dust = 0, painted = false } = {}) {
         vec2 gap=vec2(abs(fract(sheet.x/2.3+course*.37)-.5)-.5,abs(fract(sheet.y/1.18+.31)-.5)-.5)*vec2(-2.3,-1.18);
         vec2 seams=1.-smoothstep(vec2(.004),vec2(.009)+fine*1.2,gap);
         float seam=max(seams.y*step(.3,fract(odd*7.13)),seams.x*step(.5,odd))*(1.-smoothstep(.012,.05,max(fine.x,fine.y)));
-        // Bare metal is the paint with almost no colour in it.
-        float high=max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b);
-        float low=min(min(diffuseColor.r,diffuseColor.g),diffuseColor.b);
-        float steel=${painted ? '(1.-smoothstep(.12,.24,(high-low)/max(high,.001)))*smoothstep(.07,.13,high)*(1.-smoothstep(.45,.6,high))' : '0.'};
+        // Classify in display colour. Linear RGB makes a pale iron plate look too
+        // colourful, so it would otherwise stay as dull as painted cream.
+        vec3 paint=pow(max(diffuseColor.rgb,vec3(1e-5)),vec3(.4545));
+        float high=max(max(paint.r,paint.g),paint.b);
+        float low=min(min(paint.r,paint.g),paint.b);
+        float sat=(high-low)/max(high,.001);
+        float cool=smoothstep(-.04,.02,paint.b-paint.r);
+        float steel=(1.-smoothstep(.12,.32,sat))*smoothstep(.16,.3,high)*cool*(1.-smoothstep(.88,.96,high));
+        float copper=smoothstep(.62,.74,paint.r)*smoothstep(.16,.28,paint.r-paint.g)*(1.-steel);
+        float glass=smoothstep(.55,.7,paint.g)*smoothstep(.18,.32,paint.g-paint.r)*(1.-steel);
+        float metal=max(steel,copper);
         diffuseColor.rgb*=(.9+.2*wash)*(1.-.07*smoothstep(.55,.7,scuff))*(.965+.07*odd);
         diffuseColor.rgb*=1.-.34*seam;
         ${
@@ -106,20 +134,22 @@ export function surface(material, { dust = 0, painted = false } = {}) {
           +.1*smoothstep(.55,.95,face.y)*smoothstep(.4,.7,wash);
         settled*=${dust.toFixed(2)};
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.115,.06),settled);
-        steel*=1.-settled;`
+        metal*=1.-settled;`
             : 'const float settled=0.;'
         }`,
       )
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
-        roughnessFactor=mix(roughnessFactor,.44,steel);
-        roughnessFactor=clamp(roughnessFactor+(scuff-.5)*.3+settled*.5,.08,1.);`,
+        float roughMetal=mix(.2,.56,smoothstep(.32,.78,scuff));
+        roughnessFactor=mix(roughnessFactor,roughMetal,metal);
+        roughnessFactor=mix(roughnessFactor,.1,glass);
+        roughnessFactor=clamp(roughnessFactor+(scuff-.5)*.22+settled*.5,.06,1.);`,
       )
       .replace(
         '#include <metalnessmap_fragment>',
         `#include <metalnessmap_fragment>
-        metalnessFactor=max(metalnessFactor,steel*.55)*(1.-settled);`,
+        metalnessFactor=mix(mix(metalnessFactor,.9,metal),.08,glass)*(1.-settled);`,
       );
     if (painted)
       shader.fragmentShader = shader.fragmentShader.replace(
@@ -127,7 +157,7 @@ export function surface(material, { dust = 0, painted = false } = {}) {
         'totalEmissiveRadiance+=lamps;',
       );
   };
-  material.customProgramCacheKey = () => `surface-${dust}-${painted}`;
+  material.customProgramCacheKey = () => `surface-${dust}-${painted}-blot2`;
   return material;
 }
 
@@ -149,7 +179,7 @@ export function weatherModel(model, dust) {
 
 /* ---------- Light ---------- */
 
-const AMBIENT = 0.62;
+const AMBIENT = 0.78;
 let ambient = 1;
 // Reflections come from a still picture of the sky, so they have to dim with it.
 export function dimReflections(share) {

@@ -105,34 +105,39 @@ test('an open line holds its load, then feeds an extension one metre per tick', 
   assert.equal(final.from, null);
 });
 
-test('side branches tap and feed at the chosen metre without duplicating cargo', () => {
-  const { colony, build, line, run, total } = setup();
+test('goods climb a ramp and keep moving onto the next belt', () => {
+  const { colony, build, line, run } = setup();
+  const hopper = build('hopper', 16);
+  const crate = build('crate', 44);
+  build('ramp', 24, 0, { deck: 1 });
+  build('ramp', 34, 0, { deck: 1 });
+  const climb = line({ from: hopper.id, toCell: at(28), start: 1, end: 2 });
+  assert.ok(climb.path.includes(at(24)));
+  const onward = line({ from: climb.id, to: crate.id, start: 2, end: 1 });
+  assert.ok(onward.path.includes(at(34)));
+  hopper.output.iron = 24;
+  run(80);
+  assert.ok(crate.output.iron > 0, 'goods never left the ramp');
+  assert.equal(onward.from, climb.id);
+});
+
+test('a belt only leaves the end of a run and only joins at the start', () => {
+  const { s, colony, build, line, run, total } = setup();
   const main = line({ fromCell: at(18), toCell: at(46) });
-  const spur = line({ from: main.id, fromCell: at(34), toCell: at(34, 10) });
-  const feed = line({ fromCell: at(26, -10), to: main.id, toCell: at(26) });
-  assert.ok(cellRing(world, at(34)).includes(spur.path[0]));
-  assert.ok(cellRing(world, at(26)).includes(feed.path.at(-1)));
+  assert.match(route(s, { from: main.id, fromCell: at(34), toCell: at(34, 10) }).reason, /end of the run/);
+  assert.match(route(s, { fromCell: at(26, -10), to: main.id, toCell: at(26) }).reason, /at its start/);
+  const spur = line({ from: main.id, toCell: at(46, 10) });
+  const feed = line({ fromCell: at(18, -10), to: main.id });
+  assert.ok(cellRing(world, at(46)).includes(spur.path[0]));
+  assert.ok(cellRing(world, at(18)).includes(feed.path.at(-1)));
   feed.segments.at(-1).iron = 1;
   run(1);
-  assert.equal(main.segments[main.path.indexOf(at(26))].iron, 1);
-  for (let i = 0; i < 6; i++) {
-    feed.segments[0].iron = (feed.segments[0].iron || 0) + 1.5;
-    run(2);
-  }
-  run(50);
+  assert.equal(main.segments[0].iron, 1);
+  const hopper = build('hopper', 18, -10, { rotation: (along(18).heading + 1) % 6 });
+  hopper.output.iron = 30;
+  run(80);
   assert.ok(beltView(spur).output.iron > 0 && beltView(main).output.iron > 0);
-  assert.equal(total('iron'), 10);
-  const merger = build('merger', 26);
-  assert.equal(feed.to, merger.id);
-  assert.equal(colony.belts.find(b => b.id === spur.from).path[spur.port], at(34));
-  assert.equal(total('iron'), 10);
-  for (let i = 0; i < 4; i++) {
-    feed.segments.at(-1).plate = (feed.segments.at(-1).plate || 0) + 1;
-    run(2);
-  }
-  run(50);
-  assert.ok(beltView(spur).output.plate > 0);
-  assert.equal(total('plate'), 4);
+  assert.equal(total('iron'), 31);
 });
 
 test('dropping a splitter on a working run preserves the paid cost, cargo and actual ports', () => {
@@ -198,22 +203,20 @@ test('a splitter sends a belt from every output, and a merger takes a belt on ev
   assert.equal(out.path[0], join.outputs[0].cell);
 });
 
-test('a merger dropped at a side join combines both incoming lines without losing stock', () => {
+test('a merger combines two incoming lines without losing stock', () => {
   const { colony, line, build, run, total } = setup();
   const a = build('hopper', 18);
   const b = build('hopper', 32, -12, { rotation: (along(32).heading + 1) % 6 });
   const crate = build('crate', 48);
-  const main = line({ from: a.id, to: crate.id });
-  line({ from: b.id, to: main.id, toCell: at(32) });
-  a.output.iron = b.output.plate = 90;
-  run(16);
   const merger = build('merger', 32);
-  const feeds = colony.belts.filter(b => b.to === merger.id);
-  assert.equal(feeds.length, 2);
-  assert.equal(new Set(feeds.map(b => b.path.at(-1))).size, 2);
+  line({ from: a.id, to: merger.id });
+  line({ from: b.id, to: merger.id });
+  line({ from: merger.id, to: crate.id });
+  a.output.iron = b.output.plate = 90;
+  assert.equal(colony.belts.filter(belt => belt.to === merger.id).length, 2);
+  run(200);
   assert.equal(total('iron'), 90);
   assert.equal(total('plate'), 90);
-  run(200);
   assert.deepEqual(crate.output, { iron: 90, plate: 90 });
 });
 
@@ -262,18 +265,22 @@ test('moving a sender preserves the selected tap, and a resumed joined flow stay
   const { s, colony, line, build, send, run } = setup();
   const hopper = build('hopper', 24, -10, { rotation: (along(24).heading + 1) % 6 });
   const main = line({ fromCell: at(18), toCell: at(42) });
-  const feed = line({ from: hopper.id, to: main.id, toCell: at(24) });
+  const feed = line({ from: hopper.id, to: main.id });
   const kiln = build('kiln', 54);
   line({ from: main.id, to: kiln.id });
   send('move', { target: hopper.id, cell: at(24, -12), rotation: hopper.rotation });
-  assert.equal(main.path[feed.slot], at(24));
+  assert.equal(main.path[feed.slot], at(18));
   hopper.output = { iron: 5, red: 60 };
   run(20);
   const resumed = { world: s.world, colony: structuredClone(colony) };
   run(100);
   for (let i = 0; i < 100; i++) flow(resumed);
   assert.deepEqual(resumed.colony, colony);
-  assert.equal(hopper.output.iron, 5);
+  const iron =
+    (hopper.output.iron ?? 0) +
+    colony.belts.reduce((n, belt) => n + belt.segments.reduce((m, part) => m + (part.iron ?? 0), 0), 0);
+  assert.equal(iron, 5);
+  assert.equal(kiln.input[0].iron, undefined);
   assert.ok(kiln.output.brick > 0);
 });
 

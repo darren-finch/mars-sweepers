@@ -332,7 +332,7 @@ function frame(now) {
   previous = now;
   if (!view || frozen || mode === 'loading' || document.hidden) return;
   if (mode === 'title') {
-    sound.update({ playing: false, music: true });
+    sound.update({ playing: false, music: true, musicScene: 'title' });
     view.draw(state, true, { yaw: calm ? 0 : delta * 0.045 }, true);
     return;
   }
@@ -346,13 +346,13 @@ function frame(now) {
       coop.replay();
     }
     ui.story();
-    sound.update({ playing: false, music: false, state });
+    sound.update({ playing: false, music: false, musicScene: 'off', state });
     return;
   }
   // Nobody can stop the clock for everyone else.
   if (ui.paused && !coop) {
     // Keep drawing so display and graphics changes show, but let no time pass.
-    sound.update({ playing: false, state });
+    sound.update({ playing: false, musicScene: 'off', state });
     view.draw(state, space);
     return;
   }
@@ -378,6 +378,7 @@ function frame(now) {
   sound.update({
     playing: !space,
     music: true,
+    musicScene: 'play',
     state,
     sweeping: input.sweep && !!state.kit.mk && !state.full,
     lifted: !!input.run,
@@ -393,9 +394,28 @@ function frame(now) {
     save(true).catch(console.error);
   }
 }
+const titleOpen = () => !document.getElementById('title').hidden;
+let hoverButton = null;
 // Every button in the game clicks, without each screen having to say so.
 document.addEventListener('click', ({ target }) => {
-  if (target.closest?.('button')) sound.cue('press');
+  const button = target.closest?.('button');
+  if (!button) return;
+  if (!titleOpen()) return sound.cue('press');
+  sound.cue(button.textContent.trim() === 'Back' || /^bBack/.test(button.id) ? 'menuBack' : 'menuPress');
+});
+document.addEventListener('pointerover', ({ target }) => {
+  if (!titleOpen()) return;
+  const button = target.closest?.('#title button');
+  if (!button || button === hoverButton) return;
+  hoverButton = button;
+  sound.cue('menuHover');
+});
+document.addEventListener('pointerout', ({ target }) => {
+  if (target.closest?.('#title button') === hoverButton) hoverButton = null;
+});
+document.addEventListener('keydown', event => {
+  if (!titleOpen() || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+  sound.cue('menuHover');
 });
 document.addEventListener(
   'keydown',
@@ -410,7 +430,7 @@ document.addEventListener(
 );
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
-  sound.update({ playing: false });
+  sound.update({ playing: false, musicScene: 'off' });
   save(true).catch(console.error);
 });
 

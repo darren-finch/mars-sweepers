@@ -34,7 +34,16 @@ export function waiting(row, state) {
 
 // One dialog with tabs and a status line. Pages return markup; commands are kept
 // in a list so a button only carries its number.
-export function createStation({ id, title, tabs, pages, close, closeKey = 'interact', onCommand }) {
+export function createStation({
+  id,
+  title,
+  tabs,
+  pages,
+  close,
+  closeKey = 'interact',
+  onCommand,
+  afterDraw,
+}) {
   const dialog = document.createElement('dialog');
   dialog.id = id;
   dialog.className = 'station';
@@ -68,6 +77,7 @@ export function createStation({ id, title, tabs, pages, close, closeKey = 'inter
     [page, ...page.querySelectorAll('[data-scroll]')].forEach(
       (node, i) => (node.scrollTop = scrolls[i] ?? 0),
     );
+    afterDraw?.(page, current);
     if (dialog.contains(document.activeElement)) return;
     const again = pick ? `[data-pick="${pick}"]` : cmd && `[data-cmd="${cmd}"]:enabled`;
     ((again && page.querySelector(again)) || dialog.querySelector('[data-close]')).focus({

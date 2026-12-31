@@ -1,6 +1,6 @@
 import { PLANETS, BIOMES } from '../data/planet.js';
 import { LANDING } from '../data/landing.js';
-import { FACTORY, goods, ITEMS } from '../data/factory.js';
+import { FACTORY, goods, ITEMS, RECIPES } from '../data/factory.js';
 import { HAMMER, MONITOR, TOOLS, VEHICLES } from '../data/kit.js';
 import { ROBOT } from '../data/robots.js';
 import { STATIONS } from '../data/scenery.js';
@@ -16,17 +16,19 @@ import { createCinema } from './cinema.js';
 import { createDialogue } from './dialogue.js';
 import { createLab } from './lab-panel.js';
 import { createMonitor } from './monitor-panel.js';
+import { kitPicture, onKitPictures, warmKitPictures } from '../render/kit-preview.js';
 import { createShop } from './shop-panel.js';
 import { createInventory } from './inventory.js';
 import { createBuilder } from './build-menu.js';
+import { slotMismatch } from './machine-slots.js';
 import { beltBlockage, createSitePanel, problemOf, siteName } from './site-panel.js';
 import { cap, withKeys } from './keycap.js';
 import { achievementText, goalLine, projectLine } from './goal.js';
 import { ACHIEVEMENTS } from '../data/achievements.js';
 import { createMilestones } from './milestones.js';
-import { BUILD_KEYS, DISPLAY, LOOK_METRES } from '../data/interface.js';
+import { BUILD_KEYS, DISPLAY, LOOK_METRES, pickSplash } from '../data/interface.js';
 import { createControls } from './controls.js';
-import { describeSlot } from './icons.js';
+import { describeSlot, useKitPictures } from './icons.js';
 import { blockReason, rechargeLines } from './tool-status.js';
 import { createPauseMenu } from './pause.js';
 import { onSettings } from './settings.js';
@@ -174,6 +176,7 @@ export function createUI({
     recall: createRecallPanel({ send: command, close }),
     records: createRecords({ send: command, close, watch: () => startStory('home', latest) }),
   };
+  useKitPictures(kitPicture);
   let controlSite = 0; // The dark base whose controls are open.
   const dialogue = createDialogue({ cue });
   const cinema = createCinema({
@@ -268,6 +271,14 @@ export function createUI({
   }
 
   const inventory = createInventory({ send: command, close });
+  onKitPictures(() => {
+    beltKey = '';
+    if (overlay === 'shop') stations.shop.redraw();
+    if (overlay === 'inventory' && latest) inventory.update(latest);
+    if (overlay === 'lab') stations.lab.redraw();
+    if (overlay === 'monitor') stations.monitor.redraw();
+  });
+  warmKitPictures();
   const site = createSitePanel({ send: command, close, feedback });
   const fresh = []; // Parts of the HUD that just got a new goal.
   const milestones = createMilestones({
@@ -475,6 +486,9 @@ export function createUI({
   function paintHome() {
     homeButtons().forEach((button, i) => button.classList.toggle('on', i === homeIndex));
   }
+  function rollSplash() {
+    write('splash', pickSplash(get('splash').textContent));
+  }
   function paintCreate() {
     const facts = planetFacts(picked);
     options.forEach((button, i) => button.setAttribute('aria-pressed', String(i === picked)));
@@ -577,6 +591,7 @@ export function createUI({
     setOrbit(false);
     get('title').hidden = false;
     get('load').hidden = true;
+    rollSplash();
     showScreen('home');
     drawWorlds();
     enableChoices();
@@ -850,6 +865,10 @@ export function createUI({
         ? ['This transit pad has no power.', '!Connect it to a powered grid.']
         : ['{interact} Choose where to ride.'];
     lines.push(`{interact} Open the ${name}.`);
+    if (b.kind === 'ramp')
+      lines.push('This ramp tower lifts or lowers one belt by 1 m. Run the belt straight through it.');
+    if (b.kind === 'bridge')
+      lines.push('This belt bridge lets one belt hop over another at the same height.');
     if (b.path) {
       const held = sum(now.output);
       if (now.reason === 'Blocked output') lines.push(`!${beltBlockage(latest.colony, b)}`);
@@ -867,7 +886,9 @@ export function createUI({
       lines.push(slots.join(' '));
       if (slots.length && player().tool === HAMMER)
         lines.push('Orange inputs are on the back. The blue output is on the front.');
-      if (problem) lines.push(`!${problem}`);
+      const mismatch = slotMismatch(now.input, Object.keys(RECIPES[now.item]?.inputs ?? {}));
+      if (mismatch) lines.push(`!${mismatch}`);
+      else if (problem) lines.push(`!${problem}`);
       else if (now.working) lines.push(`Making ${goods(now.item)}.`);
     } else if (b.kind === 'dock') {
       const dock = latest.fleet?.docks.find(d => d.id === b.id);

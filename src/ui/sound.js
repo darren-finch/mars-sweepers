@@ -9,6 +9,7 @@ import {
   VOICES,
 } from '../data/audio.js';
 import { createFactoryMix } from './factory-sound.js';
+import { createPlaylist, loadPlaylist } from './music.js';
 import { createSamples, loadSoundList } from './samples.js';
 import { onSettings } from './settings.js';
 import { createSoundscape } from './soundscape.js';
@@ -149,6 +150,15 @@ const CUES = {
     ['noise', 3600, 5200, 0.12, 0.16],
     ['noise', 4600, 3000, 0.2, 0.14, 0.14],
   ],
+  menuHover: [['sine', 1480, 1760, 0.05, 0.05]],
+  menuPress: [
+    ['triangle', 520, 780, 0.08, 0.12],
+    ['sine', 1040, 1044, 0.12, 0.08, 0.04],
+  ],
+  menuBack: [
+    ['noise', 1800, 600, 0.12, 0.12],
+    ['triangle', 420, 260, 0.1, 0.08],
+  ],
   tick: [['noise', 2900, 2500, 0.02, 0.16]],
   tock: [['noise', 2100, 1800, 0.022, 0.14]],
   founding: [
@@ -217,8 +227,18 @@ export function createSound() {
   const factoryMix = createFactoryMix();
   const listen = createSoundscape();
   const recordings = loadSoundList();
+  const songs = loadPlaylist();
   const running = new Set();
   let samples;
+  let playlist;
+  let songList = null;
+  let songsSettled = false;
+  const fallback = new Set();
+  songs.then(list => {
+    songList = list;
+    songsSettled = true;
+    attachPlaylist();
+  });
   const loops = new Map();
 
   function channel(output, level) {
@@ -382,13 +402,45 @@ export function createSound() {
     gain.gain.linearRampToValueAtTime(0, fade + release);
     source.start(start);
     source.stop(fade + release);
+    fallback.add(source);
+    source.addEventListener('ended', () => fallback.delete(source));
   }
 
-  // Schedule on the audio clock, not the simulation clock. The title and
-  // orbit views have no footsteps but continue the same piece.
-  function updateMusic() {
+  function hushFallback() {
+    if (!audio) return;
     const now = audio.currentTime;
-    if (!musicOn || !volumes.music || !volumes.volume || now < nextPhrase) return;
+    for (const source of fallback) {
+      try {
+        source.stop(now);
+      } catch {
+        // Already stopped.
+      }
+    }
+    fallback.clear();
+    nextPhrase = 0;
+    phrase = 0;
+  }
+
+  function attachPlaylist() {
+    if (!audio || playlist || !songList) return;
+    playlist = createPlaylist(audio, score);
+    playlist.setList(songList);
+    hushFallback();
+  }
+
+  // Schedule on the audio clock, not the simulation clock. Recorded tracks
+  // play when they are ready; the old drone stays as the fallback.
+  function updateMusic(scene) {
+    const heard = musicOn && volumes.music && volumes.volume;
+    attachPlaylist();
+    if (songList) {
+      hushFallback();
+      if (playlist?.ready) playlist.update(scene, heard);
+      return;
+    }
+    if (!songsSettled) return;
+    const now = audio.currentTime;
+    if (!heard || now < nextPhrase) return;
     const [chord, tone, delay] = MUSIC.score[phrase];
     const attack = nextPhrase && now < nextPhrase + MUSIC.overlap ? MUSIC.overlap : MUSIC.toneAttack;
     const pad = (hz, level) => note(hz, now, level, attack, MUSIC.phrase - attack, MUSIC.overlap);
@@ -430,8 +482,9 @@ export function createSound() {
       pour = noiseLoop('bandpass', 900, 0.7, effects);
       blower = blowerLoop();
       applyVolumes();
-      updateMusic();
       recordings.then(list => (samples = createSamples(audio, list)));
+      attachPlaylist();
+      updateMusic('title');
     }
     if (audio.state !== 'running') audio.resume();
   }
@@ -465,6 +518,7 @@ export function createSound() {
     update({
       playing,
       music = playing,
+      musicScene = playing ? 'play' : 'off',
       state,
       sweeping = false,
       lifted = false,
@@ -478,7 +532,7 @@ export function createSound() {
         applyVolumes();
       }
       if (!audio) return;
-      updateMusic();
+      updateMusic(music ? musicScene : 'off');
       updateFactory(playing && state && volumes.volume && volumes.effects ? factoryMix(state) : null);
       const scene = state && { state, playing, sweeping: sweeping || blowing, lifted, storm, time };
       const heard = updateSoundscape(scene);

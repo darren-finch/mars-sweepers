@@ -76,7 +76,7 @@ Mars Sweepers/
 - **Capsules and robots** are drawn individually near the player and as map dots elsewhere.
 
 - **Regions toggle:** use the orbit mesh and a compact status texture updated from remaining dust. The depot map opens this same globe.
-- **Sound:** synthesize the belt start, nearby working machines and a quiet score in the browser. Stage 4B adds recorded layers and keeps these as the fallback. Limit simultaneous machine voices, fade with distance and pause, and keep music volume independent of effects and wind.
+- **Sound:** synthesize the belt start, nearby working machines and a quiet score in the browser. Stage 4B adds recorded layers and keeps these as the fallback. The main menu loops its own track. In a world, ten space tracks of about two to three minutes play one at a time, at random, with silence between them. Limit simultaneous machine voices, fade with distance and pause, and keep music volume independent of effects and wind.
 
 ## Threads and WebAssembly
 

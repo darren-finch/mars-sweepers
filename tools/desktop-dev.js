@@ -16,10 +16,12 @@ function portOpen() {
 }
 
 if (await portOpen()) {
-  console.log(`Mars Sweepers desktop is using the game already on http://localhost:${port}`);
+  console.log(`I Want A Promotion desktop is using the game already on http://localhost:${port}`);
 } else {
   await startServer(port);
-  console.log(`Mars Sweepers desktop is using http://localhost:${port}`);
+  console.log(`I Want A Promotion desktop is using http://localhost:${port}`);
 }
 
-await new Promise(() => {});
+// Keep this process alive for Tauri. An empty promise exits Node 24 when the
+// game server is already running and nothing else holds the event loop.
+setInterval(() => {}, 1 << 30);

@@ -1,5 +1,6 @@
 import { ITEMS } from '../data/factory.js';
-import { MONITOR, RAW_DUST, TOOLS } from '../data/kit.js';
+import { MONITOR, RAW_DUST, TOOLS, VEHICLES } from '../data/kit.js';
+import { ROBOTS } from '../data/robots.js';
 
 // Enamel illustrations: silhouette, then the seams and fittings on the front.
 const slab = 'M3 17l21-9 13 6v10l-21 9-13-6Zm0 0 13 6 21-9m-21 9v10';
@@ -52,6 +53,10 @@ function capsule(item) {
 }
 
 export function icon(id) {
+  return kitShot(`goods:${id}`, () => drawnGood(id));
+}
+
+function drawnGood(id) {
   const [color, shape, detail] = art[id] ?? [];
   const body = color
     ? `<path fill="${color}" fill-rule="evenodd" d="${shape}"/>${detail ? `<path fill="none" d="${detail}"/>` : ''}`
@@ -60,8 +65,24 @@ export function icon(id) {
     stroke-linejoin="round" stroke-linecap="round">${body}</svg>`;
 }
 
+let pictured = () => '';
+
+// The browser fills this with snapshots of the real 3D kit. Node tests keep the drawings.
+export function useKitPictures(get) {
+  pictured = get;
+}
+
+function kitShot(key, fallback) {
+  const src = pictured(key);
+  return src ? `<img alt="" src="${src}">` : fallback();
+}
+
 // Small belt illustrations; the equipped tool itself is drawn in the 3D view.
 export function toolIcon(id) {
+  return kitShot(`tool:${id}`, () => drawnTool(id));
+}
+
+function drawnTool(id) {
   if (id === MONITOR)
     return `<svg viewBox="0 0 42 42" aria-hidden="true" stroke="#2b1216" stroke-width="1.4" stroke-linejoin="round">
       <rect x="4" y="7" width="34" height="25" rx="4" fill="#fff"/><rect x="8" y="11" width="26" height="17" rx="2" fill="#0b6fc4"/>
@@ -146,7 +167,9 @@ const kitArt = {
     '<path fill="#fff" d="M9 17Q21 4 33 17l4 7H5z"/><path fill="#0b6fc4" d="M13 15q8-6 16 0v4H13z"/><path fill="#b4481f" d="M2 23h9v5H2zm29 0h9v5h-9z"/><path fill="none" stroke="#0b6fc4" stroke-width="2.600" d="M10 33h22M14 38h14"/>',
 };
 export const kitIcon = key =>
-  `<svg viewBox="0 0 42 42" aria-hidden="true" stroke="#2b1216" stroke-width="1.4" stroke-linejoin="round">${kitArt[key]}</svg>`;
+  kitShot(`${ROBOTS[key] ? 'robot' : VEHICLES[key] ? 'vehicle' : 'suit'}:${key}`, () => {
+    return `<svg viewBox="0 0 42 42" aria-hidden="true" stroke="#2b1216" stroke-width="1.4" stroke-linejoin="round">${kitArt[key]}</svg>`;
+  });
 
 const amount = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 export const isDust = item => RAW_DUST.includes(item);

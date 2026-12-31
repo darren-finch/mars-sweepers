@@ -15,7 +15,7 @@ import { brush, clearRegions, drift, preparePulse, rings } from './brush.js';
 import { carrierOf, equipment, radiusBonus, ready, recharge, slot, tierBonus } from './kit.js';
 import { colonyCommand, deposit, initColony, ship, tickColony } from './colony.js';
 import { handleGoods } from './inventory.js';
-import { block, blocked, openBases } from './collide.js';
+import { block, blocked, openBases, standHeight } from './collide.js';
 import { flyHome, initBases, tickBases } from './bases.js';
 import { initMemos, tickMemos } from './memos.js';
 import { count } from './tally.js';
@@ -351,11 +351,14 @@ function move(state, player, input, kit, pressed) {
   if (pressed && input.recall && modules.includes('recall') && ready(state, player, 'recall'))
     return goHome(state, player);
   const jets = modules.includes('jets');
-  if (pressed && input.jump && !player.altitude) player.velocity = rules.jump;
+  const floor = standHeight(world, player.p);
+  const onRoof = floor > 0 && player.altitude >= floor - 0.05;
+  const grounded = (onRoof || player.altitude <= 0.02) && player.velocity <= 0.05;
+  if (pressed && input.jump && grounded) player.velocity = rules.jump;
   if (
     pressed &&
     input.pound &&
-    player.altitude &&
+    player.altitude > floor + 0.02 &&
     modules.includes('pound') &&
     ready(state, player, 'pound')
   ) {
@@ -363,7 +366,8 @@ function move(state, player, input, kit, pressed) {
     player.hovering = false;
     player.velocity = -KIT.poundSpeed;
   }
-  const airborne = jets && !player.pounding && (player.altitude > 0 || player.velocity > 0);
+  const airborne =
+    jets && !player.pounding && ((onRoof ? false : player.altitude > 0.02) || player.velocity > 0);
   let speed = (input.run ? rules.run : rules.walk) * (1 + KIT.servos * (colony.research.servos || 0));
   if (player.coffeeUntil > colony.time) speed *= 1 + rules.coffeeBoost;
   if (airborne) speed = Math.max(speed, input.run ? JETS.airRun : JETS.air);
@@ -380,7 +384,9 @@ function fly(world, player, input, pressed, rank) {
   const more = 1 + JETS.rankHeight * rank;
   player.fuel ??= 1;
   player.burning = false;
-  if (!player.altitude && player.velocity <= 0) {
+  const floor = standHeight(world, player.p);
+  const standing = (floor > 0 && player.altitude >= floor - 0.05) || player.altitude <= 0.02;
+  if (standing && player.velocity <= 0) {
     player.hovering = false;
     player.fuel = Math.min(1, player.fuel + dt / JETS.refill);
     return;
@@ -407,20 +413,34 @@ function fly(world, player, input, pressed, rank) {
 }
 
 function fall(world, player, jets) {
-  if (!player.velocity && !player.altitude) return;
+  const floor = standHeight(world, player.p);
+  const onRoof = floor > 0 && player.altitude >= floor - 0.05;
+  if (!player.velocity && (onRoof || player.altitude <= 0)) {
+    if (onRoof) player.altitude = floor;
+    return;
+  }
+  const was = player.altitude;
   player.altitude += dt * (player.velocity - (rules.gravity * dt) / 2);
   player.velocity -= rules.gravity * dt;
   if (jets && !player.pounding && player.fuel > 0) player.velocity = Math.max(player.velocity, -JETS.glide);
-  if (jets && player.altitude < JETS.clear) {
-    // Coming down on a rock or a roof: slide off its edge rather than land inside it.
+  const landed = standHeight(world, player.p);
+  if (jets && player.altitude < JETS.clear && player.altitude > landed + 0.04) {
+    // Coming down beside a rock or a wall: slide off its edge rather than land inside it.
     const { p } = player;
-    const out = block(world, p, p);
+    const out = block(world, p, p, false, player.altitude);
     const metres = Math.hypot(...mix(out, p, 1, -1)) * world.radius;
     if (metres > 1e-3) {
-      const share = player.altitude <= 0 ? 1 : Math.min(1, (JETS.slide * dt) / metres);
+      const share = player.altitude <= landed + 0.04 ? 1 : Math.min(1, (JETS.slide * dt) / metres);
       player.p = unit(mix(p, out, 1 - share, share));
       player.forward = tangent(player.p, player.forward);
     }
+  }
+  const stand = standHeight(world, player.p);
+  // Only catch a roof when coming down onto it. Standing on the ground inside a
+  // footprint, as a test may place someone, must not lift them onto the machine.
+  if (stand > 0 && was >= stand - 0.05 && player.altitude <= stand) {
+    player.altitude = stand;
+    player.velocity = 0;
   }
   if (player.altitude <= 0) player.altitude = player.velocity = 0;
 }

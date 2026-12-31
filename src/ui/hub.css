@@ -102,10 +102,10 @@
 .station .stock div {
   margin: 0;
 }
-.station article > svg {
+.station article > :is(svg, img) {
   width: min(32%, 205px);
 }
-.station h3 svg {
+.station h3 :is(svg, img) {
   width: 30px;
   margin-right: 7px;
   vertical-align: -8px;
@@ -126,7 +126,7 @@
 .station progress.wide {
   height: 16px;
 }
-.station .stock svg {
+.station .stock :is(svg, img) {
   width: 30px;
   flex: none;
 }
@@ -163,7 +163,7 @@
 .needs .met {
   color: #12547c;
 }
-.needs svg {
+.needs :is(svg, img) {
   width: 24px;
 }
 .needs progress {
@@ -185,11 +185,14 @@
   padding: 12px;
   overflow: hidden;
 }
+#shopPanel.station {
+  width: min(1080px, 96vw);
+}
 .shop {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 1fr 340px;
+  grid-template-columns: 1fr 380px;
   gap: 12px;
 }
 .shop .wall {
@@ -214,8 +217,11 @@
   background: #efe2dc;
   color: var(--ink);
 }
-.wall button > svg {
-  width: 66px;
+.wall button > svg,
+.wall button > img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
 }
 .wall button > b {
   place-self: stretch;
@@ -231,7 +237,8 @@
 .wall .ready {
   border-color: var(--rust);
 }
-.wall .locked > svg {
+.wall .locked > svg,
+.wall .locked > img {
   filter: grayscale(1);
   opacity: 0.45;
 }
@@ -255,17 +262,35 @@
   background: #fff;
   overflow-y: auto;
 }
+.shop .inspect {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  height: 220px;
+  border-radius: 10px;
+  background: #efe2dc;
+  overflow: hidden;
+}
+.shop .inspect canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.shop .inspect canvas:active {
+  cursor: grabbing;
+}
+.shop .inspect p {
+  margin: 0;
+  padding: 4px 8px 8px;
+  color: #6b4a46;
+  font-size: 13px;
+  text-align: center;
+}
 .shop .about {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-.shop .about svg {
-  flex: none;
-  width: 84px;
-  padding: 8px;
-  border-radius: 10px;
-  background: #efe2dc;
 }
 .shop .about h3 {
   font-size: 27px;
@@ -333,6 +358,9 @@
   .shop {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(0, 42%) minmax(0, 1fr);
+  }
+  .shop .inspect {
+    height: 180px;
   }
   #shopPanel .slots {
     grid-template-columns: 1fr;

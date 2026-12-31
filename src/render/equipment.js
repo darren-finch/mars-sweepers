@@ -86,7 +86,7 @@ export function drive(model, { lifted, time, moving, hovers }) {
 }
 
 // A Crumb with fans instead of brushes.
-function tidyDrone() {
+export function tidyDrone() {
   const drone = new T.Group();
   drone.add(new T.Mesh(robotGeometry('crumb', 1), factoryPaint()));
   const fans = new T.Group();

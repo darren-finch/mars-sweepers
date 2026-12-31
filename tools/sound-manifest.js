@@ -14,6 +14,9 @@ const takes = (name, count = 5) => Array.from({ length: count }, (_, i) => `${na
 export const SOUNDS = {
   // Interface.
   press: { from: 'UIClick_UI Button Analog Vintage', level: -22, group: 'start' },
+  menuHover: { from: 'Interface Pop High Short', level: -26, group: 'start' },
+  menuPress: { from: 'Interface Accept Glassy Snap', level: -21, group: 'start' },
+  menuBack: { from: 'Woosh Sweep Slide Infographics Basic', length: 0.45, level: -23, group: 'start' },
   deny: { from: 'Interface Deny Low Fat Dark', level: -21, length: 0.6, group: 'start' },
   region: { from: 'UIMisc_Kalimba 3 Up', level: -20, group: 'start' },
   achieved: { from: 'Interface Plucks Happy', level: -19, group: 'start' },

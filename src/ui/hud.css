@@ -548,9 +548,11 @@
   background: #d83a22;
   font-weight: 600;
 }
-#belt svg {
+#belt svg,
+#belt img {
   width: 100%;
   height: 100%;
+  object-fit: contain;
 }
 #belt i {
   position: absolute;

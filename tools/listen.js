@@ -66,13 +66,15 @@ const pause = ms => page.waitForTimeout(ms);
 try {
   await page.goto(`http://localhost:${server.address().port}/`);
   await page.waitForFunction(() => !!window.marsSweepers);
+  await page.mouse.click(480, 270);
+  await pause(1200);
+  await measure('title music', null, 2.2);
   await page.evaluate(async () => {
     const { change } = await import('/src/ui/settings.js');
     change('music', 0);
     await window.marsSweepers.choose({ size: 0, creative: true, name: 'Listen', seed: 7 });
     await window.marsSweepers.visit('dust');
   });
-  await page.mouse.click(480, 270);
   await pause(2500);
 
   await measure('standing outside');
@@ -160,6 +162,9 @@ try {
   await pause(800);
   for (const cue of [
     'press',
+    'menuHover',
+    'menuPress',
+    'menuBack',
     'place',
     'rotate',
     'demolish',

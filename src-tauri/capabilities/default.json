@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window for the Mars Sweepers desktop wrap",
+  "description": "Main window for the I Want A Promotion desktop wrap",
   "windows": ["main"],
   "permissions": ["core:default", "core:window:allow-close"]
 }

@@ -217,7 +217,7 @@ export const MEMOS = [
     null,
     1,
     'Foundry open',
-    'The foundry is running. I scheduled a ribbon-cutting. You are the crowd, the mayor and the scissors.',
+    'The foundry is running. The new machines need power. Landfall can run a few if you build them beside the hub. Solar panels come next.',
   ),
   memo(
     'has',

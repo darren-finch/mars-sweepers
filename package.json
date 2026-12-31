@@ -3,7 +3,7 @@
   "version": "0.3.0",
   "private": true,
   "type": "module",
-  "description": "Mars Sweepers: a first-person planet-cleaning and factory game for the browser.",
+  "description": "I Want A Promotion: a first-person planet-cleaning and factory game.",
   "scripts": {
     "start": "node tools/serve.js",
     "server": "node server/index.js",
@@ -20,8 +20,8 @@
     "weather": "node tools/weather.js",
     "coop-check": "node tools/coop-check.js",
     "infra": "node tools/infra.js",
-    "desktop": "tauri dev",
-    "desktop-build": "tauri build"
+    "desktop": "node tools/desktop-run.js dev",
+    "desktop-build": "node tools/desktop-run.js build"
   },
   "devDependencies": {
     "@tauri-apps/api": "2.13.0",

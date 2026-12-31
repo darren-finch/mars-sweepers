@@ -244,7 +244,7 @@ Suggested defaults apply until the owner answers. They are also listed in `11-op
 | 53 | Campaign length on medium? | Mars campaign about 35 hours. Postgame 100+ hours. CEO about 300 hours. See plan 26 |
 | 54 | What happens to old Mars saves? | Import as a Mars posting if it stays reliable. Otherwise a Legacy Contract entry |
 | 55 | Does the browser game stay? | Yes. The live site stays. Steam is the Windows Tauri wrap of the same game |
-| 56 | New title? | Needed. Mars Sweepers will not fit. Owner picks the name |
+| 56 | New title? | Answered: I Want A Promotion |
 | 57 | Keep any of the buried-colony mystery? | Answered: BCI survey ruins. The promotion joke is the spine |
 | 58 | Can co-op players stand on different worlds? | Yes. The server ticks every visited world |
 

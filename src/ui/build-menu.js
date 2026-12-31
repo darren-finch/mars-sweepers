@@ -699,7 +699,10 @@ export function createBuilder(hooks) {
   function powerNote(kind, grade) {
     if (!usesPower({ kind, mk: grade })) return '';
     const near = connectorAt(state.world, state.colony, kind, cellPoint(state.world, cursor));
-    if (!near) return 'No power reaches here yet. Add a pylon within 40 m.';
+    if (!near)
+      return unlocked(state.colony, 'solar')
+        ? 'No power reaches here yet. Add a pylon within 40 m.'
+        : 'No power reaches here. Build within 60 m of Landfall, or unlock Solar power.';
     return near.kind === 'hub'
       ? `${nameOf(near)} powers this spot.`
       : `Joins the ${nameOf(near).toLowerCase()}’s grid.`;
@@ -733,7 +736,7 @@ export function createBuilder(hooks) {
           ? `Send goods from the ${fromName}.`
           : through(aimed())
             ? `Start on the ${nameOf(aimed()).toLowerCase()} at ${deck} m.`
-            : 'Start on the ground, a building or a belt.',
+            : 'Start on the ground, a building, or the end of a belt.',
       );
     }
     const source = byId(anchor.from);
@@ -746,8 +749,8 @@ export function createBuilder(hooks) {
     if (!ghost?.path)
       return status(
         anchor.sink
-          ? `Into the ${startName}. Aim at an output, the ground or another belt.`
-          : `From ${startName}. Aim at the ground, a building or another belt.`,
+          ? `Into the ${startName}. Aim at an output, the ground or the start of a belt.`
+          : `From ${startName}. Aim at the ground, a building or the start of a belt.`,
       );
     const length = ghost.path.length;
     const cost = costOf('belt', mk, length);
@@ -897,7 +900,7 @@ export function createBuilder(hooks) {
   function connect() {
     if (!anchor || !ghost?.path) {
       feedback({ type: 'deny' });
-      return message(problem ?? 'Aim at the ground, a building or another belt.');
+      return message(problem ?? 'Aim at the ground, a building, or the start or end of a belt.');
     }
     if (panel.dataset.color !== 'green') {
       feedback({ type: 'deny' });

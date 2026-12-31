@@ -8,6 +8,7 @@
 import * as T from 'three';
 import { LANDING } from '../data/landing.js';
 import { rockSize } from '../world/drifts.js';
+import { surface } from './look.js';
 import { cyl } from './models.js';
 import { rockGeo } from './renderer.js';
 
@@ -62,13 +63,15 @@ export function createRocks(group, seed, capacity) {
   const tint = new T.Color();
   const batches = [];
   const batch = (geometry, roughness, metalness = 0, extra = {}) => {
-    const material = new T.MeshStandardMaterial({
-      roughness,
-      metalness,
-      flatShading: true,
-      envMapIntensity: metalness || roughness < 0.4 ? 0.8 : 0.25,
-      ...extra,
-    });
+    const material = surface(
+      new T.MeshStandardMaterial({
+        roughness,
+        metalness,
+        flatShading: true,
+        envMapIntensity: metalness || roughness < 0.4 ? 0.8 : 0.25,
+        ...extra,
+      }),
+    );
     const mesh = new T.InstancedMesh(geometry, material, capacity);
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.count = 0;
@@ -78,7 +81,7 @@ export function createRocks(group, seed, capacity) {
   };
   const boulders = [0, 1, 2].map(v => batch(rockGeo(v), 0.95));
   const plates = [batch(plateGeo(1, 9, 0.88), 0.94), batch(plateGeo(4, 7, 0.8), 0.94)];
-  const iron = batch(plateGeo(7, 8, 0.93), 0.62, 0.32);
+  const iron = batch(plateGeo(7, 8, 0.93), 0.34, 0.84);
   const pebble = batch(new T.IcosahedronGeometry(1, 0), 0.9);
   const column = batch(cyl(0.96, 1, 1, 6), 0.72, 0.08);
   const block = batch(plateGeo(2, 5, 0.84), 0.34);

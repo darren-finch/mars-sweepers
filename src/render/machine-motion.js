@@ -4,7 +4,8 @@
 import * as T from 'three';
 import { calm } from '../core/util.js';
 import { MACHINE_LOOK as LOOK } from '../data/scenery.js';
-import { bake, LAMPS, lampSpot } from './factory-art.js';
+import { RECIPES } from '../data/factory.js';
+import { bake, cargoGeometry, LAMPS, lampSpot } from './factory-art.js';
 import { kitFigure } from './kit.js';
 import { MOVING, VENTS } from './machine-parts.js';
 
@@ -62,6 +63,37 @@ export function machineMotion(site, paint) {
   function batch(key, build) {
     if (!batches.has(key)) batches.set(key, pieceBatch(site, paint, build()));
     return batches.get(key);
+  }
+
+  // Goods sitting on the press anvil, under the hammer.
+  const cargo = new Map();
+  function cargoBatch(item) {
+    if (!cargo.has(item)) cargo.set(item, pieceBatch(site, paint, cargoGeometry(item)));
+    return cargo.get(item);
+  }
+  function pressGoods(report) {
+    if (!report) return [];
+    if (report.working && report.item && RECIPES[report.item]) return Object.keys(RECIPES[report.item].inputs);
+    const held = [];
+    for (const slot of report.input ?? []) held.push(...Object.keys(slot).filter(item => slot[item] > 0));
+    if (held.length) return held;
+    return Object.keys(report.output ?? {}).filter(item => report.output[item] > 0);
+  }
+  function placeCargo() {
+    for (const b of cargo.values()) b.begin();
+    for (const machine of machines.values()) {
+      if (machine.kind !== 'press') continue;
+      const items = pressGoods(machine.report);
+      items.forEach((item, i) => {
+        const slot = cargoBatch(item).next();
+        pose.position.set((i - (items.length - 1) / 2) * 0.58, 1.275, 0.06);
+        pose.rotation.set(0, i * 0.28, 0);
+        pose.scale.setScalar(0.7);
+        pose.updateMatrix();
+        cargoBatch(item).set(slot, matrix.multiplyMatrices(machine.matrix, pose.matrix));
+      });
+    }
+    for (const b of cargo.values()) b.end();
   }
 
   // Each kind's pieces, with the batches that draw them.
@@ -126,6 +158,7 @@ export function machineMotion(site, paint) {
       });
     }
     for (const b of batches.values()) b.end();
+    placeCargo();
     const capacity = machines.size;
     if (!lamps || capacity > lamps.instanceMatrix.count) {
       lamps?.removeFromParent();
@@ -282,6 +315,7 @@ export function machineMotion(site, paint) {
       changed = true;
     }
     if (changed) lamps.instanceColor.needsUpdate = true;
+    placeCargo();
     smoke(time);
   }
 
@@ -299,6 +333,7 @@ export function machineMotion(site, paint) {
     update,
     dispose() {
       for (const b of batches.values()) b.dispose();
+      for (const b of cargo.values()) b.dispose();
       for (const mesh of [lamps, puffs]) {
         mesh?.dispose();
         mesh?.geometry.dispose();

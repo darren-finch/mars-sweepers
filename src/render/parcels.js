@@ -4,6 +4,7 @@ import { SCENERY } from '../data/scenery.js';
 import { regionAt } from '../world/grid.js';
 import { cargoGeometry } from './factory-art.js';
 import { paintedMaterial } from './kit.js';
+import { surface } from './look.js';
 import { BLUE, DARK, RUST, STEEL, WHITE, YEL } from './models.js';
 import { surfaceFrame, walkingHeight } from './scenery.js';
 
@@ -137,7 +138,7 @@ export function createParcels(world, root) {
     cases = batch(
       cases,
       () => new T.BoxGeometry(),
-      () => new T.MeshStandardMaterial(),
+      () => surface(new T.MeshStandardMaterial({ roughness: 0.58, metalness: 0.04 })),
       capacity * parts.length,
     );
     cases.castShadow = cases.receiveShadow = true;

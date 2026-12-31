@@ -93,9 +93,10 @@ const furniture = new WeakMap();
 export function baseSolids(world, site) {
   let known = furniture.get(world);
   if (!known) furniture.set(world, (known = []));
-  return (known[site] ??= BASE_STATIONS.map(({ x, z, r }) => ({
+  return (known[site] ??= BASE_STATIONS.map(({ x, z, r, h }) => ({
     centre: basePoint(world, site, x, z),
     radius: r * 0.8,
+    roof: h,
   })));
 }
 

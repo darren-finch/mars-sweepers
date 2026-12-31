@@ -16,12 +16,13 @@ export function landmarks(world) {
   const list = [];
   for (let id = 0; id < 12; id++) {
     const y = world.centres[id * 3 + 1];
-    if (y > 0.99999) list.push({ id, radius: PROPS.station, buried: false });
-    else if (y > -0.99999) list.push({ id, radius: PROPS.marker, buried: false });
+    if (y > 0.99999) list.push({ id, radius: PROPS.station, roof: PROPS.stationRoof, buried: false });
+    else if (y > -0.99999) list.push({ id, radius: PROPS.marker, roof: PROPS.markerRoof, buried: false });
   }
-  list.push({ id: world.sites[4].id, radius: PROPS.drop, buried: false });
+  list.push({ id: world.sites[4].id, radius: PROPS.drop, roof: PROPS.dropRoof, buried: false });
   for (const site of world.sites.slice(1, 4)) {
-    for (const id of ruinIds(site)) list.push({ id, radius: PROPS.ruin, buried: true });
+    for (const id of ruinIds(site))
+      list.push({ id, radius: PROPS.ruin, roof: PROPS.ruinRoof, buried: true });
   }
   return list;
 }

@@ -141,10 +141,16 @@ export const PROPS = {
   medium: 0.8,
   mediumLeast: 0.6,
   mediumTall: 0.9,
+  // How high a large rock stands, as a share of its size.
+  largeTall: 0.82,
   marker: 0.9,
   station: 3.2,
   drop: 4.6,
   ruin: 4.1,
+  markerRoof: 1.3,
+  stationRoof: 3.4,
+  dropRoof: 2.6,
+  ruinRoof: 3.2,
 };
 
 // Detailed dust around the player. Distances in metres.

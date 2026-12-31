@@ -16,7 +16,7 @@ function factory(...kinds) {
   const colony = { hub: {}, buildings, belts: [], research: {}, layoutVersion: 0 };
   const world = { biome: [1], centres: [0, 0, 1] };
   const state = { world, colony };
-  function connect(from, to, mk = 1, length = 1, filter = null, slot = 0) {
+  function connect(from, to, mk = 1, length = 1, filter = null, slot = 0, port = null) {
     const line = {
       id: buildings.length + colony.belts.length,
       from,
@@ -24,6 +24,7 @@ function factory(...kinds) {
       mk,
       filter,
       slot,
+      port,
       segments: Array.from({ length }, () => ({})),
     };
     colony.belts.push(line);
@@ -254,6 +255,23 @@ test('reclaimer expands multi-output ingredients once and recovers half the raw 
   near(stock(b, 'motor'), 0);
 });
 
+test('a panel press keeps leftover ingots and still waits for plates', () => {
+  const { state, buildings, colony, connect } = factory('hub', 'press');
+  const press = buildings[1];
+  Object.assign(press, { mk: 2, recipe: 'panel2' });
+  press.input[0].ingot = 22.5;
+  press.input[1].photocell = 60;
+  const feed = connect(0, null, 1, 3);
+  const into = connect(feed.id, 1, 1, 3, null, 0, feed.segments.length - 1);
+  feed.segments[0].ingot = 12;
+  run(state, 20);
+  assert.equal(press.reason, 'Starved of input');
+  near(press.input[0].ingot, 22.5);
+  assert.equal(press.input[0].plate, undefined);
+  assert.ok(into.segments.at(-1).ingot > 0, 'ingots never reached the press input');
+  assert.equal(press.output.panel2, undefined);
+});
+
 test('each belt only feeds its own slot, and a machine waits until every slot is stocked', () => {
   const { state, buildings, colony, connect } = factory('hub', 'press');
   const [, press] = buildings;
@@ -298,6 +316,31 @@ test('exact minute boundaries include the whole minute, keeping only ten complet
   }
 });
 
+test('joined belts fill to the last tile when the machine is full or cannot take the goods', () => {
+  const { state, buildings, connect, colony } = factory('hub', 'kiln');
+  const kiln = buildings[1];
+  kiln.recipe = 'brick';
+  kiln.input[0].red = 60;
+  kiln.output.brick = 1000;
+  colony.hub.red = 200;
+  const first = connect(0, null, 1, 4);
+  const last = connect(first.id, 1, 1, 4, null, 0, first.segments.length - 1);
+  run(state, 20);
+  assert.ok(
+    last.segments.every(part => part.red > 0),
+    'the last section stayed empty',
+  );
+  near(last.segments.at(-1).red, 1.5);
+  assert.equal(kiln.input[0].red, 60);
+  const wrong = factory('hub', 'kiln');
+  const feed = wrong.connect(0, null, 1, 3);
+  const into = wrong.connect(feed.id, 1, 1, 3, null, 0, feed.segments.length - 1);
+  feed.segments[0].iron = 12;
+  run(wrong.state, 20);
+  assert.ok(into.segments.at(-1).iron > 0, 'iron never reached the kiln input');
+  assert.equal(wrong.buildings[1].input[0].iron, undefined);
+});
+
 test('the live report has everything a panel and a look-at line show', () => {
   const { state, buildings, colony } = factory('hopper', 'press', 'crate');
   const [hopper, press, crate] = buildings;
@@ -338,6 +381,40 @@ test('a splitter waits for cargo to arrive, then sends each load to one belt', (
   const delivered = buildings.slice(2).filter(b => stock(b, 'red') > 0);
   assert.equal(loaded.length + delivered.length, 1);
   near(total(state, 'red'), 1.5);
+});
+
+test('a store fills joined belts to the last tile even when the machine cannot take the goods', () => {
+  const { state, buildings, connect, colony } = factory('hub', 'kiln');
+  const kiln = buildings[1];
+  kiln.recipe = 'brick';
+  colony.hub.iron = 80;
+  const first = connect(0, null, 1, 4);
+  const last = connect(first.id, 1, 1, 4, null, 0, first.segments.length - 1);
+  run(state, 30);
+  assert.ok(
+    last.segments.every(part => part.iron > 0),
+    'the last section stayed empty',
+  );
+  near(last.segments.at(-1).iron, 1.5);
+  assert.equal(kiln.input[0].iron, undefined);
+  near(total(state, 'iron'), 80);
+});
+
+test('a merger sends goods the next machine cannot take to the last tile of its belt', () => {
+  const { state, buildings, connect, colony } = factory('hub', 'merger', 'kiln');
+  const kiln = buildings[2];
+  kiln.recipe = 'brick';
+  colony.hub.iron = 80;
+  connect(0, 1, 1, 3);
+  const out = connect(1, 2, 1, 6);
+  run(state, 40);
+  assert.ok(
+    out.segments.every(part => part.iron > 0),
+    'iron stopped in the merger instead of filling the belt',
+  );
+  near(out.segments.at(-1).iron, 1.5);
+  assert.equal(kiln.input[0].iron, undefined);
+  near(total(state, 'iron'), 80);
 });
 
 test('a merger waits for cargo to arrive before it feeds the output belt', () => {

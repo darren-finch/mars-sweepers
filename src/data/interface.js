@@ -168,3 +168,53 @@ export const SETTINGS = [
     ],
   },
 ];
+
+// Title-screen jokes. One is picked each time the home menu opens.
+export const SPLASHES = [
+  'Promotions come with a price',
+  'Check blueprint sizes next time',
+  'One toothbrush. Whole planet',
+  'The raise is still in review',
+  'Please read the fine print',
+  'The planet was not in the posting',
+  'Sweep first. Ask questions never',
+  'BCI thanks you for your flexibility',
+  'Bring a bigger brush',
+  'Career growth, literally',
+  'Ledger has already filed this',
+  'Do not lick the frost caps',
+  'Results may vary by biome',
+  'The toothbrush is company property',
+  'Overtime is a lifestyle',
+  'Please enjoy your stay indefinitely',
+  'You wanted a promotion',
+  'This is the promotion',
+  'Your boss is very proud. From Earth',
+  'Mind the rocks',
+  'Storms happen',
+  'Made with recycled red dust',
+  'Super Senior Janitor not included',
+  'May contain glass dunes',
+  'Please do not feed the Crumbs',
+  'The hub is not a suggestion',
+  'Scan before you panic',
+  'The whole planet. Yes, that one',
+  'Check the other side of Mars',
+  'Dust happens',
+  'Promotion pending. Forever',
+  'Employee of the sol',
+  'Now hiring. You already work here',
+  'Terms and conditions are the planet',
+  'No refunds on postings',
+  'The toothbrush was not a metaphor',
+  'Also try the other hemisphere',
+  'Keep both gloves on',
+  'Some factory assembly required',
+  'Please return the planet cleaner',
+];
+
+export function pickSplash(last = '', random = Math.random) {
+  const choices = SPLASHES.filter(line => line !== last);
+  const pool = choices.length ? choices : SPLASHES;
+  return pool[Math.floor(random() * pool.length)] ?? SPLASHES[0];
+}

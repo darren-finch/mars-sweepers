@@ -1,4 +1,4 @@
-# Mars Sweepers
+# I Want A Promotion
 
 A first-person planet-cleaning and factory game for the browser, built with three.js. The design and the build plan are in `plan/`; coding agents start with `AGENTS.md`.
 
@@ -22,7 +22,7 @@ npm install
 npm run desktop
 ```
 
-`npm run desktop-build` writes an installer. Single-player saves stay in that app. Co-op still uses the dedicated server. The browser game is unchanged.
+`npm run desktop-build` writes an installer. Single-player saves stay in that app. Co-op still uses the dedicated server. The browser game is unchanged. If a terminal still cannot see `cargo`, the desktop scripts look in the usual Cargo folder.
 
 ## Surveying Mars and building a factory
 
@@ -39,7 +39,7 @@ Choose a small, medium or large planet. A new Contract world opens with the stor
 - The resource monitor costs 50 kg of red dust at the shop. With it in hand, right click checks hub stock and production from anywhere.
 - Take the build hammer in hand. Right click or B opens the blueprints. V lays a belt, R moves or rotates a building, and X demolishes. Pick a card, aim at a clean spot, scroll to rotate and click or press Enter to place. In Move/Rotate, the building follows your aim and scroll turns it. Scroll still changes hotbar slots when you are not placing or moving. T changes Mk or upgrades, middle click copies and right click goes back while placing. [ and ] choose belt height from 1 to 4 m. A machine has one input slot for each ingredient, stacked at those heights. Only a ramp tower changes a belt’s height. Tap E at a machine, crate, silo or belt to choose recipes and filters. For bricks, connect Landfall to a kiln with a red dust belt, then run a return belt to the hub.
 - Far from Landfall, hold E at a hopper to empty every tool and your backpack. A belt carries the goods home. A storage crate takes only the tool in hand.
-- Landfall has six outside belt stations. Rust ports take goods in, blue ports send them out. Start a belt at a blue port, an orange port, the ground or another belt. Goods always run towards the orange port. On the ground, the wheel or R turns it. Open ends hold cargo. Place a splitter or merger directly on a clear stretch to connect it.
+- Landfall has six outside belt stations. Rust ports take goods in, blue ports send them out. Start a belt at a blue port, an orange port, the ground, the end of a belt, or the start of a belt. Goods always run towards the orange port. On the ground, the wheel or R turns it. Open ends hold cargo. Place a splitter or merger directly on a clear stretch to connect it.
 - Demolition packs the refunded materials and cargo. Anything that won’t fit stays in a package. Press F to take what fits, and come back after depositing.
 - With Jump jets fitted, hold Space to climb, steer with the move keys, and press H to hover. Ctrl uses Ground pound in midair and R uses Recall when those modules are fitted. Hold Shift when driving to lift the brushes.
 - G turns the scanner on and off. It shows the survey lines and bearings to the five biomes. M or the depot map opens a globe. Drag to spin, scroll to zoom, and toggle **Regions** for cleaning progress.

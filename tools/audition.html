@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Mars Sweepers sounds</title>
+    <title>I Want A Promotion sounds</title>
     <style>
       body {
         margin: 0;
@@ -67,6 +67,8 @@
   </head>
   <body>
     <h1>Every recorded sound in the game</h1>
+    <h2>Music</h2>
+    <main id="music"></main>
     <p>
       Play each one. Tick any you don't like, then copy the list at the bottom into the chat. In the game most
       of these are quieter, and mixed with other sounds.
@@ -97,6 +99,31 @@
 
       const audio = new AudioContext();
       const bad = new Set();
+      const songs = await (await fetch(new URL('../media/music/tracks.json', import.meta.url))).json();
+      for (const track of [songs.menu, ...songs.tracks]) {
+        const card = document.createElement('div');
+        card.className = 'sound';
+        card.innerHTML = `<strong>${track.title}</strong><button>Play</button><small>${track.id === 'menu' ? 'main menu' : 'in a world'} · ${Math.round(track.seconds)} s</small>`;
+        const button = card.querySelector('button');
+        const player = new Audio(new URL(`../media/music/${track.id}.ogg`, import.meta.url));
+        button.onclick = () => {
+          if (!player.paused) {
+            player.pause();
+            button.textContent = 'Play';
+            button.classList.remove('on');
+            return;
+          }
+          player.currentTime = 0;
+          player.play();
+          button.textContent = 'Stop';
+          button.classList.add('on');
+        };
+        player.onended = () => {
+          button.textContent = 'Play';
+          button.classList.remove('on');
+        };
+        document.getElementById('music').append(card);
+      }
       for (const [name, { takes, loop }] of Object.entries(list)) {
         const card = document.createElement('div');
         card.className = 'sound';
