@@ -28,6 +28,8 @@ import { createFactory } from './factory.js';
 import { createEquipment } from './equipment.js';
 import { createEffects } from './effects.js';
 import { createLocalWeather } from './local-weather.js';
+import { createStorm } from './storm.js';
+import { createWake } from './wake.js';
 import { createFinds } from './finds.js';
 import { createCrew } from './crew.js';
 import { createRobots } from './robots.js';
@@ -79,6 +81,8 @@ export function createView(world) {
   const equipment = createEquipment(root, world);
   const effects = createEffects(world, root);
   const localWeather = createLocalWeather(world, root);
+  const storm = createStorm(world, root);
+  const wake = createWake(world, root);
   const finds = createFinds(world, root);
   const pins = globePins(world, root, planet.relief);
   const crew = createCrew(world, root, pins);
@@ -434,13 +438,16 @@ export function createView(world) {
       building || focus || state.kit.kind ? observer : player,
       state.colony.time,
       orbit,
-      state.storm,
+      storm.update(state, orbit),
       !!input.sweep,
       !!(input.move || input.strafe),
       { skyOffset: state.colony.skyOffset, restored: bases.online },
     );
     equipment.update(state, input, orbit || !!focus, building, feet);
-    if (!orbit && !title) effects.update(state, feet);
+    if (!orbit && !title) {
+      effects.update(state, feet);
+      wake.update(state);
+    } else wake.show(false);
     const aiming = state.kit.special === 'strike' && !orbit && !focus && player.vehicle == null;
     if (!orbit) skyWorks.update(aiming ? aim(world, player, state.kit) : null);
     localWeather.update(state, orbit);
@@ -542,6 +549,8 @@ export function createView(world) {
       equipment.dispose();
       effects.dispose();
       localWeather.dispose();
+      storm.dispose();
+      wake.dispose();
       finds.dispose();
       parcels.dispose();
       factory.dispose();

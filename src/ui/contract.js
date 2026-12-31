@@ -987,7 +987,7 @@ export function createUI({
         [['rightClick'], 'Blueprints'],
       );
     else if (player().tool === MONITOR) rows.push([['rightClick'], 'Open the monitor']);
-    else if (kit.mk) rows.push([['leftClick'], 'Sweep']);
+    else if (kit.mk && !(player().altitude > 1)) rows.push([['leftClick'], 'Sweep']);
     if (!vehicle && player().modules.includes('jets'))
       rows.push(player().altitude ? [['hover'], player().hovering ? 'Stop hovering' : 'Hover'] : [['jump'], 'Hold to fly']);
     if (!vehicle && stack) rows.push([['pack'], 'Drop']);
@@ -1020,7 +1020,7 @@ export function createUI({
     const recharge = get('recharge');
     recharge.hidden = !lines.length;
     write('recharge', lines.join(' '));
-    const reason = blockReason(state);
+    const reason = blockReason(state, false);
     const block = get('toolBlock');
     // The countdown already sits above this line, so it is not repeated here.
     const shown = reason && !lines.includes(reason) ? reason : null;
@@ -1174,7 +1174,7 @@ export function createUI({
     get('storm').hidden = !storm;
     const red = count.format(Math.floor(colony.hub.red || 0));
     write('hub', `The hub holds ${red} kg red dust and ${count.format(colony.hub.salvage || 0)} salvage.`);
-    const blocked = blockReason(state);
+    const blocked = blockReason(state, false);
     let text = '';
     if (blocked) text = blocked;
     else if (state.full && !inv.action)

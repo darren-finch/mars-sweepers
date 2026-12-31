@@ -346,6 +346,8 @@ export const SOUNDSCAPE = {
   gravel: 0.42,
   vehicleBrush: 0.4,
   drone: 0.09,
+  jets: 0.75, // Climbing, and holding a height.
+  hover: 0.4,
   room: 0.24,
   breeze: 0.3,
   storm: 0.95,

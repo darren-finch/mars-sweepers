@@ -20,7 +20,8 @@ export function rechargeLines(player, ticks) {
 }
 
 // Why the tool in hand, or a fitted module, cannot do its job right now.
-export function blockReason(state) {
+// `sweeping` is whether they are trying to. Flying past is not a mistake.
+export function blockReason(state, sweeping = true) {
   const player = state.players[0];
   const kit = state.kit;
   const biome = state.world.remaining?.[state.target] ? state.world.biome[state.target] : 0;
@@ -41,7 +42,7 @@ export function blockReason(state) {
     return 'Aim at a hopper or a base within 60 m. Dust goes there.';
   if (kit.mk && kit.special !== 'bomb' && kit.special !== 'strike' && biome > kit.mk)
     return `${BIOMES[biome].dust} needs a Mk.${biome} tool.`;
-  if (kit.mk && player.altitude >= (kit.reach ?? LANDING.reach) - LANDING.eye)
+  if (sweeping && kit.mk && player.altitude >= (kit.reach ?? LANDING.reach) - LANDING.eye)
     return 'Land before using this tool.';
   return null;
 }

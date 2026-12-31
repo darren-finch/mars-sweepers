@@ -5,6 +5,7 @@ import * as T from 'three';
 import { noise } from '../world/biomes.js';
 import { Form } from './form.js';
 import { ramp } from './cast.js';
+import { createPuffs } from './clouds.js';
 
 const TAU = 2 * Math.PI;
 const { cos, floor, hypot, max, min, PI, sin } = Math;
@@ -869,34 +870,35 @@ export function nameTag(name) {
 }
 
 // A thin rising trail over a wide, low skirt of kicked-up dust.
+const RISING = 22;
 export function launchSmoke() {
-  const puffs = [];
+  const puffs = createPuffs(72, { opacity: 0.8, glow: 0.38, near: 1 });
   const whole = new T.Group();
-  for (let i = 0; i < 40; i++) {
-    const g = new Form();
-    const low = i >= 14;
-    g.blob(low && i % 3 ? 'dust' : 'smoke', [0, 0, 0], 1, i, 0.17, 2);
-    const object = g.done();
-    object.traverse(part => {
-      part.castShadow = false;
-    });
-    whole.add(object);
-    puffs.push({ object, low, n: low ? i - 14 : i });
-  }
+  whole.add(puffs.mesh);
   // `height` is how far the ship has climbed, and `age` the seconds since it lit.
   whole.pose = (height, age) => {
-    for (const { object, low, n } of puffs) {
-      if (low) {
-        const a = n * 2.4;
-        const out = min(1, age / 2.2) * (1.4 + n * 0.3);
-        object.position.set(cos(a) * out, sin(a) * out * 0.8, 0.3 + min(1, age / 3) * 0.3);
-        object.scale.set(1.3 - n * 0.02, 1.2, 0.95 - n * 0.022).multiplyScalar(max(0.01, min(1, age * 1.6)));
+    for (let i = 0; i < puffs.count; i++) {
+      if (i < RISING) {
+        const t = i / RISING;
+        const size = (1.25 - t * 0.7) * min(1, height / 4) * (1 + age * 0.09);
+        puffs.set(i, [sin(i * 2.2) * 0.3, cos(i * 2.2) * 0.35, 0.6 + t * max(0, height - 1.5)], max(0.01, size), i + age * 0.5, 0xe9cdb2, 0.95 - 0.25 * t);
       } else {
-        const t = n / 13;
-        object.position.set(sin(n * 2.2) * 0.25, cos(n * 2.2) * 0.3, 0.6 + t * max(0, height - 1.5));
-        object.scale.setScalar(max(0.01, (1.05 - t * 0.6) * min(1, height / 4)));
+        const n = i - RISING;
+        const a = n * 2.4;
+        const out = min(1, age / 2.4) * (1.2 + n * 0.17) + age * 0.25;
+        const size = (1.5 - n * 0.012) * min(1, age * 1.6) * (1 + age * 0.12);
+        puffs.set(
+          i,
+          [cos(a) * out, sin(a) * out * 0.85, 0.3 + size * 0.25 + 0.1 * age],
+          [max(0.01, size * 1.2), max(0.01, size), max(0.01, size * 0.72)],
+          i + age * 0.8,
+          n % 3 ? 0xc98058 : 0xe3bd9c,
+          0.95 * (1 - min(0.75, age * 0.07)),
+        );
       }
     }
+    puffs.done();
   };
+  whole.free = puffs.dispose;
   return whole;
 }

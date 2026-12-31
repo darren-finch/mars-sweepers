@@ -224,6 +224,16 @@ const PIECES = {
   },
 };
 
+// Two flames under the bottles of a jet pack. Added to a figure's torso.
+export function jetFlames() {
+  const f = new Form();
+  for (const s of [-1, 1]) {
+    f.loft('flame', [[s * 0.12, 0.31, -0.72, 0.01, 0.01], [s * 0.12, 0.31, -0.36, 0.05, 0.05], [s * 0.12, 0.31, -0.12, 0.06, 0.06]], 7);
+    f.loft('flamecore', [[s * 0.12, 0.31, -0.42, 0.008, 0.008], [s * 0.12, 0.31, -0.13, 0.064, 0.064]], 7);
+  }
+  return stand(f);
+}
+
 export function contractorFigure({ jets = false } = {}) {
   const look = { suit: cloth('cream'), accent: trim('blue'), jets };
   const figure = new T.Group();

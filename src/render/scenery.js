@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { LANDING } from '../data/landing.js';
 import { PLANETS } from '../data/planet.js';
-import { ORBIT, SCENERY } from '../data/scenery.js';
+import { ORBIT, SCENERY, STORM } from '../data/scenery.js';
 import { regionAt } from '../world/grid.js';
 import { ruinIds } from '../world/props.js';
 import { heightAt } from '../world/surface.js';
@@ -193,8 +193,10 @@ function lighting(world, root) {
     const elevation = up.dot(sd);
     const day = orbit ? 1 : T.MathUtils.smoothstep(elevation, -0.12, 0.34);
     const night = orbit ? 0 : T.MathUtils.smoothstep(-elevation, 0.05, 0.32);
-    const haze = !orbit && storm ? 1 : 0;
-    temp.copy(dust).multiplyScalar(1 - 0.65 * night);
+    const haze = orbit ? 0 : storm;
+    temp.copy(dust).multiplyScalar((1 - 0.65 * night) * (1 - 0.42 * haze));
+    skyU.dm.value = haze;
+    skyU.roll.value = time * 0.35;
     skyU.hz.value
       .copy(duskH)
       .lerp(dayH, day)
@@ -217,7 +219,7 @@ function lighting(world, root) {
     skyU.sp.value = orbit ? 1 : 0;
     skyU.st.value = orbit ? 1 : night * (1 - haze);
     scene.fog.color.copy(skyU.hz.value);
-    scene.fog.density = orbit ? 0 : 0.0042 + haze * 0.05;
+    scene.fog.density = orbit ? 0 : 0.0042 + haze * STORM.haze;
     halo.visible = orbit;
     halo.position.copy(root.position);
     sun.color.set(0xa9cfff).lerp(temp.set(0xffe0bd), day);

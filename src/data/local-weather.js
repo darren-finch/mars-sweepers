@@ -13,8 +13,13 @@ export const LOCAL_WEATHER = {
   catchRange: 5,
   vehicleRange: 6,
   catchSeconds: 1.6,
-  drawRange: 95,
-  particles: 192,
+  drawRange: 190,
+  // How each one looks: puffs of cloud, grains, broken glass and joints of lightning.
+  particles: 240,
+  puffs: 84,
+  shards: 90,
+  bolts: 28,
+  whirl: { height: 24, foot: 1.1, head: 4.8 },
   burstSeconds: 0.8,
 };
 

@@ -76,6 +76,28 @@ export const DEPOT = {
   ],
 };
 
+// How a crossing storm looks. Seconds and metres.
+export const STORM = {
+  arrive: 34, // How long its front takes to spread out to full size, and to draw back.
+  leave: 24,
+  sight: 520, // Drawn once its front is this close.
+  thick: 46, // Metres from the front to the thick of it.
+  wide: 640,
+  tall: 88,
+  puff: 19,
+  puffs: 420,
+  rows: 7,
+  wind: 21,
+  grit: 260,
+  gusts: 26,
+  haze: 0.05,
+  colors: [0x7b4630, 0xb26a46, 0xe8b088],
+};
+
+// Dust thrown up by feet, wheels and jump jets. `trail` is metres between puffs, `exhaust`
+// seconds, and `wash` how high the jets still stir up the ground.
+export const WAKE = { pool: 150, trail: 0.75, exhaust: 0.024, wash: 7 };
+
 export const SCENERY = {
   // Steps along each face of the horizon. Must divide every planet's region grid.
   horizon: 65,

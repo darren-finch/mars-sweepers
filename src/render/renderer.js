@@ -74,6 +74,9 @@ export const skyU = {
   st: { value: 0 },
   up: { value: new T.Vector3(0, 1, 0) },
   sp: { value: 0 },
+  // How deep in a storm the player is, and how far its clouds have rolled.
+  dm: { value: 0 },
+  roll: { value: 0 },
 };
 export const sky = new T.Mesh(
   new T.SphereGeometry(3200, 32, 20),
@@ -91,7 +94,7 @@ export const sky = new T.Mesh(
     fragmentShader: `
       varying vec3 d;
       uniform vec3 hz, zn, gl, sd, up;
-      uniform float st, sp;
+      uniform float st, sp, dm, roll;
       float h(vec3 p) {
         return fract(sin(dot(p, vec3(12.9, 78.2, 37.7))) * 43758.5);
       }
@@ -110,10 +113,14 @@ export const sky = new T.Mesh(
         vec3 along = n / (.35 + max(e, 0.));
         float veil = puff(along * vec3(1.7, 5.1, 1.7)) * .6 + puff(along * vec3(4.3, 11., 4.3) + 7.) * .4;
         veil = smoothstep(.38, .78, veil) * smoothstep(-.02, .3, e) * (1. - st);
-        c *= 1. + (veil - .35) * .3 * step(.5, 1. - sp);
+        c *= 1. + (veil - .35) * .3 * step(.5, 1. - sp) * (1. - dm);
+        // Inside a storm the sky is a low ceiling of dust, dark and light by turns.
+        vec3 low = n / (.25 + abs(e)) + vec3(roll, 0., roll * .4);
+        float murk = puff(low * vec3(.9, 1.6, .9)) * .62 + puff(low * vec3(2.6, 4., 2.6) + 3.) * .38;
+        c *= mix(1., .55 + .8 * floor(murk * 6.) / 6., dm * smoothstep(-.1, .25, e) * .9);
         float a = max(dot(n, sd), 0.);
         c += gl * (pow(a, 8.) * .35 + pow(a, 60.) * .6);
-        c += vec3(1., .97, .92) * smoothstep(.99955, .9998, a) * 3.;
+        c += vec3(1., .97, .92) * smoothstep(.99955, .9998, a) * 3. * (1. - dm);
         vec3 g = floor(n * 170.);
         float s = step(.9975, h(g)) * (1. - smoothstep(.1, .45, length(fract(n * 170.) - .5)));
         c += s * st * max(sp, smoothstep(0., .25, e));

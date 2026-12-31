@@ -5,7 +5,7 @@ import { calm } from '../core/util.js';
 import { HAMMER, MONITOR, VEHICLES } from '../data/kit.js';
 import { climbHeight } from '../sim/collide.js';
 import { drive, held, vehicle } from './equipment.js';
-import { contractorFigure } from './cast.js';
+import { contractorFigure, jetFlames } from './cast.js';
 import { walkingHeight } from './scenery.js';
 import { wearing } from './suits.js';
 
@@ -54,6 +54,8 @@ export function createCrew(world, root, pins) {
     const { suit } = player;
     const figure = wearing(suit, () => contractorFigure({ jets: !!player.jets }));
     const hand = new T.Group();
+    const flames = player.jets ? jetFlames() : null;
+    if (flames) figure.joints.torso.add(flames);
     body.add(figure, hand);
     const tag = nameTag(player.name);
     const whole = new T.Group();
@@ -72,6 +74,7 @@ export function createCrew(world, root, pins) {
       whole,
       body,
       figure,
+      flames,
       hand,
       tag,
       unpin,
@@ -139,10 +142,18 @@ export function createCrew(world, root, pins) {
     const turn = (name, x, y = 0, z = 0) => joints[name].rotation.set(x, y, z);
     turn('torso', 0.05 + (player.sweeping ? 0.2 : 0), scrub * 0.07);
     turn('head', -player.pitch * 0.5);
-    turn('thighL', -swing * 0.6);
-    turn('thighR', swing * 0.6);
-    turn('shinL', Math.max(0, swing) * 0.7);
-    turn('shinR', Math.max(0, -swing) * 0.7);
+    // In the air the legs trail, and nobody walks on nothing.
+    const flying = member.altitude > 0.25;
+    turn('thighL', flying ? 0.1 : -swing * 0.6);
+    turn('thighR', flying ? -0.28 : swing * 0.6);
+    turn('shinL', flying ? 0.35 : Math.max(0, swing) * 0.7);
+    turn('shinR', flying ? 0.75 : Math.max(0, -swing) * 0.7);
+    if (flying) turn('torso', 0.12 + Math.min(0.3, member.speed * 0.03));
+    if (member.flames) {
+      member.flames.visible = !!player.burning;
+      const flicker = calm ? 1 : 1 + 0.18 * Math.sin(time * 61 + player.id);
+      member.flames.scale.set(1, flicker, 1);
+    }
     turn('upperArmL', tool ? -0.75 : swing * 0.5, 0, tool ? -0.45 : 0.08);
     turn('foreArmL', tool ? -0.6 : -0.2);
     turn('upperArmR', tool ? -0.55 + scrub * 0.12 : -swing * 0.5, 0, tool ? 0.15 : -0.08);

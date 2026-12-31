@@ -97,6 +97,7 @@ export function createSoundscape() {
           nextHit = time + brush.every * (0.8 + 0.4 * ((Math.sin(time * 91.7) + 1) / 2));
         }
       }
+      if (player.burning) loop('flame', player.hovering ? MIX.hover : MIX.jets, player.hovering ? 1.15 : 0.82);
       if (player.modules?.includes('drone')) loop('drone', MIX.drone);
 
       if (time >= nextLook || time < nextLook - 1) {

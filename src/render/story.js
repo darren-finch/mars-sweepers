@@ -1056,7 +1056,7 @@ export function createStory({ story, state, view, out, name, frame }) {
     ship: {
       height: 0,
       at(x, y, z, lean = [0, 0, 0], kind = 'drop') {
-        ships[kind] ??= actor(rocketModel({ kind, door: kind === 'drop', burn: 5.5 }));
+        ships[kind] ??= actor(rocketModel({ kind, burn: 5.5 }));
         ship = ships[kind];
         mars.add(ship);
         ship.visible = true;
@@ -1075,7 +1075,8 @@ export function createStory({ story, state, view, out, name, frame }) {
   function begin(next) {
     for (const object of [...Object.values(props), ...Object.values(hands)]) {
       object.removeFromParent();
-      free(object);
+      if (object.free) object.free();
+      else free(object);
     }
     props = {};
     hands = {};
