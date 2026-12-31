@@ -2,6 +2,7 @@ import * as T from 'three';
 import { calm } from '../core/util.js';
 import { LANDING } from '../data/landing.js';
 import { FACTORY } from '../data/factory.js';
+import { paintedMaterial } from './kit.js';
 import { BEND, bendPoint, cargoGeometry, moveTreads, treadTop } from './factory-art.js';
 import { blocked, cargoItem } from './belt-stream.js';
 
@@ -52,7 +53,9 @@ const SCALE = 0.82; // Goods are a little narrower than the belt.
 const PORT = 0.45; // Metres over which goods shrink into a building.
 const STEP = LANDING.hz / FACTORY.hz;
 
-export function beltView(site, paint) {
+export function beltView(site) {
+  // Goods are fresh off the line, so they carry no dust.
+  const paint = paintedMaterial(0);
   const batches = new Map();
   const treads = new Set();
   const position = new T.Vector3();

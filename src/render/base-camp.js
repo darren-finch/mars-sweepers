@@ -194,10 +194,10 @@ function roof(g) {
   const eye = still(mk(g, cyl(0.6, 3.2, 0.46, 24), clear(0x9fd4ff, 0.2), 0, WALL + 3.4, 0));
   eye.receiveShadow = false;
   // Roof kit: a dish, an air unit and a mast.
-  kit(g, 'dishLarge', 4.4, WALL + 2.0, 3.0, 2.3, 0.5);
-  kit(g, 'generatorLarge', -4.2, WALL + 1.95, 3.0, 1.5, -0.6);
-  kit(g, 'wireless', -3.6, WALL + 2.3, -3.8, 3, 0.4);
-  kit(g, 'beacon', 3.2, WALL + 2.6, -3.4, 1);
+  kit(g, 'dishLarge', 4.4, WALL + 2.42, 3.0, 2.3, 0.5);
+  kit(g, 'generatorLarge', -4.2, WALL + 2.55, 3.0, 1.5, -0.6);
+  kit(g, 'wireless', -3.6, WALL + 2.62, -3.8, 3, 0.4);
+  kit(g, 'beacon', 3.2, WALL + 2.85, -3.4, 1);
 }
 
 function lights(g) {
@@ -210,7 +210,7 @@ function lights(g) {
     mk(p, box(1.9, 0.12, 0.42), STEEL, 0, 0.06, 0);
     still(mk(p, box(1.7, 0.05, 0.3), 0xffffff, 0, -0.02, 0, PANEL));
   }
-  const bulb = new T.PointLight(0xffdcb4, 30, 17, 1.1);
+  const bulb = new T.PointLight(0xffdcb4, 23, 17, 1.05);
   bulb.position.set(0, 4.6, 4.4);
   g.add(bulb);
 }

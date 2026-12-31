@@ -8,7 +8,7 @@ export const PLANETS = [
 export const BIOMES = [
   null,
   { name: 'Red plains', dust: 'Red dust', color: 0xc4785a, share: 0.3 },
-  { name: 'Rust fields', dust: 'Iron sand', color: 0x94503f, share: 0.22 },
+  { name: 'Rust fields', dust: 'Iron sand', color: 0x884c3d, share: 0.22 },
   { name: 'Basalt flats', dust: 'Basalt grit', color: 0x6a6063, share: 0.19 },
   { name: 'Glass dunes', dust: 'Glass sand', color: 0xb9bfae, share: 0.15 },
   { name: 'Frost caps', dust: 'Deep frost', color: 0xcfdbe6, share: 0.14 },

@@ -154,7 +154,7 @@ export function createFactory(world, root, relief) {
     side: T.DoubleSide,
     toneMapped: false,
   });
-  const conveyor = beltView(site, paint);
+  const conveyor = beltView(site);
   const motion = machineMotion(site, paint);
   const lines = powerLines(site);
   const last = new T.Vector3(),

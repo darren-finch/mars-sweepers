@@ -5,7 +5,6 @@ import { climbHeight } from '../sim/collide.js';
 import { cargoGeometry, factoryPaint } from './factory-art.js';
 import {
   batchModel,
-  botModel,
   mk,
   tor,
   sph,
@@ -19,6 +18,8 @@ import {
 import { contractorFigure } from './cast.js';
 import { toolModel } from './hand-tools.js';
 import { weatherModel } from './look.js';
+import { paintedMaterial } from './kit.js';
+import { robotGeometry } from './robot-art.js';
 import { vehicleModel } from './vehicles.js';
 import { cam } from './renderer.js';
 import { walkingHeight } from './scenery.js';
@@ -95,16 +96,22 @@ export function drive(model, { lifted, time, moving, hovers }) {
   });
 }
 
+// A Crumb with fans instead of brushes.
 function tidyDrone() {
-  const drone = botModel(false);
-  for (const x of [-0.57, 0.57]) {
-    mk(drone, tor(0.19, 0.045), RUST, x, 0.25, 0.12).rotation.x = Math.PI / 2;
-    mk(drone, cyl(0.15, 0.13, 0.055, 16), BLUE, x, 0.25, 0.12, GLOW);
-    mk(drone, box(0.28, 0.07, 0.07), WHITE, x, 0.29, 0.12);
+  const drone = new T.Group();
+  drone.add(new T.Mesh(robotGeometry('crumb', 1), factoryPaint()));
+  const fans = new T.Group();
+  for (const x of [-0.62, 0.62]) {
+    mk(fans, tor(0.21, 0.05), RUST, x, 0.25, 0.1).rotation.x = Math.PI / 2;
+    mk(fans, cyl(0.16, 0.14, 0.055), 0xffffff, x, 0.24, 0.1, GLOW);
+    mk(fans, box(0.24, 0.06, 0.07), WHITE, x * 0.8, 0.27, 0.1);
   }
-  batchModel(drone);
-  drone.scale.setScalar(0.4);
-  return drone;
+  drone.add(batchModel(fans));
+  drone.rotation.y = Math.PI;
+  const whole = new T.Group();
+  whole.add(drone);
+  whole.scale.setScalar(0.4);
+  return whole;
 }
 
 export function held(id, hands = true) {
@@ -154,7 +161,7 @@ export function createEquipment(root, world) {
   const right = new T.Vector3(),
     rear = new T.Vector3();
   const frame = new T.Matrix4();
-  const paint = factoryPaint();
+  const paint = paintedMaterial(0);
   let tool, car, drone;
   let suit;
   let struck = -Infinity;

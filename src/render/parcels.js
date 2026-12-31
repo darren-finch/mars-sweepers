@@ -2,7 +2,8 @@ import * as T from 'three';
 import { RAW_DUST } from '../data/kit.js';
 import { SCENERY } from '../data/scenery.js';
 import { regionAt } from '../world/grid.js';
-import { cargoGeometry, factoryPaint } from './factory-art.js';
+import { cargoGeometry } from './factory-art.js';
+import { paintedMaterial } from './kit.js';
 import { BLUE, DARK, RUST, STEEL, WHITE, YEL } from './models.js';
 import { surfaceFrame, walkingHeight } from './scenery.js';
 
@@ -105,7 +106,7 @@ export function createParcels(world, root) {
     for (const [item, list] of matrices) {
       let mesh = drums.get(item);
       if (!mesh || mesh.instanceMatrix.count < list.length) {
-        paint ??= factoryPaint();
+        paint ??= paintedMaterial(0);
         const next = new T.InstancedMesh(mesh?.geometry ?? cargoGeometry(item), paint, list.length + 10);
         next.castShadow = next.receiveShadow = true;
         next.frustumCulled = false;

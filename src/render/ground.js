@@ -172,7 +172,7 @@ export function groundMaterials(world) {
         vec3 broad=${globe ? 'vec3(0.,0.,.5)' : 'facet(groundPos+31.,6.5)'};
         float shade=.9+.2*(fold.z-.5)*crisp+.16*(broad.z-.5);
         vec3 dusty=surface.rgb*(shade-.04+.16*n1+.04*n2)*mix(.74,1.04,smoothstep(.1,.85,surface.a));
-        float vein=1.-smoothstep(.0,.035,abs(n1-.5));
+        float vein=(1.-smoothstep(.0,.02,abs(n1-.5)))*smoothstep(.42,.62,n3);
         vec3 clean=mix(vec3(.105,.095,.1),vec3(.17,.155,.16),n3*.6+n2*.4)*(shade+.12)+vein*vec3(.09,.115,.13);
         ${
           field
