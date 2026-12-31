@@ -1,5 +1,35 @@
 # Changelog
 
+## 31 December 2026: Plan 28, accounts with a profile, and 26 skins
+
+**Accounts**
+- Sign-in can resend the confirmation email and change the crew name.
+- A signed-in player has a profile, the same in every world: lifetime figures, account achievements and skins. It is on the title screen and in the pause menu.
+- Only the co-op server writes profiles. Playing alone queues progress and sends it when a server answers.
+- Playing without an account is unchanged. The six suit colours stay there.
+- The Windows app asks the live site for its settings when it starts, and says so when it is too old for the server.
+
+**Achievements**
+- 67 account achievements, 12 of them mysteries that show `???` until others are earned.
+- Percent-clean achievements at 1, 10, 25, 50, 75 and 100%, separate for small, medium and large. Older saves keep what they earned.
+- Every displayed name is rewritten. No key changed.
+
+**Skins**
+- 25 skins to earn, and one for developers. Six of them move. Five stay grey in the locker until their mystery opens.
+- Developers show `[DEV]` by their name and may wear any skin. That earns nothing.
+- `npm run skins` photographs them all.
+
+**Network**
+- `PROTOCOL` is 10. The save version did not change.
+
+**Autopilot**
+- It packs the small toothbrush tank, and no longer parks vehicles on top of the player.
+- Taking hold of the interact button while the mouse was locked raised an error on small planets. Fixed.
+
+**Tested:** all unit tests, `npm run coop-check` with four windows, and the autopilot on all three sizes, with plan 27’s first two commits merged in. A signed-in solo world was played against a local server.
+
+**Left over:** nothing has run against the real Supabase project, Oracle Cloud or an installed Windows app. That needs `infra/supabase/profiles.sql` to be run, `SUPABASE_SERVICE_KEY` in `.env`, and Terraform. The rest of plan 27 is still to be merged.
+
 ## 31 December 2026: Plan 27 drops the later hex-size notes
 
 **Plan**
