@@ -7,7 +7,16 @@ import * as T from 'three';
 import { calm } from '../core/util.js';
 import { regionAt } from '../world/grid.js';
 import { heightAt } from '../world/surface.js';
-import { bossModel, broom, contractorFigure, grip, hand, ledgerModel, rocketModel, toothbrush } from './cast.js';
+import {
+  bossModel,
+  broom,
+  contractorFigure,
+  grip,
+  hand,
+  ledgerModel,
+  rocketModel,
+  toothbrush,
+} from './cast.js';
 import { axes, Form, free } from './form.js';
 import { cam, present, sun } from './renderer.js';
 import {
@@ -39,7 +48,11 @@ const wave = (t, rate = 9) => sin(t * rate);
 
 // Hands are built in front of eyes that look along +Y from the origin, then carried by
 // the camera. Fingers and back are directions: right, ahead, up.
-const elbow = (side, right = 0.36, ahead = 0.12, up = -0.52) => [side === 'right' ? right : -right, ahead, up];
+const elbow = (side, right = 0.36, ahead = 0.12, up = -0.52) => [
+  side === 'right' ? right : -right,
+  ahead,
+  up,
+];
 function palm(g, at, fingers, back, wear = 'suit', side = 'right', more = {}) {
   const y = v3(...fingers).normalize();
   const z = v3(...back);
@@ -118,10 +131,14 @@ const ACT_ONE = [
     ],
     enter({ carry }) {
       // Straight down the handle to the pile on the floor.
-      const broomstick = broomInHand([0.27, 0.36, -0.2], [-0.18, 2.36, -0.42], [
-        { along: 0.13, side: 'right', back: [0.2, 0.2, 1], elbows: [0.5, 0.05, -0.42] },
-        { along: 0.5, side: 'left', back: [-0.6, 0.2, 0.7], elbows: [0.34, 0.1, -0.5] },
-      ]);
+      const broomstick = broomInHand(
+        [0.27, 0.36, -0.2],
+        [-0.18, 2.36, -0.42],
+        [
+          { along: 0.13, side: 'right', back: [0.2, 0.2, 1], elbows: [0.5, 0.05, -0.42] },
+          { along: 0.5, side: 'left', back: [-0.6, 0.2, 0.7], elbows: [0.34, 0.1, -0.5] },
+        ],
+      );
       carry('broom', broomstick);
     },
     frame({ hands }, t) {
@@ -143,16 +160,15 @@ const ACT_ONE = [
     set: 'office',
     secs: 4.2,
     wide: 74,
-    eyes: t => [
-      [0.1, 0.6, 1.62],
-      lerp([0.4, 3, 0.7], [0.75, 4, 1.32], move(t, 0, 0.9)),
-    ],
+    eyes: t => [[0.1, 0.6, 1.62], lerp([0.4, 3, 0.7], [0.75, 4, 1.32], move(t, 0, 0.9))],
     enter({ carry, boss }) {
       carry(
         'broom',
-        broomInHand([-0.3, 0.55, 0.02], [-0.36, 0.72, -1.3], [
-          { along: 0.2, side: 'left', back: [-0.7, 0.7, 0], elbows: [0.5, 0.1, -0.42] },
-        ]),
+        broomInHand(
+          [-0.3, 0.55, 0.02],
+          [-0.36, 0.72, -1.3],
+          [{ along: 0.2, side: 'left', back: [-0.7, 0.7, 0], elbows: [0.5, 0.1, -0.42] }],
+        ),
       );
       boss.show();
     },
@@ -205,9 +221,11 @@ const ACT_ONE = [
       boss.show();
       carry(
         'broom',
-        broomInHand([-0.27, 0.5, -0.02], [-0.33, 0.68, -1.3], [
-          { along: 0.11, side: 'left', back: [-0.7, 0.7, 0], elbows: [0.5, 0.1, -0.42] },
-        ]),
+        broomInHand(
+          [-0.27, 0.5, -0.02],
+          [-0.33, 0.68, -1.3],
+          [{ along: 0.11, side: 'left', back: [-0.7, 0.7, 0], elbows: [0.5, 0.1, -0.42] }],
+        ),
       );
     },
     frame({ boss, said }, t) {
@@ -250,7 +268,9 @@ const ACT_ONE = [
             [-1, 'left'],
             [1, 'right'],
           ])
-            palm(g, [s * 0.2, 0.44, -0.235], [-s * 0.12, 0.8, 0.42], [s * 0.25, 0.42, -0.85], 'earth', side, { curl: 'open' });
+            palm(g, [s * 0.2, 0.44, -0.235], [-s * 0.12, 0.8, 0.42], [s * 0.25, 0.42, -0.85], 'earth', side, {
+              curl: 'open',
+            });
         }),
       );
     },
@@ -274,10 +294,7 @@ const ACT_ONE = [
     secs: 7,
     wide: 72,
     out: 0.12,
-    eyes: t => [
-      [4.3, 2.6, 1.62],
-      lerp([5.1, 4.6, 1.5], [5.75, 4.15, 1.6], move(t, 1.6, 0.9)),
-    ],
+    eyes: t => [[4.3, 2.6, 1.62], lerp([5.1, 4.6, 1.5], [5.75, 4.15, 1.6], move(t, 1.6, 0.9))],
     enter({ boss }) {
       boss.show('mug');
     },
@@ -337,10 +354,7 @@ const SUIT_UP = {
   secs: 6,
   wide: 90,
   out: 0.5,
-  eyes: t => [
-    [0, 0, 1.4],
-    lerp([0, 1.1, 1.1], [0, 1.2, 1.26], move(t, 0.8, 1.2)),
-  ],
+  eyes: t => [[0, 0, 1.4], lerp([0, 1.1, 1.1], [0, 1.2, 1.26], move(t, 0.8, 1.2))],
   enter({ carry, add }) {
     add(helmet(), 'helmet');
     carry(
@@ -350,7 +364,9 @@ const SUIT_UP = {
           [-1, 'left'],
           [1, 'right'],
         ])
-          palm(g, [s * 0.235, 0.5, -0.245], [-s * 0.12, 0.6, 0.62], [s * 0.95, -0.1, 0.2], 'suit', side, { curl: [14, 26, 20] });
+          palm(g, [s * 0.235, 0.5, -0.245], [-s * 0.12, 0.6, 0.62], [s * 0.95, -0.1, 0.2], 'suit', side, {
+            curl: [14, 26, 20],
+          });
       }),
     );
   },
@@ -376,11 +392,19 @@ const MARS_AHEAD = {
   enter({ carry }) {
     carry(
       'hand',
-      held(g => palm(g, [0.3, 0.72, -0.27], [-0.25, 0.32, 0.9], [0.1, -0.95, 0.3], 'suit', 'right', { curl: [3, 6, 4] })),
+      held(g =>
+        palm(g, [0.3, 0.72, -0.27], [-0.25, 0.32, 0.9], [0.1, -0.95, 0.3], 'suit', 'right', {
+          curl: [3, 6, 4],
+        }),
+      ),
     );
   },
   frame({ hands, sets }, t) {
-    hands.hand.position.set(0.05 * (1 - move(t, 0.2, 1)), -0.12 * move(t, 0, 4.8), -0.3 * (1 - move(t, 0.2, 1)));
+    hands.hand.position.set(
+      0.05 * (1 - move(t, 0.2, 1)),
+      -0.12 * move(t, 0, 4.8),
+      -0.3 * (1 - move(t, 0.2, 1)),
+    );
     sets.marsView.world.scale.setScalar(1 + t * 0.03);
   },
 };
@@ -398,12 +422,19 @@ const ACT_THREE = [
     wide: 78,
     fade: 1,
     // From the seat to the sill.
-    eyes: t => [lerp([0, -0.75, 3.7], [0, 0.1, 3.86], move(t, 0.4, 2.4)), [1.2, 20, lerp(2.4, 1.6, move(t, 0, 3))]],
+    eyes: t => [
+      lerp([0, -0.75, 3.7], [0, 0.1, 3.86], move(t, 0.4, 2.4)),
+      [1.2, 20, lerp(2.4, 1.6, move(t, 0, 3))],
+    ],
     enter({ add, carry }) {
       add(hatch(2.2, 5), 'hatch');
       carry(
         'frame',
-        held(g => palm(g, [-0.43, 0.7, -0.09], [0.1, 0.35, 0.93], [-0.45, -0.88, 0.1], 'suit', 'left', { curl: [16, 34, 26] })),
+        held(g =>
+          palm(g, [-0.43, 0.7, -0.09], [0.1, 0.35, 0.93], [-0.45, -0.88, 0.1], 'suit', 'left', {
+            curl: [16, 34, 26],
+          }),
+        ),
       );
     },
     frame({ hands }, t) {
@@ -446,7 +477,11 @@ const ACT_THREE = [
     // A fast turn, then up after the rocket.
     eyes(t, u, { ship }) {
       const turn = move(t, 0.15, 0.55) * PI;
-      const look = [sin(turn) * 9, HOME + cos(turn) * 12, lerp(1.2, 3 + ship.height * 0.94, move(t, 0.4, 0.8))];
+      const look = [
+        sin(turn) * 9,
+        HOME + cos(turn) * 12,
+        lerp(1.2, 3 + ship.height * 0.94, move(t, 0.4, 0.8)),
+      ];
       return [[0, HOME, 1.85], look];
     },
     enter({ carry, ship, add }) {
@@ -454,7 +489,11 @@ const ACT_THREE = [
       add(launchSmoke(), 'smoke');
       carry(
         'hand',
-        held(g => palm(g, [0.23, 0.52, -0.1], [-0.1, 0.62, 0.72], [0.12, -0.72, 0.65], 'suit', 'right', { curl: 'open' })),
+        held(g =>
+          palm(g, [0.23, 0.52, -0.1], [-0.1, 0.62, 0.72], [0.12, -0.72, 0.65], 'suit', 'right', {
+            curl: 'open',
+          }),
+        ),
       );
     },
     frame({ ship, hands, props }, t) {
@@ -479,7 +518,10 @@ const ACT_THREE = [
     // Turn back, overshoot, then drop to his height.
     eyes(t) {
       const turn = lerp(PI, -0.16, move(t, 0, 0.7)) + 0.16 * move(t, 0.7, 0.5);
-      return [eyesAtHome(1.85), [sin(turn) * 2 + 0.1 * move(t, 0.7, 0.5), HOME + cos(turn) * 2, lerp(1.9, 1.02, move(t, 0.7, 0.6))]];
+      return [
+        eyesAtHome(1.85),
+        [sin(turn) * 2 + 0.1 * move(t, 0.7, 0.5), HOME + cos(turn) * 2, lerp(1.9, 1.02, move(t, 0.7, 0.6))],
+      ];
     },
     enter({ ledger }) {
       ledger.show();
@@ -525,10 +567,18 @@ const ACT_THREE = [
       ledger.show();
       const plan = sitePlan();
       const paper = held(g => {
-        palm(g, [-0.225, 0.47, -0.175], [0.42, 0.62, 0.5], [-0.55, -0.5, 0.65], 'suit', 'left', { curl: [20, 42, 34], thumb: [-0.03, 0.05, -0.02] });
-        palm(g, [0.5, 0.47, -0.185], [-0.42, 0.62, 0.5], [0.55, -0.5, 0.65], 'suit', 'right', { curl: [20, 42, 34], thumb: [-0.03, 0.05, -0.02] });
+        palm(g, [-0.225, 0.47, -0.175], [0.42, 0.62, 0.5], [-0.55, -0.5, 0.65], 'suit', 'left', {
+          curl: [20, 42, 34],
+          thumb: [-0.03, 0.05, -0.02],
+        });
+        palm(g, [0.5, 0.47, -0.185], [-0.42, 0.62, 0.5], [0.55, -0.5, 0.65], 'suit', 'right', {
+          curl: [20, 42, 34],
+          thumb: [-0.03, 0.05, -0.02],
+        });
       });
-      plan.applyMatrix4(axes([0.13, 0.56, -0.035], [1, 0, 0], [0, 0.42, 0.9], [0, -0.9, 0.42]).scale(v3(0.86, 0.86, 0.86)));
+      plan.applyMatrix4(
+        axes([0.13, 0.56, -0.035], [1, 0, 0], [0, 0.42, 0.9], [0, -0.9, 0.42]).scale(v3(0.86, 0.86, 0.86)),
+      );
       paper.add(plan);
       carry('plan', paper);
     },
@@ -580,7 +630,11 @@ const ACT_THREE = [
       ledger.show(true);
       carry(
         'hand',
-        held(g => palm(g, [-0.21, 0.5, -0.24], [0.35, 0.86, 0.2], [-0.12, 0.2, -0.95], 'suit', 'left', { curl: 'open' })),
+        held(g =>
+          palm(g, [-0.21, 0.5, -0.24], [0.35, 0.86, 0.2], [-0.12, 0.2, -0.95], 'suit', 'left', {
+            curl: 'open',
+          }),
+        ),
       );
     },
     frame({ ledger, hands, height }, t) {
@@ -623,13 +677,20 @@ const RIDE_HOME = [
     secs: 5,
     wide: 82,
     out: 0.5,
-    eyes: t => [[0, 0.35, 4.25], [0, 7.2, lerp(2.3, 1.75, move(t, 0, 1))]],
+    eyes: t => [
+      [0, 0.35, 4.25],
+      [0, 7.2, lerp(2.3, 1.75, move(t, 0, 1))],
+    ],
     enter({ add, carry, ledger }) {
       ledger.show();
       add(hatch(2.6, 5.4), 'hatch');
       carry(
         'hand',
-        held(g => palm(g, [0.3, 0.55, -0.1], [-0.12, 0.3, 0.95], [0.05, -0.97, 0.2], 'suit', 'right', { curl: 'open' })),
+        held(g =>
+          palm(g, [0.3, 0.55, -0.1], [-0.12, 0.3, 0.95], [0.05, -0.97, 0.2], 'suit', 'right', {
+            curl: 'open',
+          }),
+        ),
       );
     },
     frame(stage, t) {
@@ -646,11 +707,7 @@ const RIDE_HOME = [
     wide: 92,
     eyes(t) {
       const shake = 0.01 * exp(-t / 1.6);
-      return [
-        [shake * wave(t, 47), 0, 1.4 + shake * wave(t, 61)],
-        [0, 1.2, 1.27],
-        90 * shake * wave(t, 41),
-      ];
+      return [[shake * wave(t, 47), 0, 1.4 + shake * wave(t, 61)], [0, 1.2, 1.27], 90 * shake * wave(t, 41)];
     },
     enter({ add }) {
       add(onTheBar('suit'), 'grip');
@@ -720,7 +777,9 @@ const PROMOTION = [
       boss.show('plain');
       const tag = nameTag(name);
       const group = held(g =>
-        palm(g, [0.13, 0.4, -0.185], [-0.45, 0.72, 0.42], [0.3, 0.5, -0.8], 'earth', 'right', { curl: [16, 26, 18] }),
+        palm(g, [0.13, 0.4, -0.185], [-0.45, 0.72, 0.42], [0.3, 0.5, -0.8], 'earth', 'right', {
+          curl: [16, 26, 18],
+        }),
       );
       tag.applyMatrix4(axes([0.015, 0.47, -0.035], [1, 0.05, 0.05], [0, 0.35, 0.93], [0, -0.93, 0.35]));
       group.add(tag);
@@ -841,7 +900,10 @@ const LEFT_BEHIND = {
   wide: 82,
   fade: 0.5,
   out: 0.8,
-  eyes: (t, u, { ship }) => [[2.4, 17, 1.8], [0.3 * t, 0, lerp(3.4, 4 + ship.height * 0.92, move(t, 0.8, 1.4))]],
+  eyes: (t, u, { ship }) => [
+    [2.4, 17, 1.8],
+    [0.3 * t, 0, lerp(3.4, 4 + ship.height * 0.92, move(t, 0.8, 1.4))],
+  ],
   enter({ add, ledger }) {
     ledger.show();
     add(launchSmoke(), 'smoke');
@@ -911,7 +973,8 @@ const ROOMS = {
     set.scene.add(dome, set.view);
     return set;
   },
-  earthView: () => inSpace('RETURN TRIP NOT INCLUDED', planet([4, 60, -5.5], 17, 'earth', 3, [0.4, 0.2, 0.5])),
+  earthView: () =>
+    inSpace('RETURN TRIP NOT INCLUDED', planet([4, 60, -5.5], 17, 'earth', 3, [0.4, 0.2, 0.5])),
   marsView: () => inSpace('RETURN TRIP NOT INCLUDED', planet([-5, 60, -9], 23, 'mars', 6, [0.2, 0.3, 0.9])),
   cleanView: () => inSpace('THANK YOU FOR FLYING BCI', planet([2, 60, -10], 23, 'clean', 6, [0.2, 0.3, 0.9])),
   homeView: () => inSpace('THANK YOU FOR FLYING BCI', planet([4, 60, -6], 20, 'earth', 3, [0.4, 0.2, 0.5])),
@@ -963,7 +1026,9 @@ export function createStory({ story, state, view, out, name, frame }) {
   const mars = new T.Group();
   mars.matrixAutoUpdate = false;
   const up = v3(...frame.up);
-  const ahead = v3(...frame.ahead).addScaledVector(up, -up.dot(v3(...frame.ahead))).normalize();
+  const ahead = v3(...frame.ahead)
+    .addScaledVector(up, -up.dot(v3(...frame.ahead)))
+    .normalize();
   const right = ahead.clone().cross(up);
   const origin = v3();
   const spot = v3();
@@ -1067,7 +1132,11 @@ export function createStory({ story, state, view, out, name, frame }) {
       },
       flicker(time) {
         ship.model.flame.visible = true;
-        ship.model.flame.scale.set(1 + 0.06 * wave(time, 40), 1 + 0.06 * wave(time, 37), 1 + 0.14 * wave(time, 31));
+        ship.model.flame.scale.set(
+          1 + 0.06 * wave(time, 40),
+          1 + 0.06 * wave(time, 37),
+          1 + 0.14 * wave(time, 31),
+        );
       },
     },
   };
@@ -1080,7 +1149,8 @@ export function createStory({ story, state, view, out, name, frame }) {
     }
     props = {};
     hands = {};
-    for (const one of [...Object.values(boss), ledger, ...Object.values(ships), shadow.you, shadow.ledger]) if (one) one.visible = false;
+    for (const one of [...Object.values(boss), ledger, ...Object.values(ships), shadow.you, shadow.ledger])
+      if (one) one.visible = false;
     index = next;
     shot = shots[index];
     if (!shot) return finish();
@@ -1091,8 +1161,7 @@ export function createStory({ story, state, view, out, name, frame }) {
     if (!onMars()) {
       sets[shot.set] ??= ROOMS[shot.set]();
       sets[shot.set].doors?.(0);
-    }
-    else if (!shadow.you) {
+    } else if (!shadow.you) {
       shadow.you = ghost(actor(contractorFigure()));
       shadow.ledger = ghost(actor(ledgerModel()));
       shadow.you.rotation.z = shadow.ledger.rotation.z = PI;
@@ -1113,8 +1182,13 @@ export function createStory({ story, state, view, out, name, frame }) {
     }
     eyes.at = at;
     const from = v3(...at);
-    const way = v3(...target).sub(from).normalize();
-    const side = way.clone().cross(v3(0, 0, 1)).normalize();
+    const way = v3(...target)
+      .sub(from)
+      .normalize();
+    const side = way
+      .clone()
+      .cross(v3(0, 0, 1))
+      .normalize();
     side.applyAxisAngle(way, (roll * PI) / 180);
     const top = side.clone().cross(way);
     rig.matrix.makeBasis(side, way, top).setPosition(from);
@@ -1152,7 +1226,9 @@ export function createStory({ story, state, view, out, name, frame }) {
       cam.fov = field(shot.wide);
       cam.updateProjectionMatrix();
       if (shot.light) {
-        const way = v3(...shot.light).normalize().transformDirection(mars.matrixWorld);
+        const way = v3(...shot.light)
+          .normalize()
+          .transformDirection(mars.matrixWorld);
         sun.target.position.copy(cam.position);
         sun.position.copy(cam.position).addScaledVector(way, 85);
       }
@@ -1166,7 +1242,8 @@ export function createStory({ story, state, view, out, name, frame }) {
   function finish() {
     if (over) return;
     over = true;
-    for (const object of [...Object.values(props), ...Object.values(hands), mars, rig]) object.removeFromParent();
+    for (const object of [...Object.values(props), ...Object.values(hands), mars, rig])
+      object.removeFromParent();
     for (const set of Object.values(sets)) free(set.scene);
     free(mars);
     view.stage(null);

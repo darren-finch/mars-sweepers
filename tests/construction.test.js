@@ -52,7 +52,10 @@ test('a building stands on dust, clears what is under it, and needs its supplies
   for (const id of place.regions) w.remaining[id] = 65535;
   assert.ok(placement(s, 'kiln', edge).colors.every(color => color === 'green'));
   assert.throws(() => build('kiln', edge), /supplies/);
-  assert.ok(place.regions.every(id => w.remaining[id] === 65535), 'a refused building moves no dust');
+  assert.ok(
+    place.regions.every(id => w.remaining[id] === 65535),
+    'a refused building moves no dust',
+  );
   assert.equal(colony.buildings.length, 1);
   Object.assign(colony.hub, buildCost('kiln', 1));
   const finished = colony.finished;
@@ -62,7 +65,11 @@ test('a building stands on dust, clears what is under it, and needs its supplies
   assert.ok(Math.abs(colony.hub.red / area - 1) < 0.06, `${colony.hub.red} kg from ${area} m²`);
   assert.ok(place.regions.every(id => w.remaining[id] > 0 && w.remaining[id] < 65535));
   assert.equal(colony.finished, finished);
-  assert.ok(heightAt(w, regionOf(w, edge), cellPoint(w, edge)) - bareHeight(w, regionOf(w, edge), cellPoint(w, edge)) < 1e-9);
+  assert.ok(
+    heightAt(w, regionOf(w, edge), cellPoint(w, edge)) -
+      bareHeight(w, regionOf(w, edge), cellPoint(w, edge)) <
+      1e-9,
+  );
   assert.equal(machine.cells.length, 13);
   assert.throws(() => build('kiln', edge), /taken/);
   assert.equal(machine.planned, false);

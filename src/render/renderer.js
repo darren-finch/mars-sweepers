@@ -62,7 +62,8 @@ scene.add(sun, sun.target);
 export const hemi = new T.HemisphereLight(0xffd9b8, 0x8a4a30, 1.3);
 scene.add(hemi);
 export const lamp = new T.SpotLight(0xe6f3ff, 0, 46, 0.62, 0.6, 1.4);
-lamp.position.set(0.2, 0.1, 0);
+// Set well back from the eyes, or it burns out whatever is in the player's hand.
+lamp.position.set(0.3, 0.7, 1.9);
 lamp.target.position.set(0, -0.6, -6);
 cam.add(lamp, lamp.target);
 
@@ -177,10 +178,7 @@ const mats = new Map();
 export function M_(color, options) {
   const key = color + ':' + JSON.stringify(options || 0);
   if (!mats.has(key))
-    mats.set(
-      key,
-      surface(new T.MeshStandardMaterial({ color: tone(color), ...finish(color), ...options })),
-    );
+    mats.set(key, surface(new T.MeshStandardMaterial({ color: tone(color), ...finish(color), ...options })));
   return mats.get(key);
 }
 

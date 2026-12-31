@@ -472,7 +472,12 @@ export function beltClick(state, spec) {
 // Put the clicks in flow order. Two inputs or two outputs cannot make a belt.
 export function beltEnds(state, first, second) {
   const a = beltClick(state, first);
-  const b = beltClick(state, { from: second.to, fromCell: second.toCell, start: second.end, port: second.port });
+  const b = beltClick(state, {
+    from: second.to,
+    fromCell: second.toCell,
+    start: second.end,
+    port: second.port,
+  });
   if (a.sink && b.sink) return { reason: 'Both ends take goods in.' };
   if (!a.sink && !b.sink && a.reason) return { reason: a.reason };
   if (a.sink && !b.sink && b.reason) return { reason: b.reason };

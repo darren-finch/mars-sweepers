@@ -56,7 +56,11 @@ export function groundMaterials(world) {
     const scale = n => (n * grain).toFixed(3);
     const mat = new T.MeshStandardMaterial({ roughness: 0.95, side: T.DoubleSide, envMapIntensity: 0 });
     mat.onBeforeCompile = shader => {
-      Object.assign(shader.uniforms, { regions: { value: texture }, grain: { value: ntex }, last, scan }, extra);
+      Object.assign(
+        shader.uniforms,
+        { regions: { value: texture }, grain: { value: ntex }, last, scan },
+        extra,
+      );
       shader.vertexShader = shader.vertexShader
         .replace(
           '#include <common>',
@@ -209,8 +213,12 @@ export function groundMaterials(world) {
           '#include <normal_fragment_maps>',
           `
           ${field ? 'normal=normalize(normal-mat3(viewMatrix)*(dustEast*slope.x+dustNorth*slope.y)*present);' : ''}
-          ${field ? `vec3 shape=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
-          normal=normalize(mix(normal,shape*sign(dot(shape,normal)),.55*present));` : ''}
+          ${
+            field
+              ? `vec3 shape=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
+          normal=normalize(mix(normal,shape*sign(dot(shape,normal)),.55*present));`
+              : ''
+          }
           normal=normalize(normal+mat3(viewMatrix)*lean);
           vec3 sx=dFdx(vViewPosition),sy=dFdy(vViewPosition);
           vec3 r1=cross(sy,normal),r2=cross(normal,sx);

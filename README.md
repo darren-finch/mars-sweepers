@@ -15,7 +15,9 @@ Then open http://localhost:8000. Any static server works too, for example `npx s
 
 ## Surveying Mars and building a factory
 
-Choose a small, medium or large planet. You start looking at Landfall from its clean plaza. Turn around or walk backwards past the blue survey lines, look down and hold the mouse button or X while moving the brush over red dust. Return to the marked deposit station inside Landfall and hold E to unload.
+Choose a small, medium or large planet. A new Contract world opens with the story, which you can skip with Escape. You start outside Landfall, on dust. Hold the mouse button or X to sweep, then go to the deposit station inside and hold E to unload.
+
+- Ledger stands by the north door. Press E to talk to him, and E again to hear the briefing.
 
 - WASD moves, Shift runs, Space jumps. Use the mouse or arrow keys to look.
 - Tab opens your backpack. Drag tools and stacks between it and your hotbar, right-click a stack to take half, or drag it outside to drop it. Number keys and scrolling choose a hotbar slot. Upgrade both here while you’re at Landfall.
@@ -28,8 +30,8 @@ Choose a small, medium or large planet. You start looking at Landfall from its c
 - Far from Landfall, hold E at a hopper to empty every tool and your backpack. A belt carries the goods home. A storage crate takes only the tool in hand.
 - Landfall has six outside belt stations. Rust ports take goods in, blue ports send them out. Start or end a belt on the ground or another belt. Open ends hold cargo. Place a splitter or merger directly on a clear stretch to connect it.
 - Demolition packs the refunded materials and cargo. Anything that won’t fit stays in a package. Press F to take what fits, and come back after depositing.
-- Hold jump with Jump jets equipped. Ctrl uses Ground pound in midair and R uses Recall when those modules are fitted. Hold Shift when driving to lift the brushes.
-- G scans nearby regions and shows bearings to the five biomes. M or the depot map opens a globe. Drag to spin, scroll to zoom, and toggle **Regions** for cleaning progress.
+- With Jump jets fitted, hold Space to climb, steer with the move keys, and press H to hover. Ctrl uses Ground pound in midair and R uses Recall when those modules are fitted. Hold Shift when driving to lift the brushes.
+- G turns the scanner on and off. It shows the survey lines and bearings to the five biomes. M or the depot map opens a globe. Drag to spin, scroll to zoom, and toggle **Regions** for cleaning progress.
 - Tap E at the coffee counter for a 90-second speed boost or at the bunk to sleep until morning. Adjust the background score under Sound → Music.
 - Sweep around large rocks to uncover lost property, then walk up to collect it. The shelf has room for 20, 40 or 80 finds depending on planet size. Chase and sweep local weather for extra salvage.
 - Escape pauses and opens the menu, with display, graphics, sound and control settings. Every key can be changed there.
@@ -100,7 +102,9 @@ After that, every push to `main` is live about a minute later. Worlds are saved 
 | `npm run autopilot` | Chromium checks laps, active frame times, memory estimates, sweeping and reloads on all sizes. Options: `-- --planet=large`, `-- --shots` (contact sheets), `-- --mobile` (emulation), `-- --headed`, `-- --offline`. Reports and images go to `tools/autopilot/out/` |
 | `npm run coop-check` | Plays co-op in Chrome windows with a slow network and a server restart. Options: `-- --players=2`, `-- --planet=2`, `-- --lag=100`, `-- --headed` |
 | `npm run look` | Photographs every building and the main places from fixed spots. Options: `-- --tag=name`, `-- --only=gallery,factory`. Pictures go to `tools/autopilot/out/look/` |
-| `npm run import-kit` | Rebuilds `media/models/` from the model packs in `assets/`, which are not in Git. Only needed after changing `tools/kit-manifest.js` |
+| `npm run story` | Photographs every shot of the story scenes. Options: `-- --only=opening:3`, `-- --play=opening` |
+| `npm run weather` | Photographs a crossing storm and the five local weathers |
+| `node tools/model-sheet.js` | Photographs one set of models, such as `--set=vehicles` |
 | `npm run import-sound` | Rebuilds `media/sound/` from the recordings in `assets/`. Needs [ffmpeg](https://ffmpeg.org). Only needed after changing `tools/sound-manifest.js` |
 | `npm run listen` | Plays the game in Chrome and measures how loud each moment is |
 | `npm run format` | Formats the code with Prettier |
@@ -122,7 +126,7 @@ npx playwright install chromium
 | `src/render/` | Camera-relative terrain, dust, sky, models, depot and orbit |
 | `src/sim/` | Worker, fixed ticks, player commands, brushes and storms |
 | `src/ui/` | Controls, HUD, goals, milestones, station and building panels, scanner, title, pause menu, settings and sound |
-| `media/` | Imported models and sounds that the game loads |
+| `media/` | Recorded sounds that the game loads |
 | `src/save/` | Packing worlds, versioned IndexedDB storage and migration checks |
 | `src/net/` | Accounts, the co-op connection and its message format |
 | `server/` | The co-op server: rooms, saved worlds and sign-in checks |
@@ -136,5 +140,5 @@ To hear every recorded sound, run `npm start` and open http://localhost:8000/too
 
 ## Credits
 
-- Many models are built from [Kenney](https://kenney.nl)'s Factory Kit and Space Kit, and some sounds come from the Impact Sounds pack. All are CC0.
+- Some sounds come from [Kenney](https://kenney.nl)'s Impact Sounds pack, which is CC0.
 - Other recordings come from the Sonniss GDC 2026 Game Audio Bundle, used under its licence. The edited sounds in `media/sound/` are part of this game and are not free to reuse separately.

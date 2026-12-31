@@ -373,11 +373,15 @@
   border-radius: 8px;
   background: #fff;
   color: var(--ink);
-  font: 16px Barlow, sans-serif;
+  font:
+    16px Barlow,
+    sans-serif;
 }
 #speed {
   grid-column: 1 / -1;
-  font: 700 22px/1 'Barlow Condensed', sans-serif;
+  font:
+    700 22px/1 'Barlow Condensed',
+    sans-serif;
 }
 .touch #chat {
   bottom: calc(var(--edge) + 210px);

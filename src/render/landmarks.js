@@ -17,11 +17,21 @@ export function surveyMarker() {
   mk(g, cyl(1.1, 1.45, 0.72, 5), DECK, 0, 0);
   mk(g, cyl(0.86, 0.98, 0.2, 5), STEEL, 0, 0.44);
   mk(g, cyl(0.34, 0.7, 2.1, 5), WHITE, 0, 1.55);
-  for (const [y, r, c] of [[0.86, 0.68, RUST], [1.7, 0.53, STEEL], [2.42, 0.42, BLUE]]) mk(g, cyl(r - 0.03, r, 0.18, 5), c, 0, y);
+  for (const [y, r, c] of [
+    [0.86, 0.68, RUST],
+    [1.7, 0.53, STEEL],
+    [2.42, 0.42, BLUE],
+  ])
+    mk(g, cyl(r - 0.03, r, 0.18, 5), c, 0, y);
   for (let i = 0; i < 5; i++) {
     const a = ((i + 0.5) * 2 * PI) / 5;
     mk(g, box(0.16, 0.05, 0.36), YEL, sin(a) * 1.02, 0.4, cos(a) * 1.02).rotation.y = a;
-    mk(g, box(0.05, 0.7, 0.04), 0xffffff, sin(a) * 0.45, 1.25, cos(a) * 0.45, GLOW).rotation.set(-0.16, a, 0, 'YXZ');
+    mk(g, box(0.05, 0.7, 0.04), 0xffffff, sin(a) * 0.45, 1.25, cos(a) * 0.45, GLOW).rotation.set(
+      -0.16,
+      a,
+      0,
+      'YXZ',
+    );
   }
   mk(g, tor(0.62, 0.08), BLUE, 0, 3.24);
   mk(g, tor(0.62, 0.08), STEEL, 0, 3.24).rotation.y = PI / 2;
@@ -47,8 +57,32 @@ export function weatherStation() {
   // The hut, with snow on its roof.
   mk(g, box(2.7, 1.55, 2), WHITE, 0, 1.44, 1.2);
   mk(g, box(2.8, 0.26, 2.1), RUST, 0, 0.8, 1.2);
-  cut(g, BLUE, [[0.0, 2.2], [0.1, 2.42], [2.3, 2.42], [2.42, 2.2]], 3, 0, 0.04);
-  cut(g, 0xdaf4ff, [[0.12, 2.42], [0.3, 2.62], [2.0, 2.6], [2.3, 2.42]], 2.8, 0, 0.06);
+  cut(
+    g,
+    BLUE,
+    [
+      [0.0, 2.2],
+      [0.1, 2.42],
+      [2.3, 2.42],
+      [2.42, 2.2],
+    ],
+    3,
+    0,
+    0.04,
+  );
+  cut(
+    g,
+    0xdaf4ff,
+    [
+      [0.12, 2.42],
+      [0.3, 2.62],
+      [2.0, 2.6],
+      [2.3, 2.42],
+    ],
+    2.8,
+    0,
+    0.06,
+  );
   mk(g, box(1.2, 0.7, 0.1), DARK, 0, 1.52, 2.2);
   mk(g, box(1.1, 0.6, 0.12), GLASS, 0, 1.52, 2.21);
   pair(s => {
@@ -138,12 +172,32 @@ export function ruin(trim, control) {
   }
   // An airlock on the front.
   mk(g, box(2.3, 2.1, 1.0), WHITE, 0, 1.05, 3.72);
-  cut(g, trim, [[3.2, 2.08], [3.3, 2.3], [4.2, 2.3], [4.34, 2.08]], 2.5, 0, 0.04);
+  cut(
+    g,
+    trim,
+    [
+      [3.2, 2.08],
+      [3.3, 2.3],
+      [4.2, 2.3],
+      [4.34, 2.08],
+    ],
+    2.5,
+    0,
+    0.04,
+  );
   mk(g, box(1.7, 1.86, 0.16), DARK, 0, 0.98, 4.2);
   pair(s => {
     mk(g, box(0.74, 1.72, 0.14), STEEL, s * 0.39, 0.96, 4.26);
     mk(g, box(0.4, 0.34, 0.16), GLASS, s * 0.39, 1.4, 4.27);
-    mk(g, box(0.16, 0.05, 0.05), 0xffffff, s * 1.02, 1.9, 4.24, control ? WARM : { emissive: 0x3a2a20, emissiveIntensity: 1 });
+    mk(
+      g,
+      box(0.16, 0.05, 0.05),
+      0xffffff,
+      s * 1.02,
+      1.9,
+      4.24,
+      control ? WARM : { emissive: 0x3a2a20, emissiveIntensity: 1 },
+    );
   });
   const top = high + 1.8;
   if (control) {

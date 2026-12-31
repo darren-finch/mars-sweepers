@@ -49,7 +49,11 @@ function homeLine({ promoted, buildings, finished }, count) {
     };
   return buildings?.some(b => b.kind === 'earth')
     ? { title: 'The ride home', detail: 'The Earth rocket is ready beside Landfall.', share: 1 }
-    : { title: 'The ride home', detail: 'Mars is clean. Build the Earth rocket at the research lab.', share: 1 };
+    : {
+        title: 'The ride home',
+        detail: 'Mars is clean. Build the Earth rocket at the research lab.',
+        share: 1,
+      };
 }
 
 // The long-term goal, for the bar at the top of the screen.
@@ -108,7 +112,11 @@ export function milestoneText(event) {
       };
     const pay = event.salvage ? ` ${num(event.salvage)} salvage is in the hub.` : '';
     const prize = row.suit ? ' You won a suit colour.' : row.paint ? ' You won depot paint.' : '';
-    return { title: `Achievement: ${name}`, text: `${pay}${prize}`.trim() || 'It is on the records screen.', cue: 'award' };
+    return {
+      title: `Achievement: ${name}`,
+      text: `${pay}${prize}`.trim() || 'It is on the records screen.',
+      cue: 'award',
+    };
   }
   if (kind === 'level') return { title: `${name} is open!`, text: `${event.reward}.`, cue: 'celebrate' };
   if (type === 'assigned') {

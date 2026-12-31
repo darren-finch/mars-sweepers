@@ -55,7 +55,9 @@ export const BOARDS = [
         see: 'He thinks. He finds the poster. He points. Hold, then cut to black.',
         camera: 'Turns with him to the wall.',
         time: '9 s',
-        lines: [['boss', 'Actually there might be something you could do. But first you have to go to Mars.']],
+        lines: [
+          ['boss', 'Actually there might be something you could do. But first you have to go to Mars.'],
+        ],
       },
     ],
   },
@@ -128,7 +130,12 @@ export const BOARDS = [
         see: 'He waves. His eyes smile. Nothing else about this is good news.',
         camera: 'Still. He does the moving.',
         time: '8 s',
-        lines: [['ledger', "I'm Ledger, your friendly assistant from BCI! I'm here to help you clean the planet of Mars."]],
+        lines: [
+          [
+            'ledger',
+            "I'm Ledger, your friendly assistant from BCI! I'm here to help you clean the planet of Mars.",
+          ],
+        ],
       },
       {
         id: '3c',
@@ -155,7 +162,12 @@ export const BOARDS = [
         see: 'He holds out a toothbrush. You already have your hand out for something better.',
         camera: 'Drops to the toothbrush, then his face.',
         time: '8 s',
-        lines: [['ledger', 'Well that sucks almost as much as your career choice my friend! Guess we better get started!']],
+        lines: [
+          [
+            'ledger',
+            'Well that sucks almost as much as your career choice my friend! Guess we better get started!',
+          ],
+        ],
       },
       {
         id: '3f',
@@ -208,7 +220,13 @@ export const BOARDS = [
         see: 'The rocket you built stands beside Landfall. Nothing left to sweep.',
         camera: 'Yours. Use the rocket to start the scene.',
         time: 'Play',
-        lines: [['ledger', "The planet is clean and the rocket is ready. Let's go collect that promotion.", 'draft']],
+        lines: [
+          [
+            'ledger',
+            "The planet is clean and the rocket is ready. Let's go collect that promotion.",
+            'draft',
+          ],
+        ],
       },
       {
         id: '5b',
@@ -279,7 +297,10 @@ export const BOARDS = [
         time: '10 s',
         lines: [
           ['you', "I'm tired. But I wouldn't mind doing more for a bigger raise."],
-          ['boss', "This is already a big upgrade. But there might be something for you. You're going back to Mars."],
+          [
+            'boss',
+            "This is already a big upgrade. But there might be something for you. You're going back to Mars.",
+          ],
         ],
       },
     ],

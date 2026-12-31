@@ -68,7 +68,7 @@ Costs below are small-planet first-pass numbers. Medium multiplies by 4 and larg
 
 ### Mars posting
 
-- Founding Day is removed when plan 25 is built. Do not wake colonists, issue an occupancy certificate, or roll Founding Day credits.
+- Founding Day is gone. Do not wake colonists, issue an occupancy certificate, or roll Founding Day credits.
 - Every region can still be finished. Spotless still means that. After Super Senior Janitor the world stays open.
 - The Earth rocket unlocks at Frostline. It stands at Landfall. It flies home when Mars is clean. Plan 25 includes that flight.
 - Glassworks, Frostline, Mk.4 and Mk.5 sit on the road to the rocket.

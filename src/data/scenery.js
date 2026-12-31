@@ -27,7 +27,17 @@ export const STATIONS = [
 ];
 // Ledger's dock, just inside the north door. `path` is his way out to the yard, and
 // `speed` is metres a second. He is not built for speed.
-export const LEDGER = { x: 2.9, z: 6.75, turn: -2.4, path: [[0.6, 7.4], [0, 9.6], [0, 12.5]], speed: 2.3 };
+export const LEDGER = {
+  x: 2.9,
+  z: 6.75,
+  turn: -2.4,
+  path: [
+    [0.6, 7.4],
+    [0, 9.6],
+    [0, 12.5],
+  ],
+  speed: 2.3,
+};
 
 // A row of parking pads outside the west door. Vehicles face away from the hall.
 // The row can grow at either end, so there is always a next pad.

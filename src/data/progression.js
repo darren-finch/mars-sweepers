@@ -188,7 +188,13 @@ export const ADVANCEMENTS = [
       'Pick up iron sand twice as fast as the Fridge magnet.',
       'smelter',
     ),
-    suit('jets', 'Jump jets', 'Hold Jump to climb, steer in the air, and press H to hover.', { gear: 35, wire: 90 }, 'tether'),
+    suit(
+      'jets',
+      'Jump jets',
+      'Hold Jump to climb, steer in the air, and press H to hover.',
+      { gear: 35, wire: 90 },
+      'tether',
+    ),
     tool(
       'bomb',
       21,

@@ -16,7 +16,8 @@ const pass = (uniforms, fragmentShader, extra) =>
     uniforms,
     depthTest: false,
     depthWrite: false,
-    vertexShader: 'varying vec2 at; void main() { at=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }',
+    vertexShader:
+      'varying vec2 at; void main() { at=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }',
     fragmentShader,
     toneMapped: false,
     ...extra,

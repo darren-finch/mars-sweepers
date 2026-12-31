@@ -72,14 +72,20 @@ export function createStorm(world, root) {
       const drop = (across * across + out * out) / (2 * radius);
       const top = STORM.tall * (0.72 + 0.28 * sin(column * 0.9 + t * 0.07) * cos(column * 0.37));
       const edge = 1 - smooth(0.36, 0.5, Math.abs(across / STORM.wide));
-      tint.copy(shades[0]).lerp(shades[1], min(1, height * 0.9 + n * 0.25)).lerp(shades[2], max(0, height - 0.6) * n);
+      tint
+        .copy(shades[0])
+        .lerp(shades[1], min(1, height * 0.9 + n * 0.25))
+        .lerp(shades[2], max(0, height - 0.6) * n);
       wall.set(
         i,
         [across, height * top - drop + size * 0.2, out],
         [size * 1.25, size, size],
         t * (0.25 + 0.2 * n) + i,
         tint,
-        edge * (1 - 0.75 * smooth(0.7, 1, height)) * smooth(6, 48, Math.abs(reach)) * smooth(-STORM.sight, -STORM.sight * 0.8, reach),
+        edge *
+          (1 - 0.75 * smooth(0.7, 1, height)) *
+          smooth(6, 48, Math.abs(reach)) *
+          smooth(-STORM.sight, -STORM.sight * 0.8, reach),
       );
     }
     wall.done();

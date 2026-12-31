@@ -35,7 +35,11 @@ const errors = [];
 page.on('pageerror', e => errors.push(e.stack || e.message));
 page.on('console', m => m.type() === 'error' && errors.push(m.text()));
 await page.route('https://cdn.jsdelivr.net/**', route =>
-  route.fulfill({ path: three, contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' } }),
+  route.fulfill({
+    path: three,
+    contentType: 'text/javascript',
+    headers: { 'Access-Control-Allow-Origin': '*' },
+  }),
 );
 
 try {
@@ -52,7 +56,11 @@ try {
     let n = 0;
     while (await page.evaluate(() => window.marsSweepers.cinema.playing)) {
       await page.waitForTimeout(options.calm ? 1500 : 2500);
-      await page.screenshot({ path: path.join(out, `play-${String(n++).padStart(2, '0')}.jpg`), type: 'jpeg', quality: 80 });
+      await page.screenshot({
+        path: path.join(out, `play-${String(n++).padStart(2, '0')}.jpg`),
+        type: 'jpeg',
+        quality: 80,
+      });
       if (Date.now() - started > 300000) throw new Error('The scene never ended.');
     }
     console.log(`${options.play} took ${((Date.now() - started) / 1000).toFixed(0)} s`);
@@ -75,7 +83,10 @@ try {
           // The game's own loop stops while a scene holds the camera.
           const view = game.view;
           const colony = name === 'opening' ? null : await game.rocketStandIn();
-          const frame = name === 'opening' ? rampFrame(game.P, state.world.radius, HOME) : hatchFrame(state.world, colony);
+          const frame =
+            name === 'opening'
+              ? rampFrame(game.P, state.world.radius, HOME)
+              : hatchFrame(state.world, colony);
           const story = createStory({
             story: name,
             state,

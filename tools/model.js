@@ -68,7 +68,26 @@ export const MODEL = {
   // Unlocks are bought in step with the project: a little ahead, the useful ones first.
   lead: 0.05,
   pace: 1,
-  first: ['crumb', 'solar', 'scrubber', 'broom', 'wide', 'scuttle', 'rake', 'quad', 'rotary', 'roller', 'mop', 'plow', 'vault', 'fabricator', 'rocket', 'orbital', 'skimmer', 'titan'],
+  first: [
+    'crumb',
+    'solar',
+    'scrubber',
+    'broom',
+    'wide',
+    'scuttle',
+    'rake',
+    'quad',
+    'rotary',
+    'roller',
+    'mop',
+    'plow',
+    'vault',
+    'fabricator',
+    'rocket',
+    'orbital',
+    'skimmer',
+    'titan',
+  ],
   // A base turns up once this share of its biome has been swept.
   baseFound: 0.05,
 

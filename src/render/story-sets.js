@@ -123,13 +123,22 @@ function desk(g, at, turn = 0, seed = 0, buried = false) {
   d.box('wall', [-0.2, 0.1, 0.93], [0.4, 0.36, 0.33], 0.03, [0, 0, 0], [0.94, 0.8]);
   d.box('glass', [-0.2, -0.085, 0.935], [0.31, 0.012, 0.23], 0.01);
   for (let i = 0; i < 4; i++)
-    d.box('screen', [-0.24 - r.next() * 0.03, -0.093, 0.99 - i * 0.032], [0.12 + r.next() * 0.08, 0.003, 0.009], 0.001);
+    d.box(
+      'screen',
+      [-0.24 - r.next() * 0.03, -0.093, 0.99 - i * 0.032],
+      [0.12 + r.next() * 0.08, 0.003, 0.009],
+      0.001,
+    );
   d.box('wall', [-0.2, -0.22, 0.765], [0.42, 0.15, 0.025], 0.008);
   for (let i = 0; i < 3 + (seed % 3); i++)
     d.box('paper', [0.42, 0.05, 0.763 + i * 0.022], [0.23, 0.3, 0.018], 0.002, [0, 0, r.from(-0.2, 0.2)]);
   d.tube(seed % 2 ? 'rust' : 'blue', [0.17, -0.18, 0.752], [0.17, -0.18, 0.85], 0.037, 0.04, 9, 0.004);
   for (let i = 0; i < 4; i++)
-    d.box(r.pick(['yellow', 'paper']), [-0.5 + i * 0.3, 0.302, 1 + r.next() * 0.14], [0.09, 0.004, 0.09], 0, [0, r.from(-0.15, 0.15), 0]);
+    d.box(r.pick(['yellow', 'paper']), [-0.5 + i * 0.3, 0.302, 1 + r.next() * 0.14], [0.09, 0.004, 0.09], 0, [
+      0,
+      r.from(-0.15, 0.15),
+      0,
+    ]);
   chair(d, [-0.15 + r.from(-0.1, 0.2), -0.68], r.from(-0.7, 0.7) + PI);
 }
 
@@ -178,8 +187,22 @@ function poster(g, at, [w, h], turn, title, line, art, paint = 'blue') {
     p.box('yellow', [-w * 0.16, y - 0.004, z - w * 0.24], [w * 0.3, 0.008, w * 0.13], 0, [0, 0.5, 0]);
   } else if (art === 'mars') {
     p.tube('orange', [0, y + 0.004, z], [0, y - 0.006, z], w * 0.31, w * 0.31, 14);
-    p.tube('rust', [-w * 0.08, y - 0.004, z + w * 0.08], [-w * 0.08, y - 0.01, z + w * 0.08], w * 0.08, w * 0.08, 7);
-    p.tube('rust', [w * 0.12, y - 0.004, z - w * 0.07], [w * 0.12, y - 0.01, z - w * 0.07], w * 0.06, w * 0.06, 7);
+    p.tube(
+      'rust',
+      [-w * 0.08, y - 0.004, z + w * 0.08],
+      [-w * 0.08, y - 0.01, z + w * 0.08],
+      w * 0.08,
+      w * 0.08,
+      7,
+    );
+    p.tube(
+      'rust',
+      [w * 0.12, y - 0.004, z - w * 0.07],
+      [w * 0.12, y - 0.01, z - w * 0.07],
+      w * 0.06,
+      w * 0.06,
+      7,
+    );
     p.box('paper', [w * 0.3, y - 0.004, z + w * 0.3], [w * 0.05, 0.006, w * 0.16], 0, [0, 0.7, 0]);
   } else if (art === 'chart') {
     for (let i = 0; i < 5; i++)
@@ -209,7 +232,13 @@ function clock(g, at, hour = 5.02) {
     [hour % 1, 0.15, 0.013],
   ]) {
     const a = TAU * turns;
-    c.box(long < 0.12 ? 'rust' : 'ink', [(sin(a) * long) / 2, -0.066, (cos(a) * long) / 2], [wide, 0.006, long], 0, [0, a, 0]);
+    c.box(
+      long < 0.12 ? 'rust' : 'ink',
+      [(sin(a) * long) / 2, -0.066, (cos(a) * long) / 2],
+      [wide, 0.006, long],
+      0,
+      [0, a, 0],
+    );
   }
 }
 
@@ -225,7 +254,9 @@ export function pile(g, at, wide, tall, seed = 0) {
       const a = (TAU * i) / sides;
       const lump = 1 + 0.35 * noise(seed + 3, cos(a) * 1.4, sin(a) * 1.4, out);
       const z =
-        row < rows - 1 ? tall * (0.5 + 0.5 * cos(PI * out)) * (1 + 0.5 * noise(seed + 5, a * 2, out * 5, 1)) : 0;
+        row < rows - 1
+          ? tall * (0.5 + 0.5 * cos(PI * out)) * (1 + 0.5 * noise(seed + 5, a * 2, out * 5, 1))
+          : 0;
       points.push([cos(a) * wide * out * lump, sin(a) * wide * 0.75 * out * lump, z]);
     }
   }
@@ -235,7 +266,10 @@ export function pile(g, at, wide, tall, seed = 0) {
       const [a, b] = [row * sides + i, row * sides + ((i + 1) % sides)];
       faces.push([a, b, b + sides], [a, b + sides, a + sides]);
     }
-  p.mesh('officedust', points, faces, { out: [0, 0, -6], pick: () => (r.next() < 0.35 ? 'officedust2' : 'officedust') });
+  p.mesh('officedust', points, faces, {
+    out: [0, 0, -6],
+    pick: () => (r.next() < 0.35 ? 'officedust2' : 'officedust'),
+  });
 }
 
 export function litter(g, [x, y], spread, count, seed = 3) {
@@ -244,7 +278,14 @@ export function litter(g, [x, y], spread, count, seed = 3) {
     const a = r.next() * TAU;
     const out = spread * r.next() ** 0.6;
     const size = r.from(0.006, 0.022);
-    g.blob(r.pick(['officedust', 'officedust2']), [x + cos(a) * out, y + sin(a) * out, 0.006], size, i, 0.3, 1);
+    g.blob(
+      r.pick(['officedust', 'officedust2']),
+      [x + cos(a) * out, y + sin(a) * out, 0.006],
+      size,
+      i,
+      0.3,
+      1,
+    );
   }
 }
 
@@ -315,7 +356,8 @@ function annex(g) {
       const x = -13 + (26 * ix) / nx + r.from(-0.18, 0.18);
       const y = 0.7 + (42 * iy) / ny + r.from(-0.18, 0.18);
       const rise = min(1, iy / 9);
-      const hill = max(0, noise(5, x * 0.21, y * 0.17, 5) + 0.28) * 4.4 + noise(1, x * 0.9, y * 0.9, 1) * 0.25;
+      const hill =
+        max(0, noise(5, x * 0.21, y * 0.17, 5) + 0.28) * 4.4 + noise(1, x * 0.9, y * 0.9, 1) * 0.25;
       points.push([x, y, max(0.02, hill * rise + 0.12 * rise)]);
     }
   const faces = [];
@@ -397,7 +439,15 @@ export function officeSet() {
     [-4.9, 8.3],
   ].forEach(([x, y], i) => desk(g, [x, y, 0], 0.02 * i, i));
   plant(g, [-1.35, 9.3, 0], 1.5);
-  poster(g, [-6.46, 3.1, 2.05], [0.85, 1.15], TAU / 4, 'SWEEP HARDER', 'Promotions are out there. Somewhere.', 'broom');
+  poster(
+    g,
+    [-6.46, 3.1, 2.05],
+    [0.85, 1.15],
+    TAU / 4,
+    'SWEEP HARDER',
+    'Promotions are out there. Somewhere.',
+    'broom',
+  );
   poster(g, [-6.46, 6.4, 2.05], [0.85, 1.15], TAU / 4, 'GROWTH', 'Yours not included.', 'chart', 'rust');
   // Cabinets, boxes, the water cooler and the clock.
   for (let i = 0; i < 4; i++) {
@@ -409,7 +459,11 @@ export function officeSet() {
     }
   }
   for (let i = 0; i < 5; i++)
-    g.box('straw', [6.15, 5.3 + (i % 3) * 0.6, 1.47 + floor(i / 3) * 0.24], [0.42, 0.5, 0.23], 0.012, [0, 0, i * 0.3 - 0.4]);
+    g.box('straw', [6.15, 5.3 + (i % 3) * 0.6, 1.47 + floor(i / 3) * 0.24], [0.42, 0.5, 0.23], 0.012, [
+      0,
+      0,
+      i * 0.3 - 0.4,
+    ]);
   g.box('cream', [6.2, 8.2, 0.52], [0.38, 0.38, 1.04], 0.03);
   g.tube('blue', [6.2, 8.2, 1.06], [6.2, 8.2, 1.42], 0.13, 0.155, 10, 0.02);
   poster(g, [6.46, 4.15, 2], [0.8, 1.1], -TAU / 4, 'BCI OFF-WORLD', 'Now hiring anyone.', 'mars', 'navy');
@@ -520,17 +574,32 @@ export function bossOfficeSet() {
   g.box('navy', [0.35, 4.36, 0.86], [0.62, 0.09, 0.12], 0.015, [0.3, 0, 0]);
   g.text('yellow', 'THE BOSS', [0.35, 4.302, 0.865], 0.1, [UP + 0.3, 0, 0]);
   for (let i = 0; i < 6; i++)
-    g.box('paper', [-0.55, 4.8, 0.82 + i * 0.024], [0.24, 0.32, 0.02], 0.002, [0, 0, (((i * 37) % 5) - 2) * 0.07]);
+    g.box('paper', [-0.55, 4.8, 0.82 + i * 0.024], [0.24, 0.32, 0.02], 0.002, [
+      0,
+      0,
+      (((i * 37) % 5) - 2) * 0.07,
+    ]);
   g.box('dark', [1.3, 4.75, 0.84], [0.24, 0.26, 0.07], 0.015, [0.12, 0, -0.2]);
   g.tube('dark', [1.18, 4.72, 0.91], [1.44, 4.68, 0.91], 0.028, 0.028, 7);
   // A small Mars, on a stand.
   g.tube('darkwood', [-0.05, 4.95, 0.8], [-0.05, 4.95, 0.86], 0.12, 0.08, 9);
-  g.blob('orange', [-0.05, 4.95, 1.06], 0.19, 3, 0.02, 3, p => (noise(4, p.x * 9, p.y * 9, p.z * 9) > 0.12 ? 'rust' : 'orange'));
+  g.blob('orange', [-0.05, 4.95, 1.06], 0.19, 3, 0.02, 3, p =>
+    noise(4, p.x * 9, p.y * 9, p.z * 9) > 0.12 ? 'rust' : 'orange',
+  );
   g.ring('yellow', [-0.05, 4.95, 1.06], 0.205, 0.014, 0.014, 18);
   chair(g, [0.5, 5.75], 0.1, 'rust');
   // Employees of the month: the same mop.
   ['JANUARY', 'FEBRUARY', 'MARCH'].forEach((month, i) =>
-    poster(g, [-3.98, 2.6 + i * 0.95, 1.95], [0.6, 0.8], TAU / 4, month, 'Employee of the month: Mop', 'mop', 'navy'),
+    poster(
+      g,
+      [-3.98, 2.6 + i * 0.95, 1.95],
+      [0.6, 0.8],
+      TAU / 4,
+      month,
+      'Employee of the month: Mop',
+      'mop',
+      'navy',
+    ),
   );
   poster(g, [3.98, 3.2, 1.95], [0.95, 1.25], -TAU / 4, 'MARS', 'Somebody has to.', 'mars', 'navy');
   g.box('darkwood', [3.6, 5.6, 0.95], [0.7, 1.5, 1.9], 0.02);
@@ -660,7 +729,14 @@ export function planet(at, radius, kind, seed = 1, turn = [0, 0, 0]) {
       for (let k = 0; k < 3; k++) {
         const off = way.map((v, n) => v / long + bell() * (n < 2 ? 0.09 : 0.045));
         const size = hypot(...off);
-        g.blob('ice', off.map(v => (v / size) * radius * 1.015), radius * r.from(0.02, 0.05), i + k, 0.2, 1);
+        g.blob(
+          'ice',
+          off.map(v => (v / size) * radius * 1.015),
+          radius * r.from(0.02, 0.05),
+          i + k,
+          0.2,
+          1,
+        );
       }
     }
   }
@@ -702,7 +778,14 @@ export function launchView() {
 // The helmet you are about to need, in your lap.
 export function helmet() {
   const h = new Form();
-  h.loft('rust', [[0, 0, -0.2, 0.17, 0.165], [0, 0, -0.15, 0.175, 0.17]], 12);
+  h.loft(
+    'rust',
+    [
+      [0, 0, -0.2, 0.17, 0.165],
+      [0, 0, -0.15, 0.175, 0.17],
+    ],
+    12,
+  );
   h.loft(
     'cream',
     [
@@ -820,7 +903,10 @@ export function sitePlan() {
       for (let k = 0; k < 6; k++) {
         const ends = [corner(k), corner((k + 1) % 6)];
         if (max(...ends.map(p => hypot(...p))) > TAU / 4) continue;
-        const key = ends.map(p => p.map(v => v.toFixed(3)).join()).sort().join('|');
+        const key = ends
+          .map(p => p.map(v => v.toFixed(3)).join())
+          .sort()
+          .join('|');
         if (drawn.has(key)) continue;
         drawn.add(key);
         line(
@@ -835,13 +921,34 @@ export function sitePlan() {
   const rim = k => [mx + cos((TAU * k) / 40) * radius, sin((TAU * k) / 40) * radius];
   for (let k = 0; k < 40; k++) line(rim(k), rim(k + 1), 0.0016);
   for (const [a, b] of [
-    [[-0.37, -0.2], [0.37, -0.2]],
-    [[-0.37, 0.2], [0.37, 0.2]],
-    [[-0.37, -0.2], [-0.37, 0.2]],
-    [[0.37, -0.2], [0.37, 0.2]],
-    [[0.09, 0.2], [0.09, -0.2]],
-    [[0.09, 0.085], [0.37, 0.085]],
-    [[-0.142, 0.012], [-0.262, 0.165]],
+    [
+      [-0.37, -0.2],
+      [0.37, -0.2],
+    ],
+    [
+      [-0.37, 0.2],
+      [0.37, 0.2],
+    ],
+    [
+      [-0.37, -0.2],
+      [-0.37, 0.2],
+    ],
+    [
+      [0.37, -0.2],
+      [0.37, 0.2],
+    ],
+    [
+      [0.09, 0.2],
+      [0.09, -0.2],
+    ],
+    [
+      [0.09, 0.085],
+      [0.37, 0.085],
+    ],
+    [
+      [-0.142, 0.012],
+      [-0.262, 0.165],
+    ],
   ])
     line(a, b);
   const words = (text, x, y, size, bold = false) =>
@@ -881,7 +988,14 @@ export function launchSmoke() {
       if (i < RISING) {
         const t = i / RISING;
         const size = (1.25 - t * 0.7) * min(1, height / 4) * (1 + age * 0.09);
-        puffs.set(i, [sin(i * 2.2) * 0.3, cos(i * 2.2) * 0.35, 0.6 + t * max(0, height - 1.5)], max(0.01, size), i + age * 0.5, 0xe9cdb2, 0.95 - 0.25 * t);
+        puffs.set(
+          i,
+          [sin(i * 2.2) * 0.3, cos(i * 2.2) * 0.35, 0.6 + t * max(0, height - 1.5)],
+          max(0.01, size),
+          i + age * 0.5,
+          0xe9cdb2,
+          0.95 - 0.25 * t,
+        );
       } else {
         const n = i - RISING;
         const a = n * 2.4;

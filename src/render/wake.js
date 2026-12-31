@@ -26,18 +26,39 @@ export function createWake(world, root) {
   const dustAt = p => BIOMES[world.biome[regionAt(world, ...p)]]?.color ?? EXHAUST;
   function add(p, v, more) {
     if (live.length >= WAKE.pool) live.shift();
-    live.push({ p: p.clone(), v, up: up.clone(), age: 0, turn: random() * 6, size: 0.3, grow: 1, seconds: 1, seen: 1, ...more });
+    live.push({
+      p: p.clone(),
+      v,
+      up: up.clone(),
+      age: 0,
+      turn: random() * 6,
+      size: 0.3,
+      grow: 1,
+      seconds: 1,
+      seen: 1,
+      ...more,
+    });
   }
   // A direction along the ground, and a little way up.
   const outward = (angle, out, rise) =>
-    side.clone().multiplyScalar(cos(angle) * out).addScaledVector(ahead, sin(angle) * out).addScaledVector(up, rise);
+    side
+      .clone()
+      .multiplyScalar(cos(angle) * out)
+      .addScaledVector(ahead, sin(angle) * out)
+      .addScaledVector(up, rise);
 
   function ring(feet, tint, count, speed, size) {
     for (let i = 0; i < count; i++) {
       const angle = ((i + random() * 0.6) / count) * 2 * PI;
       const v = outward(angle, speed * (0.7 + random() * 0.5), 0.5 + random() * 0.7);
       at.copy(feet).addScaledVector(v, 0.5 / speed);
-      add(at, v, { tint, size: size * (0.7 + random() * 0.6), grow: size * 2.4, seconds: 0.8 + random() * 0.5, drag: 2.6 });
+      add(at, v, {
+        tint,
+        size: size * (0.7 + random() * 0.6),
+        grow: size * 2.4,
+        seconds: 0.8 + random() * 0.5,
+        drag: 2.6,
+      });
     }
   }
 
@@ -65,14 +86,26 @@ export function createWake(world, root) {
           .addScaledVector(ahead, -size * (0.8 + random() * 0.4))
           .addScaledVector(side, s * size * (floats ? random() : 0.42))
           .addScaledVector(up, 0.25);
-        const v = ahead.clone().multiplyScalar(-0.8 - random()).addScaledVector(up, 0.7 + random() * 0.8).addScaledVector(side, s * 0.5);
+        const v = ahead
+          .clone()
+          .multiplyScalar(-0.8 - random())
+          .addScaledVector(up, 0.7 + random() * 0.8)
+          .addScaledVector(side, s * 0.5);
         const big = 0.22 + 0.05 * size + 0.012 * past.speed;
-        add(at, v, { tint: dustAt(player.p), size: big, grow: big * 3.4, seconds: 1 + random() * 0.7, drag: 1.4, seen: 0.85 });
+        add(at, v, {
+          tint: dustAt(player.p),
+          size: big,
+          grow: big * 3.4,
+          seconds: 1 + random() * 0.7,
+          drag: 1.4,
+          seen: 0.85,
+        });
       }
       if (past.owed > every) past.owed = 0;
     } else {
       const height = player.altitude || 0;
-      if (past.altitude > 1.2 && !height) ring(feet, dustAt(player.p), 13, 2.6 + min(3, past.fall * 0.25), 0.32);
+      if (past.altitude > 1.2 && !height)
+        ring(feet, dustAt(player.p), 13, 2.6 + min(3, past.fall * 0.25), 0.32);
       const falling = seconds ? max(0, (past.altitude - height) / seconds) : 0;
       if (height) past.fall = falling;
       past.altitude = height;
@@ -84,10 +117,23 @@ export function createWake(world, root) {
           .addScaledVector(up, height + (own ? 0.55 : 0.85))
           .addScaledVector(ahead, -0.32)
           .addScaledVector(side, s * 0.13);
-        const v = up.clone().multiplyScalar(-6.5 - random() * 2).addScaledVector(side, (random() - 0.5) * 1.2).addScaledVector(ahead, -0.6 - random() * 0.5);
-        add(at, v, { tint: EXHAUST, size: 0.09, grow: 0.85, seconds: 0.5 + random() * 0.3, drag: 2.4, floor: ground, seen: 0.8 });
+        const v = up
+          .clone()
+          .multiplyScalar(-6.5 - random() * 2)
+          .addScaledVector(side, (random() - 0.5) * 1.2)
+          .addScaledVector(ahead, -0.6 - random() * 0.5);
+        add(at, v, {
+          tint: EXHAUST,
+          size: 0.09,
+          grow: 0.85,
+          seconds: 0.5 + random() * 0.3,
+          drag: 2.4,
+          floor: ground,
+          seen: 0.8,
+        });
         // Close to the ground the exhaust blows the dust away in a widening ring.
-        if (height < WAKE.wash && random() < 1 - height / WAKE.wash) ring(feet, dustAt(player.p), 1, 4.2, 0.26);
+        if (height < WAKE.wash && random() < 1 - height / WAKE.wash)
+          ring(feet, dustAt(player.p), 1, 4.2, 0.26);
       }
     }
   }
@@ -103,7 +149,8 @@ export function createWake(world, root) {
         for (const id of known.keys()) if (!players.some(p => p.id === id)) known.delete(id);
       puffs.mesh.visible = live.length > 0;
       if (!live.length) return;
-      for (let i = live.length - 1; i >= 0; i--) if ((live[i].age += seconds) >= live[i].seconds) live.splice(i, 1);
+      for (let i = live.length - 1; i >= 0; i--)
+        if ((live[i].age += seconds) >= live[i].seconds) live.splice(i, 1);
       for (let i = 0; i < puffs.count; i++) {
         const one = live[i];
         if (!one) {
@@ -116,7 +163,14 @@ export function createWake(world, root) {
         if (low < 0.1) one.p.setLength(one.floor + 0.1);
         const share = one.age / one.seconds;
         const size = one.size + one.grow * share ** 0.7;
-        puffs.set(i, one.p.toArray(), size, one.turn + one.age * 1.2, one.tint, one.seen * (1 - share) ** 1.3);
+        puffs.set(
+          i,
+          one.p.toArray(),
+          size,
+          one.turn + one.age * 1.2,
+          one.tint,
+          one.seen * (1 - share) ** 1.3,
+        );
       }
       puffs.done();
     },

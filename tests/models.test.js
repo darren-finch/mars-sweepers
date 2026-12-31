@@ -47,7 +47,8 @@ test('every shared part is sound, painted and fits the room it is given', () => 
 test('jointed parts hang together', () => {
   for (const name of Object.keys(FIGURES)) {
     const { joints } = kitFigure(name);
-    for (const [piece, parent] of FIGURES[name]) assert.equal(joints[piece].parent, joints[parent] ?? joints[piece].parent);
+    for (const [piece, parent] of FIGURES[name])
+      assert.equal(joints[piece].parent, joints[parent] ?? joints[piece].parent);
   }
 });
 

@@ -3,18 +3,7 @@ import { calm } from '../core/util.js';
 import { HAMMER, VEHICLES } from '../data/kit.js';
 import { climbHeight } from '../sim/collide.js';
 import { cargoGeometry, factoryPaint } from './factory-art.js';
-import {
-  batchModel,
-  mk,
-  tor,
-  sph,
-  cyl,
-  box,
-  WHITE,
-  RUST,
-  BLUE,
-  GLOW,
-} from './models.js';
+import { batchModel, mk, tor, sph, cyl, box, WHITE, RUST, BLUE, GLOW } from './models.js';
 import { contractorFigure } from './cast.js';
 import { toolModel } from './hand-tools.js';
 import { weatherModel } from './look.js';

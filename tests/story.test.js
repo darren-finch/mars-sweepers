@@ -38,14 +38,19 @@ test('the briefing alone tells a new player who they are, and why the job is a p
 });
 
 test('nothing is left of the old story', () => {
-  const old = /founding day|clause (14|fourteen)|red planet sanitation|colonist|cryosleep|wake list|occupancy/i;
+  const old =
+    /founding day|clause (14|fourteen)|red planet sanitation|colonist|cryosleep|wake list|occupancy/i;
   for (const text of words) assert.doesNotMatch(text, old);
   const files = ['index.html'];
   for (const dir of ['src/ui', 'src/data', 'src/sim', 'src/render'])
     files.push(...readdirSync(dir).map(file => `${dir}/${file}`));
   for (const file of files) {
     if (file === 'src/sim/layout.js') continue; // `occupancy` is what stands on a cell.
-    assert.doesNotMatch(readFileSync(file, 'utf8'), /founding day|clause 14|red planet sanitation|colonist/i, file);
+    assert.doesNotMatch(
+      readFileSync(file, 'utf8'),
+      /founding day|clause 14|red planet sanitation|colonist/i,
+      file,
+    );
   }
 });
 

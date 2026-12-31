@@ -1,6 +1,6 @@
 # 01. Lore
 
-This is the shipped story after the BCI rewrite. Until that work is built, the game still shows Red Planet Sanitation, Clause 14 and Founding Day. Build detail is in `plan/25-bci-mars.md`. Later worlds are in `plan/24-solar-system-steam.md`. The long climb to CEO is in `plan/26-long-game.md`.
+This is the story in the game. Build detail is in `plan/25-bci-mars.md`. Later worlds are in `plan/24-solar-system-steam.md`. The long climb to CEO is in `plan/26-long-game.md`.
 
 ## Premise
 

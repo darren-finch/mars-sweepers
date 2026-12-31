@@ -51,7 +51,9 @@ test('nothing solid has dust under it, before or after a storm', () => {
 });
 
 test('dust banks up around rocks, rolls on open ground and meets at region edges', () => {
-  const small = world.features.findIndex((f, i) => f === 1 && world.biome[i] === 1 && !neighbours(world, i).some(n => world.features[n]));
+  const small = world.features.findIndex(
+    (f, i) => f === 1 && world.biome[i] === 1 && !neighbours(world, i).some(n => world.features[n]),
+  );
   const at = (id, metres) => {
     const o = direction(world, id);
     return unit([o[0], o[1] + metres / world.radius, o[2]]);

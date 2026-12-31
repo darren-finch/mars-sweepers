@@ -17,12 +17,18 @@ const errors = [];
 page.on('pageerror', e => errors.push(e.stack || e.message));
 page.on('console', m => m.type() === 'error' && errors.push(m.text()));
 await page.route('https://cdn.jsdelivr.net/**', route =>
-  route.fulfill({ path: three, contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' } }),
+  route.fulfill({
+    path: three,
+    contentType: 'text/javascript',
+    headers: { 'Access-Control-Allow-Origin': '*' },
+  }),
 );
 try {
   await page.goto(`http://localhost:${server.address().port}/`);
   await page.waitForFunction(() => !!window.marsSweepers);
-  await page.evaluate(() => window.marsSweepers.choose({ size: 0, name: 'Weather', seed: 7, creative: true }));
+  await page.evaluate(() =>
+    window.marsSweepers.choose({ size: 0, name: 'Weather', seed: 7, creative: true }),
+  );
   const sheets = await page.evaluate(async () => {
     const game = window.marsSweepers;
     const { ren } = await import('/src/render/renderer.js');
@@ -31,7 +37,8 @@ try {
     const { direction, unit, mix, dot } = await import('/src/world/surface.js');
     const { neighbours } = await import('/src/world/grid.js');
     // Nothing tall for two regions around.
-    const open = id => [id, ...neighbours(world, id)].every(n => [n, ...neighbours(world, n)].every(m => !world.features[m]));
+    const open = id =>
+      [id, ...neighbours(world, id)].every(n => [n, ...neighbours(world, n)].every(m => !world.features[m]));
     const [w, h, columns] = [640, 360, 3];
     function sheet(count) {
       const canvas = document.createElement('canvas');
@@ -67,7 +74,9 @@ try {
       player.forward = unit(mix(north, player.p, 1, -dot(north, player.p)));
       player.pitch = 0.1;
       // Early afternoon, wherever this is.
-      colony.skyOffset = ((Math.atan2(player.p[0], player.p[2]) + 0.5 - LANDING.initialSunAngle) * LANDING.sol) / (2 * Math.PI);
+      colony.skyOffset =
+        ((Math.atan2(player.p[0], player.p[2]) + 0.5 - LANDING.initialSunAngle) * LANDING.sol) /
+        (2 * Math.PI);
     };
     const ahead = metres => unit(player.p.map((v, i) => v + (player.forward[i] * metres) / world.radius));
     const plain = biome =>
@@ -77,14 +86,25 @@ try {
     game.freeze(true);
     colony.time = 0;
     for (let biome = 1; biome < 6; biome++) {
-      const id = plain(biome) >= 0 ? plain(biome) : world.biome.findIndex((b, i) => b === biome && !world.features[i] && i > 11);
+      const id =
+        plain(biome) >= 0
+          ? plain(biome)
+          : world.biome.findIndex((b, i) => b === biome && !world.features[i] && i > 11);
       stand(id);
       const right = [0, 1, 2].map(i => {
         const [a, b] = [(i + 1) % 3, (i + 2) % 3];
         return player.forward[a] * player.p[b] - player.forward[b] * player.p[a];
       });
       const range = biome === 1 ? 24 : 11;
-      colony.localWeather = { biome, kind: WEATHERS[biome].kind, p: ahead(range), forward: right, start: -7, phase: 0.6, swept: 0 };
+      colony.localWeather = {
+        biome,
+        kind: WEATHERS[biome].kind,
+        p: ahead(range),
+        forward: right,
+        start: -7,
+        phase: 0.6,
+        swept: 0,
+      };
       await draw();
       local.take(WEATHERS[biome].name);
     }

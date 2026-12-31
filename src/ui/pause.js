@@ -198,9 +198,18 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase, coop }) {
         }
       },
     });
-    body.append(element('h3', { textContent: info.name }), code, copy, element('h3', { textContent: 'Crew' }));
+    body.append(
+      element('h3', { textContent: info.name }),
+      code,
+      copy,
+      element('h3', { textContent: 'Crew' }),
+    );
     for (const person of info.crew) {
-      const row = element('div', { className: 'set' }, element('span', { textContent: person.host ? `${person.name}, host` : person.name }));
+      const row = element(
+        'div',
+        { className: 'set' },
+        element('span', { textContent: person.host ? `${person.name}, host` : person.name }),
+      );
       if (person.id !== info.self) {
         const mute = element('button', {
           textContent: person.muted ? 'Unmute' : 'Mute',
@@ -219,17 +228,28 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase, coop }) {
     const openMic = element('input', { type: 'checkbox', className: 'switch' });
     openMic.checked = info.openMic;
     openMic.onchange = () => info.setOpenMic(openMic.checked);
-    body.append(element('div', { className: 'set' }, element('span', { textContent: 'Open microphone' }), openMic));
-    if (info.mic === 'denied') body.append(element('p', { textContent: 'The microphone is off. Text chat still works.' }));
-    if (info.voiceFailed) body.append(element('p', { textContent: 'Voice could not connect to everyone. Text chat still works.' }));
+    body.append(
+      element('div', { className: 'set' }, element('span', { textContent: 'Open microphone' }), openMic),
+    );
+    if (info.mic === 'denied')
+      body.append(element('p', { textContent: 'The microphone is off. Text chat still works.' }));
+    if (info.voiceFailed)
+      body.append(
+        element('p', { textContent: 'Voice could not connect to everyone. Text chat still works.' }),
+      );
     if (info.host && info.bans.length) {
       body.append(element('h3', { textContent: 'Banned' }));
       for (const ban of info.bans) {
         body.append(
-          element('div', { className: 'set' }, element('span', { textContent: ban.name }), element('button', {
-            textContent: 'Lift ban',
-            onclick: () => info.unban(ban),
-          })),
+          element(
+            'div',
+            { className: 'set' },
+            element('span', { textContent: ban.name }),
+            element('button', {
+              textContent: 'Lift ban',
+              onclick: () => info.unban(ban),
+            }),
+          ),
         );
       }
     }

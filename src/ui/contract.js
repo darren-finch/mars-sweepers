@@ -191,8 +191,7 @@ export function createUI({
     if (!playing || cinema.playing) return;
     latest = state;
     const { world, colony } = state;
-    const frame =
-      name === 'opening' ? rampFrame(player(), world.radius, HOME) : hatchFrame(world, colony);
+    const frame = name === 'opening' ? rampFrame(player(), world.radius, HOME) : hatchFrame(world, colony);
     if (!frame) return then?.();
     if (inOrbit) orbit();
     menu.forceClose();
@@ -254,7 +253,11 @@ export function createUI({
     heard.set(line.id, (heard.get(line.id) ?? 0) + 1);
     cue('ledgerHello');
     dialogue.now([
-      { ...line, more: { label: `${isTouch() ? '' : `${cap('interact')} `}Hear the briefing`, run: brief }, hold: 5200 },
+      {
+        ...line,
+        more: { label: `${isTouch() ? '' : `${cap('interact')} `}Hear the briefing`, run: brief },
+        hold: 5200,
+      },
     ]);
   }
   const brief = () => dialogue.now(BRIEFING.map(id => aloud(id)));
@@ -828,7 +831,10 @@ export function createUI({
       if (colony.promoted) return ['{interact} Fly home again.', 'The boss will be thrilled.'];
       return colony.finished >= world.count
         ? ['{interact} Fly home.', 'Every region on Mars is clean.']
-        : ['The Earth rocket flies when every region is clean.', `${whole(colony.finished)} of ${whole(world.count)} are.`];
+        : [
+            'The Earth rocket flies when every region is clean.',
+            `${whole(colony.finished)} of ${whole(world.count)} are.`,
+          ];
     }
     if (b.planned) return [`This ${name} is waiting for supplies.`];
     const now = latest.sites?.find(s => s.id === b.id) ?? {};
@@ -989,7 +995,11 @@ export function createUI({
     else if (player().tool === MONITOR) rows.push([['rightClick'], 'Open the monitor']);
     else if (kit.mk && !(player().altitude > 1)) rows.push([['leftClick'], 'Sweep']);
     if (!vehicle && player().modules.includes('jets'))
-      rows.push(player().altitude ? [['hover'], player().hovering ? 'Stop hovering' : 'Hover'] : [['jump'], 'Hold to fly']);
+      rows.push(
+        player().altitude
+          ? [['hover'], player().hovering ? 'Stop hovering' : 'Hover']
+          : [['jump'], 'Hold to fly'],
+      );
     if (!vehicle && stack) rows.push([['pack'], 'Drop']);
     else if (!vehicle && inv.packable)
       rows.push([['pack'], `Pack ${inv.packable} ${inv.packable === 1 ? 'capsule' : 'capsules'}`]);
@@ -1083,7 +1093,8 @@ export function createUI({
   function updateGoals({ progress, colony, world, players: [p] }) {
     const { goal } = progress;
     // The very first job is said the way a person would say it.
-    const newcomer = !colony.advancements.length && colony.finished <= (colony.yard ?? 1) && (goal?.share ?? 0) < 0.25;
+    const newcomer =
+      !colony.advancements.length && colony.finished <= (colony.yard ?? 1) && (goal?.share ?? 0) < 0.25;
     const next = newcomer ? FIRST_GOAL : goalLine(goal, { used: p.modules.length, slots: colony.level });
     write('nextUnlock', next);
     get('goalBar').hidden = !goal || goal.action !== 'buy';

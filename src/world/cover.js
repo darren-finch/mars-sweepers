@@ -30,7 +30,8 @@ function solidsOf(world) {
   // The depot's own axes: z is north and x is west.
   const yard = (x, z, r) => stand(unit([-x / radius, z / radius, 1]), r);
   // The deck is wider than a region, so it also reaches the ones beyond.
-  for (let i = 0; i < 6; i++) yard(6 * Math.sin((i * Math.PI) / 3), 6 * Math.cos((i * Math.PI) / 3), DEPOT.deck - 5.2);
+  for (let i = 0; i < 6; i++)
+    yard(6 * Math.sin((i * Math.PI) / 3), 6 * Math.cos((i * Math.PI) / 3), DEPOT.deck - 5.2);
   yard(0, 0, DEPOT.deck);
   const lab = STATIONS.find(s => s.id === 'lab');
   yard(lab.x, lab.z, 3.15);

@@ -4,7 +4,17 @@ import { cargoModel } from './belt-goods.js';
 import { slots } from './belt-stream.js';
 import { kit, kitFigure, paintedMaterial } from './kit.js';
 import { MOVING } from './machine-parts.js';
-import { controls, conveyor, deck, deposit, gantry, MACHINES, mouth, portSupports, treadTop } from './machines.js';
+import {
+  controls,
+  conveyor,
+  deck,
+  deposit,
+  gantry,
+  MACHINES,
+  mouth,
+  portSupports,
+  treadTop,
+} from './machines.js';
 import { podModel } from './base-hall.js';
 import { POWER_CORES } from './power-art.js';
 import { BUILDINGS, RECIPES, SLOTS } from '../data/factory.js';
@@ -13,7 +23,18 @@ import { JUNCTIONS, mouthsOf } from '../sim/layout.js';
 const { PI, sin, cos } = Math;
 export { treadTop };
 // Complete as they are: no plate, control box or belt mouths.
-const STANDALONE = new Set(['bridge', 'ramp', 'beacon', 'fence', 'solar', 'array', 'pylon', 'tower', 'pad', 'hub']);
+const STANDALONE = new Set([
+  'bridge',
+  'ramp',
+  'beacon',
+  'fence',
+  'solar',
+  'array',
+  'pylon',
+  'tower',
+  'pad',
+  'hub',
+]);
 
 export const mouthGeometry = output => bake(mouth(output));
 export const depositGeometry = (output = false) => bake(deposit(output));

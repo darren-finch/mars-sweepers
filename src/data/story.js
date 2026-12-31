@@ -57,7 +57,10 @@ export const LINES = {
 
   /* The Earth rocket */
   'rocket.dusty': say('ledger', 'She’s ready. The planet isn’t. She flies when every region is clean.'),
-  'rocket.ready': say('ledger', 'The planet is clean and the rocket is ready. Let’s go collect that promotion.'),
+  'rocket.ready': say(
+    'ledger',
+    'The planet is clean and the rocket is ready. Let’s go collect that promotion.',
+  ),
 
   /* Home, and the promotion */
   'home.stay': say('ledger', 'I’ll stay here. Somebody has to file this.'),
@@ -111,23 +114,87 @@ export const JOKES = [
   joke('coffee', 'There’s coffee. There’s always been coffee. It’s the same coffee.'),
   joke('hopper', 'A hopper empties every tool you carry. I know, because I read the sign you walked past.'),
   joke('belts', 'A belt never asks for a break. I’m not comparing. I am taking notes.'),
-  joke('early', 'You’ve cleaned almost none of it! That’s what I admire. The confidence.', s => s.share < 0.01),
-  joke('scan', 'Scan the ground and you’ll see the survey lines. Each one is a small, finished promise.', s => s.share < 0.05),
-  joke('tenth', 'I coloured in the part you’ve cleaned. I still have most of the crayon.', s => s.share > 0.02 && s.share < 0.3),
-  joke('half', 'We’re near the middle. That’s the part they leave out of the brochure.', s => s.share > 0.35 && s.share < 0.65),
-  joke('nearly', 'You’re nearly done. I’ve started looking at you with something close to respect.', s => s.share > 0.8 && s.share < 1),
-  joke('clean', 'It’s spotless. I keep going outside to look at it. Don’t tell the coffee machine.', s => s.share >= 1),
-  joke('storm', 'It’s a bit breezy. If you see a wheelbarrow go past, it isn’t ours. We don’t have one.', s => s.storm),
-  joke('stormJob', 'Every storm is just Mars returning your work for corrections.', s => s.storm && s.share < 1),
-  joke('night', 'It’s night. I’m not saying go to bed. I’m saying the bunk is right there and so are your eyes.', s => s.hour < 5 || s.hour > 20),
-  joke('morning', 'Good morning! You look exactly like someone who starts early and ends late.', s => s.hour >= 5 && s.hour < 9),
-  joke('noon', 'It’s noon, so the panels are doing well. That makes one of us. I’m joking. Two of us.', s => s.hour > 11 && s.hour < 14),
-  joke('robots', 'The robots like you. I asked them to put it in writing and they swept the paper.', s => s.robots > 0),
-  joke('manyRobots', 'You manage more staff than your boss does. Please don’t mention it to him. I already have.', s => s.robots > 30),
-  joke('foundry', 'The foundry’s going well. It’s hot, loud and unsupervised. It reminds me of head office.', s => s.level >= 1),
-  joke('frost', 'The frost plant makes water now. You could wash. I’ve left that sentence open.', s => s.level >= 4),
+  joke(
+    'early',
+    'You’ve cleaned almost none of it! That’s what I admire. The confidence.',
+    s => s.share < 0.01,
+  ),
+  joke(
+    'scan',
+    'Scan the ground and you’ll see the survey lines. Each one is a small, finished promise.',
+    s => s.share < 0.05,
+  ),
+  joke(
+    'tenth',
+    'I coloured in the part you’ve cleaned. I still have most of the crayon.',
+    s => s.share > 0.02 && s.share < 0.3,
+  ),
+  joke(
+    'half',
+    'We’re near the middle. That’s the part they leave out of the brochure.',
+    s => s.share > 0.35 && s.share < 0.65,
+  ),
+  joke(
+    'nearly',
+    'You’re nearly done. I’ve started looking at you with something close to respect.',
+    s => s.share > 0.8 && s.share < 1,
+  ),
+  joke(
+    'clean',
+    'It’s spotless. I keep going outside to look at it. Don’t tell the coffee machine.',
+    s => s.share >= 1,
+  ),
+  joke(
+    'storm',
+    'It’s a bit breezy. If you see a wheelbarrow go past, it isn’t ours. We don’t have one.',
+    s => s.storm,
+  ),
+  joke(
+    'stormJob',
+    'Every storm is just Mars returning your work for corrections.',
+    s => s.storm && s.share < 1,
+  ),
+  joke(
+    'night',
+    'It’s night. I’m not saying go to bed. I’m saying the bunk is right there and so are your eyes.',
+    s => s.hour < 5 || s.hour > 20,
+  ),
+  joke(
+    'morning',
+    'Good morning! You look exactly like someone who starts early and ends late.',
+    s => s.hour >= 5 && s.hour < 9,
+  ),
+  joke(
+    'noon',
+    'It’s noon, so the panels are doing well. That makes one of us. I’m joking. Two of us.',
+    s => s.hour > 11 && s.hour < 14,
+  ),
+  joke(
+    'robots',
+    'The robots like you. I asked them to put it in writing and they swept the paper.',
+    s => s.robots > 0,
+  ),
+  joke(
+    'manyRobots',
+    'You manage more staff than your boss does. Please don’t mention it to him. I already have.',
+    s => s.robots > 30,
+  ),
+  joke(
+    'foundry',
+    'The foundry’s going well. It’s hot, loud and unsupervised. It reminds me of head office.',
+    s => s.level >= 1,
+  ),
+  joke(
+    'frost',
+    'The frost plant makes water now. You could wash. I’ve left that sentence open.',
+    s => s.level >= 4,
+  ),
   joke('senior', 'I’ve told everyone about your promotion. Well, I’ve told the dock.', s => s.promoted),
-  joke('raise', 'Twenty dollars an hour. In a mere nine centuries you could buy the rocket.', s => s.promoted),
+  joke(
+    'raise',
+    'Twenty dollars an hour. In a mere nine centuries you could buy the rocket.',
+    s => s.promoted,
+  ),
 ];
 
 // The next thing for him to say: the least heard line that fits, the pickiest first.

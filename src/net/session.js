@@ -302,7 +302,8 @@ export function joinWorld({ code, url, token, state, apply, status, ended, dust,
       if (live && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ t: 'chat', text }));
     },
     signal(to, data) {
-      if (live && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ t: 'signal', to, data }));
+      if (live && socket.readyState === WebSocket.OPEN)
+        socket.send(JSON.stringify({ t: 'signal', to, data }));
     },
   };
 }

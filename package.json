@@ -14,6 +14,8 @@
     "look": "node tools/look.js",
     "import-sound": "node tools/import-sound.js",
     "listen": "node tools/listen.js",
+    "story": "node tools/story.js",
+    "weather": "node tools/weather.js",
     "coop-check": "node tools/coop-check.js",
     "infra": "node tools/infra.js"
   },

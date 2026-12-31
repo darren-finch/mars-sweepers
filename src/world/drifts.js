@@ -49,7 +49,9 @@ export function dustDepth(world, id, p) {
   const [x, y, z] = p;
   const k = radius / DRIFTS.ripple,
     w = radius / DRIFTS.swell;
-  const roll = DRIFTS.ripples * noise(seed ^ 77, x * k, y * k, z * k) + DRIFTS.swells * noise(seed ^ 78, x * w, y * w, z * w);
+  const roll =
+    DRIFTS.ripples * noise(seed ^ 77, x * k, y * k, z * k) +
+    DRIFTS.swells * noise(seed ^ 78, x * w, y * w, z * w);
   let depth = LANDING.depth * Math.max(DRIFTS.least, 1 + roll);
   for (const rock of rocksNear(world, id)) {
     const d = Math.hypot(x - rock.x, y - rock.y, z - rock.z) * radius;

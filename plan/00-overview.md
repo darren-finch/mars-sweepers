@@ -3,7 +3,7 @@
 Version 2, 28 December 2026, with the BCI rewrite planned on 30 December 2026. This folder holds the full plan for Mars Sweepers.
 The current playable build is in `current-build/` and is the starting point for Stage 0.
 
-Until plan 25 is built, the game still shows the old Red Planet Sanitation story. The paragraph below is the story that rewrite is for.
+Plan 25 is built, so the paragraph below is the story in the game.
 
 ## The game in one paragraph
 

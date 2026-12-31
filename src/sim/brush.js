@@ -213,7 +213,14 @@ export function preparePulse(state, player, tool) {
   }
 }
 
-export function brush(state, carrier, point, tool = equipment(state.colony, carrier), forward, visual = false) {
+export function brush(
+  state,
+  carrier,
+  point,
+  tool = equipment(state.colony, carrier),
+  forward,
+  visual = false,
+) {
   const { world } = state;
   let budget = Math.floor((tool.tank - carrier.tank) / kgPerUnit);
   if (budget < 1) return 0;

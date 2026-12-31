@@ -40,7 +40,9 @@ test('one foot lap crosses both poles; jump uses 3.71 m/s²', () => {
 });
 
 test('brush, storm, tier protection, automatic finish and mask eviction', () => {
-  const id = world.biome.findIndex((b, i) => i > 11 && b === 1 && !world.flags[i] && world.remaining[i] === 65535);
+  const id = world.biome.findIndex(
+    (b, i) => i > 11 && b === 1 && !world.flags[i] && world.remaining[i] === 65535,
+  );
   const point = Array.from(world.centres.slice(3 * id, 3 * id + 3));
   assert.equal(regionAt(world, ...point), id);
   const before = world.remaining[id];

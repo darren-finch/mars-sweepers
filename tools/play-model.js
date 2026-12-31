@@ -23,7 +23,9 @@ const surveys = new Map();
 // Achievements for exploring and odd jobs. The model never does them, so they are never
 // counted as a next step, although a real player always has them to fall back on.
 const UNSEEN = new Set(
-  'within been sights lap markers allMarkers weather finds logs memos hubsJoined linked linkFar line charged allSol'.split(' '),
+  'within been sights lap markers allMarkers weather finds logs memos hubsJoined linked linkFar line charged allSol'.split(
+    ' ',
+  ),
 );
 
 // Regions and dust of each tier, and the share that no large rock stands on.
@@ -174,7 +176,10 @@ export function play(planet, skill = 'decent') {
     const phases = PROJECTS[colony.level].map(({ cost }) => weigh(cost));
     const { index, cost, delivered } = view.phase;
     const part = sum(
-      Object.keys(cost).map(item => ((delivered[item] || 0) / cost[item]) * weigh({ [item]: PROJECTS[colony.level][index].cost[item] })),
+      Object.keys(cost).map(
+        item =>
+          ((delivered[item] || 0) / cost[item]) * weigh({ [item]: PROJECTS[colony.level][index].cost[item] }),
+      ),
     );
     return (sum(phases.slice(0, index)) + part) / sum(phases);
   }
@@ -206,7 +211,10 @@ export function play(planet, skill = 'decent') {
     if (!all) return open;
     const wanted = open.map((kg, tier) => Math.min(kg, wants[tier] || 0));
     const total = sum(wanted);
-    return open.map((kg, tier) => (total ? (MODEL.aim * wanted[tier]) / total : 0) + ((total ? 1 - MODEL.aim : 1) * kg) / all);
+    return open.map(
+      (kg, tier) =>
+        (total ? (MODEL.aim * wanted[tier]) / total : 0) + ((total ? 1 - MODEL.aim : 1) * kg) / all,
+    );
   }
 
   function robotsWork(wants) {
@@ -388,12 +396,18 @@ export function play(planet, skill = 'decent') {
 
     const want = kind => {
       const at = l => MODEL.fleet[kind][l]?.[size] ?? 0;
-      return Math.round((at(level - 1) + (at(level) - at(level - 1)) * Math.min(1, share * MODEL.ramp)) * style.factory);
+      return Math.round(
+        (at(level - 1) + (at(level) - at(level - 1)) * Math.min(1, share * MODEL.ramp)) * style.factory,
+      );
     };
     let robot = null;
     if (open('dock')) robot = nextRobot(want, top);
     // Take turns, so neither one starves the other.
-    return machine && robot ? (colony.buildings.length % 2 ? machine : robot) : machine || robot || upgrades(top);
+    return machine && robot
+      ? colony.buildings.length % 2
+        ? machine
+        : robot
+      : machine || robot || upgrades(top);
   }
 
   function nextRobot(want, top) {
@@ -429,14 +443,14 @@ export function play(planet, skill = 'decent') {
     }
     if (own('crumb') < want('crumb')) {
       const slots = yard.dock.n * (ROBOT.slots[yard.dock.mk] + colony.research.docks);
-      if (own('crumb') >= slots) return build('dock', 1, yard.dock.mk, MODEL.seconds.dock, () => yard.dock.n++);
+      if (own('crumb') >= slots)
+        return build('dock', 1, yard.dock.mk, MODEL.seconds.dock, () => yard.dock.n++);
       return robots('crumb', Math.min(4, slots - own('crumb')));
     }
     return null;
   }
   const catcher = top => {
-    if (yard.catcher.mk < top && yard.catcher.n)
-      return raise(yard.catcher, 'hopper');
+    if (yard.catcher.mk < top && yard.catcher.n) return raise(yard.catcher, 'hopper');
     return build('hopper', 1, yard.catcher.mk, MODEL.seconds.catcher, () => yard.catcher.n++);
   };
   const raise = (line, kind) => ({
@@ -466,8 +480,10 @@ export function play(planet, skill = 'decent') {
       line.used = 0;
       draw += line.n * drawOf(kind, line.mk) * Math.max(POWER.idle, line.busy);
     }
-    const bonus = (1 + POWER.solarResearch * colony.research.solar) * (colony.solarBonus ? 1 + POWER.solarProject : 1);
-    const peak = (yard.solar * POWER.panel[2] + yard.array * POWER.panel[Math.max(4, colony.level + 1)]) * bonus;
+    const bonus =
+      (1 + POWER.solarResearch * colony.research.solar) * (colony.solarBonus ? 1 + POWER.solarProject : 1);
+    const peak =
+      (yard.solar * POWER.panel[2] + yard.array * POWER.panel[Math.max(4, colony.level + 1)]) * bonus;
     const hubs = colony.buildings.filter(b => b.kind === 'hub').length;
     const made = hubs * POWER.hub + peak * SUNSHINE;
     state.power.grids[0].made = hubs * POWER.hub + peak;
@@ -477,7 +493,8 @@ export function play(planet, skill = 'decent') {
   function explore() {
     [1, 2, 3].forEach(site => {
       const tier = [0, 3, 4, 5][site];
-      if (colony.basesFound.includes(site) || swept[tier] < MODEL.baseFound * land.regions[tier] * mass) return;
+      if (colony.basesFound.includes(site) || swept[tier] < MODEL.baseFound * land.regions[tier] * mass)
+        return;
       colony.basesFound.push(site);
       refresh();
     });
@@ -485,7 +502,12 @@ export function play(planet, skill = 'decent') {
 
   function achievements() {
     for (const row of ACHIEVEMENTS) {
-      if (UNSEEN.has(row.ask[0]) || colony.earned[row.key] || measure(state, player, row.ask) < targetOf(row, size) - 1e-6) continue;
+      if (
+        UNSEEN.has(row.ask[0]) ||
+        colony.earned[row.key] ||
+        measure(state, player, row.ask) < targetOf(row, size) - 1e-6
+      )
+        continue;
       colony.earned[row.key] = true;
       hub.salvage = (hub.salvage || 0) + row.salvage;
       record(row.name, 'achievement');
@@ -498,7 +520,9 @@ export function play(planet, skill = 'decent') {
   planned = todo();
   while (!colony.founded) {
     if (seconds > MODEL.giveUp * MODEL.hours[size] * 3600)
-      throw new Error(`Still at ${LEVELS[colony.level]} on ${planet} after ${(seconds / 3600).toFixed(0)} h.`);
+      throw new Error(
+        `Still at ${LEVELS[colony.level]} on ${planet} after ${(seconds / 3600).toFixed(0)} h.`,
+      );
     seconds += dt;
     colony.time = seconds;
     const share = levelShare();
@@ -561,7 +585,11 @@ export function play(planet, skill = 'decent') {
     chores = Math.max(0, chores - dt);
     if (free) {
       let tier = now.first && left[now.first] ? now.first : 0;
-      if (!tier) tier = left.reduce((best, kg, i) => (i && i <= colony.level + 1 && kg > (left[best] || 0) ? i : best), 0);
+      if (!tier)
+        tier = left.reduce(
+          (best, kg, i) => (i && i <= colony.level + 1 && kg > (left[best] || 0) ? i : best),
+          0,
+        );
       if (tier) sweep(tier, free * style.coverage * kit[tier - 1]);
     }
     const belted = robotsWork(now.wants) / dt;

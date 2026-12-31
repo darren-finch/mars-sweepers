@@ -158,7 +158,9 @@ function startPosting(state) {
       world.remaining[id] = Math.max(1, Math.round((units * 65535) / (cover.open * 255)));
   }
   // Nothing built before now may be left standing on dust.
-  state.footings = (colony.buildings ?? []).filter(b => !b.planned && b.kind !== 'hub' && !STILTS.includes(b.kind));
+  state.footings = (colony.buildings ?? []).filter(
+    b => !b.planned && b.kind !== 'hub' && !STILTS.includes(b.kind),
+  );
   state.changed ??= new Set();
   state.samples ??= new Map();
   digFootings(state);

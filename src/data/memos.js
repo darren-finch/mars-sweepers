@@ -645,13 +645,7 @@ export const MEMOS = [
     'Belongings',
     'Fifteen finds. I have started writing the owners’ names on the labels. It seemed right.',
   ),
-  memo(
-    'logs',
-    null,
-    8,
-    'Archive',
-    'Eight survey logs filed. They laugh a good deal, in the early ones.',
-  ),
+  memo('logs', null, 8, 'Archive', 'Eight survey logs filed. They laugh a good deal, in the early ones.'),
   memo(
     'hours',
     null,
@@ -696,13 +690,7 @@ export const MEMOS = [
     'Fabricator',
     'It makes habitat modules. Two bedrooms and a view. I have read the brochure twice.',
   ),
-  memo(
-    'made',
-    'habitat',
-    1,
-    'First module',
-    'One habitat module. I have put a mat outside.',
-  ),
+  memo('made', 'habitat', 1, 'First module', 'One habitat module. I have put a mat outside.'),
   memo(
     'found',
     3,
@@ -808,13 +796,7 @@ export const MEMOS = [
     'Finders keepers',
     'Twenty finds, all labelled. Head office says finders keepers. It also says it keeps the finder.',
   ),
-  memo(
-    'logs',
-    null,
-    16,
-    'Handwriting',
-    'Sixteen survey logs. I know all of them by their handwriting now.',
-  ),
+  memo('logs', null, 16, 'Handwriting', 'Sixteen survey logs. I know all of them by their handwriting now.'),
   memo(
     'logs',
     null,

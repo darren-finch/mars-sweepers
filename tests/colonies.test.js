@@ -42,7 +42,9 @@ function setup(level = 4) {
   colony.hub = { ...everything };
   colony.advancements = ADVANCEMENTS.flat()
     .filter(
-      row => !row.base && !['mop', 'tower', 'longRange', 'rocket', 'orbital', 'strike', 'earthRocket'].includes(row.key),
+      row =>
+        !row.base &&
+        !['mop', 'tower', 'longRange', 'rocket', 'orbital', 'strike', 'earthRocket'].includes(row.key),
     )
     .map(row => row.key);
   players[0].owned.push(HAMMER);
@@ -399,7 +401,9 @@ test('the Earth rocket stands on clear ground by Landfall and flies once Mars is
   advance(s, 'earthRocket');
   const rocket = homebound(colony);
   assert.ok(rocket && !blocked(world, player.p));
-  const metres = Math.hypot(...mix(cellPoint(world, rocket.cell), direction(world, world.sites[0].id), 1, -1));
+  const metres = Math.hypot(
+    ...mix(cellPoint(world, rocket.cell), direction(world, world.sites[0].id), 1, -1),
+  );
   assert.ok(metres * world.radius < 60);
   assert.ok(!colony.buildings.some(b => b !== rocket && b.cells.some(cell => rocket.cells.includes(cell))));
   // It is part of the depot: nobody can take it down or move it.

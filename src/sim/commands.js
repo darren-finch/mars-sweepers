@@ -80,7 +80,8 @@ export function begin(world, saved, meta = {}) {
     if (!world.remaining[i]) finished++;
     // Count a guaranteed minimum while the arrays are already hot. Regions
     // with boulders need the more expensive precise check only at shortage.
-    else if (world.features[i] !== 2 && !(world.flags[i] & FLAGS.colony)) supply[world.biome[i]] += (world.remaining[i] * rules.kg) / 65535;
+    else if (world.features[i] !== 2 && !(world.flags[i] & FLAGS.colony))
+      supply[world.biome[i]] += (world.remaining[i] * rules.kg) / 65535;
   }
   const colony = saved?.colony ?? {
     time: 0,
@@ -625,12 +626,7 @@ export function predictSweep(state, player, input) {
   if (kit.kind) {
     if (!input.run)
       brush(state, carrier, aim(state.world, player, kit), { ...kit, rate: Infinity }, undefined, true);
-  } else if (
-    player.tool != null &&
-    !kit.special &&
-    !state.full &&
-    player.altitude < kit.reach - rules.eye
-  ) {
+  } else if (player.tool != null && !kit.special && !state.full && player.altitude < kit.reach - rules.eye) {
     brush(state, player, aim(state.world, player, kit), kit, undefined, true);
   }
   const ids = [...state.changed];

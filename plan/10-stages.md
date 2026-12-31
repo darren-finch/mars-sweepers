@@ -8,10 +8,10 @@ Each change still ends with a playable build, tests, and a short changelog. Save
 
 | Order | Work | Plan |
 |---|---|---|
-| 1 | BCI on Mars: story, opening, Ledger type-in dialogue, Earth rocket, Super Senior Janitor, feel pass on the current look, building on dust, dusty Landfall | [25-bci-mars.md](25-bci-mars.md), [01-lore.md](01-lore.md) |
+| 1 | Owner playtest of plan 25, then merge it into `main` | [25-bci-mars.md](25-bci-mars.md) |
 | 2 | Move the co-op server and web app to OCI | [17-global-servers.md](17-global-servers.md) |
 
-Do not add Venus or another planet during the BCI Mars pass. Keep today’s models as the base, and make cinematics, lighting, weather, vehicles, biomes and jump jets feel as good as they can. Include building on dust, with dust immediately outside the Landfall hub. Placing a building clears the dust under it. Dust piles around rocks and never sits under a collidable obstacle. Region survey lines show only while scan is toggled on with G. Do not start plan 23.
+Do not add Venus or another planet until the Mars first release is playable and the owner asks.
 
 ## Later
 
@@ -33,6 +33,6 @@ Do not add Venus or another planet during the BCI Mars pass. Keep today’s mode
 
 ## Already built
 
-Stages 0 to 8 finished the first Mars game. Stages 12 and 13 added co-op. Plan 12, 13, 18, 19, 20 and 21 shipped HUD, factory panels, kit models, recorded sound, co-op polish and the main menu.
+Stages 0 to 8 finished the first Mars game. Stages 12 and 13 added co-op. Plan 12, 13, 18, 19, 20 and 21 shipped HUD, factory panels, kit models, recorded sound, co-op polish and the main menu. Plan 25 rebuilt every model by hand, replaced the story with BCI, and added the opening, Ledger, the Earth rocket, Super Senior Janitor, building on dust, hovering jump jets and new weather.
 
 Those briefs stay in the archive so a later change can still open the HUD pictures, menu pictures, or co-op notes. They are not current work.

@@ -87,7 +87,8 @@ const hazard = (g, w, x, y, z, turn = 0) => {
   g.add(h);
   const n = Math.max(3, Math.round(w / 0.24));
   mk(h, box(w, 0.15, 0.05), YEL);
-  for (let i = 0; i < n; i++) mk(h, box(0.08, 0.17, 0.055), DARK, (i + 0.5 - n / 2) * (w / n)).rotation.z = -0.5;
+  for (let i = 0; i < n; i++)
+    mk(h, box(0.08, 0.17, 0.055), DARK, (i + 0.5 - n / 2) * (w / n)).rotation.z = -0.5;
 };
 
 // A pressure vessel: domed top, bands, sight glass and feet.
@@ -161,7 +162,14 @@ export const MACHINES = {
 
   // Posts sit on the outer hex corners, clear of the six belt lanes.
   bridge(g) {
-    for (const [x, z] of [[-1.35, -0.78], [-1.35, 0.78], [1.35, -0.78], [1.35, 0.78], [0, -1.56], [0, 1.56]]) {
+    for (const [x, z] of [
+      [-1.35, -0.78],
+      [-1.35, 0.78],
+      [1.35, -0.78],
+      [1.35, 0.78],
+      [0, -1.56],
+      [0, 1.56],
+    ]) {
       mk(g, box(0.15, 2.9, 0.15), BLUE, x, 1.45, z);
       mk(g, box(0.22, 0.12, 0.22), DECK, x, 0.06, z);
       for (const y of [0.52, 2.3]) mk(g, box(0.19, 0.12, 0.19), WHITE, x, y, z);
@@ -170,7 +178,8 @@ export const MACHINES = {
       mk(g, box(2.76, 0.14, 0.13), STEEL, 0, 2.84, s * 1.56);
       mk(g, box(0.13, 0.14, 3.1), STEEL, s * 1.35, 2.84);
       mk(g, box(2.76, 0.05, 0.09), YEL, 0, 2.94, s * 1.56);
-      for (const x of [-1.1, 1.1]) mk(g, box(0.07, 0.5, 0.07), STEEL, x * 1.08, 2.58, s * 1.2).rotation.x = s * 0.8;
+      for (const x of [-1.1, 1.1])
+        mk(g, box(0.07, 0.5, 0.07), STEEL, x * 1.08, 2.58, s * 1.2).rotation.x = s * 0.8;
       mk(g, box(0.09, 0.07, 0.03), 0xffffff, 0, 2.84, s * 1.64, AMBER);
     });
   },
@@ -218,7 +227,8 @@ export const MACHINES = {
 
   crate(g) {
     mk(g, box(2.6, 1.86, 2), YEL, 0, 1.16);
-    for (let i = -4; i <= 4; i++) pair(s => mk(g, box(0.16, 1.5, 0.08), i % 2 ? 0xd18d2c : YEL, i * 0.27, 1.16, s * 1.01));
+    for (let i = -4; i <= 4; i++)
+      pair(s => mk(g, box(0.16, 1.5, 0.08), i % 2 ? 0xd18d2c : YEL, i * 0.27, 1.16, s * 1.01));
     pair(s => {
       for (const y of [0.32, 2.02]) {
         mk(g, box(2.84, 0.2, 0.18), DARK, 0, y, s * 1.0);
@@ -242,23 +252,49 @@ export const MACHINES = {
     mk(g, cyl(1.46, 1.46, 4.7), WHITE, 0, 2.66);
     mk(g, cyl(0.62, 1.5, 0.72), STEEL, 0, 5.36);
     mk(g, cyl(0.42, 0.5, 0.24), RUST, 0, 5.82);
-    for (const [y, c] of [[0.5, RUST], [1.75, STEEL], [3.1, RUST], [4.3, STEEL], [4.96, RUST]]) band(g, 1.46, y, c, 0, 0, 0.13);
+    for (const [y, c] of [
+      [0.5, RUST],
+      [1.75, STEEL],
+      [3.1, RUST],
+      [4.3, STEEL],
+      [4.96, RUST],
+    ])
+      band(g, 1.46, y, c, 0, 0, 0.13);
     for (let i = 0; i < 12; i++) {
       const a = (i * PI) / 6;
       mk(g, box(0.1, 4.6, 0.07), WHITE, sin(a) * 1.44, 2.66, cos(a) * 1.44).rotation.y = a;
     }
     mk(g, box(0.36, 3.5, 0.12), GLASS, -0.62, 2.9, 1.32).rotation.y = -0.42;
-    for (let i = 0; i < 7; i++) mk(g, box(0.24, 0.3, 0.14), 0xffffff, -0.62, 1.5 + i * 0.42, 1.33, i < 4 ? GLOW : { emissive: 0x1a3a52, emissiveIntensity: 1 }).rotation.y = -0.42;
+    for (let i = 0; i < 7; i++)
+      mk(
+        g,
+        box(0.24, 0.3, 0.14),
+        0xffffff,
+        -0.62,
+        1.5 + i * 0.42,
+        1.33,
+        i < 4 ? GLOW : { emissive: 0x1a3a52, emissiveIntensity: 1 },
+      ).rotation.y = -0.42;
     ladder(g, 0.86, 1.36, 0.2, 5.3, 0.56);
     // A gantry around the crown.
     pair(s => {
-      for (let i = 0; i < 12; i++) if (i % 2 === (s > 0 ? 0 : 1)) {
-        const a = (i * PI) / 6;
-        mk(g, box(0.05, 0.46, 0.05), YEL, sin(a) * 1.5, 5.25, cos(a) * 1.5);
-      }
+      for (let i = 0; i < 12; i++)
+        if (i % 2 === (s > 0 ? 0 : 1)) {
+          const a = (i * PI) / 6;
+          mk(g, box(0.05, 0.46, 0.05), YEL, sin(a) * 1.5, 5.25, cos(a) * 1.5);
+        }
     });
     mk(g, tor(1.5, 0.03), YEL, 0, 5.48).rotation.x = PI / 2;
-    pipe(g, [[-1.35, 0.3, -1], [-1.72, 0.3, -1], [-1.72, 4.9, -0.5], [-0.5, 5.78, -0.1]], 0.09);
+    pipe(
+      g,
+      [
+        [-1.35, 0.3, -1],
+        [-1.72, 0.3, -1],
+        [-1.72, 4.9, -0.5],
+        [-0.5, 5.78, -0.1],
+      ],
+      0.09,
+    );
     kit(g, 'beacon', 0, 5.92, 0, 0.6);
     kit(g, 'tankSmall', -1.5, 0.16, 0.9, 1.05, 1.1);
   },
@@ -268,7 +304,8 @@ export const MACHINES = {
     kit(g, 'shed', -0.05, 0.14, -0.35, [1.6, 2.2, 1.35]);
     pair(s => mk(g, box(0.16, 2.3, 0.16), RUST, s * 1.55, 1.25, 0.96));
     mk(g, box(3.3, 0.18, 0.7), YEL, 0, 2.32, 1.14).rotation.x = 0.18;
-    for (let i = -4; i <= 4; i++) mk(g, box(0.16, 0.19, 0.7), i % 2 ? DARK : YEL, i * 0.36, 2.325, 1.14).rotation.x = 0.18;
+    for (let i = -4; i <= 4; i++)
+      mk(g, box(0.16, 0.19, 0.7), i % 2 ? DARK : YEL, i * 0.36, 2.325, 1.14).rotation.x = 0.18;
     mk(g, box(1.5, 0.95, 0.72), WHITE, 0, 0.62, 1.12);
     mk(g, box(1.6, 0.12, 0.84), RUST, 0, 1.12, 1.12);
     for (const z of [-1, -0.35, 0.3]) mk(g, box(0.7, 0.03, 0.12), 0xffffff, -1.62, 0.2, z, AMBER);
@@ -292,7 +329,12 @@ export const MACHINES = {
     mk(g, cyl(0.3, 0.52, 0.95), WHITE, 0, 0.64);
     band(g, 0.42, 0.45, BLUE);
     mk(g, cyl(0.09, 0.11, 2.7, 8), STEEL, 0, 2.3);
-    for (const [y, r] of [[1.45, 0.66], [1.95, 0.55], [2.45, 0.44], [2.95, 0.33]]) {
+    for (const [y, r] of [
+      [1.45, 0.66],
+      [1.95, 0.55],
+      [2.45, 0.44],
+      [2.95, 0.33],
+    ]) {
       mk(g, tor(r, 0.06), BLUE, 0, y).rotation.x = PI / 2;
       mk(g, tor(r - 0.05, 0.022), 0xffffff, 0, y + 0.045, 0, GLOW).rotation.x = PI / 2;
       for (const a of [0, PI / 2]) mk(g, box(r * 2, 0.05, 0.05), WHITE, 0, y).rotation.y = a + y;
@@ -307,7 +349,16 @@ export const MACHINES = {
 
   // A beehive of brick courses around a fire, with a tall flue.
   kiln(g) {
-    const rows = [[0.32, 1.5], [0.66, 1.5], [1.0, 1.47], [1.34, 1.4], [1.68, 1.28], [2.02, 1.1], [2.34, 0.86], [2.62, 0.6]];
+    const rows = [
+      [0.32, 1.5],
+      [0.66, 1.5],
+      [1.0, 1.47],
+      [1.34, 1.4],
+      [1.68, 1.28],
+      [2.02, 1.1],
+      [2.34, 0.86],
+      [2.62, 0.6],
+    ];
     rows.forEach(([y, r], i) => {
       const course = mk(g, cyl(r - 0.05, r, 0.33, 12), i % 2 ? BRICK : RUST, 0, y + 0.02);
       course.rotation.y = i % 2 ? PI / 12 : 0;
@@ -328,7 +379,16 @@ export const MACHINES = {
     door(1.36);
     // Fire shows through slots on the left, and a stoking hatch sits beside it.
     for (const y of [0.85, 1.2]) mk(g, box(0.1, 0.12, 0.5), 0xffffff, -1.45, y, 0, FIRE);
-    pipe(g, [[-0.9, 0.4, -1.15], [-1.4, 0.4, -1.3], [-1.4, 2.4, -0.9], [-0.7, 2.6, -0.45]], 0.1);
+    pipe(
+      g,
+      [
+        [-0.9, 0.4, -1.15],
+        [-1.4, 0.4, -1.3],
+        [-1.4, 2.4, -0.9],
+        [-0.7, 2.6, -0.45],
+      ],
+      0.1,
+    );
     kit(g, 'tankSmall', -1.42, 0.17, 0.95, 1.1, 2.2);
     kit(g, 'barrel', -0.95, 0.17, 1.62, 1.5);
   },
@@ -358,7 +418,16 @@ export const MACHINES = {
     mk(g, box(0.2, 0.07, 0.03), 0xffffff, 0, 3.52, 0.38, AMBER);
     kit(g, 'funnelHigh', -1.12, 0.17, -1.28, 0.82);
     kit(g, 'barrels', -1.32, 0.17, 1.28, 1.25, 0.6);
-    pipe(g, [[1.0, 0.35, -1.3], [1.45, 0.35, -1.3], [1.45, 1.6, -0.9], [1.05, 1.6, -0.55]], 0.09);
+    pipe(
+      g,
+      [
+        [1.0, 0.35, -1.3],
+        [1.45, 0.35, -1.3],
+        [1.45, 1.6, -0.9],
+        [1.05, 1.6, -0.55],
+      ],
+      0.09,
+    );
   },
 
   press(g) {
@@ -375,7 +444,17 @@ export const MACHINES = {
     hazard(g, 2.3, 0, 3.12, 1.16);
     kit(g, 'pistonBody', 0, 3.32, 0, [1.05, 0.95, 1.05]);
     pair(s => {
-      pipe(g, [[s * 0.5, 3.6, 0], [s * 0.95, 3.6, 0], [s * 0.95, 3.3, 0]], 0.07, STEEL, YEL);
+      pipe(
+        g,
+        [
+          [s * 0.5, 3.6, 0],
+          [s * 0.95, 3.6, 0],
+          [s * 0.95, 3.3, 0],
+        ],
+        0.07,
+        STEEL,
+        YEL,
+      );
       slats(g, 4, 0.04, s * 1.36, 0.5, 0.0, PI / 2);
     });
     kit(g, 'boxLong', -1.5, 0.17, 1.05, 0.6, 1.1);
@@ -389,7 +468,8 @@ export const MACHINES = {
     mk(g, box(2.86, 0.16, 2.46), WHITE, 0, 1.76);
     mk(g, box(2.86, 0.16, 2.46), DARK, 0, 0.28);
     across(mk(g, cyl(0.74, 0.74, 2.1), STEEL, 0, 2.42));
-    for (const x of [-0.66, -0.22, 0.22, 0.66]) across(mk(g, cyl(0.8, 0.8, 0.12), x * x > 0.1 ? DARK : WHITE, x, 2.42));
+    for (const x of [-0.66, -0.22, 0.22, 0.66])
+      across(mk(g, cyl(0.8, 0.8, 0.12), x * x > 0.1 ? DARK : WHITE, x, 2.42));
     pair(s => {
       mk(g, box(0.18, 0.9, 1.0), RUST, s * 0.94, 2.1);
       mk(g, box(0.4, 0.42, 0.1), DARK, s * 0.96, 1.2, 1.17);
@@ -423,7 +503,8 @@ export const MACHINES = {
     });
     mk(g, box(2.84, 0.24, 0.52), BLUE, 0, 3.2);
     mk(g, box(1.1, 0.07, 0.04), 0xffffff, 0, 3.2, 0.28, GLOW);
-    for (const x of [-0.81, 0, 0.81]) mk(g, box(0.02, 1.2, 0.02), WHITE, x + 0.2, 1.8, 0.52).rotation.x = -0.24;
+    for (const x of [-0.81, 0, 0.81])
+      mk(g, box(0.02, 1.2, 0.02), WHITE, x + 0.2, 1.8, 0.52).rotation.x = -0.24;
     kit(g, 'boxLong', -1.62, 0.17, 0.7, 0.62, PI / 2);
     kit(g, 'boxSmall', -1.62, 0.52, 0.7, 0.5, 0.3);
   },
@@ -431,17 +512,36 @@ export const MACHINES = {
   melter(g) {
     mk(g, cyl(1.34, 0.96, 1.7), WHITE, 0, 1.3);
     for (let i = 0; i < 4; i++) band(g, 1.03 + i * 0.09, 0.72 + i * 0.35, RUST, 0, 0, 0.12);
-    for (let i = 0; i < 4; i++) mk(g, tor(1.09 + i * 0.09, 0.03), 0xffffff, 0, 0.88 + i * 0.35, 0, FIRE).rotation.x = PI / 2;
+    for (let i = 0; i < 4; i++)
+      mk(g, tor(1.09 + i * 0.09, 0.03), 0xffffff, 0, 0.88 + i * 0.35, 0, FIRE).rotation.x = PI / 2;
     mk(g, cyl(1.46, 1.4, 0.16), STEEL, 0, 2.14);
     mk(g, cyl(1.26, 1.26, 0.05), 0x9fdcf0, 0, 2.21, 0, ICE);
     // Blocks of frost bobbing in the melt.
-    for (const [x, z, s, t] of [[-0.5, 0.3, 0.42, 0.3], [0.42, 0.5, 0.34, 1.1], [0.3, -0.5, 0.48, 0.7], [-0.45, -0.55, 0.3, 2]]) {
+    for (const [x, z, s, t] of [
+      [-0.5, 0.3, 0.42, 0.3],
+      [0.42, 0.5, 0.34, 1.1],
+      [0.3, -0.5, 0.48, 0.7],
+      [-0.45, -0.55, 0.3, 2],
+    ]) {
       const ice = mk(g, box(s, s * 0.7, s * 0.8), 0xdaf4ff, x, 2.28, z);
       ice.rotation.set(0.2, t, 0.14);
     }
-    corners((x, z) => mk(g, box(0.18, 1.0, 0.18), DARK, x * 0.95, 0.6, z * 0.95).rotation.set(z * 0.14, 0, -x * 0.14));
+    corners((x, z) =>
+      mk(g, box(0.18, 1.0, 0.18), DARK, x * 0.95, 0.6, z * 0.95).rotation.set(z * 0.14, 0, -x * 0.14),
+    );
     kit(g, 'tankLarge', -1.42, 0.17, 0.98, 0.95, 0.5);
-    pipe(g, [[-1.05, 0.4, -0.95], [-1.5, 0.4, -1.1], [-1.5, 1.95, -0.7], [-1.2, 1.95, -0.5]], 0.09, STEEL, BLUE);
+    pipe(
+      g,
+      [
+        [-1.05, 0.4, -0.95],
+        [-1.5, 0.4, -1.1],
+        [-1.5, 1.95, -0.7],
+        [-1.2, 1.95, -0.5],
+      ],
+      0.09,
+      STEEL,
+      BLUE,
+    );
     gauge(g, 0.98, 1.4, 0.98, AMBER, PI / 4);
   },
 
@@ -500,12 +600,45 @@ export const MACHINES = {
     for (const y of [1.9, 3.5, 4.8]) {
       mk(g, tor(1.12, 0.045), YEL, 0.99, y + 0.42, 0).rotation.x = PI / 2;
       mk(g, cyl(1.2, 1.2, 0.06), DECK, 0.99, y);
-      for (let i = 0; i < 6; i++) mk(g, box(0.04, 0.42, 0.04), YEL, 0.99 + sin((i * PI) / 3) * 1.12, y + 0.22, cos((i * PI) / 3) * 1.12);
+      for (let i = 0; i < 6; i++)
+        mk(
+          g,
+          box(0.04, 0.42, 0.04),
+          YEL,
+          0.99 + sin((i * PI) / 3) * 1.12,
+          y + 0.22,
+          cos((i * PI) / 3) * 1.12,
+        );
     }
     ladder(g, 1.9, -0.72, 0.2, 5.2, 2.2);
-    pipe(g, [[-1, 4.2, 0], [-1, 4.6, 0], [0.1, 4.6, 0], [0.1, 4.2, 0]], 0.13);
-    pipe(g, [[-0.25, 1.2, 0.2], [0.2, 1.2, 0.2]], 0.15);
-    pipe(g, [[-0.4, 2.4, -0.4], [0.25, 2.4, -0.4]], 0.12, STEEL, YEL);
+    pipe(
+      g,
+      [
+        [-1, 4.2, 0],
+        [-1, 4.6, 0],
+        [0.1, 4.6, 0],
+        [0.1, 4.2, 0],
+      ],
+      0.13,
+    );
+    pipe(
+      g,
+      [
+        [-0.25, 1.2, 0.2],
+        [0.2, 1.2, 0.2],
+      ],
+      0.15,
+    );
+    pipe(
+      g,
+      [
+        [-0.4, 2.4, -0.4],
+        [0.25, 2.4, -0.4],
+      ],
+      0.12,
+      STEEL,
+      YEL,
+    );
     across(mk(g, cyl(0.46, 0.46, 1.9), RUST, -0.4, 0.8, -1.55));
     pair(s => {
       across(mk(g, cyl(0.52, 0.52, 0.12), STEEL, -0.4 + s * 0.82, 0.8, -1.55));
@@ -515,7 +648,14 @@ export const MACHINES = {
     mk(g, cyl(0.1, 0.14, 5.6, 8), STEEL, -2.4, 2.9, -1.2);
     mk(g, cyl(0.18, 0.12, 0.3, 8), DARK, -2.4, 5.8, -1.2);
     mk(g, new T.ConeGeometry(0.17, 0.6, 6), 0xffffff, -2.4, 6.22, -1.2, FIRE);
-    pipe(g, [[-1.3, 0.5, -1.55], [-2.4, 0.5, -1.2]], 0.1);
+    pipe(
+      g,
+      [
+        [-1.3, 0.5, -1.55],
+        [-2.4, 0.5, -1.2],
+      ],
+      0.1,
+    );
     kit(g, 'pipeValve', 0, 0.17, 1.35, 0.6, PI / 2);
     kit(g, 'barrels', 1.75, 0.17, 2.45, 1.5, 0.4);
     kit(g, 'tankLarge', 2.35, 0.17, -2.1, 1.5);
@@ -532,7 +672,17 @@ export const MACHINES = {
     pair(s => {
       mk(g, cyl(0.1, 0.1, 0.7, 8), RUST, s * 0.95, 4.0);
       mk(g, sph(0.15), 0xffffff, s * 0.95, 4.42, 0, s > 0 ? GLOW : AMBER);
-      pipe(g, [[s * 0.95, 3.6, 0], [s * 1.9, 3.6, -0.5], [s * 1.9, 0.6, -1.4]], 0.1, STEEL, s > 0 ? TEAL : BLUE);
+      pipe(
+        g,
+        [
+          [s * 0.95, 3.6, 0],
+          [s * 1.9, 3.6, -0.5],
+          [s * 1.9, 0.6, -1.4],
+        ],
+        0.1,
+        STEEL,
+        s > 0 ? TEAL : BLUE,
+      );
     });
     mk(g, box(2.3, 0.1, 0.1), RUST, 0, 4.1);
     kit(g, 'glassPipeLong', 0, 3.1, 0.1, [0.5, 0.36, 0.36]);
@@ -581,7 +731,8 @@ export const MACHINES = {
     mk(g, box(5.36, 0.14, 5.36), DARK, 0, 2.5);
     mk(g, cyl(1.42, 1.6, 0.4), DARK, 0, 2.78);
     mk(g, cyl(0.9, 1.5, 1.2), DECK, 0, 0.7);
-    for (let k = 0; k < 4; k++) hazard(g, 4.4, sin((k * PI) / 2) * 2.64, 2.72, cos((k * PI) / 2) * 2.64, (k * PI) / 2);
+    for (let k = 0; k < 4; k++)
+      hazard(g, 4.4, sin((k * PI) / 2) * 2.64, 2.72, cos((k * PI) / 2) * 2.64, (k * PI) / 2);
     corners((x, z) => mk(g, box(0.24, 0.08, 0.24), 0xffffff, x * 2.35, 2.95, z * 2.35, AMBER));
     const tower = -2.5;
     corners((x, z) => mk(g, box(0.18, 9.4, 0.18), BLUE, tower + x * 0.5, 7.4, z * 0.5));
@@ -599,9 +750,32 @@ export const MACHINES = {
       mk(g, box(1.4, 0.04, 0.04), YEL, -1.4, h + 0.42, 0.2);
     }
     kit(g, 'beacon', tower, 12.1, 0, 1);
-    for (const [x, z, h, c] of [[-4.2, -2.4, 3.3, RUST], [4.2, -2.4, 3.3, BLUE], [3.1, -3.9, 2.4, TEAL]]) vessel(g, x, z, 0.86, h, c);
-    pipe(g, [[4.2, 1, -1.5], [4.2, 1, -0.4], [2.4, 1, -0.4], [2.4, 2.4, -0.4]], 0.16);
-    pipe(g, [[-4.2, 1, -1.5], [-4.2, 1, -0.9], [-2.7, 1, -0.9], [-2.7, 2.4, -0.9]], 0.16);
+    for (const [x, z, h, c] of [
+      [-4.2, -2.4, 3.3, RUST],
+      [4.2, -2.4, 3.3, BLUE],
+      [3.1, -3.9, 2.4, TEAL],
+    ])
+      vessel(g, x, z, 0.86, h, c);
+    pipe(
+      g,
+      [
+        [4.2, 1, -1.5],
+        [4.2, 1, -0.4],
+        [2.4, 1, -0.4],
+        [2.4, 2.4, -0.4],
+      ],
+      0.16,
+    );
+    pipe(
+      g,
+      [
+        [-4.2, 1, -1.5],
+        [-4.2, 1, -0.9],
+        [-2.7, 1, -0.9],
+        [-2.7, 2.4, -0.9],
+      ],
+      0.16,
+    );
     kit(g, 'crane/crane', -3.3, 0.18, 1.9, 1.5, 0.7);
     kit(g, 'generatorLarge', 4.1, 0.18, 1.5, [1.7, 1.8, 1.7], -0.5);
     kit(g, 'walkwayStairs', 3.6, 0.18, 0, [1.1, 1.8, 1.1], PI);
@@ -633,7 +807,15 @@ function fan(g, wind) {
     mk(g, box(0.1, 0.1, 0.9), STEEL, 0, 2.72, -0.8);
     mk(g, cyl(0.5, 0.42, 0.9), 0xc9a468, -1.12, 0.7, 0.7);
     mk(g, tor(0.48, 0.05), DARK, -1.12, 1.12, 0.7).rotation.x = PI / 2;
-    pipe(g, [[-0.4, 1.3, 0.3], [-1.12, 1.5, 0.7], [-1.12, 1.15, 0.7]], 0.12);
+    pipe(
+      g,
+      [
+        [-0.4, 1.3, 0.3],
+        [-1.12, 1.5, 0.7],
+        [-1.12, 1.15, 0.7],
+      ],
+      0.12,
+    );
   } else {
     kit(g, 'funnelHigh', 0, 3.75, 0.05, [1.7, 0.75, 1.7]);
     kit(g, 'barrels', -1.3, 0.17, 0.98, 1.25, 1.2);
@@ -664,14 +846,22 @@ export function mouth(output) {
   // A rubber curtain the goods push through.
   for (let i = -3; i <= 3; i++) mk(g, box(0.105, 0.3, 0.02), 0x4a4448, i * 0.122, 0.48, -0.03);
   const arrow = new T.Shape();
-  [[0, 0.2], [-0.3, -0.03], [-0.1, -0.03], [-0.1, -0.2], [0.1, -0.2], [0.1, -0.03], [0.3, -0.03]].forEach(([x, y], i) =>
-    i ? arrow.lineTo(x, y) : arrow.moveTo(x, y),
-  );
+  [
+    [0, 0.2],
+    [-0.3, -0.03],
+    [-0.1, -0.03],
+    [-0.1, -0.2],
+    [0.1, -0.2],
+    [0.1, -0.03],
+    [0.3, -0.03],
+  ].forEach(([x, y], i) => (i ? arrow.lineTo(x, y) : arrow.moveTo(x, y)));
   arrow.closePath();
   const mark = mk(g, new T.ShapeGeometry(arrow), WHITE, 0, 0.36, 0.05, light);
   mark.rotation.x = -0.25;
   if (output) mark.rotation.z = PI;
-  pair(s => (mk(g, box(0.1, 0.018, 0.38), WHITE, s * 0.15, 0.852, -0.19, light).rotation.y = -s * way * 0.98));
+  pair(
+    s => (mk(g, box(0.1, 0.018, 0.38), WHITE, s * 0.15, 0.852, -0.19, light).rotation.y = -s * way * 0.98),
+  );
   return g;
 }
 
@@ -727,12 +917,21 @@ export function controls(g, tier, distance) {
   const face = mk(side, box(0.9, 0.36, 0.09), GLASS, 0, 0.66, distance - 0.0);
   face.rotation.x = -0.5;
   for (let i = 0; i < 5; i++) {
-    const bar = mk(side, box(0.1, 0.2, 0.03), i < tier ? WHITE : DARK, (i - 2) * 0.155, 0.69, distance + 0.043, i < tier ? GLOW : undefined);
+    const bar = mk(
+      side,
+      box(0.1, 0.2, 0.03),
+      i < tier ? WHITE : DARK,
+      (i - 2) * 0.155,
+      0.69,
+      distance + 0.043,
+      i < tier ? GLOW : undefined,
+    );
     bar.rotation.x = -0.5;
   }
   mk(side, box(1.02, 0.09, 0.36), MK_PAINT[tier], 0, 0.86, distance - 0.22);
   mk(side, box(1.02, 0.1, 0.48), DARK, 0, 0.18, distance - 0.16);
-  for (const x of [-0.3, -0.15]) mk(side, cyl(0.045, 0.045, 0.06, 6), x < -0.2 ? RUST : YEL, x, 0.42, distance + 0.06).rotation.x = PI / 2;
+  for (const x of [-0.3, -0.15])
+    mk(side, cyl(0.045, 0.045, 0.06, 6), x < -0.2 ? RUST : YEL, x, 0.42, distance + 0.06).rotation.x = PI / 2;
 }
 
 /* ---------- Belts ---------- */
@@ -758,7 +957,14 @@ export function conveyor(tier, far, slots) {
   for (let i = -1; i < slots; i++) {
     const z = (i + 0.5) / slots - 0.5;
     for (let j = -4; j <= 4; j++)
-      mk(g, new T.BoxGeometry(0.74, 0.035, 0.085), j % 2 ? 0x4c4650 : 0x5b5560, 0, treadTop - 0.018, z + j * 0.111).name = 'tread';
+      mk(
+        g,
+        new T.BoxGeometry(0.74, 0.035, 0.085),
+        j % 2 ? 0x4c4650 : 0x5b5560,
+        0,
+        treadTop - 0.018,
+        z + j * 0.111,
+      ).name = 'tread';
     for (const s of [-1, 1]) {
       const arm = new T.BoxGeometry(0.26, 0.012, 0.075);
       arm.applyMatrix4(new T.Matrix4().makeShear(0, -s * 0.55, 0, 0, 0, 0));

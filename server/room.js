@@ -223,8 +223,7 @@ export class Room {
     }
     const other = [...this.clients.values()].find(entry => entry.player.id === id);
     if (!other || other === client) throw new Error('Choose another contractor.');
-    if (type === 'ban')
-      this.bans.push({ account: other.player.account, name: other.player.name });
+    if (type === 'ban') this.bans.push({ account: other.player.account, name: other.player.name });
     this.say({ kind: type, name: other.player.name });
     other.close(type === 'ban' ? 'The host banned you from this world.' : 'The host asked you to leave.');
     this.leave(other);

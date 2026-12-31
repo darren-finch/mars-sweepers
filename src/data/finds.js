@@ -32,7 +32,12 @@ export const FINDS = [
   find('can', 'Tin of peaches', 'Best before arrival.', 1),
   find('letter', 'Unsent letter', 'The return address just says “the blue one”.', 1),
   find('boot', 'Right boot', 'The left one made it through customs.', 2),
-  find('medal', 'Perfect attendance medal', 'Issued to the whole survey crew. There was nowhere else to be.', 1),
+  find(
+    'medal',
+    'Perfect attendance medal',
+    'Issued to the whole survey crew. There was nowhere else to be.',
+    1,
+  ),
   find('case', 'Overnight case', 'Packed for one night. Optimism used to be standard issue.', 4),
   find('compass', 'Pocket compass', 'It points to the nearest smelter with great confidence.', 2),
   find('ball', 'Practice ball', 'The match was called off for lack of an away team.', 2),
@@ -45,7 +50,12 @@ export const FINDS = [
   find('pot', 'Soup pot', 'The lid is marked “Do not use as helmet” on both sides.', 3),
   find('train', 'Wooden engine', 'The passenger service to Westgate ran once, on a rug.', 2),
   find('bottle', 'Message in a bottle', '“If found, please put back in sea.”', 2),
-  find('photo', 'School photograph', 'Thirty faces. One of them grew up to survey Mars, and has circled himself.', 1),
+  find(
+    'photo',
+    'School photograph',
+    'Thirty faces. One of them grew up to survey Mars, and has circled himself.',
+    1,
+  ),
 
   find('pencil', 'Survey pencil', 'It has mapped three continents and is now mostly eraser.', 1),
   find('helmet', 'Hard hat', 'The dent has been signed off as adequate headroom.', 3),

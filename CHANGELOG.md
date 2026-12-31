@@ -1,5 +1,35 @@
 # Changelog
 
+## 30 December 2026: Plan 25 built. BCI sends you to Mars
+
+**Story**
+- A new Contract world opens with the BCI story, all from the player's own eyes: the office, the refused promotion, the rocket, Landfall and Ledger. It lasts about two minutes. Escape or Skip ends it. Space, Enter, E or a click finishes a line. Reduced motion shows stills. Creative worlds and saved worlds skip it.
+- Ledger has a body. He lives on a dock by Landfall's north door. Press E for a joke, and E again to hear the briefing. Everything he says types into one dialogue box, which is also the suit radio.
+- The Earth rocket unlocks at Frostline and stands beside Landfall. Once every region is clean it flies home for Super Senior Janitor, the credits, and back to Mars. Records can replay it.
+- Someone who joins a friend's world skips Earth. Ledger rolls out to welcome them. When the host flies home, the crew watch the rocket go.
+- Founding Day, Clause 14, the sleeping colonists and Red Planet Sanitation are gone. Memos, survey logs, finds and achievements 89, 96 and 97 tell the BCI story. All lines have permanent ids, in `src/data/story.js` and `src/data/memos.js`.
+
+**Look**
+- Every model is rebuilt by hand in one low-poly style: tools, vehicles, machines, belts, robots, rocks, landmarks, Landfall, the bases, people and rockets. Only the lost-property finds keep their old shapes. The imported model kits are gone.
+- New colours, worn paint, softer light, and lamps that glow. **Glowing lamps** is a graphics setting.
+- Crossing storms arrive as a wall of rolling dust, pass over you, and leave. The five local weathers each have their own shape.
+- Jump jets, landings, vehicles and rockets throw up dust.
+- The orbit view was drawing the planet seven times. It now draws it once.
+
+**Rules**
+- Dust starts right outside the hall. It lies at different depths and banks up around rocks, and never lies under anything solid.
+- Buildings can stand on dust. Placing one sends the dust under it to the hub.
+- Hold Jump to climb about 20 m, higher with research. Steer with the move keys. H hovers. There is a fuel gauge, and a Hover button on phones.
+- Survey lines show only while scan is on.
+- Fixed: a robot with a small tank could sweep the same clean strips for ever.
+- Saves are version 16. Older saves open, keep their clean plaza, and are not sent back to Earth. Co-op protocol is 7.
+
+**Tested:** 293 unit tests, a whole small planet played by commands from the toothbrush to the promotion, the autopilot on all three sizes on desktop and phone layouts, `npm run coop-check` with four windows, `npm run listen`, and the balance simulator. Nobody has played it from start to finish by hand yet.
+
+**New tools:** `npm run story` photographs every shot, `npm run weather` photographs every weather, and `node tools/model-sheet.js` photographs models.
+
+**Left over:** pacing is unchanged, so the campaign is still longer than its targets. That belongs to Stage 9.
+
 ## 30 December 2026: First-person storyboards for plan 25
 
 - Remade all seven plan 25 storyboard sheets. Every frame is now what the player sees, with the line in the type-in box. The 33 single frames are in `plan/style-refs/plan-25/storyboards/frames/`.

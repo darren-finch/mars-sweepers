@@ -110,10 +110,13 @@ function batch(geometry, material, count, group) {
 // One piece of broken window: a flat, uneven triangle with a little thickness.
 function shardGeometry() {
   const front = [0, 0.62, -0.4, -0.38, 0.46, -0.24];
-  const geometry = new T.ExtrudeGeometry(new T.Shape([0, 1, 2].map(i => new T.Vector2(front[i * 2], front[i * 2 + 1]))), {
-    depth: 0.05,
-    bevelEnabled: false,
-  });
+  const geometry = new T.ExtrudeGeometry(
+    new T.Shape([0, 1, 2].map(i => new T.Vector2(front[i * 2], front[i * 2 + 1]))),
+    {
+      depth: 0.05,
+      bevelEnabled: false,
+    },
+  );
   geometry.center();
   return geometry;
 }
@@ -185,13 +188,30 @@ export function createLocalWeather(world, root) {
         if (i % 4) {
           const spin = i * 2.4 + t * (3.1 - 1.4 * n);
           const out = foot * (1.5 + 2.7 * n);
-          puffs.set(i, [cos(spin) * out, 0.25 + 0.75 * n, sin(spin) * out], 0.5 + 0.95 * n, t + i, colors[i % 2 ? 1 : 0], 0.95 - 0.62 * n);
+          puffs.set(
+            i,
+            [cos(spin) * out, 0.25 + 0.75 * n, sin(spin) * out],
+            0.5 + 0.95 * n,
+            t + i,
+            colors[i % 2 ? 1 : 0],
+            0.95 - 0.62 * n,
+          );
         } else {
           const h = part(n + t * 0.09);
           const spin = i + t * 2.2;
           const out = (foot + (head - foot) * h ** 1.45) * 0.95;
-          const [sx, sz] = [sin(h * 3.6 - t * 1.15) * h * head * 0.62, cos(h * 2.9 - t * 0.9) * h * head * 0.62];
-          puffs.set(i, [cos(spin) * out + sx, h * height, sin(spin) * out + sz], 0.7 + 1.5 * h, t + i, 0xd48a58, 0.6 * sin(PI * h));
+          const [sx, sz] = [
+            sin(h * 3.6 - t * 1.15) * h * head * 0.62,
+            cos(h * 2.9 - t * 0.9) * h * head * 0.62,
+          ];
+          puffs.set(
+            i,
+            [cos(spin) * out + sx, h * height, sin(spin) * out + sz],
+            0.7 + 1.5 * h,
+            t + i,
+            0xd48a58,
+            0.6 * sin(PI * h),
+          );
         }
       }
       for (let i = 0; i < grains.count; i++) {
@@ -199,7 +219,14 @@ export function createLocalWeather(world, root) {
         const spin = i * 2.4 + t * (5.4 - 2.4 * h);
         const out = foot * 1.15 + (head * 1.2 - foot) * h ** 1.3 + (i % 5) * 0.14;
         const size = 0.035 + 0.06 * (1 - h);
-        put(grains, i, [cos(spin) * out, 0.1 + h * height * 0.8, sin(spin) * out], [size * 1.8, size, size], [0, -spin, 0], colors[i % 3]);
+        put(
+          grains,
+          i,
+          [cos(spin) * out, 0.1 + h * height * 0.8, sin(spin) * out],
+          [size * 1.8, size, size],
+          [0, -spin, 0],
+          colors[i % 3],
+        );
       }
     },
     // A wedge of heavy sand, tearing along close to the ground and rising behind.
@@ -253,7 +280,14 @@ export function createLocalWeather(world, root) {
         const spin = i * 1.7 + t * (1.4 + n);
         const out = 1 + 3.2 * n;
         const lit = part(i * 0.31 + t * 1.9) < 0.16;
-        put(grains, i, [cos(spin) * out, 0.3 + 4.4 * m, sin(spin) * out], lit ? 0.075 : 0.034, [spin, i, 0], lit ? 0xf4efff : colors[2]);
+        put(
+          grains,
+          i,
+          [cos(spin) * out, 0.3 + 4.4 * m, sin(spin) * out],
+          lit ? 0.075 : 0.034,
+          [spin, i, 0],
+          lit ? 0xf4efff : colors[2],
+        );
       }
       // Four strikes, each a jagged line that lasts a moment.
       const joints = bolts.count / 4;
@@ -292,7 +326,11 @@ export function createLocalWeather(world, root) {
         put(
           shards,
           i,
-          [(m - 0.5) * (2.5 + 5 * go) + 0.5 * cos(swirl), 0.3 + 4.6 * m * go + 0.8 * q + 0.35 * sin(swirl), 12 * (go - 0.5)],
+          [
+            (m - 0.5) * (2.5 + 5 * go) + 0.5 * cos(swirl),
+            0.3 + 4.6 * m * go + 0.8 * q + 0.35 * sin(swirl),
+            12 * (go - 0.5),
+          ],
           size * min(1, 6 * go, 6 * (1 - go)),
           [t * (1.2 + n * 2) + i, t * (0.8 + m) + i * 2, t * q * 2],
           i % 3 ? 0xdff6f7 : colors[1],
@@ -301,13 +339,27 @@ export function createLocalWeather(world, root) {
       for (let i = 0; i < puffs.count; i++) {
         const [n, m] = [part(i * GOLD), part(i * 0.7548777)];
         const go = part(n + t * 0.17);
-        puffs.set(i, [(m - 0.5) * (3 + 5 * go), 0.4 + 1.5 * m * go, 12 * (go - 0.5)], [1.1 + go, 0.5, 1.5 + go], t * 0.4 + i, 0xcfd9cf, 0.42 * sin(PI * go));
+        puffs.set(
+          i,
+          [(m - 0.5) * (3 + 5 * go), 0.4 + 1.5 * m * go, 12 * (go - 0.5)],
+          [1.1 + go, 0.5, 1.5 + go],
+          t * 0.4 + i,
+          0xcfd9cf,
+          0.42 * sin(PI * go),
+        );
       }
       for (let i = 0; i < grains.count; i++) {
         const [n, m] = [part(i * GOLD), part(i * 0.5698403)];
         const go = part(n + t * 0.42);
         const flash = part(i * 0.27 + t * 1.3) < 0.12;
-        put(grains, i, [(m - 0.5) * 7, 0.2 + 4 * part(i * 0.7548777) * go, 13 * (go - 0.5)], flash ? 0.07 : 0.022, [t * 3 + i, i, 0], flash ? 0xffffff : 0xa9dfe6);
+        put(
+          grains,
+          i,
+          [(m - 0.5) * 7, 0.2 + 4 * part(i * 0.7548777) * go, 13 * (go - 0.5)],
+          flash ? 0.07 : 0.022,
+          [t * 3 + i, i, 0],
+          flash ? 0xffffff : 0xa9dfe6,
+        );
       }
     },
     // The ground breathes out: a white plume that rises, bends over and falls as ice.
@@ -322,14 +374,28 @@ export function createLocalWeather(world, root) {
         const [n, m] = [part(i * GOLD), part(i * 0.7548777)];
         const go = part(n + t * 0.24);
         const size = 0.35 + 1.7 * go;
-        puffs.set(i, path(go, m - 0.5, 0.75 + 0.5 * m), size, t * 0.6 + i, i % 3 ? 0xeef6fb : colors[1], min(1, go * 7) * (1 - go) * 1.1);
+        puffs.set(
+          i,
+          path(go, m - 0.5, 0.75 + 0.5 * m),
+          size,
+          t * 0.6 + i,
+          i % 3 ? 0xeef6fb : colors[1],
+          min(1, go * 7) * (1 - go) * 1.1,
+        );
       }
       for (let i = 0; i < grains.count; i++) {
         const [n, m] = [part(i * GOLD), part(i * 0.5698403)];
         const go = part(n + t * (0.4 + 0.2 * m));
         const [x, y, z] = path(go, (m - 0.5) * 1.5, 0.8 + 0.6 * m);
         const flash = i % 5 === 0;
-        put(grains, i, [x, max(0.05, y - 1.6 * go * go), z], flash ? [0.05, 0.11, 0.05] : [0.022, 0.06, 0.022], [t * 2 + i, i, t], flash ? 0xffffff : colors[1]);
+        put(
+          grains,
+          i,
+          [x, max(0.05, y - 1.6 * go * go), z],
+          flash ? [0.05, 0.11, 0.05] : [0.022, 0.06, 0.022],
+          [t * 2 + i, i, t],
+          flash ? 0xffffff : colors[1],
+        );
       }
     },
   };
@@ -340,12 +406,26 @@ export function createLocalWeather(world, root) {
       const a = i * 2.4;
       const n = part(i * GOLD);
       const r = flash * (1.5 + 5 * n);
-      put(grains, i, [r * sin(a), 0.6 + 9 * flash * (1 - flash) * n, r * cos(a)], 0.15 * (1 - flash), [a, a, 0], i % 2 ? 0xffcc56 : 0xf4efe9);
+      put(
+        grains,
+        i,
+        [r * sin(a), 0.6 + 9 * flash * (1 - flash) * n, r * cos(a)],
+        0.15 * (1 - flash),
+        [a, a, 0],
+        i % 2 ? 0xffcc56 : 0xf4efe9,
+      );
     }
     for (let i = 0; i < puffs.count; i++) {
       const a = i * 2.4;
       const r = flash * (2 + 3.5 * part(i * GOLD));
-      puffs.set(i, [r * sin(a), 0.6 + 1.6 * flash, r * cos(a)], 0.6 + 1.6 * flash, a, colors[i % 3], 0.8 * (1 - flash));
+      puffs.set(
+        i,
+        [r * sin(a), 0.6 + 1.6 * flash, r * cos(a)],
+        0.6 + 1.6 * flash,
+        a,
+        colors[i % 3],
+        0.8 * (1 - flash),
+      );
     }
   }
 

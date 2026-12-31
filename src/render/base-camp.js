@@ -44,7 +44,8 @@ function canvasPlane(g, w, h, pixels, draw, { x = 0, y = 0, z = 0, lit = 0 } = {
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
   const material = new T.MeshStandardMaterial({ map, roughness: 0.7 });
-  if (lit) Object.assign(material, { emissive: new T.Color(0xffffff), emissiveMap: map, emissiveIntensity: lit });
+  if (lit)
+    Object.assign(material, { emissive: new T.Color(0xffffff), emissiveMap: map, emissiveIntensity: lit });
   return still(mk(g, new T.PlaneGeometry(w, h), material, x, y, z));
 }
 
@@ -84,7 +85,17 @@ function depositSigns() {
   ctx.strokeStyle = '#275f90';
   ctx.lineWidth = 18;
   ctx.beginPath();
-  for (const [x, y, move] of [[100, 30, 1], [100, 121], [56, 77, 1], [100, 121], [144, 77], [34, 123, 1], [34, 163], [166, 163], [166, 123]])
+  for (const [x, y, move] of [
+    [100, 30, 1],
+    [100, 121],
+    [56, 77, 1],
+    [100, 121],
+    [144, 77],
+    [34, 123, 1],
+    [34, 163],
+    [166, 163],
+    [166, 123],
+  ])
     move ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
   ctx.stroke();
   ctx.font = `700 132px ${FACE}`;
@@ -169,13 +180,24 @@ function hall(g) {
 
 // A shallow dome of flat plates over a ring of ribs, with a round skylight.
 function roof(g) {
-  const rings = [[HALL + 0.42, WALL + 0.02], [HALL * 0.95, WALL + 0.92], [HALL * 0.78, WALL + 1.9], [HALL * 0.56, WALL + 2.7], [3.3, WALL + 3.16]];
+  const rings = [
+    [HALL + 0.42, WALL + 0.02],
+    [HALL * 0.95, WALL + 0.92],
+    [HALL * 0.78, WALL + 1.9],
+    [HALL * 0.56, WALL + 2.7],
+    [3.3, WALL + 3.16],
+  ];
   const n = 24;
   const position = [];
   const at = ([r, y], i) => [sin((i * PI) / 12) * r, y, cos((i * PI) / 12) * r];
   for (let k = 0; k + 1 < rings.length; k++)
     for (let i = 0; i < n; i++) {
-      const [a, b, c, d] = [at(rings[k], i), at(rings[k], i + 1), at(rings[k + 1], i + 1), at(rings[k + 1], i)];
+      const [a, b, c, d] = [
+        at(rings[k], i),
+        at(rings[k], i + 1),
+        at(rings[k + 1], i + 1),
+        at(rings[k + 1], i),
+      ];
       position.push(...a, ...b, ...c, ...a, ...c, ...d);
     }
   const shell = new T.BufferGeometry();
@@ -247,7 +269,10 @@ function depositStation(g) {
     const lane = new T.Group();
     lane.rotation.y = yaw;
     g.add(lane);
-    for (const [y, z] of [[2.8, 1.55], [WALL - 0.45, HALL + 0.35]]) {
+    for (const [y, z] of [
+      [2.8, 1.55],
+      [WALL - 0.45, HALL + 0.35],
+    ]) {
       mk(lane, box(3.22, 0.8, 0.16), WHITE, 0, y, z);
       mk(lane, box(3.1, 0.7, 0.168), DARK, 0, y, z);
       const face = new T.Matrix4().makeRotationY(yaw);
@@ -259,7 +284,8 @@ function depositStation(g) {
     mk(lane, box(1.28, 0.12, 0.42), STEEL, 0, 0.55, 1.52);
     for (let i = -2; i <= 2; i++) mk(lane, box(0.2, 0.34, 0.03), 0x4a4448, i * 0.22, 1.04, 1.585);
     mk(lane, box(0.9, 0.045, 0.07), 0xffffff, 0, 1.24, 1.6, GLOW);
-    for (let j = -3; j <= 3; j++) mk(lane, box(0.095, 0.22, 0.04), YEL, j * 0.164, 0.39, 1.53).rotation.z = -0.48;
+    for (let j = -3; j <= 3; j++)
+      mk(lane, box(0.095, 0.22, 0.04), YEL, j * 0.164, 0.39, 1.53).rotation.z = -0.48;
     pair(s => {
       mk(lane, box(0.09, 0.68, 0.14), WHITE, s * 0.57, 0.89, 1.58);
       mk(lane, box(0.3, 0.06, 0.03), 0xffffff, s * 0.12, 0.8, 1.615, GLOW).rotation.z = s * 0.55;
@@ -291,7 +317,13 @@ function planetMap(p, world) {
     for (let k = 0; k < 3; k++) colors.set([tint.r, tint.g, tint.b], 3 * (i + k));
   }
   geometry.setAttribute('color', new T.BufferAttribute(colors, 3));
-  mk(p, geometry, new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.8, emissive: 0x1c0d06 }), 0, 1.8);
+  mk(
+    p,
+    geometry,
+    new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.8, emissive: 0x1c0d06 }),
+    0,
+    1.8,
+  );
   mk(p, tor(0.86, 0.035), STEEL, 0, 1.8).rotation.y = 0.58;
   mk(p, tor(0.8, 0.02), YEL, 0, 1.8).rotation.x = PI / 2;
   mk(p, box(0.1, 0.36, 0.1), STEEL, 0, 1.12, 0);
@@ -301,7 +333,19 @@ function planetMap(p, world) {
 }
 
 function shop(p) {
-  cut(p, RUST, [[0.72, 0], [0.78, 0.96], [-0.05, 0.96], [-0.05, 0]], 3, 0, 0.04);
+  cut(
+    p,
+    RUST,
+    [
+      [0.72, 0],
+      [0.78, 0.96],
+      [-0.05, 0.96],
+      [-0.05, 0],
+    ],
+    3,
+    0,
+    0.04,
+  );
   mk(p, box(3.16, 0.1, 1.02), WHITE, 0, 1.02, 0.36);
   for (const x of [-1, 0, 1]) mk(p, box(0.86, 0.6, 0.05), DARK, x, 0.5, 0.77);
   for (const x of [-1, 0, 1]) mk(p, box(0.78, 0.52, 0.07), RUST, x, 0.5, 0.77);
@@ -309,7 +353,10 @@ function shop(p) {
   // Till, scales and a bell nobody answers.
   mk(p, box(0.62, 0.1, 0.4), DARK, -0.95, 1.12, 0.3);
   mk(p, box(0.6, 0.42, 0.06), WHITE, -0.95, 1.4, 0.24).rotation.x = -0.2;
-  mk(p, box(0.52, 0.34, 0.07), 0xffffff, -0.95, 1.4, 0.245, { emissive: 0x7cc8ff, emissiveIntensity: 0.7 }).rotation.x = -0.2;
+  mk(p, box(0.52, 0.34, 0.07), 0xffffff, -0.95, 1.4, 0.245, {
+    emissive: 0x7cc8ff,
+    emissiveIntensity: 0.7,
+  }).rotation.x = -0.2;
   mk(p, cyl(0.07, 0.09, 0.06), YEL, -0.35, 1.1, 0.55);
   mk(p, box(0.4, 0.08, 0.3), STEEL, 1.25, 1.11, 0.4);
   kit(p, 'boxSmall', 0.7, 1.075, 0.35, 0.6, 0.3);
@@ -339,7 +386,23 @@ function coffee(p) {
   mk(p, box(2.56, 0.1, 0.84), BLUE, 0, 0.98, 0);
   for (const x of [-0.8, 0, 0.8]) mk(p, box(0.7, 0.56, 0.04), 0xe8dccb, x, 0.56, 0.36);
   // The machine. Older than the contract.
-  cut(p, RUST, [[-0.24, 1.03], [-0.24, 1.96], [0.22, 1.96], [0.3, 1.8], [0.14, 1.66], [0.14, 1.2], [0.3, 1.14], [0.3, 1.03]], 0.78, -0.5, 0.03);
+  cut(
+    p,
+    RUST,
+    [
+      [-0.24, 1.03],
+      [-0.24, 1.96],
+      [0.22, 1.96],
+      [0.3, 1.8],
+      [0.14, 1.66],
+      [0.14, 1.2],
+      [0.3, 1.14],
+      [0.3, 1.03],
+    ],
+    0.78,
+    -0.5,
+    0.03,
+  );
   mk(p, box(0.66, 0.12, 0.1), STEEL, -0.5, 1.84, 0.26);
   pair(s => {
     mk(p, cyl(0.04, 0.03, 0.12, 6), DARK, -0.5 + s * 0.17, 1.6, 0.2);
@@ -353,7 +416,8 @@ function coffee(p) {
     mk(p, tor(0.045, 0.014), WHITE, 0.3 + k * 0.22 + 0.09, 1.11, 0.1);
   }
   for (const y of [1.6, 2.0]) mk(p, box(1.1, 0.05, 0.26), STEEL, 0.62, y, -0.24);
-  for (let k = 0; k < 4; k++) mk(p, box(0.16, 0.24, 0.16), [RUST, YEL, BLUE, WHITE][k], 0.25 + k * 0.25, 1.75, -0.24);
+  for (let k = 0; k < 4; k++)
+    mk(p, box(0.16, 0.24, 0.16), [RUST, YEL, BLUE, WHITE][k], 0.25 + k * 0.25, 1.75, -0.24);
   kit(p, 'stool', 0.95, 0, 0.85, 3.6);
   kit(p, 'stool', 0.2, 0, 1.05, 3.6);
   kit(p, 'boxSmall', -1.55, 0, 0.1, 0.8, 0.2);
@@ -365,7 +429,19 @@ function bunk(p) {
   for (const y of [0.42, 1.44]) {
     mk(p, box(2.5, 0.12, 1.14), STEEL, 0, y, 0);
     mk(p, box(2.36, 0.18, 1.02), 0xe8dccb, 0, y + 0.14, 0);
-    cut(p, BLUE, [[-0.55, y + 0.16], [-0.53, y + 0.3], [0.53, y + 0.3], [0.55, y + 0.16]], 1.56, 0.4, 0.03);
+    cut(
+      p,
+      BLUE,
+      [
+        [-0.55, y + 0.16],
+        [-0.53, y + 0.3],
+        [0.53, y + 0.3],
+        [0.55, y + 0.16],
+      ],
+      1.56,
+      0.4,
+      0.03,
+    );
     mk(p, box(1.5, 0.04, 0.2), WHITE, 0.4, y + 0.31, 0.3);
     mk(p, box(0.5, 0.15, 0.72), WHITE, -0.86, y + 0.28, 0).rotation.z = 0.08;
   }
@@ -398,7 +474,15 @@ function monitorStand(g) {
   mk(p, box(1.7, 0.12, 0.2), RUST, 0, 2.34, 0);
   pair(s => mk(p, box(0.09, 1.1, 0.18), DARK, s * 0.82, 1.76));
   mk(p, box(1.1, 0.08, 0.42), STEEL, 0, 1.06, 0.2).rotation.x = 0.3;
-  for (let i = 0; i < 12; i++) mk(p, box(0.07, 0.03, 0.07), DARK, -0.35 + (i % 6) * 0.14, 1.12 - Math.floor(i / 6) * 0.035, 0.12 + Math.floor(i / 6) * 0.11).rotation.x = 0.3;
+  for (let i = 0; i < 12; i++)
+    mk(
+      p,
+      box(0.07, 0.03, 0.07),
+      DARK,
+      -0.35 + (i % 6) * 0.14,
+      1.12 - Math.floor(i / 6) * 0.035,
+      0.12 + Math.floor(i / 6) * 0.11,
+    ).rotation.x = 0.3;
   canvasPlane(
     p,
     1.42,
@@ -477,7 +561,10 @@ function researchLab(g, world) {
   }
   // Something small and blue is always being looked at.
   mk(p, cyl(0.3, 0.4, 0.16), STEEL, 0, 1.6, -0.75);
-  mk(p, new T.IcosahedronGeometry(0.28, 0), 0xffffff, 0, 2.12, -0.75, { emissive: 0x3fa4ff, emissiveIntensity: 1.9 });
+  mk(p, new T.IcosahedronGeometry(0.28, 0), 0xffffff, 0, 2.12, -0.75, {
+    emissive: 0x3fa4ff,
+    emissiveIntensity: 1.9,
+  });
   mk(p, tor(0.42, 0.025), YEL, 0, 2.12, -0.75).rotation.x = 1.2;
   pair(s => {
     mk(p, cyl(0.42, 0.42, 1.5), s < 0 ? BLUE : WHITE, s * 1.72, 2.13, -0.95);
@@ -486,11 +573,28 @@ function researchLab(g, world) {
     mk(p, box(0.1, 0.8, 0.06), 0xffffff, s * 1.72, 2.08, -0.52, s < 0 ? GLOW : GREEN);
     mk(p, box(0.7, 0.13, 0.13), STEEL, s * 1.24, 3.1, -0.85);
     mk(p, box(0.56, 0.5, 0.08), DARK, s * 1.4, 0.86, 0.02);
-    for (let i = 0; i < 3; i++) mk(p, box(0.09, 0.05, 0.04), 0xffffff, s * 1.4 - 0.14 + i * 0.14, 0.98, 0.07, [GREEN, AMBER, GLOW][i]);
+    for (let i = 0; i < 3; i++)
+      mk(p, box(0.09, 0.05, 0.04), 0xffffff, s * 1.4 - 0.14 + i * 0.14, 0.98, 0.07, [GREEN, AMBER, GLOW][i]);
     mk(p, box(0.09, 0.8, 0.09), STEEL, s * 1.1, 3.95, -0.82);
   });
-  cut(p, WHITE, [[0.34, 0.36], [0.4, 1.0], [0.34, 1.26], [1.02, 0.96], [0.94, 0.36]], 1.6, 0, 0.05);
-  const screen = mk(p, box(1.3, 0.03, 0.5), 0xffffff, 0, 1.16, 0.68, { emissive: 0x5fb0e8, emissiveIntensity: 0.7 });
+  cut(
+    p,
+    WHITE,
+    [
+      [0.34, 0.36],
+      [0.4, 1.0],
+      [0.34, 1.26],
+      [1.02, 0.96],
+      [0.94, 0.36],
+    ],
+    1.6,
+    0,
+    0.05,
+  );
+  const screen = mk(p, box(1.3, 0.03, 0.5), 0xffffff, 0, 1.16, 0.68, {
+    emissive: 0x5fb0e8,
+    emissiveIntensity: 0.7,
+  });
   screen.rotation.x = 0.42;
   mk(p, box(1.42, 0.02, 0.6), DARK, 0, 1.145, 0.68).rotation.x = 0.42;
   kit(p, 'deskScreen', -1.95, 0.37, 0.75, 2.3, 0.5);
@@ -508,17 +612,36 @@ function pads(g, world) {
     still(mk(p, cyl(PADS.radius - 0.55, PADS.radius - 0.55, 0.03, 16), DARK, 0, 0.075, 0));
     for (let i = 0; i < 12; i++) {
       const a = (i * PI) / 6;
-      still(mk(p, box(0.9, 0.03, 0.14), i % 2 ? WHITE : YEL, sin(a) * (PADS.radius - 0.42), 0.085, cos(a) * (PADS.radius - 0.42))).rotation.y = a;
-      if (i % 3 === 0) mk(p, box(0.14, 0.07, 0.14), 0xffffff, sin(a) * (PADS.radius - 0.2), 0.1, cos(a) * (PADS.radius - 0.2), GLOW);
+      still(
+        mk(
+          p,
+          box(0.9, 0.03, 0.14),
+          i % 2 ? WHITE : YEL,
+          sin(a) * (PADS.radius - 0.42),
+          0.085,
+          cos(a) * (PADS.radius - 0.42),
+        ),
+      ).rotation.y = a;
+      if (i % 3 === 0)
+        mk(
+          p,
+          box(0.14, 0.07, 0.14),
+          0xffffff,
+          sin(a) * (PADS.radius - 0.2),
+          0.1,
+          cos(a) * (PADS.radius - 0.2),
+          GLOW,
+        );
     }
     pair(s => {
       still(mk(p, box(4.6, 0.03, 0.16), YEL, 0, 0.1, s * 2.15));
-      for (let i = 0; i < 3; i++) still(mk(p, box(0.85, 0.03, 0.17), WHITE, 1.7 + i * 0.45, 0.1, s * 0.29)).rotation.y = s * 0.62;
+      for (let i = 0; i < 3; i++)
+        still(mk(p, box(0.85, 0.03, 0.17), WHITE, 1.7 + i * 0.45, 0.1, s * 0.29)).rotation.y = s * 0.62;
       kit(p, 'cone', 2.6, 0.07, s * 2.75, 1.9);
     });
     mk(p, box(0.2, 0.9, 0.2), RUST, -PADS.radius + 0.35, 0.45, 0);
     mk(p, box(0.44, 0.44, 0.1), WHITE, -PADS.radius + 0.35, 1.05, 0).rotation.y = PI / 2;
-    mk(p, box(0.12, 0.26 , 0.12), 0xffffff, -PADS.radius + 0.35, 1.05, 0, GLOW);
+    mk(p, box(0.12, 0.26, 0.12), 0xffffff, -PADS.radius + 0.35, 1.05, 0, GLOW);
     if (n % 2) kit(p, 'barrels', -2.7, 0.07, 2.5, 1.7, 0.7);
     else kit(p, 'boxLarge', -2.7, 0.07, 2.5, 0.85, 0.5);
   }
@@ -542,7 +665,15 @@ function yard(g) {
     mk(p, box(4.7, 0.1, 2.3), STEEL, 0, -0.05, 0);
     for (let i = 0; i < 5; i++)
       pair(s => {
-        const cell = mk(p, box(0.86, 0.06, 1.02), i % 2 ? 0x1f3f78 : 0x24508c, -1.84 + i * 0.92, 0.03, s * 0.54, { roughness: 0.2, metalness: 0.5 });
+        const cell = mk(
+          p,
+          box(0.86, 0.06, 1.02),
+          i % 2 ? 0x1f3f78 : 0x24508c,
+          -1.84 + i * 0.92,
+          0.03,
+          s * 0.54,
+          { roughness: 0.2, metalness: 0.5 },
+        );
         cell.receiveShadow = true;
       });
     for (let i = 0; i <= 5; i++) mk(p, box(0.05, 0.08, 2.24), WHITE, -2.3 + i * 0.92, 0.05, 0);

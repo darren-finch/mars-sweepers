@@ -72,8 +72,18 @@ Object.assign(SETS, {
     const { createRocks } = await import('/src/render/rocks.js');
     const T = await import('three');
     const list = [];
-    for (const [kind, name] of [[1, 'Red plains'], [2, 'Rust fields'], [3, 'Basalt flats'], [4, 'Glass dunes'], [5, 'Frost caps']])
-      for (const [id, large] of [[11, true], [12, true], [5, false]]) {
+    for (const [kind, name] of [
+      [1, 'Red plains'],
+      [2, 'Rust fields'],
+      [3, 'Basalt flats'],
+      [4, 'Glass dunes'],
+      [5, 'Frost caps'],
+    ])
+      for (const [id, large] of [
+        [11, true],
+        [12, true],
+        [5, false],
+      ]) {
         const g = new T.Group();
         const rocks = createRocks(g, 77, 400);
         rocks.dress(id, kind, large, new T.Matrix4());
@@ -108,6 +118,10 @@ Object.assign(SETS, {
     const { ITEMS } = await import('/src/data/factory.js');
     const T = await import('three');
     const paint = factoryPaint();
-    return Object.keys(ITEMS).map(item => ({ name: ITEMS[item], model: new T.Mesh(cargoGeometry(item), paint), from: [0.6, 0.6, 0.9] }));
+    return Object.keys(ITEMS).map(item => ({
+      name: ITEMS[item],
+      model: new T.Mesh(cargoGeometry(item), paint),
+      from: [0.6, 0.6, 0.9],
+    }));
   },
 });

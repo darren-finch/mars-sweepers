@@ -6,7 +6,7 @@ Read `plan/01-lore.md` and `plan/26-long-game.md` with this file. Later worlds a
 
 Do not start Babylon.js, the AI models pass, or the full balance pass as part of this work. Those are parked.
 
-The current opening, memos, Ledger card and Founding Day stay as they are until this work starts. Do not build the old Founding Day cinematic and then throw it away.
+**Built on 30 December 2026.** What was tested and what is left over is in `CHANGELOG.md`.
 
 ## Prompt for the implementing agent
 

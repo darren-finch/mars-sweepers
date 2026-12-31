@@ -25,7 +25,8 @@ function kitOf(g) {
     // A wrapped grip with a pommel, where the hand goes.
     handle(z, r = 0.032, length = 0.26) {
       rod(r, length, DARK, z - length / 2);
-      for (let i = 0; i < 4; i++) along(mk(g, cyl(r + 0.006, r + 0.006, 0.018), 0x4a4448, 0, AXIS, z - length / 2 + 0.05 + i * 0.055));
+      for (let i = 0; i < 4; i++)
+        along(mk(g, cyl(r + 0.006, r + 0.006, 0.018), 0x4a4448, 0, AXIS, z - length / 2 + 0.05 + i * 0.055));
       along(mk(g, cyl(r + 0.01, r + 0.004, 0.03), STEEL, 0, AXIS, z + length / 2 + 0.01));
     },
     bristles(w, d, n, y, colors, tall = 0.13) {
@@ -45,7 +46,10 @@ function addHand(g, z, hands, r = 0.03) {
   if (!hands) return;
   const f = new Form();
   // Form axes: -y is ahead of the player's own +z, and z is up.
-  fist(f, [0, -z, AXIS + r * 0.2], [0, 1, 0], [0.26, -z - 0.5, AXIS - 0.3], [0.35, 0.1, 1], { side: 'left', scale: 1.02 });
+  fist(f, [0, -z, AXIS + r * 0.2], [0, 1, 0], [0.26, -z - 0.5, AXIS - 0.3], [0.35, 0.1, 1], {
+    side: 'left',
+    scale: 1.02,
+  });
   const arm = stand(f);
   arm.userData.hand = true;
   g.add(arm);
@@ -59,7 +63,8 @@ function vacuum(g, { h, rod, ring, handle }, id) {
   along(mk(h, cyl(0.12, 0.25, 0.4), id === 11 ? DARK : BLUE, 0, AXIS, 0.1));
   ring(0.235, 0.034, DARK, -0.1);
   along(mk(h, cyl(0.19, 0.21, 0.02), 0x000000, 0, AXIS, -0.085));
-  for (let k = 0; k < 6; k++) along(mk(h, cyl(0.105, 0.105, 0.034), k % 2 ? WHITE : trim, 0, AXIS, 0.33 + k * 0.045));
+  for (let k = 0; k < 6; k++)
+    along(mk(h, cyl(0.105, 0.105, 0.034), k % 2 ? WHITE : trim, 0, AXIS, 0.33 + k * 0.045));
   rod(0.062, length - 0.2, STEEL, 0.5);
   // The motor pod rides on top, with a gauge the player can read.
   mk(h, box(0.17, 0.16, 0.34), WHITE, 0, 0.19, 0.42);
@@ -74,7 +79,8 @@ function vacuum(g, { h, rod, ring, handle }, id) {
     new T.Vector3(0.1, -0.12, length + 0.55),
   ]);
   mk(g, new T.TubeGeometry(hose, 12, 0.036, 6), DARK);
-  if (id === 7) for (const s of [-1, 1]) mk(h, box(0.07, 0.2, 0.26), RUST, s * 0.2, AXIS, 0.06).rotation.z = s * 0.12;
+  if (id === 7)
+    for (const s of [-1, 1]) mk(h, box(0.07, 0.2, 0.26), RUST, s * 0.2, AXIS, 0.06).rotation.z = s * 0.12;
   if (id === 11)
     for (let k = 0; k < 10; k++) {
       const a = (PI * k) / 5;
@@ -90,7 +96,9 @@ function vacuum(g, { h, rod, ring, handle }, id) {
     along(mk(h, cyl(0.045, 0.045, 0.02), 0xffffff, 0, 0.36, 0.215, GLOW));
     for (const z of [0.34, 0.52]) mk(h, box(0.04, 0.1, 0.04), STEEL, 0, 0.3, z);
   }
-  if (id === 19) for (const s of [-1, 1]) mk(h, cyl(0.045, 0.045, 0.3), 0xffffff, s * 0.12, 0.2, 0.42, HEAT).rotation.x = PI / 2;
+  if (id === 19)
+    for (const s of [-1, 1])
+      mk(h, cyl(0.045, 0.045, 0.3), 0xffffff, s * 0.12, 0.2, 0.42, HEAT).rotation.x = PI / 2;
   handle(length, 0.045, 0.3);
   return length;
 }
@@ -105,7 +113,8 @@ function wideHead(g, { h, rod, handle }, id) {
   for (const s of [-1, 1]) mk(h, box(0.06, 0.2, 0.26), DARK, s * (w / 2 + 0.02), 0.09);
   mk(h, box(0.3, 0.2, 0.32), DARK, 0, 0.13, 0.13);
   mk(h, box(0.2, 0.06, 0.2), trim, 0, 0.25, 0.12);
-  for (const s of [-1, 1]) mk(h, box(0.05, 0.02, 0.05), 0xffffff, s * w * 0.36, 0.215, 0, id === 18 ? HEAT : GLOW);
+  for (const s of [-1, 1])
+    mk(h, box(0.05, 0.02, 0.05), 0xffffff, s * w * 0.36, 0.215, 0, id === 18 ? HEAT : GLOW);
   for (let k = 0; k < n; k++) {
     const x = (k - (n - 1) / 2) * 0.145;
     if (id === 5) {
@@ -251,7 +260,8 @@ const BUILD = {
     rod(0.055, 1.25, WHITE, -0.5);
     along(mk(h, cyl(0.075, 0.105, 0.16), RUST, 0, AXIS, -0.5));
     along(mk(h, cyl(0.05, 0.05, 0.03), 0xffffff, 0, AXIS, -0.59, HEAT));
-    for (let k = 0; k < 5; k++) along(mk(g, cyl(0.075, 0.075, 0.05), k % 2 ? STEEL : BLUE, 0, AXIS, -0.3 + k * 0.17));
+    for (let k = 0; k < 5; k++)
+      along(mk(g, cyl(0.075, 0.075, 0.05), k % 2 ? STEEL : BLUE, 0, AXIS, -0.3 + k * 0.17));
     along(mk(g, cyl(0.12, 0.12, 0.42), RUST, 0, -0.03, 0.62));
     for (const z of [0.45, 0.79]) along(mk(g, cyl(0.128, 0.128, 0.05), DARK, 0, -0.03, z));
     along(mk(g, cyl(0.036, 0.036, 0.42), STEEL, 0, 0.17, 0.46));
@@ -270,7 +280,15 @@ const BUILD = {
     for (const x of [-0.26, 0.26]) mk(slate, box(0.05, 0.38, 0.075), RUST, x);
     mk(slate, box(0.44, 0.28, 0.014), GLASS, 0, 0.005, 0.024);
     for (let k = 0; k < 5; k++)
-      mk(slate, box(0.042, 0.05 + k * 0.03, 0.008), 0xffffff, -0.17 + k * 0.055, -0.1 + k * 0.015, 0.034, GLOW);
+      mk(
+        slate,
+        box(0.042, 0.05 + k * 0.03, 0.008),
+        0xffffff,
+        -0.17 + k * 0.055,
+        -0.1 + k * 0.015,
+        0.034,
+        GLOW,
+      );
     mk(slate, box(0.12, 0.018, 0.008), 0xffffff, 0.13, 0.09, 0.034, AMBER);
     for (const y of [0.05, 0.015, -0.02]) mk(slate, box(0.12, 0.012, 0.008), 0xffffff, 0.13, y, 0.034, GREEN);
     for (const x of [-0.12, 0, 0.12]) mk(slate, box(0.05, 0.022, 0.03), DARK, x, -0.158, 0.03);
@@ -307,7 +325,8 @@ const BUILD = {
       mk(h, cyl(0.135, 0.12, 0.1, 8), DARK, 0, AXIS + s * 0.25);
       mk(h, cyl(0.115, 0.115, 0.016, 8), STEEL, 0, AXIS + s * 0.306);
       mk(h, box(0.014, 0.06, 0.11), 0xffffff, s * 0.104, AXIS, 0, GLOW);
-      for (const z of [-0.07, 0.07]) mk(h, cyl(0.016, 0.016, 0.02, 6), DARK, s * 0.095, 0.15, z).rotation.z = PI / 2;
+      for (const z of [-0.07, 0.07])
+        mk(h, cyl(0.016, 0.016, 0.02, 6), DARK, s * 0.095, 0.15, z).rotation.z = PI / 2;
     }
     // A small level on top, because standards.
     mk(h, box(0.05, 0.03, 0.09), 0xffffff, 0, 0.2, 0.12, GREEN);

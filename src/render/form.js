@@ -143,12 +143,24 @@ export class Form {
   mesh(color, points, faces, { out, pick, both = false } = {}) {
     const list = GLASS.has(color) ? this.store.shiny : this.store.painted;
     const p = points.map(q => vec(q).clone().applyMatrix4(this.matrix));
-    const away = out && ((f, i) => vec(typeof out === 'function' ? out(f, i) : out).clone().applyMatrix4(this.matrix));
+    const away =
+      out &&
+      ((f, i) =>
+        vec(typeof out === 'function' ? out(f, i) : out)
+          .clone()
+          .applyMatrix4(this.matrix));
     const u = new T.Vector3(),
       v = new T.Vector3(),
       n = new T.Vector3();
     faces.forEach((face, index) => {
-      const { c, lamp } = colourOf(pick ? pick(face.map(i => vec(points[i])), index) : color);
+      const { c, lamp } = colourOf(
+        pick
+          ? pick(
+              face.map(i => vec(points[i])),
+              index,
+            )
+          : color,
+      );
       for (let k = 1; k + 1 < face.length; k++) {
         const tri = [p[face[0]], p[face[k]], p[face[k + 1]]];
         n.crossVectors(u.subVectors(tri[1], tri[0]), v.subVectors(tri[2], tri[0]));
@@ -272,9 +284,11 @@ export class Form {
       for (let i = 0; i < sides; i++) {
         const a = (TAU * (i + 0.5)) / sides;
         const put = (q, e) =>
-          ({ y: [cos(a) * q, e, sin(a) * q], x: [e, cos(a) * q, sin(a) * q], z: [cos(a) * q, sin(a) * q, e] })[axis].map(
-            (v, k) => v + center[k],
-          );
+          ({
+            y: [cos(a) * q, e, sin(a) * q],
+            x: [e, cos(a) * q, sin(a) * q],
+            z: [cos(a) * q, sin(a) * q, e],
+          })[axis].map((v, k) => v + center[k]);
         points.push(put(r, d));
         if (mids.length < sides) mids.push(put(radius + thick / 2, 0));
       }
@@ -306,7 +320,8 @@ export class Form {
     ball.dispose();
     return this.mesh(color, points, faces, {
       out: center,
-      pick: pick && (face => pick(face[0].clone().add(face[1]).add(face[2]).divideScalar(3).sub(vec(center)))),
+      pick:
+        pick && (face => pick(face[0].clone().add(face[1]).add(face[2]).divideScalar(3).sub(vec(center)))),
     });
   }
 
@@ -326,7 +341,12 @@ export class Form {
     const map = new T.CanvasTexture(canvas);
     map.colorSpace = T.SRGBColorSpace;
     map.anisotropy = 4;
-    const material = new T.MeshStandardMaterial({ map, transparent: true, roughness: 0.85, depthWrite: false });
+    const material = new T.MeshStandardMaterial({
+      map,
+      transparent: true,
+      roughness: 0.85,
+      depthWrite: false,
+    });
     if (lamp.r) Object.assign(material, { emissive: lamp, emissiveMap: map });
     const tall = (size * 120) / 96;
     const sheet = new T.Mesh(new T.PlaneGeometry((tall * canvas.width) / canvas.height, tall), material);
@@ -368,7 +388,8 @@ function corners(list) {
   ['position', 'normal', 'color', 'glow'].forEach((name, i) => {
     // Plain arrays, so other code can merge these with kit parts.
     const array = new Float32Array(3 * count);
-    for (let n = 0; n < count; n++) for (let k = 0; k < 3; k++) array[3 * n + k] = buffer.array[12 * n + 3 * i + k];
+    for (let n = 0; n < count; n++)
+      for (let k = 0; k < 3; k++) array[3 * n + k] = buffer.array[12 * n + 3 * i + k];
     geometry.setAttribute(name, new T.BufferAttribute(array, 3));
   });
   geometry.setIndex(Array.from({ length: count }, (_, i) => i));

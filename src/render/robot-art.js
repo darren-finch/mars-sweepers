@@ -34,7 +34,15 @@ function round(g, tier, trim) {
   });
   // One bright bar on the back for each Mk.
   for (let i = 0; i < 5; i++)
-    mk(g, box(0.05, 0.03, 0.12), i < tier ? MK_PAINT[tier] : DARK, (i - 2) * 0.075, 0.415, -0.19, i < tier ? GLOW : undefined);
+    mk(
+      g,
+      box(0.05, 0.03, 0.12),
+      i < tier ? MK_PAINT[tier] : DARK,
+      (i - 2) * 0.075,
+      0.415,
+      -0.19,
+      i < tier ? GLOW : undefined,
+    );
 }
 
 const bodies = {
@@ -56,7 +64,8 @@ const bodies = {
       mk(g, box(0.15, 0.2, 0.96), DARK, s * 0.57, 0.12, 0);
       for (let i = 0; i < 6; i++) mk(g, box(0.165, 0.03, 0.08), STEEL, s * 0.57, 0.23, -0.4 + i * 0.16);
       mk(g, box(0.18, 0.05, 1.02), YEL, s * 0.57, 0.27, 0);
-      for (let i = 0; i < 3; i++) mk(g, cyl(0.07, 0.07, 0.17), STEEL, s * 0.57, 0.11, -0.3 + i * 0.3).rotation.z = PI / 2;
+      for (let i = 0; i < 3; i++)
+        mk(g, cyl(0.07, 0.07, 0.17), STEEL, s * 0.57, 0.11, -0.3 + i * 0.3).rotation.z = PI / 2;
       mk(g, box(0.1, 0.05, 0.05), 0xffffff, s * 0.57, 0.27, 0.52, AMBER);
       // Two dust bottles on her back.
       mk(g, cyl(0.1, 0.1, 0.36), WHITE, s * 0.3, 0.5, -0.28);
@@ -70,7 +79,8 @@ const bodies = {
     barrel.rotation.x = -0.6;
     g.add(barrel);
     mk(barrel, cyl(0.14, 0.18, 0.66), RUST, 0, 0.28, 0);
-    for (const y of [0.06, 0.26, 0.46]) mk(barrel, cyl(0.195, 0.195, 0.055), y === 0.26 ? WHITE : STEEL, 0, y, 0);
+    for (const y of [0.06, 0.26, 0.46])
+      mk(barrel, cyl(0.195, 0.195, 0.055), y === 0.26 ? WHITE : STEEL, 0, y, 0);
     mk(barrel, cyl(0.185, 0.17, 0.09), DARK, 0, 0.62, 0);
     mk(barrel, cyl(0.115, 0.115, 0.02), 0xffffff, 0, 0.665, 0, AMBER);
     kit(g, 'dish', -0.27, 0.4, 0.05, 0.36, 0.5);
@@ -89,7 +99,15 @@ const bodies = {
     mk(g, cyl(0.285, 0.285, 0.03), BLUE, 0, 0.68, -0.3);
     mk(g, cyl(0.22, 0.22, 0.02), 0xffffff, 0, 0.7, -0.3, GLOW);
     for (let i = 0; i < 5; i++)
-      mk(g, box(0.045, 0.03, 0.12), i < tier ? MK_PAINT[tier] : DARK, (i - 2) * 0.065, 0.425, 0.02, i < tier ? GLOW : undefined);
+      mk(
+        g,
+        box(0.045, 0.03, 0.12),
+        i < tier ? MK_PAINT[tier] : DARK,
+        (i - 2) * 0.065,
+        0.425,
+        0.02,
+        i < tier ? GLOW : undefined,
+      );
   },
 };
 
@@ -106,10 +124,18 @@ function brush(radius, tufts, color) {
     mk(g, cyl(radius * 0.28, radius * 0.34, 0.06), DARK, 0, 0.06);
     for (let i = 0; i < tufts; i++) {
       const a = (i * 2 * PI) / tufts;
-      const tuft = mk(g, new T.BoxGeometry(radius * 0.34, 0.055, 0.05), i % 2 ? STRAW : DARK, cos(a) * radius * 0.92, 0, sin(a) * radius * 0.92);
+      const tuft = mk(
+        g,
+        new T.BoxGeometry(radius * 0.34, 0.055, 0.05),
+        i % 2 ? STRAW : DARK,
+        cos(a) * radius * 0.92,
+        0,
+        sin(a) * radius * 0.92,
+      );
       tuft.rotation.set(0, -a, -0.2, 'YXZ');
     }
-    for (const a of [0, PI / 2]) mk(g, new T.BoxGeometry(radius * 1.3, 0.014, 0.035), WHITE, 0, 0.052).rotation.y = a;
+    for (const a of [0, PI / 2])
+      mk(g, new T.BoxGeometry(radius * 1.3, 0.014, 0.035), WHITE, 0, 0.052).rotation.y = a;
     return bake(g);
   };
 }

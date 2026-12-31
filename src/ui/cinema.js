@@ -43,12 +43,16 @@ export function createCinema({ dialogue, cue, onEnd }) {
       run?.();
     },
     get busy() {
-      return dialogue.busy || (roll !== null && (performance.now() - roll) / 1000 < CREDITS.length * CREDIT + 3);
+      return (
+        dialogue.busy || (roll !== null && (performance.now() - roll) / 1000 < CREDITS.length * CREDIT + 3)
+      );
     },
   };
   function rollCredits() {
     if (roll === null) return;
-    const due = calm ? CREDITS.length : Math.min(CREDITS.length, Math.floor((performance.now() - roll) / 1000 / CREDIT));
+    const due = calm
+      ? CREDITS.length
+      : Math.min(CREDITS.length, Math.floor((performance.now() - roll) / 1000 / CREDIT));
     while (credits.children.length < due) {
       const [job, name] = CREDITS[credits.children.length];
       const row = document.createElement('p');

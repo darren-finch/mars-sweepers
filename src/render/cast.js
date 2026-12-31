@@ -33,7 +33,11 @@ export const POSES = {
 
 // Fingers point along +Y and the back of the hand faces +Z. The wrist is the origin.
 // The forearm runs from the wrist to the elbow, a place in the parent's axes.
-export function hand(parent, matrix, { wear = 'suit', side = 'right', curl = 'rest', thumb, elbow, scale = 1 } = {}) {
+export function hand(
+  parent,
+  matrix,
+  { wear = 'suit', side = 'right', curl = 'rest', thumb, elbow, scale = 1 } = {},
+) {
   const [glove, cuff, sleeve, stripe] = WEAR[wear]();
   const bulk = BULK[wear] * scale;
   const whole = matrix.clone().scale(v3(bulk, bulk, bulk));
@@ -87,7 +91,13 @@ export function grip(parent, point, handle, elbow, back, { wear = 'suit', side =
   const line = v3(...handle).normalize();
   const fingers = v3(...point).sub(v3(...elbow));
   fingers.addScaledVector(line, -fingers.dot(line)).normalize();
-  if (line.clone().cross(fingers).dot(v3(...back)) < 0) line.negate();
+  if (
+    line
+      .clone()
+      .cross(fingers)
+      .dot(v3(...back)) < 0
+  )
+    line.negate();
   const matrix = axes([0, 0, 0], line, fingers, line.clone().cross(fingers));
   const offset = v3(0, 0.108, -0.034).multiplyScalar(BULK[wear]).applyMatrix4(matrix);
   matrix.setPosition(v3(...point).sub(offset));
@@ -133,18 +143,61 @@ const JOINTS = [
 
 const PIECES = {
   hips(f, { suit }) {
-    f.loft(suit, [[0, 0, -0.1, 0.13, 0.11], [0, 0, -0.02, 0.19, 0.15], [0, 0, 0.1, 0.195, 0.15]], 10, 2.6);
-    f.loft('gray', [[0, 0, 0.055, 0.2, 0.158], [0, 0, 0.115, 0.202, 0.16]], 10, 2.6);
+    f.loft(
+      suit,
+      [
+        [0, 0, -0.1, 0.13, 0.11],
+        [0, 0, -0.02, 0.19, 0.15],
+        [0, 0, 0.1, 0.195, 0.15],
+      ],
+      10,
+      2.6,
+    );
+    f.loft(
+      'gray',
+      [
+        [0, 0, 0.055, 0.2, 0.158],
+        [0, 0, 0.115, 0.202, 0.16],
+      ],
+      10,
+      2.6,
+    );
     f.box(suit, [0, -0.17, 0.085], [0.12, 0.05, 0.075], 0.012);
     for (const s of [-1, 1]) f.box('gray', [s * 0.19, -0.03, 0.03], [0.05, 0.12, 0.11], 0.012);
   },
   thigh(f, { suit }) {
-    f.loft(suit, [[0, 0, -0.35, 0.082, 0.09], [0, 0, -0.18, 0.1, 0.108], [0, 0, 0.02, 0.112, 0.118]], 9, 2.3);
-    f.loft('rust', [[0, 0, -0.27, 0.095, 0.103], [0, 0, -0.225, 0.099, 0.107]], 9, 2.3);
+    f.loft(
+      suit,
+      [
+        [0, 0, -0.35, 0.082, 0.09],
+        [0, 0, -0.18, 0.1, 0.108],
+        [0, 0, 0.02, 0.112, 0.118],
+      ],
+      9,
+      2.3,
+    );
+    f.loft(
+      'rust',
+      [
+        [0, 0, -0.27, 0.095, 0.103],
+        [0, 0, -0.225, 0.099, 0.107],
+      ],
+      9,
+      2.3,
+    );
   },
   shin(f, { suit }) {
     f.box(suit, [0, -0.085, -0.01], [0.12, 0.05, 0.13], 0.02, [0.1, 0, 0]);
-    f.loft(suit, [[0, 0.01, -0.36, 0.085, 0.09], [0, 0, -0.2, 0.094, 0.1], [0, 0, 0.03, 0.085, 0.092]], 9, 2.3);
+    f.loft(
+      suit,
+      [
+        [0, 0.01, -0.36, 0.085, 0.09],
+        [0, 0, -0.2, 0.094, 0.1],
+        [0, 0, 0.03, 0.085, 0.092],
+      ],
+      9,
+      2.3,
+    );
     f.box(suit, [0, -0.045, -0.4], [0.15, 0.29, 0.14], 0.03, [0, 0, 0], [0.85, 0.62]);
     f.box('gray', [0, -0.045, -0.455], [0.162, 0.31, 0.05], 0.012);
     for (const y of [-0.13, 0.05]) f.box('dark', [0, y, -0.472], [0.166, 0.05, 0.016], 0);
@@ -175,7 +228,14 @@ const PIECES = {
         f.tube('gray', [s * 0.12, 0.31, 0.31], [s * 0.12, 0.31, 0.4], 0.07, 0.035, 9);
         f.tube('dark', [s * 0.12, 0.31, -0.13], [s * 0.12, 0.31, -0.05], 0.07, 0.045, 9);
       }
-    f.loft('rust', [[0, 0, 0.385, 0.165, 0.155], [0, 0, 0.44, 0.17, 0.16]], 12);
+    f.loft(
+      'rust',
+      [
+        [0, 0, 0.385, 0.165, 0.155],
+        [0, 0, 0.44, 0.17, 0.16],
+      ],
+      12,
+    );
   },
   head(f, { suit, accent }) {
     f.loft(
@@ -210,17 +270,22 @@ const PIECES = {
   upperArm(f, { suit }) {
     f.blob(suit, [0, 0, 0], [0.098, 0.1, 0.095], 0, 0, 2);
     f.tube(suit, [0, 0, 0.02], [0, 0, -0.28], 0.088, 0.074, 8);
-    for (const z of [-0.1, -0.21]) f.tube('rust', [0, 0, z], [0, 0, z - 0.04], 0.089 + z * 0.02, 0.086 + z * 0.02, 8);
+    for (const z of [-0.1, -0.21])
+      f.tube('rust', [0, 0, z], [0, 0, z - 0.04], 0.089 + z * 0.02, 0.086 + z * 0.02, 8);
   },
   foreArm(f, { suit, glove, side }) {
     f.tube(suit, [0, 0, 0.02], [0, 0, -0.19], 0.074, 0.068, 8);
     f.tube(suit, [0, 0, -0.15], [0, 0, -0.23], 0.083, 0.08, 8, 0.012);
-    hand(f, axes([0, -0.005, -0.215], [0, side === 'L' ? -1 : 1, 0], [0, 0, -1], [side === 'L' ? 1 : -1, 0, 0]), {
-      side: side === 'L' ? 'left' : 'right',
-      curl: [34, 40, 26],
-      scale: 0.98,
-      glove,
-    });
+    hand(
+      f,
+      axes([0, -0.005, -0.215], [0, side === 'L' ? -1 : 1, 0], [0, 0, -1], [side === 'L' ? 1 : -1, 0, 0]),
+      {
+        side: side === 'L' ? 'left' : 'right',
+        curl: [34, 40, 26],
+        scale: 0.98,
+        glove,
+      },
+    );
   },
 };
 
@@ -228,8 +293,23 @@ const PIECES = {
 export function jetFlames() {
   const f = new Form();
   for (const s of [-1, 1]) {
-    f.loft('flame', [[s * 0.12, 0.31, -0.72, 0.01, 0.01], [s * 0.12, 0.31, -0.36, 0.05, 0.05], [s * 0.12, 0.31, -0.12, 0.06, 0.06]], 7);
-    f.loft('flamecore', [[s * 0.12, 0.31, -0.42, 0.008, 0.008], [s * 0.12, 0.31, -0.13, 0.064, 0.064]], 7);
+    f.loft(
+      'flame',
+      [
+        [s * 0.12, 0.31, -0.72, 0.01, 0.01],
+        [s * 0.12, 0.31, -0.36, 0.05, 0.05],
+        [s * 0.12, 0.31, -0.12, 0.06, 0.06],
+      ],
+      7,
+    );
+    f.loft(
+      'flamecore',
+      [
+        [s * 0.12, 0.31, -0.42, 0.008, 0.008],
+        [s * 0.12, 0.31, -0.13, 0.064, 0.064],
+      ],
+      7,
+    );
   }
   return stand(f);
 }
@@ -288,8 +368,23 @@ export function ledgerModel({ dock = false } = {}) {
   const lift = dock ? 0.2 : 0;
   const base = new Form();
   if (dock) {
-    base.loft('cream', [[0, 0, 0, 0.62, 0.62], [0, 0, 0.07, 0.62, 0.62], [0, 0, 0.2, 0.47, 0.47]], 8);
-    base.loft('orange', [[0, 0, 0, 0.64, 0.64], [0, 0, 0.05, 0.64, 0.64]], 8);
+    base.loft(
+      'cream',
+      [
+        [0, 0, 0, 0.62, 0.62],
+        [0, 0, 0.07, 0.62, 0.62],
+        [0, 0, 0.2, 0.47, 0.47],
+      ],
+      8,
+    );
+    base.loft(
+      'orange',
+      [
+        [0, 0, 0, 0.64, 0.64],
+        [0, 0, 0.05, 0.64, 0.64],
+      ],
+      8,
+    );
     for (let i = 0; i < 4; i++) {
       const a = (TAU * i) / 4;
       base.box('orange', [sin(a) * 0.53, -cos(a) * 0.53, 0.118], [0.2, 0.2, 0.05], 0.01, [0.66, 0, a]);
@@ -331,13 +426,26 @@ export function ledgerModel({ dock = false } = {}) {
   body.tube('dark', [0, 0, tall], [0, 0, tall + 0.035], 0.11, 0.1, 8, 0.008);
   body.tube('ink', [0, 0, tall + 0.03], [0, 0, tall + 0.08], 0.078, 0.078, 8);
   const lamp = body.joint([0, 0, tall + 0.075]);
-  lamp.loft('lamp', [[0, 0, 0, 0.072, 0.072], [0, 0, 0.085, 0.072, 0.072], [0, 0, 0.125, 0.045, 0.045]], 8);
+  lamp.loft(
+    'lamp',
+    [
+      [0, 0, 0, 0.072, 0.072],
+      [0, 0, 0.085, 0.072, 0.072],
+      [0, 0, 0.125, 0.045, 0.045],
+    ],
+    8,
+  );
 
   const faces = {};
   for (const [name, points] of Object.entries(EYES)) {
     const pair = body.joint([0, -SOCKET - 0.043, 0.366]);
     for (const s of [-1, 1])
-      pair.mesh('eye', points.map(([x, z]) => [s * 0.1 + x, 0, z]), [points.map((_, i) => i)], { both: true });
+      pair.mesh(
+        'eye',
+        points.map(([x, z]) => [s * 0.1 + x, 0, z]),
+        [points.map((_, i) => i)],
+        { both: true },
+      );
     faces[name] = pair.object;
   }
   const arms = {};
@@ -367,7 +475,17 @@ export function ledgerModel({ dock = false } = {}) {
     fist.quaternion.copy(turn);
   };
   // `look` shifts his eyes in metres. Eyes: open, flat or happy.
-  model.pose = ({ eyes = 'open', look = [0, 0], left, right, tilt = 0, nod = 0, bob = 0, blink = 0, roll = 0 } = {}) => {
+  model.pose = ({
+    eyes = 'open',
+    look = [0, 0],
+    left,
+    right,
+    tilt = 0,
+    nod = 0,
+    bob = 0,
+    blink = 0,
+    roll = 0,
+  } = {}) => {
     for (const [name, pair] of Object.entries(faces)) {
       pair.visible = name === eyes;
       pair.position.x = look[0];
@@ -416,7 +534,16 @@ function bossHead(h) {
     h.box('hair', [s * 0.1, -0.032, 0.135], [0.018, 0.026, 0.07], 0.006);
     h.box('skin', [s * 0.108, 0, 0.125], [0.022, 0.036, 0.056], 0.009);
   }
-  h.loft('hair', [[0, 0.034, 0.075, 0.078, 0.08], [0, 0.034, 0.15, 0.1, 0.096], [0, 0.036, 0.215, 0.088, 0.09]], 10, 2.4);
+  h.loft(
+    'hair',
+    [
+      [0, 0.034, 0.075, 0.078, 0.08],
+      [0, 0.034, 0.15, 0.1, 0.096],
+      [0, 0.036, 0.215, 0.088, 0.09],
+    ],
+    10,
+    2.4,
+  );
   h.mesh(
     'skin',
     [
@@ -461,7 +588,11 @@ function bossFace(h, mood) {
     const lift = (mood === 'think' && s > 0 ? 0.01 : 0) + (smile > 0 ? 0.006 : 0);
     h.box('hair', [x, -0.109, 0.187 + lift], [0.05, 0.015, 0.012], 0.003, [0, s * brow, 0]);
     if (smile)
-      h.box('ink', [s * 0.023, -0.093, 0.059 + smile * 0.004], [0.016, 0.012, 0.007], 0.002, [0, -s * smile * 0.55, 0]);
+      h.box('ink', [s * 0.023, -0.093, 0.059 + smile * 0.004], [0.016, 0.012, 0.007], 0.002, [
+        0,
+        -s * smile * 0.55,
+        0,
+      ]);
   }
   h.box('ink', [0, -0.096, 0.059], [0.036, 0.012, smile <= 0 ? 0.008 : 0.012], 0.002);
 }
@@ -474,8 +605,24 @@ export function bossModel({ mug = false, board = false } = {}) {
     g.box('dark', [s * 0.11, -0.05, 0.045], [0.105, 0.28, 0.09], 0.02, [0, 0, 0], [0.85, 0.7]);
     g.tube('trousers', [s * 0.105, 0, 0.88], [s * 0.115, 0, 0.07], 0.108, 0.075, 8);
   }
-  g.loft('trousers', [[0, 0, 0.78, 0.19, 0.145], [0, -0.01, 0.9, 0.215, 0.17]], 12, 2.5);
-  g.loft('dark', [[0, -0.012, 0.885, 0.222, 0.18], [0, -0.015, 0.925, 0.226, 0.186]], 12, 2.5);
+  g.loft(
+    'trousers',
+    [
+      [0, 0, 0.78, 0.19, 0.145],
+      [0, -0.01, 0.9, 0.215, 0.17],
+    ],
+    12,
+    2.5,
+  );
+  g.loft(
+    'dark',
+    [
+      [0, -0.012, 0.885, 0.222, 0.18],
+      [0, -0.015, 0.925, 0.226, 0.186],
+    ],
+    12,
+    2.5,
+  );
   g.box('steel', [0, -0.2, 0.905], [0.05, 0.02, 0.036], 0.005);
   g.loft(
     'white',
@@ -497,7 +644,13 @@ export function bossModel({ mug = false, board = false } = {}) {
   ]) {
     const tilt = Math.atan2(a[1] - b[1], a[2] - b[2]);
     const long = Math.hypot(a[1] - b[1], a[2] - b[2]);
-    g.box('rust', a.map((v, k) => (v + b[k]) / 2), [wide * 1.7, 0.016, long + 0.012], 0.004, [-tilt, 0, 0]);
+    g.box(
+      'rust',
+      a.map((v, k) => (v + b[k]) / 2),
+      [wide * 1.7, 0.016, long + 0.012],
+      0.004,
+      [-tilt, 0, 0],
+    );
   }
   g.box('orange', [0, -0.108, 1.45], [0.05, 0.034, 0.042], 0.008, [0, 0, 0], [1.2, 1]);
   for (const s of [-1, 1]) {
@@ -557,7 +710,12 @@ export function bossModel({ mug = false, board = false } = {}) {
     clip.box('paper', [0, -0.009, -0.012], [0.205, 0.006, 0.28], 0.002);
     clip.box('steel', [0, -0.012, 0.15], [0.09, 0.02, 0.035], 0.005);
     for (let i = 0; i < 6; i++)
-      clip.box('officedust2', [i % 3 ? -0.01 : -0.03, -0.0125, 0.085 - i * 0.034], [i % 3 ? 0.15 : 0.11, 0.001, 0.007], 0);
+      clip.box(
+        'officedust2',
+        [i % 3 ? -0.01 : -0.03, -0.0125, 0.085 - i * 0.034],
+        [i % 3 ? 0.15 : 0.11, 0.001, 0.007],
+        0,
+      );
   }
   const model = stand(g);
   const stretch = (part, from, to) => {
@@ -602,7 +760,9 @@ export function bossModel({ mug = false, board = false } = {}) {
       cup.object.position.set(0, 0.12, -0.035).applyMatrix4(other);
     }
     if (!clip) return;
-    const spot = v3(0, 0.1, 0).applyMatrix4(held).add(v3(-0.06, -0.02, 0.07));
+    const spot = v3(0, 0.1, 0)
+      .applyMatrix4(held)
+      .add(v3(-0.06, -0.02, 0.07));
     place(spot.toArray(), [-0.5, 0.05, 0.25]).decompose(
       clip.object.position,
       clip.object.quaternion,
@@ -641,7 +801,14 @@ export function broom(g, a, b) {
   head.box('rust', [0, 0, 0], [0.46, 0.085, 0.045], 0.01);
   for (let i = 0; i < 15; i++) {
     const lean = (((i * 37) % 7) - 3) * 0.02;
-    head.box('straw', [(i - 7) * 0.0295, 0.008, -0.062], [0.027, 0.075, 0.09], 0.004, [0.16 + lean, lean, 0], [0.85, 0.8]);
+    head.box(
+      'straw',
+      [(i - 7) * 0.0295, 0.008, -0.062],
+      [0.027, 0.075, 0.09],
+      0.004,
+      [0.16 + lean, lean, 0],
+      [0.85, 0.8],
+    );
   }
 }
 
@@ -693,9 +860,23 @@ export function rocketModel({ kind = 'drop', door = false, burn = 0 } = {}) {
     12,
   );
   if (kind === 'earth')
-    g.loft('rust', [[0, 0, tall * 0.5, wide * 1.005, wide * 1.005], [0, 0, tall * 0.62, wide * 0.95, wide * 0.95]], 12);
+    g.loft(
+      'rust',
+      [
+        [0, 0, tall * 0.5, wide * 1.005, wide * 1.005],
+        [0, 0, tall * 0.62, wide * 0.95, wide * 0.95],
+      ],
+      12,
+    );
   for (const z of [tall * 0.36, tall * 0.45])
-    g.loft('steel', [[0, 0, z, wide * 1.006, wide * 1.006], [0, 0, z + 0.035, wide * 1.006, wide * 1.006]], 12);
+    g.loft(
+      'steel',
+      [
+        [0, 0, z, wide * 1.006, wide * 1.006],
+        [0, 0, z + 0.035, wide * 1.006, wide * 1.006],
+      ],
+      12,
+    );
   g.loft(
     'gray',
     [
@@ -747,7 +928,15 @@ export function rocketModel({ kind = 'drop', door = false, burn = 0 } = {}) {
       ],
       8,
     );
-    flame.loft('flamecore', [[0, 0, -burn * 0.42 - 0.65, 0.2, 0.2], [0, 0, -0.3, 0.9, 0.9], [0, 0, 0.05, 0.66, 0.66]], 8);
+    flame.loft(
+      'flamecore',
+      [
+        [0, 0, -burn * 0.42 - 0.65, 0.2, 0.2],
+        [0, 0, -0.3, 0.9, 0.9],
+        [0, 0, 0.05, 0.66, 0.66],
+      ],
+      8,
+    );
   }
   const model = stand(g);
   model.flame = flame?.object ?? null;
@@ -756,11 +945,30 @@ export function rocketModel({ kind = 'drop', door = false, burn = 0 } = {}) {
 
 // The Earth rocket's own pad, with a gantry and a striped rim.
 export function launchPad(g) {
-  g.loft('gray', [[0, 0, -0.6, 4.6, 4.6], [0, 0, 0.12, 4.6, 4.6], [0, 0, 0.2, 4.4, 4.4]], 14);
-  g.loft('steel', [[0, 0, 0.15, 3.2, 3.2], [0, 0, 0.42, 3, 3]], 14);
+  g.loft(
+    'gray',
+    [
+      [0, 0, -0.6, 4.6, 4.6],
+      [0, 0, 0.12, 4.6, 4.6],
+      [0, 0, 0.2, 4.4, 4.4],
+    ],
+    14,
+  );
+  g.loft(
+    'steel',
+    [
+      [0, 0, 0.15, 3.2, 3.2],
+      [0, 0, 0.42, 3, 3],
+    ],
+    14,
+  );
   for (let i = 0; i < 14; i++) {
     const a = (TAU * i) / 14;
-    g.box(i % 2 ? 'yellow' : 'ink', [cos(a) * 4.05, sin(a) * 4.05, 0.21], [0.45, 1.2, 0.03], 0.005, [0, 0, a]);
+    g.box(i % 2 ? 'yellow' : 'ink', [cos(a) * 4.05, sin(a) * 4.05, 0.21], [0.45, 1.2, 0.03], 0.005, [
+      0,
+      0,
+      a,
+    ]);
   }
   for (const x of [2.1, 3.3])
     for (const y of [-0.7, 0.7]) g.box('steel', [x, y + 1.7, 3.6], [0.14, 0.14, 7], 0.02);

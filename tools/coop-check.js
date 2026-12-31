@@ -128,7 +128,9 @@ try {
     await playing(page);
     // Everyone else is crew: no Earth, only Ledger rolling out to say hello.
     assert.equal(await page.evaluate(() => window.marsSweepers.cinema.playing), false);
-    await page.waitForFunction(() => /janitor crew/.test(document.querySelector('#talk .hidden').textContent));
+    await page.waitForFunction(() =>
+      /janitor crew/.test(document.querySelector('#talk .hidden').textContent),
+    );
   }
   await pause(500 + 2 * lag);
   assert.equal((await look(ada)).players.length, names.length);
@@ -255,7 +257,8 @@ try {
   await bo.keyboard.up('KeyW');
   assert.ok(metres((await look(bo)).players[0].p, again.players[0].p, radius) > 1, 'can still walk');
   console.log('Everyone came back by themselves after a server restart.');
-  for (const page of pages) assert.equal(await page.evaluate(() => window.marsSweepers.cinema.playing), false);
+  for (const page of pages)
+    assert.equal(await page.evaluate(() => window.marsSweepers.cinema.playing), false);
 
   // The last region is clean and the host flies home. The crew watch the rocket go.
   {
@@ -269,7 +272,9 @@ try {
     await pause(1200);
     await ada.evaluate(() => window.marsSweepers.command({ type: 'flyHome' }));
     await Promise.all(pages.map(page => page.waitForFunction(() => window.marsSweepers.cinema.playing)));
-    const shots = await Promise.all(pages.map(page => page.evaluate(() => window.marsSweepers.cinema.story.length)));
+    const shots = await Promise.all(
+      pages.map(page => page.evaluate(() => window.marsSweepers.cinema.story.length)),
+    );
     assert.ok(shots[0] > 5 && shots.slice(1).every(n => n === 2), `${shots}`);
     await pause(2500);
     await bo.screenshot({ path: path.join(out, 'coop-crew-goodbye.png') });

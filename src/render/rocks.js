@@ -105,7 +105,19 @@ export function createRocks(group, seed, capacity) {
     for (let j = 0; j < n; j++) {
       const a = random() * 2 * PI;
       const s = size * (0.35 + random());
-      put(pebble, color, cos(a) * r * (0.9 + random() * 0.4), s * 0.3, sin(a) * r * (0.9 + random() * 0.4), s, s * 0.8, s, a, 0, vary());
+      put(
+        pebble,
+        color,
+        cos(a) * r * (0.9 + random() * 0.4),
+        s * 0.3,
+        sin(a) * r * (0.9 + random() * 0.4),
+        s,
+        s * 0.8,
+        s,
+        a,
+        0,
+        vary(),
+      );
     }
   }
 
@@ -120,25 +132,73 @@ export function createRocks(group, seed, capacity) {
           const t = i / courses;
           const h = r * (0.26 + random() * 0.2);
           const w = r * (1.0 - t * 0.42 - random() * 0.05);
-          put(plates[i % 2], i % 2 ? 0x8a5342 : 0x9a6350, sin(angle + i) * 0.1 * r, y + h / 2, cos(angle + i) * 0.1 * r, w, h, w * 0.86, angle + i * 0.35, 0, vary());
+          put(
+            plates[i % 2],
+            i % 2 ? 0x8a5342 : 0x9a6350,
+            sin(angle + i) * 0.1 * r,
+            y + h / 2,
+            cos(angle + i) * 0.1 * r,
+            w,
+            h,
+            w * 0.86,
+            angle + i * 0.35,
+            0,
+            vary(),
+          );
           y += h * 0.97;
         }
         rubble(8, r, 0x8c4c39, r * 0.14);
         return;
       }
       const main = boulders[Math.floor(random() * 3)];
-      put(main, 0x87503f, 0, lift * 0.4 + r * 0.12, 0, r * 0.95, r * (0.8 + random() * 0.35) + lift, r * 0.88, angle, 0, vary());
+      put(
+        main,
+        0x87503f,
+        0,
+        lift * 0.4 + r * 0.12,
+        0,
+        r * 0.95,
+        r * (0.8 + random() * 0.35) + lift,
+        r * 0.88,
+        angle,
+        0,
+        vary(),
+      );
       for (let j = 0; j < (large ? 3 : 1); j++) {
         const a = angle + 1.7 + j * 2.1;
         const s = r * (0.34 + 0.2 * random());
-        put(boulders[j % 3], 0x7c4938, cos(a) * r * 0.78, s * 0.3 + lift * 0.3, sin(a) * r * 0.78, s, s * 0.9 + lift, s, a, 0, vary());
+        put(
+          boulders[j % 3],
+          0x7c4938,
+          cos(a) * r * 0.78,
+          s * 0.3 + lift * 0.3,
+          sin(a) * r * 0.78,
+          s,
+          s * 0.9 + lift,
+          s,
+          a,
+          0,
+          vary(),
+        );
       }
       rubble(large ? 7 : 4, r * 1.02, 0x7e4333, r * 0.13);
     },
     2(r, large, lift, angle) {
       if (!large) {
         for (let j = 0; j < 3; j++)
-          put(iron, j ? 0x6b4036 : 0x824b3d, sin(angle + j * 2) * r * 0.2, lift * 0.4 + j * r * 0.24, cos(angle + j * 2) * r * 0.2, r * (1 - j * 0.24), r * 0.27 + (j ? 0 : lift), r * (0.86 - j * 0.2), angle + j, 0.05, vary());
+          put(
+            iron,
+            j ? 0x6b4036 : 0x824b3d,
+            sin(angle + j * 2) * r * 0.2,
+            lift * 0.4 + j * r * 0.24,
+            cos(angle + j * 2) * r * 0.2,
+            r * (1 - j * 0.24),
+            r * 0.27 + (j ? 0 : lift),
+            r * (0.86 - j * 0.2),
+            angle + j,
+            0.05,
+            vary(),
+          );
         return rubble(4, r, 0x5f3029, r * 0.13);
       }
       // Terraces around a pair of chimneys, sometimes joined by an arch.
@@ -147,17 +207,42 @@ export function createRocks(group, seed, capacity) {
         const w = r * (0.62 + random() * 0.3);
         const h = r * (0.12 + 0.1 * random());
         const away = r * 0.42 * (j % 3 ? 1 : 0.2);
-        put(iron, j % 2 ? 0x6b4036 : 0x824b3d, cos(a) * away, h * 0.5 + (j % 3) * r * 0.13 - 0.1, sin(a) * away, w, h, w * 0.8, a, 0, vary());
+        put(
+          iron,
+          j % 2 ? 0x6b4036 : 0x824b3d,
+          cos(a) * away,
+          h * 0.5 + (j % 3) * r * 0.13 - 0.1,
+          sin(a) * away,
+          w,
+          h,
+          w * 0.8,
+          a,
+          0,
+          vary(),
+        );
       }
       const tall = r * (0.95 + random() * 0.5);
       for (const s of [-1, 1]) {
         const h = tall * (s > 0 ? 1 : 0.86);
         for (let k = 0; k < 4; k++) {
           const w = r * (0.24 - k * 0.022 + (k % 2) * 0.03);
-          put(iron, k % 2 ? 0x8e5344 : 0x74433a, s * r * 0.4 * cos(angle), (k + 0.5) * (h / 4) + r * 0.2, s * r * 0.4 * sin(angle), w, h / 4 + 0.04, w, k * 1.1 + s, 0, vary());
+          put(
+            iron,
+            k % 2 ? 0x8e5344 : 0x74433a,
+            s * r * 0.4 * cos(angle),
+            (k + 0.5) * (h / 4) + r * 0.2,
+            s * r * 0.4 * sin(angle),
+            w,
+            h / 4 + 0.04,
+            w,
+            k * 1.1 + s,
+            0,
+            vary(),
+          );
         }
       }
-      if (random() < 0.6) put(iron, 0x824b3d, 0, tall * 0.98 + r * 0.24, 0, r * 0.66, r * 0.16, r * 0.24, -angle, 0.06);
+      if (random() < 0.6)
+        put(iron, 0x824b3d, 0, tall * 0.98 + r * 0.24, 0, r * 0.66, r * 0.16, r * 0.24, -angle, 0.06);
       rubble(8, r, 0x5f3029, r * 0.12);
     },
     3(r, large, lift, angle) {
@@ -171,7 +256,9 @@ export function createRocks(group, seed, capacity) {
           const z = w * 1.51 * p;
           const away = Math.hypot(x - peak[0], z - peak[1]) / r;
           if (Math.hypot(x, z) > r * 0.98 || random() < 0.06) continue;
-          const h = r * (large ? 1.5 : 1.1) * max(0.1, max(0, 1 - away * 0.92) ** 1.35 + (random() - 0.5) * 0.17) + lift;
+          const h =
+            r * (large ? 1.5 : 1.1) * max(0.1, max(0, 1 - away * 0.92) ** 1.35 + (random() - 0.5) * 0.17) +
+            lift;
           put(column, (q + p) % 2 ? 0x4b454a : 0x565056, x, h / 2 - 0.1, z, w, h, w, 0, 0, vary());
         }
       rubble(large ? 6 : 2, r, 0x3f3a3f, r * 0.1);
@@ -183,7 +270,19 @@ export function createRocks(group, seed, capacity) {
         const away = j ? r * (0.2 + 0.62 * Math.sqrt(j / n)) : 0;
         const h = r * (j ? 0.55 + random() * 0.75 : large ? 1.75 : 1.9) * (large ? 1 : 0.8) + lift;
         const w = r * (j ? 0.17 + 0.1 * random() : 0.32);
-        put(blade, [0xbfe0dc, 0x9cc9c9, 0xd6ece6][j % 3], cos(a) * away, -0.1, sin(a) * away, w, h, w, -a + PI, j ? 0.12 + 0.34 * (away / r) : 0.05, vary());
+        put(
+          blade,
+          [0xbfe0dc, 0x9cc9c9, 0xd6ece6][j % 3],
+          cos(a) * away,
+          -0.1,
+          sin(a) * away,
+          w,
+          h,
+          w,
+          -a + PI,
+          j ? 0.12 + 0.34 * (away / r) : 0.05,
+          vary(),
+        );
       }
       // Fused sand the blades grow out of.
       put(plates[0], 0xa7ac9a, 0, 0.02, 0, r * 0.7, 0.24 + lift * 0.6, r * 0.62, angle);
@@ -194,7 +293,18 @@ export function createRocks(group, seed, capacity) {
         // A vent: a collar of ice around a dark throat.
         for (let j = 0; j < 7; j++) {
           const a = (j * 2 * PI) / 7;
-          put(block, 0xb9d6e6, cos(a) * 0.5, lift * 0.6 + 0.1, sin(a) * 0.5, 0.26, 0.42 + random() * 0.3 + lift, 0.24, a, 0.1);
+          put(
+            block,
+            0xb9d6e6,
+            cos(a) * 0.5,
+            lift * 0.6 + 0.1,
+            sin(a) * 0.5,
+            0.26,
+            0.42 + random() * 0.3 + lift,
+            0.24,
+            a,
+            0.1,
+          );
         }
         put(column, 0x24506c, 0, lift + 0.05, 0, 0.34, 0.12, 0.34);
         return true;
@@ -205,10 +315,34 @@ export function createRocks(group, seed, capacity) {
         const away = j ? r * (0.24 + 0.56 * Math.sqrt(j / n)) : 0;
         const h = r * (j ? 0.35 + random() * 0.55 : large ? 1.25 : 1) + lift;
         const w = r * (j ? 0.24 + 0.12 * random() : 0.4);
-        put(block, [0xdcecf6, 0xbcd9ea, 0x8fbbd6][j % 3], cos(a) * away, h / 2 - 0.1, sin(a) * away, w, h, w * 0.86, a * 1.7, 0.05 * (j % 3), vary());
+        put(
+          block,
+          [0xdcecf6, 0xbcd9ea, 0x8fbbd6][j % 3],
+          cos(a) * away,
+          h / 2 - 0.1,
+          sin(a) * away,
+          w,
+          h,
+          w * 0.86,
+          a * 1.7,
+          0.05 * (j % 3),
+          vary(),
+        );
       }
       put(plates[1], 0xc8dce8, 0, 0.05, 0, r * 0.95, 0.3 + lift * 0.6, r * 0.88, angle);
-      if (large) for (let j = 0; j < 4; j++) put(block, 0x3f83ad, cos(angle + j * 1.6) * r * 0.36, r * 0.3, sin(angle + j * 1.6) * r * 0.36, r * 0.12, r * 0.62, r * 0.08, j);
+      if (large)
+        for (let j = 0; j < 4; j++)
+          put(
+            block,
+            0x3f83ad,
+            cos(angle + j * 1.6) * r * 0.36,
+            r * 0.3,
+            sin(angle + j * 1.6) * r * 0.36,
+            r * 0.12,
+            r * 0.62,
+            r * 0.08,
+            j,
+          );
       rubble(large ? 6 : 3, r, 0xe3f1f8, r * 0.1);
     },
   };

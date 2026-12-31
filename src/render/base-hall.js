@@ -64,12 +64,22 @@ function walls(g, trim, windows) {
 
 function roof(g, trim) {
   const { hall, height } = BASE;
-  const rings = [[hall + 0.4, height + 0.18], [hall * 0.86, height + 1.0], [hall * 0.6, height + 1.75], [2.1, height + 2.15]];
+  const rings = [
+    [hall + 0.4, height + 0.18],
+    [hall * 0.86, height + 1.0],
+    [hall * 0.6, height + 1.75],
+    [2.1, height + 2.15],
+  ];
   const position = [];
   const at = ([r, y], i) => [sin((i * PI) / 6 + PI / 12) * r, y, cos((i * PI) / 6 + PI / 12) * r];
   for (let k = 0; k + 1 < rings.length; k++)
     for (let i = 0; i < 12; i++) {
-      const [a, b, c, d] = [at(rings[k], i), at(rings[k], i + 1), at(rings[k + 1], i + 1), at(rings[k + 1], i)];
+      const [a, b, c, d] = [
+        at(rings[k], i),
+        at(rings[k], i + 1),
+        at(rings[k + 1], i + 1),
+        at(rings[k + 1], i),
+      ];
       position.push(...a, ...b, ...c, ...a, ...c, ...d);
     }
   const shell = new T.BufferGeometry();
@@ -100,10 +110,25 @@ function floor(g, trim) {
 }
 
 function shopCounter(p) {
-  cut(p, RUST, [[0.5, 0], [0.55, 0.92], [-0.1, 0.92], [-0.1, 0]], 1.9, 0, 0.03);
+  cut(
+    p,
+    RUST,
+    [
+      [0.5, 0],
+      [0.55, 0.92],
+      [-0.1, 0.92],
+      [-0.1, 0],
+    ],
+    1.9,
+    0,
+    0.03,
+  );
   mk(p, box(2.04, 0.09, 0.8), WHITE, 0, 0.96, 0.21);
   mk(p, box(0.5, 0.36, 0.05), WHITE, -0.5, 1.27, 0.14).rotation.x = -0.2;
-  mk(p, box(0.43, 0.29, 0.06), 0xffffff, -0.5, 1.27, 0.145, { emissive: 0x7cc8ff, emissiveIntensity: 0.7 }).rotation.x = -0.2;
+  mk(p, box(0.43, 0.29, 0.06), 0xffffff, -0.5, 1.27, 0.145, {
+    emissive: 0x7cc8ff,
+    emissiveIntensity: 0.7,
+  }).rotation.x = -0.2;
   mk(p, box(1.9, 1.5, 0.05), 0x4a4448, 0, 1.3, -0.72);
   for (const y of [1.15, 1.75]) {
     mk(p, box(1.9, 0.06, 0.42), STEEL, 0, y, -0.5);
@@ -121,11 +146,18 @@ function labBench(p) {
   mk(p, box(1.94, 0.12, 0.74), DARK, 0, 0.08, 0);
   mk(p, box(2.04, 0.1, 0.82), BLUE, 0, 0.97, 0);
   mk(p, box(1.1, 0.7, 0.07), WHITE, 0.35, 1.45, -0.12).rotation.x = -0.14;
-  mk(p, box(1, 0.6, 0.08), 0xffffff, 0.35, 1.45, -0.115, { emissive: 0x5fb0e8, emissiveIntensity: 0.7 }).rotation.x = -0.14;
+  mk(p, box(1, 0.6, 0.08), 0xffffff, 0.35, 1.45, -0.115, {
+    emissive: 0x5fb0e8,
+    emissiveIntensity: 0.7,
+  }).rotation.x = -0.14;
   still(mk(p, cyl(0.24, 0.24, 0.8), clear(0x9fd4ff, 0.28), -0.58, 1.44, 0));
   for (const y of [1.05, 1.86]) mk(p, cyl(0.29, 0.29, 0.1), STEEL, -0.58, y);
-  mk(p, new T.IcosahedronGeometry(0.13, 0), 0xffffff, -0.58, 1.44, 0, { emissive: 0x3fa4ff, emissiveIntensity: 1.9 });
-  for (let i = 0; i < 3; i++) mk(p, box(0.06, 0.04, 0.04), 0xffffff, 0.6 + i * 0.1, 0.7, 0.36, [GREEN, AMBER, GLOW][i]);
+  mk(p, new T.IcosahedronGeometry(0.13, 0), 0xffffff, -0.58, 1.44, 0, {
+    emissive: 0x3fa4ff,
+    emissiveIntensity: 1.9,
+  });
+  for (let i = 0; i < 3; i++)
+    mk(p, box(0.06, 0.04, 0.04), 0xffffff, 0.6 + i * 0.1, 0.7, 0.36, [GREEN, AMBER, GLOW][i]);
   kit(p, 'stool', 0.2, 0, 0.75, 3.4);
   sign(p, 1.9, 0.4, 'Research lab', '', 0, 2.55, -0.35);
 }
@@ -213,8 +245,32 @@ export function outdoorPod() {
     mk(g, box(0.18, 2.9, 0.18), STEEL, s * 1.3, 1.45, -0.75);
     mk(g, box(0.1, 1.0, 0.1), STEEL, s * 1.3, 2.62, -0.35).rotation.x = -0.8;
   });
-  cut(g, WHITE, [[-1.2, 2.88], [-1.2, 3.02], [1.0, 3.16], [1.06, 3.02]], 3, 0, 0.03);
-  cut(g, BLUE, [[-1.25, 3.02], [-1.25, 3.12], [1.04, 3.26], [1.08, 3.16]], 3.1, 0, 0.02);
+  cut(
+    g,
+    WHITE,
+    [
+      [-1.2, 2.88],
+      [-1.2, 3.02],
+      [1.0, 3.16],
+      [1.06, 3.02],
+    ],
+    3,
+    0,
+    0.03,
+  );
+  cut(
+    g,
+    BLUE,
+    [
+      [-1.25, 3.02],
+      [-1.25, 3.12],
+      [1.04, 3.26],
+      [1.08, 3.16],
+    ],
+    3.1,
+    0,
+    0.02,
+  );
   still(mk(g, box(2, 0.05, 0.2), 0xffffff, 0, 2.86, -0.1, WARM));
   sign(g, 1.9, 0.42, 'Transit', '', 0, 2.62, 1.02);
   return batchModel(g);

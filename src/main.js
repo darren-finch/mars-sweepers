@@ -506,7 +506,14 @@ window.marsSweepers = {
     const at = [-x / radius, z / radius, 1];
     const long = Math.hypot(...at);
     const { cellAt } = await import('./world/lattice.js');
-    const place = placement(state, 'earth', cellAt(state.world, at.map(v => v / long)));
+    const place = placement(
+      state,
+      'earth',
+      cellAt(
+        state.world,
+        at.map(v => v / long),
+      ),
+    );
     return { ...state.colony, buildings: [...state.colony.buildings, { ...place, kind: 'earth' }] };
   },
   get coop() {

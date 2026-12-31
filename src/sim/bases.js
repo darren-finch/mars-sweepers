@@ -60,7 +60,8 @@ export function initBases(state) {
   colony.promoted ??= null;
   for (let site = 1; site < 4; site++)
     if (!world.remaining[world.sites[site].id]) discover(state, world.sites[site].id, true);
-  if (colony.creative && !colony.advancements.includes('earthRocket')) colony.advancements.push('earthRocket');
+  if (colony.creative && !colony.advancements.includes('earthRocket'))
+    colony.advancements.push('earthRocket');
   if (colony.advancements.includes('earthRocket')) raiseRocket(state);
 }
 

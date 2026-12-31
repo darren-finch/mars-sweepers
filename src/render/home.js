@@ -100,11 +100,16 @@ export function createHome(world, root) {
     const t = calm ? 0 : now / 1000;
     const beat = t % 4.1;
     // How far his eyes follow you before the rest of him catches up.
-    const lag = away < LOOK ? atan2(sin(atan2(dx, dz) - turn), Math.cos(atan2(dx, dz) - turn)) : 0.4 * sin(t * 0.31);
+    const lag =
+      away < LOOK ? atan2(sin(atan2(dx, dz) - turn), Math.cos(atan2(dx, dz) - turn)) : 0.4 * sin(t * 0.31);
     ledger.pose({
       eyes: talking || waving ? 'happy' : away > LOOK && !moving ? 'flat' : 'open',
       look: [max(-0.05, min(0.05, lag * 0.08)), 0],
-      right: waving ? [-0.62, -0.14, 0.78 + 0.08 * sin(t * 10)] : talking ? [-0.52, -0.34, 0.36 + 0.05 * sin(t * 6)] : undefined,
+      right: waving
+        ? [-0.62, -0.14, 0.78 + 0.08 * sin(t * 10)]
+        : talking
+          ? [-0.52, -0.34, 0.36 + 0.05 * sin(t * 6)]
+          : undefined,
       left: talking ? [0.52, -0.3, 0.26 - 0.04 * sin(t * 5)] : undefined,
       tilt: talking ? 0.04 * sin(t * 4) : 0,
       bob: 0.005 * sin(t * 2.2),
@@ -174,7 +179,11 @@ export function createHome(world, root) {
       group.visible = !orbit && !staged;
       if (orbit) return;
       updateLedger(player, talking);
-      if (rocket) rocket.visible = spot.setFromMatrixPosition(rocket.matrix).distanceTo(up.fromArray(player.p).multiplyScalar(radius)) < RANGE;
+      if (rocket)
+        rocket.visible =
+          spot
+            .setFromMatrixPosition(rocket.matrix)
+            .distanceTo(up.fromArray(player.p).multiplyScalar(radius)) < RANGE;
     },
     dispose() {
       free(group);

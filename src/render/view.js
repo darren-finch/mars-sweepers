@@ -173,7 +173,12 @@ export function createView(world) {
       const lift = size * (6.6 - 2.65 * player.pitch);
       const back = size * 9;
       eye.copy(feet).addScaledVector(up, lift).addScaledVector(forward, -back);
-      cam.lookAt(forward.clone().multiplyScalar(back + 3).addScaledVector(up, 1 - lift));
+      cam.lookAt(
+        forward
+          .clone()
+          .multiplyScalar(back + 3)
+          .addScaledVector(up, 1 - lift),
+      );
     } else {
       eye.copy(feet).addScaledVector(up, LANDING.eye);
       forward.multiplyScalar(Math.cos(player.pitch));
