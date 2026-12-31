@@ -6,7 +6,9 @@ import { direction } from '../world/surface.js';
 import { baseCamp } from './base-camp.js';
 import { BLUE, GLOW, RUST, WHITE, YEL, batchModel, cyl, mk, sph, tor } from './models.js';
 import { cargoGeometry, factoryPaint } from './factory-art.js';
-import { featureKit, ruin, supplyDrop, surfaceFrame, surveyMarker, weatherStation } from './scenery.js';
+import { ruin, supplyDrop, surveyMarker, weatherStation } from './landmarks.js';
+import { createRocks } from './rocks.js';
+import { surfaceFrame } from './scenery.js';
 
 // Outsized rocks and buildings on the orbit model. Each rock marks a real
 // region-sized one, and every building stands at its true position.
@@ -37,7 +39,7 @@ export function createOrbitScenery(world, root, relief) {
   }
 
   const homes = world.sites.map(site => direction(world, site.id));
-  const kit = featureKit(group, seed, ORBIT.rocks * 5);
+  const kit = createRocks(group, seed, ORBIT.rocks * 5);
   const large = world.featureIds.filter(id => world.features[id] === 2);
   const chance = ORBIT.rocks / large.length;
   for (const id of large) {

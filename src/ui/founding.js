@@ -49,7 +49,6 @@ export function createFounding({ view, cue, close }) {
     if (start === null) return;
     start = null;
     node.hidden = true;
-    view().ending(null);
     close();
   }
   node.addEventListener('click', event => {
@@ -83,19 +82,16 @@ export function createFounding({ view, cue, close }) {
       skip.hidden = false;
       line.textContent = credits.textContent = '';
       cue('founding');
-      view().ending(0);
       skip.focus();
     },
     update(next) {
       if (start === null) return;
       state = next;
       const t = time();
-      view().ending(t);
       const beat = beats.find(b => t >= b.from && t < b.to);
       if (line.textContent !== (beat?.text ?? '')) line.textContent = beat?.text ?? '';
       if (!party && t >= beats.at(-1).from) {
         party = true;
-        view().confetti();
         cue('celebrate');
       }
       const n = Math.floor((t - creditsFrom) / CREDIT);

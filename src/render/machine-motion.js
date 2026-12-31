@@ -5,7 +5,7 @@ import * as T from 'three';
 import { calm } from '../core/util.js';
 import { MACHINE_LOOK as LOOK } from '../data/scenery.js';
 import { bake, LAMPS, lampSpot } from './factory-art.js';
-import { hasKit, kitFigure } from './kit.js';
+import { kitFigure } from './kit.js';
 import { MOVING, VENTS } from './machine-parts.js';
 
 // One batch per piece, however many machines share it.
@@ -77,7 +77,7 @@ export function machineMotion(site, paint) {
           return bake(g);
         };
         pieces.push({ part, batches: [batch(`${kind}:${i}`, build)] });
-      } else if (hasKit()) {
+      } else {
         const { joints } = kitFigure(part.figure);
         const names = Object.keys(joints);
         pieces.push({

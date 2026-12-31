@@ -49,7 +49,7 @@ function rider(model) {
 }
 
 export function vehicle(kind, driven = true) {
-  const model = weatherModel(vehicleModel(kind), 1);
+  const model = vehicleModel(kind);
   if ((kind === 'scuttle' || kind === 'dash') && driven) rider(model);
   const legs = model.legs ?? [];
   for (const leg of legs) {
@@ -69,6 +69,9 @@ export function vehicle(kind, driven = true) {
     brush.add(batchModel(teeth));
   }
   batchModel(model);
+  weatherModel(model, 1);
+  for (const brush of model.spin) weatherModel(brush, 0.15);
+  for (const leg of legs) weatherModel(leg, 0.15);
   for (const part of [...model.spin, ...legs]) model.add(part);
   return model;
 }

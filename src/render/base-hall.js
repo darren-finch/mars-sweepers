@@ -2,168 +2,174 @@
 // in the base's own axes: +Z is out of the door. See data/colonies.js.
 import * as T from 'three';
 import { BASE, BASE_STATIONS } from '../data/colonies.js';
-import { sign } from './base-camp.js';
-import { colonist } from './colonists.js';
-import { hasKit, kit } from './kit.js';
-import { M_ } from './renderer.js';
+import { clear, sign } from './base-camp.js';
+import { kit } from './kit.js';
 import { BLUE, DARK, GLOW, RUST, STEEL, WHITE, YEL, batchModel, box, cyl, mk, sph, tor } from './models.js';
+import { M_ } from './renderer.js';
+import { cut } from './vehicles.js';
 
 const { PI, cos, sin, tan } = Math;
 const PANELS = 12;
 const TRIM = [RUST, RUST, YEL, BLUE];
+const DECK = 0x565b6b;
+const WARM = { emissive: 0xffd9a0, emissiveIntensity: 1.7 };
+const PANEL = { emissive: 0xfff0d8, emissiveIntensity: 1.3 };
+const AMBER = { emissive: 0xffa02e, emissiveIntensity: 1.6 };
+const GREEN = { emissive: 0x5effac, emissiveIntensity: 1.1 };
 const WORDS = [
   '',
   'Survey and stores. Please knock.',
   'Weather and power. Mind the cables.',
-  'Colonists sleeping. Please whisper.',
+  'Survey archive. Please file quietly.',
 ];
-// Where the sleepers stand, in twelfths of a turn from the door.
-const BEDS = [1.25, 2, 4.1, 4.9, 7.1, 7.9, 10, 10.75];
-
-const glass = (color, opacity) =>
-  new T.MeshStandardMaterial({ color, transparent: true, opacity, roughness: 0.05, depthWrite: false });
+// Where the archive racks stand, in twelfths of a turn from the door.
+const RACKS = [1.25, 2, 4.1, 4.9, 7.1, 7.9, 10, 10.75];
+const pair = make => [-1, 1].forEach(make);
+const still = mesh => ((mesh.castShadow = false), mesh);
 
 function walls(g, trim, windows) {
   const { hall, height } = BASE;
   const width = 2 * hall * tan(PI / PANELS) + 0.1;
-  const pane = glass(0x9fd4ff, 0.22);
-  pane.side = T.DoubleSide;
+  const pane = clear(0x9fd4ff, 0.18);
   for (let k = 0; k < PANELS; k++) {
     const a = (2 * PI * k) / PANELS;
     const p = new T.Group();
     p.position.set(sin(a) * hall, 0, cos(a) * hall);
     p.rotation.y = a;
     g.add(p);
-    mk(p, box(width, 0.3, 0.62), trim, 0, height + 0.05);
-    mk(p, box(0.3, height, 0.52), STEEL, width / 2, height / 2, -0.05).rotation.y = PI / PANELS;
+    mk(p, box(width, 0.32, 0.64), trim, 0, height + 0.05);
+    const post = mk(p, box(0.32, height, 0.54), STEEL, width / 2, height / 2, -0.05);
+    post.rotation.y = PI / PANELS;
+    mk(p, box(0.4, 0.24, 0.64), DECK, width / 2, 0.12, -0.05).rotation.y = PI / PANELS;
     if (!k) {
       mk(p, box(width, height - 2.5, 0.42), WHITE, 0, (height + 2.5) / 2);
-      mk(p, box(2.5, 0.1, 0.5), WHITE, 0, 2.46, 0, GLOW);
+      still(mk(p, box(2.5, 0.09, 0.5), 0xffffff, 0, 2.46, 0, WARM));
       continue;
     }
-    mk(p, box(width, 0.34, 0.5), trim, 0, 0.17);
+    mk(p, box(width, 0.36, 0.52), trim, 0, 0.18);
     if (windows.includes(k)) {
-      mk(p, box(width, 1.1, 0.4), WHITE, 0, 0.6);
-      mk(p, box(width, height - 2.5, 0.4), WHITE, 0, (height + 2.5) / 2);
-      for (const x of [-1, 1]) mk(p, box(0.42, 1.5, 0.42), WHITE, x * (width / 2 - 0.2), 1.8);
-      mk(p, box(width - 0.7, 1.45, 0.05), pane, 0, 1.8).castShadow = false;
+      mk(p, box(width, 0.8, 0.38), WHITE, 0, 0.72);
+      mk(p, box(width, height - 2.5, 0.38), WHITE, 0, (height + 2.5) / 2);
+      pair(s => mk(p, box(0.42, 1.5, 0.38), WHITE, s * (width / 2 - 0.2), 1.8));
+      for (const y of [1.12, 2.5]) mk(p, box(width - 0.62, 0.09, 0.46), STEEL, 0, y);
+      still(mk(p, box(width - 0.7, 1.4, 0.05), pane, 0, 1.8));
     } else {
-      mk(p, box(width, height, 0.4), WHITE, 0, height / 2);
-      mk(p, box(1.5, 0.09, 0.06), WHITE, 0, 2.7, -0.22, GLOW);
-      mk(p, box(1.2, 0.62, 0.12), STEEL, 0, 0.92, 0.22);
+      mk(p, box(width, height - 0.3, 0.38), WHITE, 0, height / 2 + 0.1);
+      still(mk(p, box(1.5, 0.08, 0.06), 0xffffff, 0, 2.7, -0.21, PANEL));
+      mk(p, box(1.3, 0.7, 0.12), DECK, 0, 0.98, 0.22);
+      for (let i = 0; i < 3; i++) mk(p, box(1.1, 0.06, 0.05), DARK, 0, 0.8 + i * 0.17, 0.3);
     }
   }
 }
 
 function roof(g, trim) {
   const { hall, height } = BASE;
-  const r = hall + 0.25;
-  const shell = M_(WHITE, { roughness: 0.6, side: T.DoubleSide });
-  const dome = mk(g, sph(r, 0, 2 * PI, 0.4, 1.171), shell, 0, height + 0.15);
-  dome.scale.y = 2.4 / r;
-  const eye = glass(0x9fd4ff, 0.24);
-  eye.side = T.DoubleSide;
-  const skylight = mk(g, sph(r, 0, 2 * PI, 0, 0.4), eye, 0, height + 0.15);
-  skylight.scale.y = dome.scale.y;
-  skylight.castShadow = false;
-  mk(g, tor(r * sin(0.4), 0.11), trim, 0, height + 0.15 + 2.4 * cos(0.4)).rotation.x = PI / 2;
-  mk(g, tor(3.4, 0.06), WHITE, 0, height + 1.72, 0, GLOW).rotation.x = PI / 2;
-  kit(g, 'dishLarge', 2.5, height + 2.16, -2, 1.5, 0.8);
-  kit(g, 'wireless', -2.5, height + 2.16, -2, 1.3, -0.4);
+  const rings = [[hall + 0.4, height + 0.18], [hall * 0.86, height + 1.0], [hall * 0.6, height + 1.75], [2.1, height + 2.15]];
+  const position = [];
+  const at = ([r, y], i) => [sin((i * PI) / 6 + PI / 12) * r, y, cos((i * PI) / 6 + PI / 12) * r];
+  for (let k = 0; k + 1 < rings.length; k++)
+    for (let i = 0; i < 12; i++) {
+      const [a, b, c, d] = [at(rings[k], i), at(rings[k], i + 1), at(rings[k + 1], i + 1), at(rings[k + 1], i)];
+      position.push(...a, ...b, ...c, ...a, ...c, ...d);
+    }
+  const shell = new T.BufferGeometry();
+  shell.setAttribute('position', new T.Float32BufferAttribute(position, 3));
+  shell.computeVertexNormals();
+  mk(g, shell, M_(WHITE, { roughness: 0.7, side: T.DoubleSide }));
+  still(mk(g, new T.CylinderGeometry(0.5, 2.1, 0.4, 12), clear(0x9fd4ff, 0.24), 0, height + 2.35));
+  mk(g, tor(2.1, 0.13), trim, 0, height + 2.17).rotation.x = PI / 2;
+  mk(g, tor(3.2, 0.05), 0xffffff, 0, height + 1.5, 0, PANEL).rotation.x = PI / 2;
+  kit(g, 'dishLarge', 2.6, height + 1.85, -2, 1.7, 0.8);
+  kit(g, 'wireless', -2.6, height + 1.85, -2, 1.7, -0.4);
+  kit(g, 'beacon', 0, height + 2.0, -3.1, 0.6);
 }
 
 function floor(g, trim) {
   const { hall } = BASE;
-  mk(g, cyl(hall + 0.3, hall + 0.45, 0.16, 48), 0x565b6b, 0, -0.03).castShadow = false;
-  const ring = mk(g, tor(2.15, 0.045), WHITE, 0, 0.06, 0, GLOW);
+  still(mk(g, cyl(hall + 0.3, hall + 0.5, 0.2, 24), DECK, 0, -0.05));
+  still(mk(g, cyl(hall - 0.3, hall - 0.3, 0.03, 24), DARK, 0, 0.045));
+  const ring = still(mk(g, tor(2.15, 0.04), 0xffffff, 0, 0.065, 0, GLOW));
   ring.rotation.x = PI / 2;
-  ring.castShadow = false;
-  mk(g, box(2.7, 0.05, 3.2), 0x565b6b, 0, 0.02, hall + 1.5).castShadow = false;
-  for (const x of [-1.3, 1.3]) {
-    mk(g, box(0.09, 0.05, 3.1), trim, x, 0.05, hall + 1.5);
-    mk(g, box(0.2, 0.7, 0.2), DARK, x, 0.35, hall + 3);
-    mk(g, box(0.24, 0.12, 0.24), WHITE, x, 0.74, hall + 3, GLOW);
-  }
+  still(mk(g, box(2.7, 0.06, 3.2), DECK, 0, 0.02, hall + 1.5));
+  for (let i = 0; i < 6; i++) still(mk(g, box(2.3, 0.02, 0.34), STEEL, 0, 0.055, hall + 0.3 + i * 0.5));
+  pair(s => {
+    mk(g, box(0.1, 0.07, 3.1), trim, s * 1.3, 0.05, hall + 1.5);
+    mk(g, box(0.2, 0.7, 0.2), DARK, s * 1.3, 0.35, hall + 3);
+    mk(g, box(0.22, 0.13, 0.22), 0xffffff, s * 1.3, 0.76, hall + 3, WARM);
+  });
 }
 
 function shopCounter(p) {
-  mk(p, box(1.9, 0.95, 0.6), RUST, 0, 0.48, 0.2);
-  mk(p, box(2, 0.08, 0.74), WHITE, 0, 0.98, 0.2);
-  const till = mk(p, box(0.55, 0.38, 0.05), 0x18303f, -0.5, 1.28, 0.15, {
-    emissive: 0x7cc8ff,
-    emissiveIntensity: 0.55,
-  });
-  till.rotation.x = -0.2;
-  for (const y of [1.15, 1.75]) mk(p, box(1.9, 0.06, 0.4), STEEL, 0, y, -0.5);
+  cut(p, RUST, [[0.5, 0], [0.55, 0.92], [-0.1, 0.92], [-0.1, 0]], 1.9, 0, 0.03);
+  mk(p, box(2.04, 0.09, 0.8), WHITE, 0, 0.96, 0.21);
+  mk(p, box(0.5, 0.36, 0.05), WHITE, -0.5, 1.27, 0.14).rotation.x = -0.2;
+  mk(p, box(0.43, 0.29, 0.06), 0xffffff, -0.5, 1.27, 0.145, { emissive: 0x7cc8ff, emissiveIntensity: 0.7 }).rotation.x = -0.2;
+  mk(p, box(1.9, 1.5, 0.05), 0x4a4448, 0, 1.3, -0.72);
+  for (const y of [1.15, 1.75]) {
+    mk(p, box(1.9, 0.06, 0.42), STEEL, 0, y, -0.5);
+    mk(p, box(1.86, 0.04, 0.03), 0xffffff, 0, y - 0.045, -0.3, WARM);
+  }
   ['boxSmall', 'barrel', 'boxSmall', 'boxWide'].forEach((part, k) =>
     kit(p, part, -0.68 + k * 0.46, k % 2 ? 1.19 : 1.79, -0.5, part === 'barrel' ? 1.3 : 0.52, k * 0.4),
   );
-  kit(p, 'boxSmall', 0.6, 1.02, 0.2, 0.5, 0.3);
-  sign(p, 1.6, 0.4, 'Shop', '', 0, 2.45, -0.5);
+  kit(p, 'boxSmall', 0.6, 1.01, 0.2, 0.5, 0.3);
+  sign(p, 1.6, 0.4, 'Shop', '', 0, 2.55, -0.5);
 }
 
 function labBench(p) {
-  mk(p, box(1.9, 0.95, 0.7), WHITE, 0, 0.48, 0);
-  mk(p, box(2, 0.09, 0.8), BLUE, 0, 0.98, 0);
-  const screen = mk(p, box(1, 0.62, 0.06), 0x18303f, 0.35, 1.45, -0.1, {
-    emissive: 0x7cc8ff,
-    emissiveIntensity: 0.6,
-  });
-  screen.rotation.x = -0.14;
-  mk(p, cyl(0.24, 0.24, 0.8, 18), glass(0x9fd4ff, 0.34), -0.58, 1.44, 0).castShadow = false;
-  for (const y of [1.05, 1.86]) mk(p, cyl(0.28, 0.28, 0.1, 18), STEEL, -0.58, y);
-  mk(p, new T.IcosahedronGeometry(0.13, 0), BLUE, -0.58, 1.44, 0, GLOW);
-  kit(p, 'stool', 0.2, 0, 0.75, 2.5);
-  sign(p, 1.9, 0.4, 'Research lab', '', 0, 2.45, -0.35);
+  mk(p, box(1.9, 0.9, 0.7), WHITE, 0, 0.48, 0);
+  mk(p, box(1.94, 0.12, 0.74), DARK, 0, 0.08, 0);
+  mk(p, box(2.04, 0.1, 0.82), BLUE, 0, 0.97, 0);
+  mk(p, box(1.1, 0.7, 0.07), WHITE, 0.35, 1.45, -0.12).rotation.x = -0.14;
+  mk(p, box(1, 0.6, 0.08), 0xffffff, 0.35, 1.45, -0.115, { emissive: 0x5fb0e8, emissiveIntensity: 0.7 }).rotation.x = -0.14;
+  still(mk(p, cyl(0.24, 0.24, 0.8), clear(0x9fd4ff, 0.28), -0.58, 1.44, 0));
+  for (const y of [1.05, 1.86]) mk(p, cyl(0.29, 0.29, 0.1), STEEL, -0.58, y);
+  mk(p, new T.IcosahedronGeometry(0.13, 0), 0xffffff, -0.58, 1.44, 0, { emissive: 0x3fa4ff, emissiveIntensity: 1.9 });
+  for (let i = 0; i < 3; i++) mk(p, box(0.06, 0.04, 0.04), 0xffffff, 0.6 + i * 0.1, 0.7, 0.36, [GREEN, AMBER, GLOW][i]);
+  kit(p, 'stool', 0.2, 0, 0.75, 3.4);
+  sign(p, 1.9, 0.4, 'Research lab', '', 0, 2.55, -0.35);
 }
 
 // A pod with its nose in the tunnel mouth. The open side faces +Z.
 export function podModel(g) {
-  mk(g, cyl(1.12, 1.2, 0.14, 32), 0x565b6b, 0, 0.05);
-  const ring = mk(g, tor(1.02, 0.1), STEEL, 0, 1.15, -0.62);
+  mk(g, cyl(1.12, 1.22, 0.16, 12), DECK, 0, 0.06);
+  const ring = mk(g, new T.TorusGeometry(1.02, 0.13, 5, 14), STEEL, 0, 1.15, -0.62);
   ring.scale.y = 1.12;
-  const lit = mk(g, tor(0.9, 0.04), WHITE, 0, 1.15, -0.54, GLOW);
+  const lit = mk(g, new T.TorusGeometry(0.88, 0.035, 5, 14), 0xffffff, 0, 1.15, -0.5, GLOW);
   lit.scale.y = 1.12;
-  mk(g, cyl(0.93, 0.93, 0.08, 32), DARK, 0, 1.15, -0.72).rotation.x = PI / 2;
-  if (hasKit()) kit(g, 'pod', 0, 0.16, 0.05, [2.3, 2.35, 1.5]);
-  else mk(g, box(1.1, 1.8, 1.4), BLUE, 0, 1.06, 0.05);
-  for (const x of [-1, 1]) {
-    mk(g, box(0.14, 0.9, 0.14), DARK, x * 1.02, 0.5, 0.72);
-    mk(g, box(0.18, 0.09, 0.18), WHITE, x * 1.02, 0.99, 0.72, GLOW);
-  }
+  mk(g, cyl(0.95, 0.95, 0.08), DARK, 0, 1.15, -0.72).rotation.x = PI / 2;
+  kit(g, 'pod', 0, 0.18, 0.05, [2.3, 2.3, 1.5]);
+  pair(s => {
+    mk(g, box(0.15, 0.9, 0.15), DARK, s * 1.02, 0.5, 0.72);
+    mk(g, box(0.17, 0.1, 0.17), 0xffffff, s * 1.02, 1.0, 0.72, WARM);
+    mk(g, box(0.05, 0.04, 1.2), YEL, s * 0.62, 0.16, 0.2);
+  });
 }
 
-function sleeper(n) {
-  const g = new T.Group();
-  mk(g, cyl(0.6, 0.65, 0.2, 24), DARK, 0, 0.1);
-  mk(g, cyl(0.59, 0.59, 0.18, 24), WHITE, 0, 2.18);
-  mk(g, tor(0.57, 0.035), BLUE, 0, 0.23, 0, GLOW).rotation.x = PI / 2;
-  mk(g, tor(0.57, 0.035), BLUE, 0, 2.07, 0, GLOW).rotation.x = PI / 2;
-  mk(g, box(0.62, 1.86, 0.12), STEEL, 0, 1.14, -0.46);
-  mk(g, box(0.12, 1.7, 0.05), WHITE, -0.24, 1.14, -0.39, GLOW);
-  const body = colonist(n);
-  body.position.set(0, 0.2, 0);
-  if (body.joints) {
-    body.joints.head.rotation.x = -0.28;
-    for (const [arm, s] of [
-      ['armLeft', 1],
-      ['armRight', -1],
-    ])
-      body.joints[arm].rotation.set(0.35, 0, -0.12 * s);
-  }
-  g.add(body);
-  return g;
-}
-
-export function cryoPods(g) {
-  const frost = glass(0xbfe6ff, 0.4);
-  BEDS.forEach((at, n) => {
+// The Vault keeps everything BCI has ever surveyed: lit racks of core samples behind glass.
+function archive(g) {
+  RACKS.forEach((at, n) => {
     const a = (at * PI) / 6;
-    const p = sleeper(n);
+    const p = new T.Group();
     p.position.set(sin(a) * 4.62, 0.05, cos(a) * 4.62);
     p.rotation.y = a + PI;
     g.add(p);
-    mk(p, cyl(0.56, 0.56, 1.84, 24), frost, 0, 1.15).castShadow = false;
+    mk(p, box(1.16, 0.2, 0.8), DARK, 0, 0.1);
+    mk(p, box(1.16, 0.18, 0.8), WHITE, 0, 2.24);
+    mk(p, box(1.0, 1.96, 0.08), DECK, 0, 1.16, -0.34);
+    pair(s => mk(p, box(0.09, 1.96, 0.74), BLUE, s * 0.54, 1.16));
+    for (let row = 0; row < 4; row++) {
+      const y = 0.32 + row * 0.47;
+      mk(p, box(1.0, 0.05, 0.6), STEEL, 0, y, -0.02);
+      mk(p, box(0.96, 0.025, 0.03), 0xffffff, 0, y + 0.4, 0.27, GLOW);
+      for (let i = 0; i < 5; i++) {
+        const c = [0xc4785a, 0x94503f, 0x6a6063, 0xb9bfae, 0xcfdbe6][(i + row + n) % 5];
+        mk(p, cyl(0.065, 0.065, 0.3, 6), c, -0.38 + i * 0.19, y + 0.18, 0);
+        mk(p, cyl(0.072, 0.072, 0.03, 6), STEEL, -0.38 + i * 0.19, y + 0.34, 0);
+      }
+    }
+    still(mk(p, box(0.98, 1.9, 0.03), clear(0xbfe6ff, 0.2), 0, 1.16, 0.36));
+    mk(p, box(0.34, 0.12, 0.03), WHITE, 0, 2.24, 0.41);
   });
 }
 
@@ -174,16 +180,8 @@ export function baseHall(site) {
   floor(g, trim);
   walls(g, trim, vault ? [] : [1, 2, 5, 7, 10, 11]);
   roof(g, trim);
-  sign(
-    g,
-    3.6,
-    0.78,
-    ['', 'Westgate', 'Eastreach', 'The Vault'][site],
-    WORDS[site],
-    0,
-    BASE.height + 0.62,
-    BASE.hall + 0.35,
-  );
+  const name = ['', 'Westgate', 'Eastreach', 'The Vault'][site];
+  sign(g, 3.6, 0.78, name, WORDS[site], 0, BASE.height + 0.62, BASE.hall + 0.35);
   for (const { id, x, z } of BASE_STATIONS) {
     const p = new T.Group();
     p.position.set(x, 0.06, z);
@@ -197,12 +195,12 @@ export function baseHall(site) {
       sign(p, 1.7, 0.4, 'Transit', '', 0, 2.72, -0.3);
     }
   }
-  if (vault) cryoPods(g);
+  if (vault) archive(g);
   else {
     kit(g, 'boxLarge', -3.4, 0.06, 2.6, 0.75, 0.4);
     kit(g, 'boxSmall', -3.3, 0.48, 2.6, 0.7, 0.1);
     kit(g, 'barrels', 3.5, 0.06, 2.5, 1.3, 0.8);
-    kit(g, 'chair', 2.5, 0.06, -3.3, 2.4, 2.4);
+    kit(g, 'chair', 2.5, 0.06, -3.3, 2.8, 2.4);
   }
   return batchModel(g);
 }
@@ -211,25 +209,35 @@ export function baseHall(site) {
 export function outdoorPod() {
   const g = new T.Group();
   podModel(g);
-  for (const x of [-1.3, 1.3]) mk(g, box(0.16, 2.9, 0.16), STEEL, x, 1.45, -0.75);
-  mk(g, box(3, 0.14, 2.3), WHITE, 0, 2.95, -0.1);
-  mk(g, box(3.1, 0.1, 2.4), BLUE, 0, 3.05, -0.1);
-  sign(g, 1.9, 0.42, 'Transit', '', 0, 2.6, 1.02);
+  pair(s => {
+    mk(g, box(0.18, 2.9, 0.18), STEEL, s * 1.3, 1.45, -0.75);
+    mk(g, box(0.1, 1.0, 0.1), STEEL, s * 1.3, 2.62, -0.35).rotation.x = -0.8;
+  });
+  cut(g, WHITE, [[-1.2, 2.88], [-1.2, 3.02], [1.0, 3.16], [1.06, 3.02]], 3, 0, 0.03);
+  cut(g, BLUE, [[-1.25, 3.02], [-1.25, 3.12], [1.04, 3.26], [1.08, 3.16]], 3.1, 0, 0.02);
+  still(mk(g, box(2, 0.05, 0.2), 0xffffff, 0, 2.86, -0.1, WARM));
+  sign(g, 1.9, 0.42, 'Transit', '', 0, 2.62, 1.02);
   return batchModel(g);
 }
 
-// A colonist's voice recorder on a tripod, with a lamp that can be seen from the road.
+// A survey recorder on a tripod, with a lamp that can be seen from the road.
 export function recorder() {
   const g = new T.Group();
   for (let i = 0; i < 3; i++) {
     const a = (i * 2 * PI) / 3;
-    const leg = mk(g, cyl(0.025, 0.03, 0.98, 6), STEEL, 0.17 * sin(a), 0.44, 0.17 * cos(a));
+    const leg = mk(g, cyl(0.025, 0.035, 0.98, 6), STEEL, 0.17 * sin(a), 0.44, 0.17 * cos(a));
     leg.rotation.set(-0.36 * cos(a), 0, 0.36 * sin(a));
+    mk(g, box(0.1, 0.04, 0.1), DARK, 0.34 * sin(a), 0.02, 0.34 * cos(a));
   }
-  mk(g, box(0.46, 0.3, 0.17), YEL, 0, 1.02);
-  mk(g, box(0.4, 0.16, 0.03), DARK, 0, 1.05, 0.09);
-  for (const x of [-0.1, 0.1]) mk(g, cyl(0.055, 0.055, 0.03, 12), WHITE, x, 1.05, 0.11).rotation.x = PI / 2;
-  mk(g, cyl(0.01, 0.01, 0.6, 5), STEEL, 0.17, 1.46);
-  mk(g, sph(0.06), WHITE, 0.17, 1.78, 0, GLOW);
+  mk(g, box(0.5, 0.34, 0.2), YEL, 0, 1.03);
+  mk(g, box(0.54, 0.06, 0.24), DARK, 0, 0.86);
+  mk(g, box(0.42, 0.18, 0.03), DARK, 0, 1.07, 0.105);
+  pair(s => {
+    mk(g, cyl(0.062, 0.062, 0.04), WHITE, s * 0.1, 1.07, 0.125).rotation.x = PI / 2;
+    mk(g, cyl(0.02, 0.02, 0.05, 6), DARK, s * 0.1, 1.07, 0.13).rotation.x = PI / 2;
+  });
+  mk(g, box(0.05, 0.025, 0.02), 0xffffff, 0.17, 0.93, 0.11, AMBER);
+  mk(g, cyl(0.012, 0.012, 0.6, 5), STEEL, 0.17, 1.48);
+  mk(g, sph(0.06), 0xffffff, 0.17, 1.8, 0, GLOW);
   return batchModel(g);
 }

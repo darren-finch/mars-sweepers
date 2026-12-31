@@ -2,7 +2,7 @@
 // unit is the robot's `size` in src/data/robots.js.
 import * as T from 'three';
 import { bake } from './factory-art.js';
-import { hasKit, kit } from './kit.js';
+import { kit } from './kit.js';
 import { BLUE, DARK, GLOW, RUST, STEEL, WHITE, YEL, box, cyl, mk, sph } from './models.js';
 
 const { PI } = Math;
@@ -43,17 +43,11 @@ const bodies = {
     mk(barrel, cyl(0.15, 0.2, 0.62, 20), RUST, 0, 0.26, 0);
     for (const y of [0.12, 0.3, 0.48]) mk(barrel, cyl(0.2, 0.2, 0.05, 20), STEEL, 0, y, 0);
     mk(barrel, cyl(0.12, 0.12, 0.02, 20), DARK, 0, 0.58, 0);
-    if (hasKit()) {
-      kit(g, 'dish', -0.33, 0.33, -0.24, 0.34, 0.5);
-      kit(g, 'beacon', 0.34, 0.33, -0.22, 0.4);
-    }
+    kit(g, 'dish', -0.33, 0.33, -0.24, 0.34, 0.5);
+    kit(g, 'beacon', 0.34, 0.33, -0.22, 0.4);
   },
   orbital(g, tier) {
-    if (hasKit()) kit(g, 'craftCargo', 0, 0.02, 0, 0.62);
-    else {
-      mk(g, box(0.75, 0.3, 1.3), WHITE, 0, 0.25);
-      mk(g, box(0.55, 0.25, 0.4), BLUE, 0, 0.45, 0.35);
-    }
+    kit(g, 'craftCargo', 0, 0.02, 0, 0.62);
     // Sweeping booms on both sides, and a receiver for the beam from orbit.
     for (const s of [-1, 1]) {
       mk(g, box(0.42, 0.06, 0.1), STEEL, s * 0.55, 0.12, 0.4);

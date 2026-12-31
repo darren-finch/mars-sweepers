@@ -14,7 +14,7 @@ const TAIL = { emissive: 0xff3a1c, emissiveIntensity: 1.6 };
 const GREEN = { emissive: 0x5effac, emissiveIntensity: 1.1 };
 
 // A plate cut from a side view: corners are [z, y], and it is `width` metres wide.
-function cut(g, color, corners, width, x = 0, bevel = 0.05, options) {
+export function cut(g, color, corners, width, x = 0, bevel = 0.05, options) {
   const shape = new T.Shape(corners.map(([z, y]) => new T.Vector2(z, y)));
   const edge = Math.min(bevel, width * 0.3);
   const geometry = new T.ExtrudeGeometry(shape, {

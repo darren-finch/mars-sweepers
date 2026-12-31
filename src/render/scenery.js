@@ -6,26 +6,13 @@ import { regionAt } from '../world/grid.js';
 import { ruinIds } from '../world/props.js';
 import { heightAt } from '../world/surface.js';
 import { baseCamp } from './base-camp.js';
+import { ruin, supplyDrop, surveyMarker, weatherStation } from './landmarks.js';
+import { createRocks } from './rocks.js';
 import { toolModel } from './hand-tools.js';
 import { wearing } from './suits.js';
-import { hasKit, kit, kitGeometry } from './kit.js';
-import {
-  BLUE,
-  DARK,
-  GLOW,
-  RUST,
-  STEEL,
-  WHITE,
-  YEL,
-  batchModel,
-  box,
-  cyl,
-  mk,
-  sph,
-  tor,
-} from './models.js';
+import { batchModel, BLUE, RUST, YEL } from './models.js';
 import { dimReflections } from './look.js';
-import { cam, halo, hemi, lamp, rockGeo, scene, skyU, sun } from './renderer.js';
+import { cam, halo, hemi, lamp, scene, skyU, sun } from './renderer.js';
 
 const { PI, cos, sin } = Math;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -47,145 +34,6 @@ export function surfaceFrame(matrix, up, radius) {
   zAxis.crossVectors(xAxis, up);
   matrix.makeBasis(xAxis, up, zAxis);
   matrix.setPosition(up.x * radius, up.y * radius, up.z * radius);
-}
-
-export function surveyMarker() {
-  const g = new T.Group();
-  mk(g, cyl(1.12, 1.5, 0.7, 5), STEEL, 0, 0, 0);
-  mk(g, cyl(0.36, 0.85, 2.4, 5), WHITE, 0, 1.45, 0);
-  mk(g, cyl(0.47, 0.51, 0.2, 5), BLUE, 0, 2.25, 0);
-  mk(g, tor(0.66, 0.09), BLUE, 0, 3.23, 0);
-  mk(g, sph(0.21), WHITE, 0, 3.23, 0, GLOW);
-  mk(g, cyl(0.035, 0.035, 1.2, 8), STEEL, 0, 3.2, 0);
-  return batchModel(g);
-}
-
-export function weatherStation() {
-  const g = new T.Group();
-  mk(g, cyl(2.6, 3, 1.2, 16), 0xb3dcef, 0, 0, 0);
-  mk(g, cyl(0.15, 0.32, 8, 16), WHITE, 0, 4, 0);
-  for (const h of [1, 3, 5, 7]) mk(g, cyl(0.34, 0.34, 0.28, 16), RUST, 0, h);
-  mk(g, box(2.8, 1.55, 2.1), WHITE, 0, 1.4, 1.2);
-  mk(g, box(3, 0.23, 2.3), BLUE, 0, 2.18, 1.2);
-  mk(g, box(3.1, 0.14, 2.4), 0xdaf4ff, 0, 2.34, 1.2);
-  mk(g, box(1.1, 0.66, 0.1), DARK, 0, 1.48, 2.3);
-  for (const x of [-0.24, 0.24]) mk(g, box(0.35, 0.08, 0.14), BLUE, x, 1.48, 2.32, GLOW);
-  for (let i = 0; i < 3; i++) {
-    const a = (i * 2 * PI) / 3;
-    mk(g, box(0.08, 0.08, 1.4), STEEL, 0.7 * sin(a), 8, 0.7 * cos(a)).rotation.y = a;
-    const cup = mk(g, sph(0.37, 0, 2 * PI, 0, PI / 2), YEL, 1.4 * sin(a), 8, 1.4 * cos(a));
-    cup.rotation.set(0, a, PI / 2, 'YXZ');
-  }
-  return batchModel(g);
-}
-
-export function supplyDrop() {
-  const g = new T.Group();
-  const capsule = new T.Group();
-  capsule.rotation.z = -0.9;
-  capsule.position.y = 1.1;
-  g.add(capsule);
-  mk(capsule, cyl(1.6, 1.65, 4, 24), WHITE);
-  mk(capsule, sph(1.6, 0, 2 * PI, 0, PI / 2), RUST, 0, 2, 0);
-  for (const y of [-1.8, 0, 1.8]) mk(capsule, cyl(1.7, 1.7, 0.23, 24), DARK, 0, y);
-  mk(capsule, box(1.6, 1.84, 0.22), STEEL, 0, 0.45, 1.56);
-  mk(capsule, box(1.4, 1.64, 0.22), DARK, 0, 0.45, 1.6);
-  if (hasKit()) {
-    // Cargo and torn-off stages, scattered where they rolled.
-    const parts = [
-      ['boxLarge', -3, 0, 3.1, 1.35, 0.4, 0.08],
-      ['boxLarge', 0.4, 0, 3.6, 1.35, -0.5, -0.1],
-      ['boxSmall', -2.8, 0.7, 3, 1.1, 1, 0],
-      ['boxLong', 2.6, 0, 3.3, 1.3, 0.9, 0.14],
-      ['barrels', 3.7, 0, 1.4, 2.2, 0.8, 0],
-      ['barrel', 2.1, 0.12, 2.3, 2.4, 0, 1.5],
-      ['rocketFins', -3.6, -0.35, -1.4, 1.7, 0.6, 0.5],
-      ['rocketFuel', 3.2, -0.3, -2.4, 1.9, 0.3, 0.9],
-      ['cone', -1.2, 0, 4.4, 1.8, 0, 0],
-    ];
-    for (const [part, x, y, z, scale, turn, tilt] of parts)
-      kit(g, part, x, y, z, scale, turn).rotation.z = tilt;
-    return batchModel(g);
-  }
-  for (const x of [-3, 0.5, 2.5]) {
-    const crate = new T.Group();
-    g.add(crate);
-    crate.position.set(x, 0.57, 3.2 + sin(x));
-    crate.rotation.set(0.1, x, 0.12 * x);
-    mk(crate, box(1.45, 1.12, 1.15), YEL);
-    for (const dx of [-0.47, 0.47]) mk(crate, box(0.14, 1.16, 1.19), DARK, dx);
-  }
-  return batchModel(g);
-}
-
-// The colony's pressure domes are hexagons, like the survey regions they stand on.
-// The kit makes them 3.27 m across; this brings them out to the solid footprint.
-const DOME = 2.6;
-const COLONY = { [RUST]: 'Rust', [YEL]: 'Yellow', [BLUE]: 'Blue' };
-
-function dome(trim, control) {
-  const g = new T.Group();
-  const name = COLONY[trim];
-  const main = control
-    ? trim === YEL
-      ? 'domeYellow'
-      : `domeTall${name}`
-    : trim === YEL
-      ? 'domeGlassYellow'
-      : `dome${name}`;
-  kit(g, main, 0, -0.3, 0, DOME);
-  mk(g, cyl(4.05, 4.2, 0.5, 6), DARK, 0, -0.12).rotation.y = PI / 6;
-  // Corner ribs, and a pair of windows in every wall but the airlock's.
-  const sill = trim === YEL ? 1.3 : 1.95;
-  for (let k = 0; k < 6; k++) {
-    const side = new T.Group();
-    side.rotation.y = (k * PI) / 3;
-    g.add(side);
-    mk(side, box(0.34, 2.5, 0.34), STEEL, 2.1, 1.02, 3.62).rotation.y = PI / 6;
-    mk(side, box(0.44, 0.3, 0.44), trim, 2.1, 0.12, 3.62).rotation.y = PI / 6;
-    if (!k) continue;
-    for (const x of [-0.95, 0.95]) {
-      mk(side, box(1.3, 0.78, 0.2), WHITE, x, sill, 3.66);
-      mk(side, box(1.06, 0.54, 0.1), 0x183949, x, sill, 3.74, { roughness: 0.2 });
-      mk(side, box(0.96, 0.05, 0.04), BLUE, x, sill - 0.18, 3.8, GLOW);
-    }
-    if (k % 2) mk(side, box(0.7, 0.36, 0.24), STEEL, 0, 0.42, 3.72);
-  }
-  // An airlock on the front, and vents on the walls.
-  kit(g, `corridorEnd${name}`, 0, -0.3, 3.95, [2.5, 2.5, 1.7], PI);
-  mk(g, box(1.5, 1.95, 0.14), DARK, 0, 0.75, 4.36);
-  mk(g, box(0.1, 1.9, 0.16), STEEL, 0, 0.75, 4.4);
-  const top = (control && trim !== YEL ? 1.8 : 1.5) * DOME - 0.3;
-  if (control) {
-    mk(g, box(1.5, 0.1, 0.1), WHITE, 0, 1.86, 4.42, GLOW);
-    kit(g, 'dishLarge', 0.9, top - 0.1, -0.4, 2.5, 0.7);
-    kit(g, 'wireless', -1.1, top - 0.1, 0.5, 1.7, 0.4);
-  } else {
-    kit(g, 'pipeBend', -1, top - 0.35, -0.6, 0.42, 1);
-    mk(g, cyl(0.42, 0.5, 0.34, 12), STEEL, 0.7, top, 0.5);
-  }
-  return batchModel(g);
-}
-
-export function ruin(trim, control) {
-  if (hasKit()) return dome(trim, control);
-  const g = new T.Group();
-  mk(g, cyl(3.6, 3.8, 3.8, 24), 0xd4bda5, 0, 1.5);
-  mk(g, cyl(3.73, 3.78, 0.78, 24), 0x254458, 0, 2.45);
-  mk(g, cyl(3.95, 3.85, 0.32, 24), trim, 0, 3.38);
-  mk(g, sph(3.93, 0, 2 * PI, 0, PI / 2), WHITE, 0, 3.5).scale.y = 0.32;
-  for (let k = 0; k < 12; k++) {
-    const a = (k * PI) / 6;
-    mk(g, box(0.22, 3.7, 0.42), STEEL, sin(a) * 3.68, 1.46, cos(a) * 3.68).rotation.y = a;
-  }
-  mk(g, box(2.6, 3.2, 0.8), trim, 0, 1.4, 3.65);
-  mk(g, box(2.16, 2.8, 0.14), DARK, 0, 1.26, 4.08);
-  if (control) {
-    mk(g, box(1.7, 0.1, 0.08), WHITE, 0, 2.89, 4.1, GLOW);
-    mk(g, cyl(1, 1.4, 0.4, 16), trim, 0, 4.7);
-    mk(g, sph(0.92, 0, 2 * PI, 0, PI / 2), 0x18303f, 0, 4.9);
-  }
-  return batchModel(g);
 }
 
 function landmarks(world, group) {
@@ -273,207 +121,13 @@ function featureIndex(world) {
   };
 }
 
-// The rocks, columns and crystals of each biome. The ground and the orbit view
-// both build them from here, so they match.
-export function featureKit(group, seed, capacity) {
-  let frame;
-  const part = new T.Object3D();
-  const matrix = new T.Matrix4();
-  const tint = new T.Color();
-  const batches = [];
-  const batch = (geo, roughness, metalness = 0) => {
-    const mat = new T.MeshStandardMaterial({ roughness, metalness, flatShading: true });
-    const mesh = new T.InstancedMesh(geo, mat, capacity);
-    mesh.castShadow = mesh.receiveShadow = true;
-    mesh.count = 0;
-    group.add(mesh);
-    batches.push(mesh);
-    return mesh;
-  };
-  const boulders = [batch(rockGeo(0), 0.95), batch(rockGeo(1), 0.94), batch(rockGeo(2), 0.9)];
-  // Layered outcrops from the kit stand among the boulders. Only their shape is
-  // used: the tint comes from the biome, as for every other rock.
-  const outcrops = hasKit()
-    ? ['rockTall', 'rockWide', 'meteor'].map(name => {
-        const geometry = kitGeometry(name);
-        for (const key of ['color', 'glow']) geometry.deleteAttribute(key);
-        return batch(geometry, 0.94);
-      })
-    : [];
-  const rust = batch(rockGeo(1), 0.32, 0.44);
-  const pebble = batch(new T.IcosahedronGeometry(1, 0), 0.85);
-  const block = batch(box(1, 1, 1), 0.92);
-  const column = batch(cyl(0.98, 1, 1, 6), 0.79);
-  const shard = batch(cyl(0.08, 1, 1, 5), 0.12, 0.26);
-  const tube = batch(new T.CylinderGeometry(0.68, 1, 1, 10, 1, true), 0.18, 0.32);
-  tube.material.side = T.DoubleSide;
-  const sheet = batch(cyl(0.96, 1, 1, 9), 0.25);
-
-  let state;
-  const random = () => {
-    state ^= state << 13;
-    state ^= state >>> 17;
-    state ^= state << 5;
-    return (state >>> 0) / 4294967296;
-  };
-  function put(mesh, color, x, y, z, w, h, d, yaw = 0, tilt = 0) {
-    if (mesh.count >= capacity) return;
-    part.position.set(x, y, z);
-    part.rotation.set(0, yaw, tilt, 'YXZ');
-    part.scale.set(w, h, d);
-    part.updateMatrix();
-    matrix.multiplyMatrices(frame, part.matrix);
-    mesh.setMatrixAt(mesh.count, matrix);
-    mesh.setColorAt(mesh.count++, tint.setHex(color));
-  }
-
-  // The frame stands on bare ground. Small rocks reach down through the dust layer,
-  // so sweeping around one never leaves it floating. Returns true for a gas vent.
-  function dress(id, kind, large, matrixOnGround) {
-    frame = matrixOnGround;
-    state = Math.imul(id + 1, 0x9e3779b1) ^ seed;
-    const lift = large ? 0 : LANDING.depth;
-    const angle = random() * PI * 2;
-    const r = large ? 4.7 : 0.45 + 0.9 * random();
-    if (kind <= 2) {
-      const red = kind === 1;
-      const dune = red && random() < 0.33;
-      const mesh = red ? boulders[dune ? 0 : Math.floor(random() * 3)] : rust;
-      // Its own draw from the seed, so the rest of the scenery stays where it was.
-      const pick = (Math.imul(id + 7, 0x85ebca6b) ^ seed) >>> 0;
-      const outcrop = red && !dune && pick % 5 < 2 && outcrops[pick % outcrops.length];
-      if (outcrop)
-        put(
-          outcrop,
-          pick % 3 ? 0xa3553a : 0x8d4a35,
-          0,
-          lift * 0.3 - 0.06 * r,
-          0,
-          2.05 * r,
-          (1.7 + (pick % 7) * 0.12) * r + lift,
-          2.1 * r,
-          angle,
-        );
-      else
-        put(
-          mesh,
-          dune ? 0xd47a4c : red ? 0x914931 : 0x984937,
-          0,
-          lift * 0.6,
-          0,
-          r,
-          r * (dune ? 0.35 : 1.05) + lift * 0.5,
-          r * (dune ? (large ? 0.92 : 0.58) : 0.95),
-          angle,
-        );
-      for (let j = 0; j < 5; j++) {
-        const a = angle + j * 1.25;
-        const s = r * (0.15 + 0.16 * random());
-        put(pebble, red ? 0x7a3f2e : 0x572e29, cos(a) * r, 0, sin(a) * r, s, s, s, a);
-      }
-      if (large && (!red || dune)) {
-        for (let j = 0; j < 4; j++) {
-          const z = r * (0.66 + 0.11 * j);
-          put(pebble, red ? 0xe18a57 : 0x5d3530, 0, 0, z, r * (0.8 + random()), 0.08, 0.08);
-        }
-      }
-    } else if (kind === 3) {
-      if (!large && random() < 0.5) {
-        put(block, 0x443c43, 0, lift, 0, r * 1.6, r * 1.1, r, angle, 0.21);
-      } else {
-        for (let j = 0; j < 7; j++) {
-          const a = (j * PI) / 3;
-          const offset = j ? 0.73 * r : 0;
-          const h = r * (0.52 + random() + (j ? 0 : 0.4));
-          put(
-            column,
-            j % 2 ? 0x48414b : 0x554d55,
-            cos(a) * offset,
-            h * 0.42 + lift / 2,
-            sin(a) * offset,
-            0.42 * r,
-            h + lift,
-            0.42 * r,
-          );
-        }
-      }
-    } else {
-      const ice = kind === 5;
-      if (ice) {
-        put(sheet, 0xb5d8e8, 0, lift - 0.06, 0, r * 1.14, 0.34, r, angle);
-        for (let i = 0; i < 3; i++) {
-          put(
-            block,
-            0x549ac4,
-            (i - 1) * r * 0.54,
-            lift + 0.11,
-            0,
-            r * 0.62,
-            0.014,
-            0.04,
-            i % 2 ? 0.38 : -0.38,
-          );
-        }
-        if (!large && random() < 0.35) {
-          put(column, 0x5789a4, 0, lift + 0.08, 0, 0.37, 0.26, 0.37);
-          return true;
-        }
-      } else if (!large && random() < 0.28) {
-        put(tube, 0x493948, 0, r * 0.44 + lift / 2, 0, r * 0.28, r * 1.14, r * 0.28, angle, 0.25);
-        return;
-      }
-      for (let j = 0; j < 6; j++) {
-        const a = angle + j * 1.26;
-        const h = r * (j ? 0.85 + random() : 2.2);
-        const d = j ? r * 0.57 : 0;
-        const c = ice ? (j % 2 ? 0xafdcf1 : 0xe3faff) : j % 3 ? 0x302635 : 0x9ccad3;
-        put(
-          shard,
-          c,
-          cos(a) * d,
-          h * 0.4 + lift / 2,
-          sin(a) * d,
-          r * 0.43,
-          h + lift,
-          r * 0.32,
-          -a,
-          j ? -0.27 : 0.08,
-        );
-      }
-    }
-  }
-
-  function upload(mesh) {
-    mesh.visible = mesh.count > 0;
-    if (!mesh.visible) return;
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.instanceColor.needsUpdate = true;
-    mesh.computeBoundingSphere();
-  }
-  return {
-    batch,
-    put(matrixOnGround, ...rest) {
-      frame = matrixOnGround;
-      put(...rest);
-    },
-    dress,
-    upload,
-    clear() {
-      for (const mesh of batches) mesh.count = 0;
-    },
-    finish() {
-      for (const mesh of batches) upload(mesh);
-    },
-  };
-}
-
 function biomeFeatures(world, group) {
   const visitNearby = featureIndex(world);
   const last = new T.Vector3();
   const up = new T.Vector3();
   const frame = new T.Matrix4();
   const vents = [];
-  const kit = featureKit(group, world.seed ?? PLANETS[world.size].seed, 2048);
+  const kit = createRocks(group, world.seed ?? PLANETS[world.size].seed, 2048);
   const puffs = kit.batch(new T.IcosahedronGeometry(1, 1), 1);
   puffs.castShadow = puffs.receiveShadow = false;
   puffs.material.transparent = true;
@@ -524,7 +178,7 @@ function lighting(world, root) {
   const side = new T.Vector3();
   halo.scale.setScalar(world.radius / 64);
   sun.shadow.autoUpdate = false;
-  return (up, time, orbit, storm, dawn) => {
+  return (up, time, orbit, storm) => {
     const angle = (time / LANDING.sol) * PI * 2 + LANDING.initialSunAngle;
     const sd = skyU.sd.value;
     if (orbit) {
@@ -535,8 +189,7 @@ function lighting(world, root) {
       const [across, above, toward] = ORBIT.sun;
       sd.copy(toEye).multiplyScalar(toward).addScaledVector(side, across);
       sd.addScaledVector(toEye.cross(side), above).normalize();
-    } else if (dawn) sd.copy(dawn);
-    else sd.set(sin(angle), 0.3, cos(angle)).normalize();
+    } else sd.set(sin(angle), 0.3, cos(angle)).normalize();
     const elevation = up.dot(sd);
     const day = orbit ? 1 : T.MathUtils.smoothstep(elevation, -0.12, 0.34);
     const night = orbit ? 0 : T.MathUtils.smoothstep(-elevation, 0.05, 0.32);
@@ -664,9 +317,9 @@ export function createScenery(world, root) {
       }
       tools = heldTools(held, suit);
     },
-    update(player, time, orbit, storm, sweeping, moving, { skyOffset = 0, restored = [], dawn = null } = {}) {
+    update(player, time, orbit, storm, sweeping, moving, { skyOffset = 0, restored = [] } = {}) {
       up.fromArray(player.p).normalize();
-      light(up, time + skyOffset, orbit, storm, dawn);
+      light(up, time + skyOffset, orbit, storm);
       surface.visible = held.visible = !orbit;
       if (orbit) return;
       sites(up, restored);

@@ -1,14 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
-import { kitGeometry, kitFigure, useKit } from '../src/render/kit.js';
+import { contractorFigure } from '../src/render/cast.js';
+import { kitFigure } from '../src/render/kit.js';
+import { FIGURES, partGeometry, partNames, SIZE } from '../src/render/parts.js';
 import { softBox, softDrum } from '../src/render/soft-shapes.js';
-import { PARTS } from '../tools/kit-manifest.js';
-
-const media = new URL('../media/models/', import.meta.url);
-const list = JSON.parse(await readFile(new URL('kit.json', media)));
-const bytes = await readFile(new URL('kit.bin', media));
-useKit(list, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
 
 // Signed volume: right only if the surface is closed and every face looks outward.
 function volume({ index, attributes: { position } }) {
@@ -24,47 +20,39 @@ function volume({ index, attributes: { position } }) {
   return sum / 6;
 }
 
-test('imported models match the manifest and stay small', () => {
-  assert.deepEqual(
-    Object.keys(list.parts)
-      .filter(name => !name.includes('/'))
-      .sort(),
-    Object.keys(PARTS).sort(),
-  );
-  assert.ok(bytes.length < 2 * 1024 * 1024, `kit.bin is ${bytes.length} bytes`);
+test('every shared part is sound, painted and fits the room it is given', () => {
+  for (const name of partNames()) {
+    const geometry = partGeometry(name);
+    const { position, normal, color, glow } = geometry.attributes;
+    assert.ok(position.count && position.count % 3 === 0, name);
+    for (const attribute of [normal, color, glow]) assert.equal(attribute.count, position.count);
+    for (let i = 0; i < position.count; i++) {
+      assert.ok(Number.isFinite(position.getX(i) + position.getY(i) + position.getZ(i)), name);
+      const long = Math.hypot(normal.getX(i), normal.getY(i), normal.getZ(i));
+      assert.ok(Math.abs(long - 1) < 0.01, `${name} normal`);
+    }
+    if (!SIZE[name]) continue;
+    // Models place these by size, so one that grows would poke through its neighbours.
+    const [w, h, d] = SIZE[name];
+    geometry.computeBoundingBox();
+    const { min, max } = geometry.boundingBox;
+    const slack = 0.045;
+    const room = Math.max(w, d) + slack;
+    assert.ok(min.y > -0.02, `${name} sinks to ${min.y}`);
+    assert.ok(max.y < h * 1.06 + slack, `${name} is ${max.y} m tall, not ${h}`);
+    for (const v of [-min.x, max.x, -min.z, max.z]) assert.ok(v < room, `${name} reaches ${v} of ${room}`);
+  }
 });
 
-test('every imported part has sound geometry and stands on the ground', () => {
-  for (const [name, part] of Object.entries(list.parts)) {
-    if (part.pieces) {
-      for (const { name: piece, parent } of part.pieces) {
-        assert.ok(list.parts[`${name}/${piece}`], `${name}/${piece} was not baked`);
-        assert.ok(parent === null || part.pieces.some(p => p.name === parent), `${piece} hangs from nothing`);
-      }
-      continue;
-    }
-    const geometry = kitGeometry(name);
-    const { position, normal, color } = geometry.attributes;
-    assert.ok(geometry.index.count % 3 === 0 && geometry.index.count > 0);
-    assert.ok(Math.max(...geometry.index.array) < position.count, `${name} points past its corners`);
-    for (let i = 0; i < position.count; i++) {
-      assert.ok(
-        Math.abs(Math.hypot(normal.getX(i), normal.getY(i), normal.getZ(i)) - 1) < 0.03,
-        `${name} normal`,
-      );
-      assert.ok(color.getX(i) >= 0 && color.getX(i) <= 1);
-    }
-    geometry.computeBoundingBox();
-    if (!name.includes('/') && !name.endsWith('Rod')) {
-      const { min, max } = geometry.boundingBox;
-      assert.ok(Math.abs(min.y) < 0.02, `${name} floats at ${min.y}`);
-      assert.ok(Math.abs(min.x + max.x) < 0.02 && Math.abs(min.z + max.z) < 0.02, `${name} is off centre`);
-    }
+test('jointed parts hang together', () => {
+  for (const name of Object.keys(FIGURES)) {
+    const { joints } = kitFigure(name);
+    for (const [piece, parent] of FIGURES[name]) assert.equal(joints[piece].parent, joints[parent] ?? joints[piece].parent);
   }
 });
 
 test('the contractor stands 1.8 m tall with both boots on the ground', () => {
-  const figure = kitFigure('contractor');
+  const figure = contractorFigure();
   for (const joint of ['hips', 'torso', 'head', 'thighL', 'thighR', 'shinL', 'shinR', 'foreArmL', 'foreArmR'])
     assert.ok(figure.joints[joint], `${joint} is missing`);
   figure.updateMatrixWorld(true);

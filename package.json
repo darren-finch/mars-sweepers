@@ -12,7 +12,6 @@
     "autopilot": "node tools/autopilot/run.js",
     "format": "prettier --write src server tools tests",
     "look": "node tools/look.js",
-    "import-kit": "node tools/import-kit.js",
     "import-sound": "node tools/import-sound.js",
     "listen": "node tools/listen.js",
     "coop-check": "node tools/coop-check.js",

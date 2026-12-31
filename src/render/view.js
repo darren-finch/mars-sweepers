@@ -7,7 +7,6 @@ import { BASE, BASE_STATIONS, LANDFALL_POD, LAST_REGIONS, ROCKET } from '../data
 import { baseDocks, baseNear, baseSpot } from '../world/bases.js';
 import { climbHeight } from '../sim/collide.js';
 import { createBases } from './bases.js';
-import { createEnding } from './ending.js';
 import { createRide } from './ride.js';
 import { createSkyWorks } from './sky-works.js';
 import { depotDocks } from '../world/depot.js';
@@ -85,9 +84,7 @@ export function createView(world) {
   const bases = createBases(world, root);
   const skyWorks = createSkyWorks(world, root);
   const ride = createRide();
-  let ending = null,
-    endingAt = null, // Seconds into Founding Day, or null.
-    covered = []; // What hung on the helmet before the pod door closed.
+  let covered = []; // What hung on the helmet before the pod door closed.
   let showRegions = false;
   let suit; // What the contractor on this screen is wearing.
   const ring = new T.Mesh(
@@ -184,16 +181,6 @@ export function createView(world) {
     cam.up.copy(up);
     cam.lookAt(forward.copy(up).multiplyScalar(-8.5).addScaledVector(east, -7).addScaledVector(north, 9));
     ring.visible = false;
-  }
-  function endingCamera() {
-    ending ??= createEnding(world, root);
-    const { eye: from, look, sun, up: top } = ending.show(endingAt);
-    eye.copy(from);
-    up.copy(top);
-    cam.up.copy(top);
-    cam.lookAt(forward.copy(look).sub(from));
-    ring.visible = false;
-    return sun;
   }
   function showRing(player, kit, sweeping) {
     const point = aim(world, player, kit);
@@ -398,14 +385,10 @@ export function createView(world) {
       cam.updateProjectionMatrix();
     }
     if (rideAlong(player)) return;
-    let dawn = null;
-    if (endingAt != null && !orbit) dawn = endingCamera();
-    else ending?.hide();
     if (orbit) {
       updateOrbit(input, title);
       ring.visible = false;
-    } else if (dawn) feet.copy(ending.floor);
-    else if (focus) inspectSite();
+    } else if (focus) inspectSite();
     else {
       groundCamera(player, state.kit);
       if (!building && !title && state.kit.width > 0 && !(state.kit.kind && input.run))
@@ -418,7 +401,7 @@ export function createView(world) {
     }
     paintDepot(state.colony.paint);
     root.position.copy(eye).negate();
-    observer.p = dawn ? ending.p : (focus?.p ?? player.p);
+    observer.p = focus?.p ?? player.p;
     crew.update(state, orbit);
     bases.update(state, orbit, observer);
     const share = state.colony.finished / world.count;
@@ -429,17 +412,17 @@ export function createView(world) {
     planet.update(observer.p, orbit, regions);
     pins.update(orbit && !title ? state : null, eye, regions);
     scenery.update(
-      dawn || building || focus || state.kit.kind ? observer : player,
+      building || focus || state.kit.kind ? observer : player,
       state.colony.time,
       orbit,
       state.storm,
       !!input.sweep,
       !!(input.move || input.strafe),
-      { skyOffset: state.colony.skyOffset, restored: bases.online, dawn },
+      { skyOffset: state.colony.skyOffset, restored: bases.online },
     );
-    equipment.update(state, input, orbit || !!focus || !!dawn, building, feet);
+    equipment.update(state, input, orbit || !!focus, building, feet);
     if (!orbit && !title) effects.update(state, feet);
-    const aiming = state.kit.special === 'strike' && !orbit && !dawn && !focus && player.vehicle == null;
+    const aiming = state.kit.special === 'strike' && !orbit && !focus && player.vehicle == null;
     if (!orbit) skyWorks.update(aiming ? aim(world, player, state.kit) : null);
     localWeather.update(state, orbit);
     finds.update(state, orbit);
@@ -498,14 +481,6 @@ export function createView(world) {
       if (['place', 'demolish', 'upgrade'].includes(type)) equipment.strike();
       effects.burst(type, cells);
     },
-    // Founding Day, so many seconds in. Null goes back to the contractor.
-    ending(seconds) {
-      if (seconds != null && endingAt == null) floor = undefined;
-      endingAt = seconds;
-    },
-    confetti() {
-      if (ending) effects.celebrate(ending.player, ending.floor);
-    },
     changed(id) {
       planet.changed(id);
       parcels.changed(id);
@@ -516,7 +491,6 @@ export function createView(world) {
       robots.dispose();
       bases.dispose();
       skyWorks.dispose();
-      ending?.dispose();
       for (const child of covered) child.visible = true;
       ride.dispose();
       pins.dispose();

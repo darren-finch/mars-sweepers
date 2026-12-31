@@ -1,7 +1,7 @@
 // Panels, batteries, masts, launchers and receivers. +Z is the front, as with every
 // other building. The panels follow the ones that stand behind Landfall.
 import * as T from 'three';
-import { hasKit, kit } from './kit.js';
+import { kit } from './kit.js';
 import { BLUE, DARK, GLOW, RUST, STEEL, WHITE, YEL, box, cyl, mk, sph, tor } from './models.js';
 
 const { PI, sin, cos } = Math;
@@ -115,8 +115,7 @@ export const POWER_CORES = {
       mk(g, cyl(0.055, 0.055, 0.22, 10), WHITE, x, 5.36);
       mk(g, cyl(0.08, 0.08, 0.04, 10), RUST, x, 5.42);
     }
-    if (hasKit()) kit(g, 'wireless', 0, 5.5, 0, 0.72);
-    else mk(g, sph(0.12), 0xffffff, 0, 5.7, 0, GLOW);
+    kit(g, 'wireless', 0, 5.5, 0, 0.72);
   },
 
   tower(g) {
@@ -140,12 +139,10 @@ export const POWER_CORES = {
       }
       mk(side, box(2.1, 0.16, 0.14), STEEL, 0, 4.9, 0.95);
     }
-    if (hasKit()) {
-      kit(g, 'supports', 0, 5, 0, [2.3, 2.7, 2.3]);
-      kit(g, 'frame', 0, 7.6, 0, [1.6, 2.6, 1.6]);
-      kit(g, 'frame', 0, 10.1, 0, [1.1, 2.2, 1.1]);
-      kit(g, 'wireless', 0, 12.9, 0, 1.6);
-    } else mk(g, box(1.2, 8, 1.2), STEEL, 0, 8.8);
+    kit(g, 'supports', 0, 5, 0, [2.3, 2.7, 2.3]);
+    kit(g, 'frame', 0, 7.6, 0, [1.6, 2.6, 1.6]);
+    kit(g, 'frame', 0, 10.1, 0, [1.1, 2.2, 1.1]);
+    kit(g, 'wireless', 0, 12.9, 0, 1.6);
     for (const [y, reach] of [
       [9.4, 3.1],
       [11.7, 2.3],
@@ -173,10 +170,8 @@ export const POWER_CORES = {
   },
 
   receiver(g) {
-    if (hasKit()) {
-      kit(g, 'funnelHigh', 0, 0.2, 0.1, [2, 1.5, 2]);
-      kit(g, 'dishLarge', -1.05, 0.16, -1.15, 1.75, -0.6);
-    } else mk(g, cyl(1.3, 0.6, 2, 24), STEEL, 0, 1.4);
+    kit(g, 'funnelHigh', 0, 0.2, 0.1, [2, 1.5, 2]);
+    kit(g, 'dishLarge', -1.05, 0.16, -1.15, 1.75, -0.6);
     // A soft net around the mouth, with lights to aim by.
     mk(g, tor(1.42, 0.09), YEL, 0, 2.72, 0.1).rotation.x = PI / 2;
     mk(g, tor(1.22, 0.06), RUST, 0, 2.46, 0.1).rotation.x = PI / 2;
@@ -213,7 +208,7 @@ const coil = {
     mk(barrel, cyl(0.42, 0.3, 0.45, 22), STEEL, 0, 0, -0.98).rotation.x = PI / 2;
     for (let i = 0; i < 5; i++) {
       const z = -0.35 + i * 0.55;
-      if (hasKit()) kit(barrel, 'coilStand', 0, -0.72, z, [1.15, 1.1, 1.1]);
+      kit(barrel, 'coilStand', 0, -0.72, z, [1.15, 1.1, 1.1]);
       mk(barrel, tor(0.46, 0.085), i % 2 ? WHITE : BLUE, 0, 0, z);
       mk(barrel, tor(0.4, 0.03), 0xffffff, 0, 0, z + 0.13, GLOW);
     }
