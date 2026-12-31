@@ -5,6 +5,8 @@
 // Shots use the storyboard's axes (tools/storyboards): metres, X right, Y ahead, Z up.
 import * as T from 'three';
 import { calm } from '../core/util.js';
+import { LIFE } from '../data/cinema.js';
+import { hash } from '../world/biomes.js';
 import { regionAt } from '../world/grid.js';
 import { heightAt, walkingHeight } from '../world/surface.js';
 import {
@@ -12,6 +14,7 @@ import {
   bossModel,
   broom,
   contractorFigure,
+  fingersOf,
   grip,
   hand,
   ledgerModel,
@@ -19,6 +22,7 @@ import {
   toothbrush,
 } from './cast.js';
 import { axes, Form, free } from './form.js';
+import { bossLife, breath, createSprings, flexFingers, handLife, ledgerLife, settle } from './life.js';
 import { cam, present, sun } from './renderer.js';
 import {
   backdrop,
@@ -60,7 +64,7 @@ function palm(g, at, fingers, back, wear = 'suit', side = 'right', more = {}) {
   const y = v3(...fingers).normalize();
   const z = v3(...back);
   z.addScaledVector(y, -z.dot(y)).normalize();
-  return hand(g, axes(at, y.clone().cross(z), y, z), { wear, side, elbow: elbow(side), ...more });
+  return hand(g, axes(at, y.clone().cross(z), y, z), { wear, side, elbow: elbow(side), live: true, ...more });
 }
 
 // Something you hold: a group that can sway on its own.
@@ -84,8 +88,47 @@ const broomInHand = (top, foot, places) =>
       grip(g, a.clone().addScaledVector(way, along).toArray(), way.toArray(), elbow(side, ...elbows), back, {
         wear: 'earth',
         side,
+        live: true,
       });
   });
+
+// Sweeping, in the axes of eyes that look down at the floor by `tilt`. The bristles push
+// ahead along the floor, lift, and come back; the top hand gives a little and the lower
+// one does the work, so the handle swings instead of sliding.
+const SWEEP = {
+  top: [0.27, 0.36, -0.2],
+  foot: [-0.18, 2.36, -0.42],
+  tilt: 0.5,
+  first: 0.4, // When each of the three strokes starts, and how far apart they are.
+  apart: 1.7,
+  back: -0.13,
+  ahead: 0.17,
+  lift: 0.075,
+};
+function sweepAt(t) {
+  const { first, apart, back, ahead, lift } = SWEEP;
+  const n = clamp(Math.floor((t - first) / apart), 0, 2);
+  const s = (t - first - n * apart) / apart;
+  // A push starts hard and eases off. The way back is quicker and off the floor.
+  const push = 1 - (1 - clamp(s / 0.4)) ** 2.2;
+  const home = smooth((s - 0.46) / 0.32);
+  return {
+    push: push * (1 - home),
+    far: lerp(back, ahead, push * (1 - home)) + 0.03 * n * (1 - home),
+    high: lift * sin(PI * clamp((s - 0.44) / 0.36)),
+    down: s > 0 && s < 0.42,
+  };
+}
+function sweepWith(object, { far, high }) {
+  const { top, foot, tilt } = SWEEP;
+  const [c, s] = [cos(tilt), sin(tilt)];
+  const floor = (ahead, up) => v3(0, ahead * c - up * s, ahead * s + up * c);
+  const [from, to] = [v3(...top), v3(...foot)];
+  const hand = from.clone().add(floor(0.26 * far, -0.1 * far + 0.3 * high));
+  const head = to.clone().add(floor(far, high));
+  object.quaternion.setFromUnitVectors(to.clone().sub(from).normalize(), head.sub(hand).normalize());
+  object.position.copy(hand).sub(from.applyQuaternion(object.quaternion));
+}
 
 const onTheBar = wear =>
   held(g => {
@@ -93,12 +136,28 @@ const onTheBar = wear =>
       [-1, 'left'],
       [1, 'right'],
     ])
-      grip(g, [s * 0.27, ...BAR], [1, 0, 0], [s * 0.42, 0.1, 0.78], [0, -0.2, 1], { wear, side, r: 0.021 });
+      grip(g, [s * 0.27, ...BAR], [1, 0, 0], [s * 0.42, 0.1, 0.78], [0, -0.2, 1], {
+        wear,
+        side,
+        r: 0.021,
+        live: true,
+      });
   });
+
+// Hands on the bar tighten at liftoff, shake with it, then shift their hold. They turn
+// around the bar, so they never leave it.
+function brace(grips, t) {
+  if (calm) return;
+  const hold = 0.1 * exp(-t / 1.4) - 0.05 * move(t, 3.2, 0.5) + 0.05 * move(t, 4.4, 0.6);
+  grips.rotation.x = hold + 0.012 * exp(-t / 3) * wave(t, 43);
+  grips.position.set(0, ...BAR).sub(v3(0, ...BAR).applyEuler(grips.rotation));
+}
 
 /* ---------- The boss and Ledger ---------- */
 
 const CURL = 'hold';
+// The cup at his mouth, with the handle out to the side.
+const SIP = { at: [-0.135, -0.17, 1.475], palm: [-0.7, -0.7, 0], way: [0.7, -0.7, 0.12] };
 const BOSS = {
   mug: {
     right: [-0.29, -0.3, 1.17],
@@ -106,7 +165,7 @@ const BOSS = {
     rightPalm: [-1, -0.12, 0],
     rightWay: [0.12, -1, 0],
   },
-  board: { left: [0.2, -0.3, 1.06] },
+  board: { left: [0.2, -0.3, 1.06], board: true },
   open: {
     left: [0.56, -0.3, 1.28],
     right: [-0.56, -0.3, 1.28],
@@ -133,27 +192,47 @@ const ACT_ONE = [
     secs: 6.5,
     fade: 1.4,
     wide: 80,
-    eyes: (t, u) => [
-      [0.1 + 0.02 * wave(t, 2.6), 0.4, 1.62 + 0.018 * wave(t, 5.2)],
-      [-0.1, 2.6, lerp(0.42, 0.62, move(t, 5, 1.4))],
-    ],
-    enter({ carry }) {
-      // Straight down the handle to the pile on the floor.
-      const broomstick = broomInHand(
-        [0.27, 0.36, -0.2],
-        [-0.18, 2.36, -0.42],
-        [
-          { along: 0.13, side: 'right', back: [0.2, 0.2, 1], elbows: [0.5, 0.05, -0.42] },
-          { along: 0.5, side: 'left', back: [-0.6, 0.2, 0.7], elbows: [0.34, 0.1, -0.5] },
-        ],
-      );
-      carry('broom', broomstick);
+    // Your weight goes into each push.
+    eyes(t) {
+      const { push } = sweepAt(t);
+      return [
+        [0.1 - 0.015 * push, 0.4 + 0.05 * push, 1.62 - 0.028 * push],
+        [-0.1, 2.6 + 0.03 * push, lerp(0.42, 0.62, move(t, 5, 1.4))],
+      ];
     },
-    frame({ hands }, t) {
+    enter({ carry, add }) {
+      // Straight down the handle to the pile on the floor.
+      const broomstick = broomInHand(SWEEP.top, SWEEP.foot, [
+        { along: 0.13, side: 'right', back: [0.2, 0.2, 1], elbows: [0.5, 0.05, -0.42] },
+        { along: 0.5, side: 'left', back: [-0.6, 0.2, 0.7], elbows: [0.34, 0.1, -0.5] },
+      ]);
+      carry('broom', broomstick);
+      // Crumbs between the bristles and the pile, for the broom to push.
+      const crumbs = new T.Group();
+      for (let i = 0; i < 18; i++) {
+        const [a, b, c] = [1, 2, 3].map(n => hash(31, i, n, 0));
+        const crumb = held(g =>
+          g.blob(i % 3 ? 'officedust2' : 'officedust', [0, 0, 0], 0.007 + 0.011 * c, i, 0.25, 1),
+        );
+        crumb.position.set(-0.29 + 0.42 * a, 2.22 + 0.36 * b, 0.008);
+        crumb.userData.lead = 0.05 + 0.05 * c;
+        crumbs.add(crumb);
+      }
+      add(crumbs, 'crumbs');
+    },
+    frame({ hands, props }, t) {
       // Three strokes, then the footsteps.
-      const stroke = t < 5 ? sin(clamp(t / 5) * 3 * 2 * PI) : 0;
-      hands.broom.position.set(0.03 * stroke, 0.17 * stroke, 0.03 * max(0, -stroke));
-      hands.broom.rotation.z = 0.03 * stroke;
+      const stroke = sweepAt(t);
+      sweepWith(hands.broom, stroke);
+      if (!stroke.down) return;
+      const bristles = hands.broom.localToWorld(v3(...SWEEP.foot)).y;
+      for (const crumb of props.crumbs.children) {
+        const { position, rotation, userData } = crumb;
+        const y = bristles + userData.lead;
+        if (y <= position.y || y > position.y + 0.3) continue;
+        rotation.x -= (y - position.y) * 40;
+        position.y = y;
+      }
     },
     cues: [
       [0.4, 'sweepStroke'],
@@ -205,7 +284,7 @@ const ACT_ONE = [
       // goes from in front of him out to the side, and never behind him.
       const push = move(t, 0.25, 0.6);
       const aside = move(t, 0.95, 1.2);
-      sets.office.doors(max(0.001, move(t, 0.7, 1.7)));
+      sets.office.doors(max(0.001, move(t, 0.7, 1.7) + settle(t, 2.3, 0.05)));
       const at = lerp([4.62, 9.18], [5.2, 8.75], aside);
       const step = aside > 0 && aside < 1 ? 0.025 * Math.abs(sin(t * 8)) : 0;
       boss.at(...at, step, turned(facing(at, [4.05, 9.95]), facing(at, [3.1, 6.2]), aside));
@@ -247,6 +326,7 @@ const ACT_ONE = [
       const up = move(said('opening.ask'), 1.7, 0.45);
       boss.at(...at, 0, facing(at, [0.1, 0.9]));
       boss.pose({
+        board: true,
         left: [0.1, -0.29, 1.12],
         right: lerp([-0.29, -0.12, 0.92], [-0.34, -0.36, 1.32], up),
         rightHand: up > 0.4 ? 'open' : 'rest',
@@ -293,11 +373,18 @@ const ACT_ONE = [
       const away = move(t, 1.6, 0.8);
       hands.plead.position.z = lerp(-0.4, 0, move(t, 0.4, 0.6)) + 0.008 * wave(t, 6);
       boss.at(...at, 0, facing(at, [0.1, 0.9]) + 0.25 * away);
+      // He looks at the wall and has some coffee about it.
+      const drink = move(t, 2.3, 0.7) - move(t, 3.9, 0.6);
       boss.pose({
         ...BOSS.mug,
+        right: lerp(BOSS.mug.right, SIP.at, drink),
+        rightPalm: lerp(BOSS.mug.rightPalm, SIP.palm, drink),
+        rightWay: lerp(BOSS.mug.rightWay, SIP.way, drink),
+        sip: -0.45 * move(t, 2.75, 0.4) * drink,
         left: [0.16, -0.31, 1.13],
+        board: true,
         mood: 'blank',
-        head: [0.05, -0.05 * away, -0.3 * away],
+        head: [0.05 - 0.12 * drink, -0.05 * away, -0.3 * away * (1 - 0.6 * drink)],
       });
     },
     lines: [[0.8, 'opening.plead']],
@@ -348,7 +435,8 @@ const LIFTOFF = {
     add(onTheBar('earth'), 'grip');
   },
   // The city tilts away and drops out of the window.
-  frame({ sets }, t) {
+  frame({ sets, props }, t) {
+    brace(props.grip, t);
     const climb = t * t;
     const { view, sky } = sets.liftoff;
     view.rotation.y = lerp(0.1, 0.3, clamp(t / 7));
@@ -372,7 +460,7 @@ const SUIT_UP = {
   eyes: t => [[0, 0, 1.4], lerp([0, 1.1, 1.1], [0, 1.2, 1.26], move(t, 0.8, 1.2))],
   enter({ carry, add }) {
     add(helmet(), 'helmet');
-    carry('inside', helmetInside());
+    carry('inside', helmetInside(), true);
     carry(
       'hands',
       held(g => {
@@ -555,7 +643,7 @@ const ACT_THREE = [
     frame({ ledger, height }, t) {
       const at = rel(0.1, 1.85);
       ledger.at(...at, height(...at), facing(at, rel(0, 0)));
-      ledger.pose({ eyes: 'open', left: [0.52, -0.2, 0.22], blink: blinks(t), bob: 0.004 * wave(t, 3) });
+      ledger.pose({ eyes: 'open', left: [0.52, -0.2, 0.22] });
     },
     lines: [[1.2, 'opening.who']],
   },
@@ -611,10 +699,10 @@ const ACT_THREE = [
     frame({ ledger, hands, height }, t) {
       const at = rel(-0.98, 1.62);
       ledger.at(...at, height(...at), facing(at, rel(0, 0)));
-      ledger.pose({ eyes: 'happy', left: [0.6, -0.3, 0.5], bob: 0.004 * wave(t, 3) });
+      ledger.pose({ eyes: 'happy', left: [0.6, -0.3, 0.5] });
       const open = move(t, 0.1, 0.8);
       hands.plan.position.set(0, 0, lerp(-0.45, 0, open));
-      hands.plan.rotation.x = lerp(-0.5, 0, open) + 0.006 * wave(t, 2.2);
+      hands.plan.rotation.x = lerp(-0.5, 0, open) + 0.006 * wave(t, 2.2) + settle(t, 0.75, 0.05);
     },
     lines: [
       [0.7, 'opening.colony'],
@@ -637,7 +725,6 @@ const ACT_THREE = [
         eyes: 'open',
         left: [0.55, -0.1, 0.1],
         right: lerp([-0.5, -0.2, 0.2], [-0.6, -0.5, 0.62], move(t, 0.5, 0.6)),
-        blink: blinks(t),
       });
     },
     // Hold on the view for two full seconds before the line.
@@ -692,7 +779,6 @@ const MARS_AGAIN = {
     ledger.pose({
       eyes: 'happy',
       right: [-0.6, -0.1, waving ? 0.82 + 0.09 * wave(t, 9) : 0.2],
-      blink: blinks(t + 1),
     });
   },
 };
@@ -703,9 +789,10 @@ const RIDE_HOME = [
     secs: 5,
     wide: 82,
     out: 0.5,
+    // One look back, then a step inside as the hatch shuts.
     eyes: t => [
-      [0, 0.35, 4.25],
-      [0, 7.2, lerp(2.3, 1.75, move(t, 0, 1))],
+      [0, 0.35 - 0.5 * move(t, 4, 1.1), 4.25 + 0.05 * sin(PI * move(t, 4, 0.8))],
+      [0, 7.2, lerp(2.3, 1.75, move(t, 0, 1)) + settle(t, 1, 0.12)],
     ],
     enter({ add, carry, ledger }) {
       ledger.show();
@@ -738,7 +825,8 @@ const RIDE_HOME = [
     enter({ add }) {
       add(onTheBar('suit'), 'grip');
     },
-    frame({ sets }, t) {
+    frame({ sets, props }, t) {
+      brace(props.grip, t);
       sets.cleanView.world.scale.setScalar(1.12 - t * 0.024);
     },
     cues: [
@@ -863,6 +951,7 @@ const PROMOTION = [
     secs: 6,
     wide: 62,
     // Nobody moves. A slow push in, and the clock.
+    quiet: true,
     eyes: t => [lerp([0, 1.95, 1.6], [0.03, 2.25, 1.6], move(t, 0, 6)), [0.1, 3.3, 1.57]],
     enter({ boss }) {
       boss.show('plain');
@@ -985,11 +1074,6 @@ export const STORIES = {
   crew: [LEFT_BEHIND, CREDITS_SHOT],
 };
 
-function blinks(t) {
-  const beat = t % 3.4;
-  return beat < 0.14 ? 1 - Math.abs(beat / 0.07 - 1) : 0;
-}
-
 /* ---------- Playing one ---------- */
 
 const ROOMS = {
@@ -1075,8 +1159,10 @@ export function createStory({ story, state, view, out, name, frame }) {
   // The top of the dust, where things stand.
   const surface = heightOf(p => world.radius + walkingHeight(world, p));
 
-  const rig = new T.Group(); // What your hands hold. It follows your eyes.
+  const rig = new T.Group(); // Fixed to your eyes.
+  const arms = new T.Group(); // What your hands hold. It follows a moment later.
   rig.matrixAutoUpdate = false;
+  rig.add(arms);
   const eyes = { at: [0, 0, 1.8] };
   let props = {},
     hands = {},
@@ -1089,6 +1175,16 @@ export function createStory({ story, state, view, out, name, frame }) {
     over = false,
     shade = 1,
     tail = 0;
+  // The life on top of the poses. `step` is the time since the last picture, and `clock`
+  // runs on through every shot, so nobody starts breathing again at a cut.
+  const springs = createSprings();
+  const voice = { you: 0, boss: 0, ledger: 0 };
+  let step = 0,
+    clock = 0,
+    fingers = [],
+    gaze = null; // Where you looked last: left and right, up and down.
+  const heardBy = who => max(...Object.keys(voice).map(other => (other === who ? 0 : voice[other])));
+  const follow = (key, goal, spring) => springs.to(key, goal, step, spring);
   const onMars = () => shot.set === 'mars' || shot.set === 'pad';
   const floor = () => (onMars() ? mars : sets[shot.set].scene);
 
@@ -1110,11 +1206,14 @@ export function createStory({ story, state, view, out, name, frame }) {
     add(object, key) {
       floor().add(object);
       props[key] = object;
+      fingers.push(...fingersOf(object));
       return object;
     },
-    carry(key, object) {
-      rig.add(object);
+    // In your hands. `fixed` things stay exactly in front of your eyes.
+    carry(key, object, fixed = false) {
+      (fixed ? rig : arms).add(object);
       hands[key] = object;
+      fingers.push(...fingersOf(object));
     },
     boss: {
       show(kind = 'office') {
@@ -1127,7 +1226,24 @@ export function createStory({ story, state, view, out, name, frame }) {
         stage.boss.now.position.set(x, y, z);
         stage.boss.now.rotation.z = turn;
       },
-      pose: pose => stage.boss.now.model.pose(pose),
+      pose(pose) {
+        const { model, position } = stage.boss.now;
+        if (calm) return model.pose(pose);
+        const alive = bossLife(pose, clock, { voice: voice.boss, heard: heardBy('boss'), quiet: shot.quiet });
+        // He leans into a walk, and tips the other way when he stops.
+        const [x, y] = [position.x, position.y];
+        const pace =
+          step && stage.boss.from ? Math.hypot(x - stage.boss.from[0], y - stage.boss.from[1]) / step : 0;
+        if (step || !stage.boss.from) stage.boss.from = [x, y];
+        const lean = [alive.lean[0] + LIFE.boss.stride * pace, alive.lean[1], alive.lean[2]];
+        model.pose({
+          ...alive,
+          left: follow('left', alive.left, LIFE.hands),
+          right: follow('right', alive.right, LIFE.hands),
+          head: follow('head', alive.head, LIFE.head),
+          lean: follow('lean', lean, LIFE.body),
+        });
+      },
     },
     ledger: {
       show(brush = false) {
@@ -1149,7 +1265,20 @@ export function createStory({ story, state, view, out, name, frame }) {
         ledger.rotation.z = turn;
       },
       pose(pose) {
-        ledger.model.pose(pose);
+        if (calm) ledger.model.pose(pose);
+        else {
+          const alive = ledgerLife(pose, clock, { voice: voice.ledger, heard: heardBy('ledger') });
+          const [tilt, nod] = follow('body', [alive.tilt, alive.nod], LIFE.body);
+          const bent = follow('whip', [nod, tilt], LIFE.whip);
+          ledger.model.pose({
+            ...alive,
+            left: follow('left', alive.left, LIFE.hands),
+            right: follow('right', alive.right, LIFE.hands),
+            tilt,
+            nod,
+            whip: [(bent[0] - nod) * LIFE.ledger.whip, (bent[1] - tilt) * LIFE.ledger.whip],
+          });
+        }
         ledger.gift.position.copy(ledger.model.fists.right.position);
       },
     },
@@ -1184,6 +1313,10 @@ export function createStory({ story, state, view, out, name, frame }) {
     }
     props = {};
     hands = {};
+    fingers = [];
+    gaze = null;
+    springs.reset();
+    stage.boss.from = null;
     for (const one of [...Object.values(boss), ledger, ...Object.values(ships), shadow.you, shadow.ledger])
       if (one) one.visible = false;
     index = next;
@@ -1207,6 +1340,18 @@ export function createStory({ story, state, view, out, name, frame }) {
     if (shot.credits) out.credits();
   }
 
+  // Your hands trail behind your eyes, and go along with what you say.
+  function moveHands(way) {
+    const now = [atan2(way.x, way.y), Math.asin(clamp(way.z, -1, 1))];
+    if (step || !gaze) {
+      const turned = i => (gaze && step ? sin(now[i] - gaze[i]) / step : 0);
+      const at = handLife(clock, voice.you, [turned(0), turned(1)]);
+      arms.position.set(...follow('arms', at, LIFE.view));
+      gaze = now;
+    }
+    flexFingers(fingers, clock, voice.you);
+  }
+
   // Look from one place to another, with the head tilted by `roll` degrees.
   function look([at, target, roll = 0]) {
     // Walking height follows the ground, which curves away under a long shot.
@@ -1220,6 +1365,14 @@ export function createStory({ story, state, view, out, name, frame }) {
     const way = v3(...target)
       .sub(from)
       .normalize();
+    if (!calm) {
+      const { you } = LIFE;
+      from.z += you.breath * breath(clock);
+      way.x += you.sway * sin(clock * 0.8);
+      way.z += you.sway * 0.7 * sin(clock * 1.1) + you.nod * voice.you * sin(clock * 6.7);
+      way.normalize();
+      moveHands(way);
+    }
     const side = way
       .clone()
       .cross(v3(0, 0, 1))
@@ -1244,6 +1397,7 @@ export function createStory({ story, state, view, out, name, frame }) {
     if (calm) for (const id of spoken.keys()) spoken.set(id, -9);
     shot.frame?.(stage, time, u);
     const matrix = look(shot.eyes(time, u, stage));
+    step = 0; // Drawing the same moment again moves nothing.
     // The hands and shadows follow where the eyes ended up.
     if (shot.light) shot.frame?.(stage, time, u);
     if (!onMars()) {
@@ -1302,7 +1456,7 @@ export function createStory({ story, state, view, out, name, frame }) {
     // For the storyboard check: hold one moment of one shot.
     hold(n, time) {
       begin(n);
-      t = time;
+      t = clock = time;
       for (const [, id] of shot.lines ?? []) spoken.set(id, 0);
       shade = 0;
       out.fade(0);
@@ -1318,6 +1472,10 @@ export function createStory({ story, state, view, out, name, frame }) {
     update(dt) {
       if (over) return;
       t += dt;
+      step = dt;
+      clock += dt;
+      for (const who in voice)
+        voice[who] += ((out.speaker === who ? 1 : 0) - voice[who]) * (1 - exp(-dt * LIFE.voice));
       const lines = shot.lines ?? [];
       while (cue < (shot.cues?.length ?? 0) && t >= shot.cues[cue][0]) out.cue(shot.cues[cue++][1]);
       // A second line waits until the first has been read, then a moment longer.

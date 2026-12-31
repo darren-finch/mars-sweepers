@@ -2,6 +2,7 @@ import {
   BELT_START,
   BLOWER,
   FACTORY_AUDIO,
+  LEDGER_CHIRP,
   MACHINE_LAYERS,
   MUSIC,
   RECORDED,
@@ -13,6 +14,7 @@ import { createPlaylist, loadPlaylist } from './music.js';
 import { createSamples, loadSoundList } from './samples.js';
 import { onSettings } from './settings.js';
 import { createSoundscape } from './soundscape.js';
+import { babble } from './speech.js';
 
 // Short cues are layers of [kind, start Hz, end Hz, seconds, volume, delay].
 const CUES = {
@@ -106,9 +108,9 @@ const CUES = {
     ['noise', 5200, 700, 0.6, 0.22],
     ['sine', 120, 36, 0.9, 0.5, 0.55],
   ],
-  // The story: a word every few letters, and what happens around it.
-  typeLedger: [['square', 1180, 1240, 0.022, 0.016]],
-  typeVoice: [['triangle', 300, 270, 0.03, 0.05]],
+  // The story: Ledger starting a line, an old log being typed, and what happens around it.
+  ledgerChirp: LEDGER_CHIRP,
+  typeLog: [['triangle', 300, 270, 0.03, 0.05]],
   ledgerHello: [
     ['square', 660, 880, 0.09, 0.05],
     ['square', 880, 1320, 0.12, 0.05, 0.1],
@@ -558,6 +560,8 @@ export function createSound() {
       ease(gusts.frequency, storm ? 520 : 260);
     },
     cue,
+    // The player or the boss says a line. Returns a way to cut it short.
+    speak: (who, text) => (audio ? babble(audio, effects, text, who) : () => {}),
     // Capsules fired nearby. A busy fleet plays the two closest, not all of them.
     shots(shots, { world, players: [{ p }] }) {
       shots

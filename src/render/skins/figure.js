@@ -37,7 +37,8 @@ const SECRET = {
   belt: 0x57524e,
   sole: 0x4a4643,
   boot: 0x7f7a74,
-  cuff: 0x8f8a84,
+  cuff: 0x7a746e,
+  stripe: 0x7a746e,
   pack: 0x858079,
   buckle: 0x7a746e,
   visor: 'visor',
@@ -55,8 +56,9 @@ function paintsOf(zone) {
     belt: dye('belt', 'gray'),
     sole: dye('sole', 'gray'),
     boot: dye('boots', 'cream'),
-    // The plain suit has sleeves all the way down.
-    cuff: worn().cuff ?? suit,
+    // The same cuff and stripe as the arms seen in first person.
+    cuff: dye('cuff', 'blue'),
+    stripe: dye('stripe', 'orange'),
     pack: dye('pack', 'cream'),
     buckle: dye('buckle', suit),
     visor: dye('visor', 'visor'),

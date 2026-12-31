@@ -130,6 +130,7 @@ export function createUI({
   view,
   feedback,
   cue,
+  speak,
   removeWorld,
   renameWorld,
   onArrival,
@@ -181,7 +182,7 @@ export function createUI({
   };
   useKitPictures(kitPicture);
   let controlSite = 0; // The dark base whose controls are open.
-  const dialogue = createDialogue({ cue });
+  const dialogue = createDialogue({ cue, speak });
   const cinema = createCinema({
     dialogue,
     cue,
@@ -264,6 +265,7 @@ export function createUI({
     dialogue.now([
       {
         ...line,
+        greeted: true,
         more: { label: `${isTouch() ? '' : `${cap('interact')} `}Hear the briefing`, run: brief },
         hold: 5200,
       },
@@ -1183,7 +1185,7 @@ export function createUI({
     if (inOrbit !== orbitMode) setOrbit(orbitMode);
     latest = state;
     if (cinema.playing) return;
-    view().talk(dialogue.place === 'face');
+    view().talk(dialogue.place === 'face', dialogue.speaker === 'ledger');
     get('hud').classList.toggle('talking', dialogue.place === 'face');
     if (menu.isOpen) return;
     const { world, colony, target, storm, inventory: inv } = state;

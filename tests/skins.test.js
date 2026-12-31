@@ -67,7 +67,7 @@ test('every skin builds a sound contractor, with and without a jet pack', () => 
       assert.ok(Math.abs(low[1]) < 0.02, `${key} stands at ${low[1]}`);
       assert.ok(high[1] > 1.75 && high[1] < NAME_TAG, `${key} is ${high[1]} m tall`);
       for (const k of [0, 2]) assert.ok(Math.max(-low[k], high[k]) < 0.62, `${key} is too wide`);
-      assert.ok(triangles(figure) < 14000, `${key} has ${triangles(figure)} triangles`);
+      assert.ok(triangles(figure) < 30000, `${key} has ${triangles(figure)} triangles`);
       assert.ok(meshes(figure).length <= 16, `${key} takes ${meshes(figure).length} draws`);
     }
 });

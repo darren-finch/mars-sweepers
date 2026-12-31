@@ -5,7 +5,11 @@ import { test } from 'node:test';
 import { ACHIEVEMENTS } from '../src/data/achievements.js';
 import { FINDS } from '../src/data/finds.js';
 import { LOGS, MEMOS } from '../src/data/memos.js';
+import { LEDGER_CHIRP, SPEECH } from '../src/data/audio.js';
+import { LIFE } from '../src/data/cinema.js';
 import * as story from '../src/data/story.js';
+import { bossLife, createSprings } from '../src/render/life.js';
+import { syllables } from '../src/ui/speech.js';
 import { act, begin } from '../src/sim/commands.js';
 import { LANDING } from '../src/data/landing.js';
 import { hourAt } from '../src/world/clock.js';
@@ -87,4 +91,48 @@ test('the hour follows the sun, and the bunk wakes you in the morning', () => {
   const morning = ((LANDING.morningAngle - LANDING.initialSunAngle) * LANDING.sol) / (2 * Math.PI);
   const hour = hourAt({ time: 0, skyOffset: morning + LANDING.sol }, p);
   assert.ok(hour > 6 && hour < 9, `${hour}`);
+});
+
+test('talking keeps time with the text, and the player and the boss do not sound alike', () => {
+  const { type, gap, longest } = SPEECH;
+  for (const [id, { who, text }] of Object.entries(LINES)) {
+    if (who === 'ledger') continue;
+    const said = syllables(text, who);
+    assert.ok(said.length, id);
+    assert.deepEqual(said, syllables(text, who), `${id} always sounds the same`);
+    said.forEach((one, i) => {
+      if (i) assert.ok(one.at - said[i - 1].at >= gap - 1e-9, id);
+      assert.ok(one.seconds > 0 && one.seconds <= longest + 1e-9, id);
+    });
+    // It never outlasts the typing by more than its last syllable.
+    assert.ok(said.at(-1).at < text.length / type, id);
+  }
+  const pitch = who => {
+    const all = syllables(LINES['opening.mars'].text, who);
+    return all.reduce((sum, one) => sum + one.hz, 0) / all.length;
+  };
+  assert.ok(pitch('you') > pitch('boss') * 1.4);
+  assert.ok(!SPEECH.voices.ledger, 'Ledger chirps once instead');
+  const chirp = Math.max(...LEDGER_CHIRP.map(([, , , seconds, , delay = 0]) => seconds + delay));
+  assert.ok(chirp >= 0.1 && chirp <= 0.2);
+});
+
+test('the life on top of a pose stays small, and springs settle where they are sent', () => {
+  const springs = createSprings();
+  assert.deepEqual(springs.to('a', [0], 0.016, LIFE.hands), [0]);
+  let past = 0;
+  let at;
+  for (let i = 0; i < 240; i++) {
+    [at] = springs.to('a', [1], i % 9 ? 0.016 : 0.1, LIFE.hands);
+    past = Math.max(past, at);
+  }
+  assert.ok(Math.abs(at - 1) < 0.001 && past > 1.02 && past < 1.2);
+  const cup = { right: [-0.29, -0.3, 1.17], rightHand: 'hold', left: [0.2, -0.3, 1.06], board: true };
+  for (let t = 0; t < 30; t += 0.05)
+    for (const voice of [0, 1]) {
+      const alive = bossLife(cup, t, { voice, heard: 0 });
+      for (const side of ['left', 'right'])
+        alive[side].forEach((v, i) => assert.ok(Math.abs(v - cup[side][i]) < 0.03, `${side} spills`));
+      assert.ok(alive.mouth >= 0 && (voice || !alive.mouth));
+    }
 });

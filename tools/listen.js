@@ -184,8 +184,8 @@ try {
     'strike',
     'liftoff',
     'founding',
-    'typeLedger',
-    'typeVoice',
+    'ledgerChirp',
+    'typeLog',
     'ledgerHello',
     'sweepStroke',
     'officeStep',
@@ -199,6 +199,16 @@ try {
   ])
     await measure(`cue: ${cue}`, () => page.evaluate(cue => window.marsSweepers.cue(cue), cue), 0.6),
       await pause({ celebrate: 2500, liftoff: 9000, founding: 9000, rumble: 7000 }[cue] ?? 500);
+
+  // The two voices, each with a line of their own.
+  for (const id of ['opening.ask', 'opening.mars'])
+    await measure(`voice: ${id}`, () =>
+      page.evaluate(async id => {
+        const { LINES } = await import('/src/data/story.js');
+        window.marsSweepers.speak(LINES[id].who, LINES[id].text);
+      }, id),
+    );
+  await pause(1200);
 
   // Hand the mouse back first, as a browser does on a real Escape.
   await page.evaluate(() => document.exitPointerLock());

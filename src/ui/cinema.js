@@ -42,6 +42,9 @@ export function createCinema({ dialogue, cue, onEnd }) {
       onEnd();
       run?.();
     },
+    get speaker() {
+      return dialogue.speaker;
+    },
     get busy() {
       return (
         dialogue.busy || (roll !== null && (performance.now() - roll) / 1000 < CREDITS.length * CREDIT + 3)

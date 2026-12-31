@@ -92,7 +92,7 @@ export function createView(world) {
   const home = createHome(world, root);
   const ride = createRide();
   let staged = null, // A story scene that has borrowed the camera.
-    talking = false;
+    talking = false; // 'here' while Ledger waits for you, 'aloud' while he speaks.
   let covered = []; // What hung on the helmet before the pod door closed.
   let showRegions = false;
   let scanning = false,
@@ -497,9 +497,9 @@ export function createView(world) {
     },
     greet: home.greet,
     arrive: home.arrive,
-    talk(on) {
+    talk(on, aloud = false) {
       if (on && !talking) home.wave();
-      talking = on;
+      talking = on && (aloud ? 'aloud' : 'here');
     },
     pick,
     highlightPorts(id) {

@@ -38,7 +38,9 @@ const png = await page.evaluate(async only => {
   await new Promise(done => setTimeout(done, 400));
   const { state, view } = game;
   const [player] = state.players;
-  const picks = TOOLS.map((tool, id) => ({ tool, id })).filter(
+  // Two stacks of goods come last, for the hand that carries them.
+  const goods = ['red', 'gear'].map(item => ({ tool: { name: `Carrying ${item}` }, id: item, item }));
+  const picks = [...TOOLS.map((tool, id) => ({ tool, id })), ...goods].filter(
     ({ tool, id }) => tool && (!only || only.includes(id === HAMMER ? 'hammer' : String(id))),
   );
   // At rest looking ahead, then sweeping with the head down.
@@ -53,9 +55,10 @@ const png = await page.evaluate(async only => {
   sheet.height = h * Math.ceil((picks.length * poses.length) / columns);
   const ctx = sheet.getContext('2d');
   let n = 0;
-  for (const { tool, id } of picks)
+  for (const { tool, id, item } of picks)
     for (const { sweep, pitch } of poses) {
-      Object.assign(player, { tool: id, pitch, slot: 0, hotbar: [{ tool: id }] });
+      const slot = item ? { item, n: 1 } : { tool: id };
+      Object.assign(player, { tool: item ? null : id, pitch, slot: 0, hotbar: [slot] });
       state.kit = { ...tool, width: tool.width ?? 0 };
       // Twice, so anything made on first use is there for the picture.
       for (let k = 0; k < 2; k++) view.draw(state, false, { sweep });

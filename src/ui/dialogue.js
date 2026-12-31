@@ -2,11 +2,11 @@
 // to face in the hall, it sits at the bottom of the screen. Outside it is the suit radio,
 // and stays at the side, clear of what the player is doing.
 import { calm } from '../core/util.js';
+import { SPEECH } from '../data/audio.js';
 import { LOGS } from '../data/memos.js';
 import { SPEAKERS } from '../data/story.js';
 import { memoOf } from '../sim/memos.js';
 
-const TYPE = 42; // Letters a second.
 const readingTime = text => 1500 + text.length * 42;
 
 // Ledger's face, so a glance is enough to know who is on the radio.
@@ -19,7 +19,7 @@ const FACE = `<svg viewBox="0 0 40 40" aria-hidden="true">
   <g class="happy" fill="none" stroke="#7cc8ff" stroke-width="2.400" stroke-linecap="round"><path d="M12 23l3-4 3 4M22 23l3-4 3 4"/></g>
 </svg>`;
 
-export function createDialogue({ cue }) {
+export function createDialogue({ cue, speak }) {
   const node = document.createElement('div');
   node.id = 'talk';
   node.hidden = true;
@@ -32,11 +32,13 @@ export function createDialogue({ cue }) {
     line = null,
     shown = 0,
     started = 0,
+    hush = null, // Cuts off whoever is talking.
     timer;
 
   function next() {
     clearTimeout(timer);
     timer = undefined;
+    quiet();
     line = queue.shift() ?? null;
     node.hidden = !line;
     if (!line) return;
@@ -55,21 +57,33 @@ export function createDialogue({ cue }) {
     node.style.animation = 'none';
     void node.offsetWidth;
     node.style.animation = '';
+    if (line.who === 'ledger') {
+      // A greeting is already a chirp of its own.
+      if (!line.greeted) cue('ledgerChirp');
+    } else if (SPEECH.voices[line.who] && !calm) hush = speak(line.who, line.text);
     type();
+  }
+  function quiet() {
+    hush?.();
+    hush = null;
   }
   const typing = () => !!line && shown < line.text.length;
   function finish() {
     shown = line.text.length;
     words.textContent = line.text;
+    quiet();
     clearTimeout(timer);
     timer = setTimeout(next, line.hold ?? readingTime(line.text));
   }
   function type() {
     if (calm) return finish();
-    const reach = Math.min(line.text.length, Math.floor(((performance.now() - started) / 1000) * TYPE));
-    // A soft tick for every few letters, higher for Ledger than for people.
-    if (Math.floor(reach / 4) !== Math.floor(shown / 4) && line.text[reach - 1] !== ' ')
-      cue(line.who === 'ledger' ? 'typeLedger' : 'typeVoice');
+    const reach = Math.min(
+      line.text.length,
+      Math.floor(((performance.now() - started) / 1000) * SPEECH.type),
+    );
+    // Old logs are read off a page, so they tick instead of talking.
+    if (line.who === 'log' && Math.floor(reach / 4) !== Math.floor(shown / 4) && line.text[reach - 1] !== ' ')
+      cue('typeLog');
     shown = reach;
     words.textContent = line.text.slice(0, shown);
     if (typing()) timer = setTimeout(type, 24);
@@ -114,6 +128,10 @@ export function createDialogue({ cue }) {
     },
     get busy() {
       return !!line;
+    },
+    // Whoever is in the middle of a line, or null.
+    get speaker() {
+      return typing() ? line.who : null;
     },
     get place() {
       return line?.place;

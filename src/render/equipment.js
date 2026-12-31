@@ -5,14 +5,15 @@ import { climbHeight } from '../sim/collide.js';
 import { walkingHeight } from '../world/surface.js';
 import { cargoGeometry, factoryPaint } from './factory-art.js';
 import { batchModel, mk, tor, sph, cyl, box, WHITE, RUST, BLUE, GLOW } from './models.js';
-import { contractorFigure } from './cast.js';
+import { contractorFigure, hand } from './cast.js';
+import { axes, Form, stand } from './form.js';
 import { chop, SWUNG, toolModel, viewScale } from './hand-tools.js';
 import { weatherModel } from './look.js';
 import { paintedMaterial } from './kit.js';
 import { robotGeometry } from './robot-art.js';
 import { vehicleModel } from './vehicles.js';
 import { cam } from './renderer.js';
-import { dye, polishHands, trim, wearing } from './suits.js';
+import { polishHands, wearing } from './suits.js';
 
 // The Scuttle and the Dash have an open seat. The contractor in it wears
 // the same suit as the hands on the tools.
@@ -120,12 +121,21 @@ export function held(id, hands = true) {
 // A capsule or part carried in one glove, painted like the same goods on a belt.
 function carriedGoods(item, paint) {
   const model = new T.Group();
-  mk(model, sph(0.17), dye('glove', WHITE), 0.3, 0.13, 0.12).scale.set(0.75, 1.2, 1.1);
-  mk(model, cyl(0.15, 0.2, 0.9, 14), dye('sleeve', WHITE), 0.38, -0.03, 0.62).rotation.x = Math.PI / 2 - 0.15;
-  mk(model, tor(0.17, 0.035), trim(BLUE), 0.35, 0.05, 0.3);
-  mk(model, tor(0.17, 0.018), RUST, 0.35, 0.04, 0.38);
-  batchModel(model);
-  model.add(new T.Mesh(cargoGeometry(item), paint));
+  const goods = cargoGeometry(item);
+  goods.computeBoundingBox();
+  const { min, max } = goods.boundingBox;
+  // A hand flat against its side, thumb over the top. Form axes: x right, y ahead, z up.
+  const f = new Form();
+  const wrist = [max.x + 0.035, -0.3, min.y + (max.y - min.y) * 0.62];
+  hand(f, axes(wrist, [0, 0.1, -1], [-0.18, 1, 0.1], [1, 0.18, 0]), {
+    curl: [12, 20, 16],
+    thumb: [0.03, 0.05, -0.05],
+    elbow: [wrist[0] + 0.3, -1.6, -0.5],
+    scale: 2.3,
+  });
+  const arm = stand(f);
+  arm.userData.hand = true;
+  model.add(arm, new T.Mesh(goods, paint));
   model.traverse(part => {
     part.castShadow = part.receiveShadow = false;
   });
@@ -165,7 +175,7 @@ export function createEquipment(root, world) {
   function carry(item, moving, time) {
     const key = `goods:${item}`;
     if (!tools.has(key)) {
-      const model = wearing(suit, () => carriedGoods(item, paint));
+      const model = wearing(suit, () => polishHands(carriedGoods(item, paint)));
       tools.set(key, model);
       hand.add(model);
     }

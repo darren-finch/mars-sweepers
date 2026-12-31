@@ -1,6 +1,7 @@
 // The people and machines in the story: your hands, the boss, Ledger, the contractor
 // other players see, and both rockets. Measurements match tools/storyboards/cast.py.
 import * as T from 'three';
+import { LIFE } from '../data/cinema.js';
 import { along, axes, Form, place, stand } from './form.js';
 import { dressing } from './skins/figure.js';
 import { dye } from './suits.js';
@@ -8,6 +9,21 @@ import { dye } from './suits.js';
 const TAU = 2 * Math.PI;
 const { PI, abs, cos, max, min, sin, sqrt } = Math;
 const v3 = (...a) => new T.Vector3(...a);
+
+// How many sides an arm has. Any fewer and it looks like a pencil beside the hands.
+const ROUND = 16;
+const CLOSE = 24; // Your own arms fill a corner of the screen, so they need more.
+// A round limb from the origin along `way`, through [how far along, radius].
+const limbOf =
+  sides =>
+  (g, color, way, ...rings) =>
+    g.at(along(way)).loft(
+      color,
+      rings.map(([d, r]) => [0, 0, d, r, r]),
+      sides,
+    );
+const limb = limbOf(ROUND);
+const sleeveOf = limbOf(CLOSE);
 
 /* ---------- Hands ---------- */
 
@@ -32,11 +48,12 @@ export const POSES = {
 };
 
 // Fingers point along +Y and the back of the hand faces +Z. The wrist is the origin.
-// The forearm runs from the wrist to the elbow, a place in the parent's axes.
+// The forearm runs from the wrist to the elbow, a place in the parent's axes. With `live`,
+// each finger is a part of its own that can bend at the knuckle: see `fingersOf`.
 export function hand(
   parent,
   matrix,
-  { wear = 'suit', side = 'right', curl = 'rest', thumb, elbow, scale = 1, wrap } = {},
+  { wear = 'suit', side = 'right', curl = 'rest', thumb, elbow, scale = 1, wrap, live = false } = {},
 ) {
   const [glove, cuff, sleeve, stripe] = WEAR[wear]();
   const bulk = BULK[wear] * scale;
@@ -70,16 +87,23 @@ export function hand(
     const thick = [1, 1.03, 1, 0.9][finger];
     let angle = 0;
     g.blob(glove, [x, at.y - 0.003, 0.0035], [0.0118, 0.0135, 0.0125], 0, 0, 2);
+    let f = g;
+    if (live) {
+      const root = new T.Matrix4().setPosition(at);
+      const part = g.joint(g.matrix.clone().multiply(root));
+      part.object.userData.finger = { finger, holds: !!wrap, side: out };
+      f = part.at(root.invert());
+    }
     [0.044, 0.031, 0.024].forEach((size, k) => {
       if (wrap) angle = around(wrap, x * out, at, size * reach, angle, k);
       else angle += (poses[finger][k] * PI) / 180;
       const way = v3(spread && poses[finger][0] < 20 ? x * 0.6 : 0, cos(angle), -sin(angle));
       const tip = at.clone().addScaledVector(way, size * reach);
       const [from, to] = [0.0114 - k * 0.0006, 0.0107 - k * 0.0008].map(r => r * thick);
-      g.tube(glove, at.toArray(), tip.toArray(), from, to, 8);
+      f.tube(glove, at.toArray(), tip.toArray(), from, to, 8);
       // A round joint fills the bend, and a round end closes the finger.
       const end = k === 2 ? to : to * 1.03;
-      g.blob(glove, tip.toArray(), end, 0, 0, k === 2 ? 2 : 1);
+      f.blob(glove, tip.toArray(), end, 0, 0, k === 2 ? 2 : 1);
       at.copy(tip);
     });
   }
@@ -98,19 +122,36 @@ export function hand(
   const back = v3(...elbow).applyMatrix4(whole.clone().invert());
   const arm = back.length();
   back.normalize();
-  const on = d => back.clone().multiplyScalar(d).toArray();
   if (wear === 'earth') {
-    g.tube(cuff, on(-0.012), on(0.1), 0.034, 0.052, 9);
-    g.tube(cuff, on(0.095), on(0.115), 0.056, 0.056, 9, 0.004);
-    g.tube(sleeve, on(0.11), on(arm), 0.047, 0.068, 9);
-    g.tube(stripe, on(0.15), on(0.175), 0.0525, 0.054, 9);
+    // A rubber gauntlet with a rolled edge, over a sleeve that creases where it bends.
+    sleeveOf(g, cuff, back, [-0.012, 0.034], [0.03, 0.0365], [0.055, 0.0415], [0.098, 0.052]);
+    sleeveOf(g, cuff, back, [0.094, 0.053], [0.098, 0.0565], [0.11, 0.0565], [0.115, 0.053]);
+    const folds = [0.0485, 0.051, 0.0495, 0.055, 0.0535, 0.059].map((r, i) => [0.11 + i * 0.045, r]);
+    sleeveOf(g, sleeve, back, ...folds.filter(([d]) => d < arm - 0.03), [arm, 0.068]);
+    sleeveOf(g, stripe, back, [0.148, 0.0535], [0.153, 0.0555], [0.174, 0.0555], [0.179, 0.0535]);
   } else {
-    g.tube(sleeve, on(-0.01), on(0.07), 0.036, 0.047, 10);
-    g.tube(cuff, on(0.055), on(0.105), 0.057, 0.06, 10, 0.006);
-    g.tube(sleeve, on(0.1), on(max(0.12, arm)), 0.054, 0.078, 10);
-    g.tube(stripe, on(0.17), on(0.205), 0.066, 0.068, 10, 0.004);
+    // Padded cloth: soft rolls below a stiff cuff, smooth again by the elbow.
+    sleeveOf(g, sleeve, back, [-0.01, 0.035], [0.02, 0.0405], [0.045, 0.043], [0.07, 0.048]);
+    sleeveOf(g, cuff, back, [0.052, 0.054], [0.059, 0.059], [0.1, 0.0615], [0.107, 0.0565]);
+    const rolls = [0.055, 0.0605, 0.0575, 0.0635, 0.0635, 0.068, 0.0655, 0.0715].map((r, i) => [
+      0.1 + i * 0.027,
+      r,
+    ]);
+    const end = max(0.12, arm);
+    sleeveOf(g, sleeve, back, ...rolls.filter(([d]) => d < end - 0.02), [end, 0.078]);
+    sleeveOf(g, stripe, back, [0.166, 0.0645], [0.172, 0.0685], [0.203, 0.07], [0.209, 0.066]);
   }
   return g;
+}
+
+// The fingers of hands built with `live`, each with the turn it was made in.
+export function fingersOf(object) {
+  const list = [];
+  object.traverse(part => {
+    const { finger } = part.userData;
+    if (finger) list.push({ object: part, rest: part.quaternion.clone(), ...finger });
+  });
+  return list;
 }
 
 /* A grip. The handle crosses the palm at a slant, as it does in a real fist, and every
@@ -130,7 +171,9 @@ function around(wrap, x, at, size, before, joint) {
   const away = Math.hypot(dy, dz);
   const reach = wrap.r + FINGER;
   const cosine = (away ** 2 + size ** 2 - reach ** 2) / (2 * away * size);
-  const angle = Math.atan2(dz, dy) - Math.acos(max(-1, min(1, cosine)));
+  let angle = Math.atan2(dz, dy) - Math.acos(max(-1, min(1, cosine)));
+  // Past straight back the angle starts again from the other side. A finger does not.
+  if (angle < before - PI / 2) angle += TAU;
   // Knuckles only bend one way, and only so far.
   // Around something thin, a fist closes all the way.
   const tight = max(0, min(1, 1.25 - wrap.r / 0.032));
@@ -142,12 +185,15 @@ function thumbOver(wrap, out) {
   const { r, lean } = wrap;
   const along = min(1, lean / 0.7);
   const reach = r + 0.0125;
-  const mix = (a, b) => a + (b - a) * along;
-  const near = middleOf(wrap, 0.05);
-  const far = middleOf(wrap, mix(0.03, 0.072));
+  const mix = (a, b, k = along) => a + (b - a) * k;
+  // `turn` is how far round the handle it lies. It always rests on the outside.
+  const on = (x, turn) => {
+    const [y, z] = middleOf(wrap, x);
+    return [out * x, y - reach * cos(turn), z + reach * sin(turn)];
+  };
   return [
-    [out * mix(0.052, 0.056), near[0] - reach * mix(0.95, 0.8), near[1] + reach * mix(0.1, 0.62)],
-    [out * mix(0.026, 0.068), far[0] - reach * mix(0.45, 0.55), far[1] + reach * mix(-0.95, 0.84)],
+    on(mix(0.052, 0.056), mix(0.1, 0.66, along ** 2)),
+    on(mix(0.036, 0.068), mix(-1.1, 0.99, along ** 2)),
   ];
 }
 
@@ -221,143 +267,429 @@ const JOINTS = [
   ['foreArmR', 'upperArmR', [0, -0.27, 0]],
 ];
 
+// Extra rings between the given ones, so an outline curves instead of bending. It stays
+// within a few millimetres of the straight version, which clothes are cut to fit.
+function curved(rings, between = 1) {
+  const apart = (a, b) => Math.hypot(b[2] - a[2], b[3] - a[3], b[4] - a[4]) || 1;
+  const slope = i => {
+    const [a, b] = [rings[max(0, i - 1)], rings[min(rings.length - 1, i + 1)]];
+    const long = (i ? apart(a, rings[i]) : 0) + (i + 1 < rings.length ? apart(rings[i], b) : 0);
+    return a.map((v, k) => (b[k] - v) / long);
+  };
+  const all = [];
+  for (let i = 0; i + 1 < rings.length; i++) {
+    const [a, b] = [rings[i], rings[i + 1]];
+    const [out, back] = [slope(i), slope(i + 1)];
+    const long = apart(a, b);
+    for (let n = 0; n <= between; n++) {
+      const t = n / (between + 1);
+      const [t2, t3] = [t * t, t ** 3];
+      all.push(
+        a.map(
+          (v, k) =>
+            (2 * t3 - 3 * t2 + 1) * v +
+            (t3 - 2 * t2 + t) * long * out[k] +
+            (3 * t2 - 2 * t3) * b[k] +
+            (t3 - t2) * long * back[k],
+        ),
+      );
+    }
+  }
+  all.push(rings.at(-1));
+  return all;
+}
+const HELMET = curved([
+  [0, 0, -0.01, 0.15, 0.15],
+  [0, 0, 0.07, 0.195, 0.195],
+  [0, 0, 0.18, 0.212, 0.216],
+  [0, 0, 0.29, 0.185, 0.195],
+  [0, 0, 0.37, 0.11, 0.12],
+  [0, 0, 0.39, 0.04, 0.05],
+]);
+const TORSO = curved([
+  [0, 0, -0.02, 0.185, 0.145],
+  [0, -0.005, 0.14, 0.215, 0.165],
+  [0, 0, 0.3, 0.24, 0.17],
+  [0, 0, 0.4, 0.17, 0.135],
+]);
+const SQUARE = 2.6; // How square the body is, from above.
+
+// A place on one of the outlines above. `turn` counts from straight ahead, in radians.
+function onBody(rings, power, turn, z, lift = 0) {
+  let k = 0;
+  while (k < rings.length - 2 && z > rings[k + 1][2]) k++;
+  const [a, b] = [rings[k], rings[k + 1]];
+  const t = max(0, min(1, (z - a[2]) / (b[2] - a[2])));
+  const [y, rx, ry] = [1, 3, 4].map(i => a[i] + (b[i] - a[i]) * t);
+  const round = v => Math.sign(v) * abs(v) ** (2 / power);
+  return [round(sin(turn)) * (rx + lift), y - round(cos(turn)) * (ry + lift), z];
+}
+
+// The visor is a bulging window set into the helmet, with a frame around its edge.
+const VISOR = { wide: 1.03, middle: 0.172, tall: 0.128, bulge: 0.034, square: 2.7 };
+function visorGlass(f, paint, frame) {
+  const around = 28;
+  const round = v => Math.sign(v) * abs(v) ** (2 / VISOR.square);
+  const at = (share, i, lift) => {
+    const a = (TAU * i) / around;
+    return onBody(
+      HELMET,
+      2,
+      round(cos(a)) * VISOR.wide * share,
+      VISOR.middle + round(sin(a)) * VISOR.tall * share,
+      lift,
+    );
+  };
+  const steps = [1, 0.86, 0.62, 0.32];
+  const points = steps.flatMap(share =>
+    Array.from({ length: around }, (_, i) => at(share, i, 0.003 + VISOR.bulge * sqrt(1 - share ** 2))),
+  );
+  points.push(at(0, 0, 0.003 + VISOR.bulge));
+  const faces = [];
+  for (let row = 0; row < steps.length; row++)
+    for (let i = 0; i < around; i++) {
+      const j = (i + 1) % around;
+      if (row + 1 < steps.length)
+        faces.push([row * around + i, row * around + j, (row + 1) * around + j, (row + 1) * around + i]);
+      else faces.push([row * around + i, row * around + j, points.length - 1]);
+    }
+  f.mesh(paint, points, faces, { out: [0, 0.02, 0.17] });
+  // The frame stands a little proud of both, like the seal on a porthole.
+  const rows = [
+    [1.09, -0.004],
+    [1.075, 0.0085],
+    [0.985, 0.0125],
+    [0.955, 0.002],
+  ];
+  const rim = rows.flatMap(([share, lift]) => Array.from({ length: around }, (_, i) => at(share, i, lift)));
+  const sides = [];
+  for (let row = 0; row + 1 < rows.length; row++)
+    for (let i = 0; i < around; i++) {
+      const j = (i + 1) % around;
+      sides.push([row * around + i, row * around + j, (row + 1) * around + j, (row + 1) * around + i]);
+    }
+  f.mesh(frame, rim, sides, { out: [0, 0.02, 0.17] });
+}
+
+// A flat strap through a list of places on the body.
+function strap(f, color, points, wide, thick = 0.009) {
+  for (let i = 0; i + 1 < points.length; i++) {
+    const [a, b] = [v3(...points[i]), v3(...points[i + 1])];
+    const way = b.clone().sub(a);
+    const out = v3(1, 0, 0).cross(way).normalize();
+    const long = way.length() * 1.06;
+    f.at(axes(a.add(b).multiplyScalar(0.5), [1, 0, 0], way, out)).box(
+      color,
+      [0, 0, 0],
+      [wide, long, thick],
+      0,
+    );
+  }
+}
+
+// Every paint has a plain default, so a suit only has to name what it changes.
 const PIECES = {
-  hips(f, { suit, belt, buckle }) {
+  hips(f, { suit, belt = 'gray', buckle = suit }) {
     f.loft(
       suit,
-      [
+      curved([
         [0, 0, -0.1, 0.13, 0.11],
         [0, 0, -0.02, 0.19, 0.15],
         [0, 0, 0.1, 0.195, 0.15],
-      ],
-      10,
-      2.6,
+      ]),
+      20,
+      SQUARE,
     );
     f.loft(
       belt,
       [
-        [0, 0, 0.055, 0.2, 0.158],
-        [0, 0, 0.115, 0.202, 0.16],
+        [0, 0, 0.055, 0.197, 0.155],
+        [0, 0, 0.06, 0.201, 0.159],
+        [0, 0, 0.11, 0.2025, 0.1605],
+        [0, 0, 0.115, 0.198, 0.156],
       ],
-      10,
-      2.6,
+      20,
+      SQUARE,
     );
-    f.box(buckle, [0, -0.17, 0.085], [0.12, 0.05, 0.075], 0.012);
-    for (const s of [-1, 1]) f.box(belt, [s * 0.19, -0.03, 0.03], [0.05, 0.12, 0.11], 0.012);
+    f.box(buckle, [0, -0.166, 0.085], [0.12, 0.034, 0.075], 0.012);
+    f.box(belt, [0, -0.184, 0.085], [0.086, 0.008, 0.044], 0.003);
+    f.box(buckle, [0, -0.189, 0.085], [0.05, 0.008, 0.02], 0.003);
+    // Pouches with a flap and a stud.
+    for (const s of [-1, 1]) {
+      f.box(belt, [s * 0.19, -0.03, 0.026], [0.05, 0.12, 0.1], 0.014);
+      f.box(belt, [s * 0.193, -0.03, 0.066], [0.056, 0.126, 0.034], 0.01);
+      f.tube(buckle, [s * 0.218, -0.03, 0.058], [s * 0.225, -0.03, 0.058], 0.009, 0.007, 8);
+    }
   },
-  thigh(f, { suit, band }) {
+  thigh(f, { suit, band = 'rust', belt = 'gray' }) {
     f.loft(
       suit,
-      [
+      curved([
         [0, 0, -0.35, 0.082, 0.09],
+        [0, 0, -0.31, 0.089, 0.098],
         [0, 0, -0.18, 0.1, 0.108],
         [0, 0, 0.02, 0.112, 0.118],
-      ],
-      9,
+        [0, 0, 0.05, 0.095, 0.1],
+      ]),
+      16,
       2.3,
     );
     f.loft(
       band,
       [
-        [0, 0, -0.27, 0.095, 0.103],
-        [0, 0, -0.225, 0.099, 0.107],
+        [0, 0, -0.272, 0.092, 0.1],
+        [0, 0, -0.266, 0.0955, 0.1035],
+        [0, 0, -0.229, 0.0985, 0.1065],
+        [0, 0, -0.223, 0.095, 0.103],
       ],
-      9,
+      16,
       2.3,
     );
+    f.box(suit, [0, -0.108, -0.1], [0.085, 0.022, 0.1], 0.008, [0.06, 0, 0]);
+    f.box(suit, [0, -0.115, -0.063], [0.09, 0.022, 0.034], 0.007, [0.06, 0, 0]);
+    f.box(belt, [0, -0.128, -0.07], [0.02, 0.005, 0.012], 0.002, [0.06, 0, 0]);
   },
-  shin(f, { suit, boot, sole }) {
-    f.box(suit, [0, -0.085, -0.01], [0.12, 0.05, 0.13], 0.02, [0.1, 0, 0]);
+  shin(f, { suit, boot = suit, sole = 'gray' }) {
+    // Something round in the bend, so a lifted knee has no gap.
+    f.blob(suit, [0, 0, 0], [0.086, 0.093, 0.088], 0, 0, 2);
     f.loft(
       suit,
-      [
-        [0, 0.01, -0.36, 0.085, 0.09],
-        [0, 0, -0.2, 0.094, 0.1],
-        [0, 0, 0.03, 0.085, 0.092],
-      ],
-      9,
+      curved([
+        [0, 0.01, -0.37, 0.079, 0.086],
+        [0, 0.005, -0.29, 0.092, 0.098],
+        [0, 0, -0.16, 0.0945, 0.101],
+        [0, 0, -0.04, 0.086, 0.093],
+        [0, 0, 0.03, 0.08, 0.087],
+      ]),
+      16,
       2.3,
     );
-    f.box(boot, [0, -0.045, -0.4], [0.15, 0.29, 0.14], 0.03, [0, 0, 0], [0.85, 0.62]);
-    f.box(sole, [0, -0.045, -0.455], [0.162, 0.31, 0.05], 0.012);
-    for (const y of [-0.13, 0.05]) f.box('dark', [0, y, -0.472], [0.166, 0.05, 0.016], 0);
-  },
-  torso(f, { suit, accent, collar, pack, lamp, alarm, jets, chest }) {
-    f.loft(
+    // A knee pad: a shell on a softer cushion.
+    const knee = f.at([0, -0.072, -0.012], [PI / 2 + 0.08, 0, 0]);
+    knee.loft(
+      sole,
+      [
+        [0, 0, 0, 0.066, 0.074],
+        [0, 0, 0.026, 0.064, 0.072],
+        [0, 0, 0.032, 0.056, 0.064],
+      ],
+      14,
+      2.8,
+    );
+    knee.loft(
       suit,
       [
-        [0, 0, -0.02, 0.185, 0.145],
-        [0, -0.005, 0.14, 0.215, 0.165],
-        [0, 0, 0.3, 0.24, 0.17],
-        [0, 0, 0.4, 0.17, 0.135],
+        [0, 0, 0.026, 0.056, 0.064],
+        [0, 0, 0.04, 0.052, 0.06],
+        [0, 0, 0.049, 0.036, 0.043],
       ],
-      12,
-      2.6,
+      14,
+      2.8,
     );
+    // Boots: a rounded toe, a strap over the ankle and a deep tread.
+    f.loft(
+      boot,
+      curved([
+        [0, -0.045, -0.445, 0.074, 0.146],
+        [0, -0.043, -0.405, 0.074, 0.141],
+        [0, -0.018, -0.365, 0.072, 0.107],
+        [0, 0.008, -0.33, 0.082, 0.088],
+        [0, 0.008, -0.3, 0.094, 0.1],
+      ]),
+      18,
+      2.7,
+    );
+    f.loft(
+      sole,
+      [
+        [0, -0.045, -0.476, 0.076, 0.15],
+        [0, -0.045, -0.47, 0.081, 0.155],
+        [0, -0.045, -0.436, 0.081, 0.155],
+        [0, -0.045, -0.43, 0.077, 0.151],
+      ],
+      18,
+      3,
+    );
+    f.loft(
+      sole,
+      [
+        [0, 0.008, -0.312, 0.0935, 0.0995],
+        [0, 0.008, -0.308, 0.0975, 0.1035],
+        [0, 0.008, -0.294, 0.0975, 0.1035],
+        [0, 0.008, -0.29, 0.0935, 0.0995],
+      ],
+      16,
+      2.4,
+    );
+    f.box(sole, [0, -0.085, -0.376], [0.15, 0.036, 0.02], 0.005, [0.72, 0, 0]);
+    for (let k = 0; k < 6; k++) f.box('dark', [0, -0.165 + k * 0.047, -0.476], [0.148, 0.025, 0.012], 0);
+  },
+  torso(
+    f,
+    {
+      suit,
+      accent,
+      collar = 'rust',
+      pack = suit,
+      belt = 'gray',
+      lamp = 'headlamp',
+      alarm = 'redlamp',
+      jets,
+      chest = true,
+    },
+  ) {
+    f.loft(suit, TORSO, 20, SQUARE);
+    // Straps from the pack, over the shoulders and down the front.
+    for (const s of [-1, 1]) {
+      const front = [0.13, 0.2, 0.27, 0.33, 0.37].map(z => onBody(TORSO, SQUARE, s * 0.36, z, 0.003));
+      const x = s * 0.115;
+      strap(
+        f,
+        belt,
+        [...front.map(p => [x, p[1], p[2]]), [x, -0.075, 0.403], [x, 0.06, 0.403], [x, 0.14, 0.36]],
+        0.032,
+      );
+      f.box(accent, [x, front[1][1] - 0.006, 0.2], [0.042, 0.01, 0.03], 0.003);
+    }
     if (chest) {
       f.box(accent, [0, -0.172, 0.2], [0.17, 0.045, 0.13], 0.014);
-      f.box(lamp, [-0.03, -0.197, 0.21], [0.05, 0.01, 0.05], 0.004);
-      f.box(alarm, [0.045, -0.197, 0.225], [0.022, 0.008, 0.016], 0.002);
-      f.box('steel', [0.045, -0.197, 0.19], [0.04, 0.008, 0.012], 0.002);
+      f.box(belt, [0, -0.193, 0.2], [0.146, 0.006, 0.106], 0.002);
+      f.box(lamp, [-0.032, -0.197, 0.214], [0.054, 0.01, 0.046], 0.004);
+      f.box(alarm, [0.036, -0.197, 0.234], [0.022, 0.008, 0.016], 0.002);
+      f.box('steel', [0.045, -0.197, 0.208], [0.04, 0.008, 0.01], 0.002);
+      // Two dials and a row of switches nobody has explained.
+      for (const x of [0.03, 0.06]) {
+        f.tube('steel', [x, -0.195, 0.176], [x, -0.206, 0.176], 0.0125, 0.0105, 10);
+        f.box(collar, [x, -0.207, 0.181], [0.004, 0.003, 0.009], 0);
+      }
+      for (const x of [-0.052, -0.032, -0.012]) f.box('steel', [x, -0.198, 0.171], [0.01, 0.012, 0.02], 0);
+      // Air hoses, from the chest round to the pack.
+      for (const s of [-1, 1]) {
+        const path = [0.42, 0.75, 1.1, 1.5, 1.95, 2.35].map((turn, k) =>
+          onBody(TORSO, SQUARE, s * turn, 0.165 - [0, 0.028, 0.04, 0.036, 0.016, 0][k], 0.004),
+        );
+        for (let i = 0; i + 1 < path.length; i++) {
+          f.tube(belt, path[i], path[i + 1], 0.0115, 0.0115, 8);
+          f.blob(belt, path[i], 0.0122, 0, 0, 1);
+        }
+        f.tube(
+          collar,
+          path[0],
+          path[0].map((v, k) => v + (path[1][k] - v) * 0.35),
+          0.016,
+          0.015,
+          10,
+        );
+      }
     }
     // The life-support pack. With jump jets fitted it carries two red bottles.
     f.box(pack, [0, 0.2, 0.17], [0.31, 0.13, 0.4], 0.035);
-    f.box('gray', [0, 0.27, 0.2], [0.2, 0.03, 0.2], 0.01);
+    f.box('gray', [0, 0.262, 0.2], [0.2, 0.03, 0.2], 0.01);
+    for (let k = 0; k < 5; k++) f.box('dark', [0, 0.279, 0.135 + k * 0.032], [0.15, 0.006, 0.012], 0);
+    f.box(accent, [0, 0.268, 0.335], [0.2, 0.012, 0.03], 0.004);
+    f.box(alarm, [0.075, 0.275, 0.335], [0.016, 0.01, 0.014], 0.003);
+    f.box('gray', [0, 0.2, 0.378], [0.12, 0.05, 0.02], 0.006);
+    for (const s of [-1, 1]) {
+      f.box('gray', [s * 0.157, 0.2, 0.22], [0.012, 0.07, 0.12], 0.004);
+      if (!jets) f.tube('steel', [s * 0.1, 0.262, 0], [s * 0.1, 0.262, 0.07], 0.024, 0.024, 12, 0.005);
+    }
     if (jets)
       for (const s of [-1, 1]) {
-        f.tube('rust', [s * 0.12, 0.31, -0.06], [s * 0.12, 0.31, 0.32], 0.078, 0.078, 9, 0.02);
-        f.tube('cream', [s * 0.12, 0.31, 0.08], [s * 0.12, 0.31, 0.17], 0.081, 0.081, 9);
-        f.tube('gray', [s * 0.12, 0.31, 0.31], [s * 0.12, 0.31, 0.4], 0.07, 0.035, 9);
-        f.tube('dark', [s * 0.12, 0.31, -0.13], [s * 0.12, 0.31, -0.05], 0.07, 0.045, 9);
+        const x = s * 0.12;
+        f.loft(
+          'rust',
+          curved([
+            [x, 0.31, -0.07, 0.06, 0.06],
+            [x, 0.31, -0.045, 0.078, 0.078],
+            [x, 0.31, 0.29, 0.078, 0.078],
+            [x, 0.31, 0.34, 0.052, 0.052],
+          ]),
+          16,
+        );
+        f.tube('cream', [x, 0.31, 0.08], [x, 0.31, 0.17], 0.081, 0.081, 16, 0.004);
+        for (const z of [0.02, 0.24]) f.tube('gray', [x, 0.31, z], [x, 0.31, z + 0.02], 0.0825, 0.0825, 16);
+        f.tube('gray', [x, 0.31, 0.33], [x, 0.31, 0.37], 0.036, 0.03, 12, 0.004);
+        f.tube('steel', [x, 0.31, 0.37], [x, 0.31, 0.4], 0.014, 0.014, 8);
+        f.tube('steel', [x - 0.03, 0.31, 0.395], [x + 0.03, 0.31, 0.395], 0.009, 0.009, 8);
+        // Nozzles, open at the bottom.
+        f.tube('dark', [x, 0.31, -0.13], [x, 0.31, -0.05], 0.07, 0.045, 16);
+        f.ring('steel', [x, 0.31, -0.128], 0.058, 0.015, 0.014, 16, 'z');
       }
+    // The neck ring, with a catch on each side.
     f.loft(
       collar,
       [
-        [0, 0, 0.385, 0.165, 0.155],
+        [0, 0, 0.385, 0.16, 0.15],
+        [0, 0, 0.392, 0.1675, 0.1575],
+        [0, 0, 0.413, 0.169, 0.159],
+        [0, 0, 0.418, 0.162, 0.152],
+        [0, 0, 0.424, 0.162, 0.152],
+        [0, 0, 0.428, 0.17, 0.16],
         [0, 0, 0.44, 0.17, 0.16],
       ],
-      12,
+      24,
     );
+    for (const turn of [0.7, -0.7, 2.4, -2.4])
+      f.box('steel', [sin(turn) * 0.168, -cos(turn) * 0.158, 0.415], [0.026, 0.014, 0.034], 0.004, [
+        0,
+        0,
+        turn,
+      ]);
   },
-  head(f, { suit, accent, visor, lamp, grey }) {
+  head(
+    f,
+    { suit, accent, visor = 'visor', lamp = 'headlamp', alarm = 'redlamp', belt = 'gray', grey = false },
+  ) {
+    f.loft(suit, HELMET, 24);
+    visorGlass(f, visor, suit);
+    for (const s of [-1, 1]) {
+      const pod = (paint, from, to, r1, r2, bevel = 0) =>
+        f.tube(paint, [s * from, 0.01, 0.17], [s * to, 0.01, 0.17], r1, r2, 16, bevel);
+      pod(suit, 0.19, 0.228, 0.064, 0.055, 0.008);
+      pod(belt, 0.226, 0.231, 0.045, 0.043);
+      pod(accent, 0.228, 0.238, 0.034, 0.03, 0.003);
+    }
+    // A short aerial, for a signal that is always bad.
+    f.tube(belt, [0.226, 0.045, 0.2], [0.232, 0.062, 0.3], 0.006, 0.0035, 8);
+    f.blob(alarm, [0.232, 0.063, 0.304], 0.0085, 0, 0, 1);
+    f.box(grey ? 'gray' : 'orange', [0, -0.03, 0.392], [0.09, 0.08, 0.03], 0.008);
+    f.box(belt, [0, -0.068, 0.392], [0.066, 0.012, 0.026], 0.004);
+    f.box(lamp, [0, -0.075, 0.392], [0.05, 0.014, 0.018], 0.003);
+  },
+  upperArm(f, { suit, band = 'rust' }) {
+    // A cap over the shoulder, with a hem where the sleeve comes out.
     f.loft(
       suit,
-      [
-        [0, 0, -0.01, 0.15, 0.15],
-        [0, 0, 0.07, 0.195, 0.195],
-        [0, 0, 0.18, 0.212, 0.216],
-        [0, 0, 0.29, 0.185, 0.195],
-        [0, 0, 0.37, 0.11, 0.12],
-        [0, 0, 0.39, 0.04, 0.05],
-      ],
-      12,
+      [-0.062, -0.056, -0.03, 0.005, 0.045, 0.075, 0.094].map((z, i) => {
+        const w = [0.088, 0.0945, 0.0965, 0.098, 0.087, 0.0615, 0.022][i];
+        return [0, 0, z, w, w * 1.02];
+      }),
+      ROUND,
     );
     f.loft(
-      visor,
-      [
-        [0, -0.085, 0.045, 0.128, 0.122],
-        [0, -0.098, 0.12, 0.172, 0.158],
-        [0, -0.095, 0.225, 0.17, 0.155],
-        [0, -0.075, 0.3, 0.118, 0.112],
-      ],
-      12,
+      suit,
+      curved([
+        [0, 0, -0.29, 0.07, 0.07],
+        [0, 0, -0.25, 0.0775, 0.0775],
+        [0, 0, -0.17, 0.079, 0.079],
+        [0, 0, -0.06, 0.086, 0.086],
+        [0, 0, 0.02, 0.088, 0.088],
+      ]),
+      ROUND,
     );
-    for (const s of [-1, 1]) {
-      f.tube(suit, [s * 0.19, 0.01, 0.17], [s * 0.23, 0.01, 0.17], 0.062, 0.054, 8, 0.008);
-      f.tube(accent, [s * 0.215, 0.01, 0.17], [s * 0.236, 0.01, 0.17], 0.034, 0.03, 8);
+    for (const z of [-0.1, -0.21]) {
+      const r = 0.0885 + z * 0.02;
+      f.tube(band, [0, 0, z], [0, 0, z - 0.04], r, r - 0.002, ROUND, 0.004);
     }
-    f.box(grey ? 'gray' : 'orange', [0, -0.03, 0.392], [0.09, 0.08, 0.03], 0.008);
-    f.box(lamp, [0, -0.075, 0.392], [0.05, 0.014, 0.02], 0.003);
   },
-  upperArm(f, { suit, band }) {
-    f.blob(suit, [0, 0, 0], [0.098, 0.1, 0.095], 0, 0, 2);
-    f.tube(suit, [0, 0, 0.02], [0, 0, -0.28], 0.088, 0.074, 8);
-    for (const z of [-0.1, -0.21])
-      f.tube(band, [0, 0, z], [0, 0, z - 0.04], 0.089 + z * 0.02, 0.086 + z * 0.02, 8);
-  },
-  foreArm(f, { suit, cuff, glove, side }) {
-    f.tube(suit, [0, 0, 0.02], [0, 0, -0.19], 0.074, 0.068, 8);
-    f.tube(cuff, [0, 0, -0.15], [0, 0, -0.23], 0.083, 0.08, 8, 0.012);
+  // The same arm the player sees: soft rolls, a stiff cuff and an orange stripe.
+  foreArm(f, { suit, cuff = dye('cuff', 'blue'), stripe = 'orange', glove, side }) {
+    f.blob(suit, [0, 0, 0], 0.0765, 0, 0, 2);
+    const down = [0, 0, -1];
+    limb(f, suit, down, [-0.02, 0.074], [0.03, 0.0765], [0.062, 0.073], [0.09, 0.0765], [0.115, 0.0715]);
+    limb(f, suit, down, [0.11, 0.07], [0.19, 0.056], [0.21, 0.049], [0.232, 0.042]);
+    limb(f, stripe, down, [0.022, 0.076], [0.028, 0.0795], [0.054, 0.0785], [0.06, 0.0745]);
+    limb(f, cuff, down, [0.1, 0.0765], [0.107, 0.081], [0.156, 0.078], [0.164, 0.071]);
     hand(
       f,
       axes([0, -0.005, -0.215], [0, side === 'L' ? -1 : 1, 0], [0, 0, -1], [side === 'L' ? 1 : -1, 0, 0]),
@@ -522,6 +854,12 @@ export function ledgerModel({ dock = false } = {}) {
     8,
   );
 
+  // A whip aerial at the back. It never quite stops when he does.
+  const whip = body.joint([-0.21, 0.2, tall]);
+  whip.tube('dark', [0, 0, -0.01], [0, 0, 0.035], 0.017, 0.012, 6);
+  whip.tube('gray', [0, 0, 0.03], [0, 0, 0.27], 0.006, 0.0045, 5);
+  whip.blob('orange', [0, 0, 0.28], 0.017, 0, 0, 1);
+
   const faces = {};
   for (const [name, points] of Object.entries(EYES)) {
     const pair = body.joint([0, -SOCKET - 0.043, 0.366]);
@@ -571,6 +909,8 @@ export function ledgerModel({ dock = false } = {}) {
     bob = 0,
     blink = 0,
     roll = 0,
+    whip: bent = [0, 0],
+    lamp: glow = 1,
   } = {}) => {
     for (const [name, pair] of Object.entries(faces)) {
       pair.visible = name === eyes;
@@ -583,6 +923,8 @@ export function ledgerModel({ dock = false } = {}) {
     body.object.rotation.set(nod, tilt, 0);
     body.object.position.z = 0.39 + bob;
     for (const wheel of wheels) wheel.rotation.x = roll;
+    whip.object.rotation.set(bent[0], bent[1], 0);
+    lamp.object.scale.setScalar(glow);
   };
   model.pose();
   return model;
@@ -670,13 +1012,14 @@ function bossHead(h) {
 
 function bossFace(h, mood) {
   const [brow, lid, smile] = MOODS[mood];
+  const brows = h.joint();
   const [ax, az] = { think: [0.009, 0.006], sorry: [0.007, -0.003] }[mood] ?? [0, 0];
   for (const s of [-1, 1]) {
     const x = s * 0.041;
     h.box('ink', [x + ax, -0.108, 0.15 + az], [0.013, 0.004, 0.016], 0.001);
     h.box('skin', [x, -0.105, 0.17 - lid * 0.012], [0.041, 0.014, 0.012], 0.003);
     const lift = (mood === 'think' && s > 0 ? 0.01 : 0) + (smile > 0 ? 0.006 : 0);
-    h.box('hair', [x, -0.109, 0.187 + lift], [0.05, 0.015, 0.012], 0.003, [0, s * brow, 0]);
+    brows.box('hair', [x, -0.109, 0.187 + lift], [0.05, 0.015, 0.012], 0.003, [0, s * brow, 0]);
     if (smile)
       h.box('ink', [s * 0.023, -0.093, 0.059 + smile * 0.004], [0.016, 0.012, 0.007], 0.002, [
         0,
@@ -684,11 +1027,16 @@ function bossFace(h, mood) {
         0,
       ]);
   }
-  h.box('ink', [0, -0.096, 0.059], [0.036, 0.012, smile <= 0 ? 0.008 : 0.012], 0.002);
+  // Hangs from the top lip, so it opens downwards.
+  const mouth = h.joint([0, -0.096, 0.065]);
+  mouth.box('ink', [0, 0, -0.006], [0.036, 0.012, smile <= 0 ? 0.008 : 0.012], 0.002);
+  return { brows: brows.object, mouth: mouth.object };
 }
 
 // A tired middle manager. `pose` takes hand targets in his own axes, where his front
 // is -Y, and rebuilds his arms only when they move.
+const HIPS = 0.92;
+const BREATH = LIFE.boss.chest;
 export function bossModel({ mug = false, board = false } = {}) {
   const g = new Form();
   for (const s of [-1, 1]) {
@@ -714,7 +1062,9 @@ export function bossModel({ mug = false, board = false } = {}) {
     2.5,
   );
   g.box('steel', [0, -0.2, 0.905], [0.05, 0.02, 0.036], 0.005);
-  g.loft(
+  // From the belt up he leans, breathes and turns in one piece.
+  const chest = g.joint();
+  chest.loft(
     'white',
     [
       [0, -0.015, 0.915, 0.222, 0.182],
@@ -734,7 +1084,7 @@ export function bossModel({ mug = false, board = false } = {}) {
   ]) {
     const tilt = Math.atan2(a[1] - b[1], a[2] - b[2]);
     const long = Math.hypot(a[1] - b[1], a[2] - b[2]);
-    g.box(
+    chest.box(
       'rust',
       a.map((v, k) => (v + b[k]) / 2),
       [wide * 1.7, 0.016, long + 0.012],
@@ -742,21 +1092,22 @@ export function bossModel({ mug = false, board = false } = {}) {
       [-tilt, 0, 0],
     );
   }
-  g.box('orange', [0, -0.108, 1.45], [0.05, 0.034, 0.042], 0.008, [0, 0, 0], [1.2, 1]);
+  chest.box('orange', [0, -0.108, 1.45], [0.05, 0.034, 0.042], 0.008, [0, 0, 0], [1.2, 1]);
   for (const s of [-1, 1]) {
-    g.box('white', [s * 0.052, -0.088, 1.462], [0.075, 0.026, 0.045], 0.006, [0.35, s * 0.55, s * 0.25]);
-    g.blob('white', [s * 0.225, 0, 1.375], 0.082, 0, 0, 2);
+    chest.box('white', [s * 0.052, -0.088, 1.462], [0.075, 0.026, 0.045], 0.006, [0.35, s * 0.55, s * 0.25]);
+    chest.blob('white', [s * 0.225, 0, 1.375], 0.082, 0, 0, 3);
   }
-  g.box('paper', [0.118, -0.193, 1.235], [0.08, 0.012, 0.055], 0.003, [-0.16, 0, 0.26]);
-  g.box('blue', [0.118, -0.2, 1.252], [0.08, 0.008, 0.02], 0.002, [-0.16, 0, 0.26]);
-  const head = g.joint([0, 0, 1.465]);
+  chest.box('paper', [0.118, -0.193, 1.235], [0.08, 0.012, 0.055], 0.003, [-0.16, 0, 0.26]);
+  chest.box('blue', [0.118, -0.2, 1.252], [0.08, 0.008, 0.02], 0.002, [-0.16, 0, 0.26]);
+  const head = chest.joint([0, 0, 1.465]);
   bossHead(head);
   const moods = {};
   for (const mood of Object.keys(MOODS)) {
     const face = head.joint();
-    bossFace(face, mood);
-    moods[mood] = face.object;
+    moods[mood] = { face: face.object, ...bossFace(face, mood) };
   }
+  const lids = head.joint();
+  for (const s of [-1, 1]) lids.box('skin', [s * 0.041, -0.1065, 0.152], [0.041, 0.013, 0.03], 0.003);
 
   const parts = {};
   const hands = { left: {}, right: {} };
@@ -765,16 +1116,20 @@ export function bossModel({ mug = false, board = false } = {}) {
     ['right', -1],
   ]) {
     // One unit long, stretched between the joints.
-    const upper = g.joint(),
-      sleeve = g.joint(),
-      fore = g.joint(),
-      knob = g.joint();
-    upper.tube('white', [0, 0, 0], [0, 0, 1], 0.07, 0.055, 8);
-    sleeve.tube('white', [0, 0, 0], [0, 0, 1], 0.08, 0.084, 8);
-    fore.tube('skin', [0, 0, 0], [0, 0, 1], 0.053, 0.033, 8);
-    knob.blob('skin', [0, 0, 0], 0.054, 0, 0, 2);
+    const upper = chest.joint(),
+      sleeve = chest.joint(),
+      fore = chest.joint(),
+      knob = chest.joint();
+    const down = v3(0, 0, 1);
+    limb(upper, 'white', down, [0, 0.07], [1, 0.055]);
+    // Short sleeves with a crease and a hem.
+    limb(sleeve, 'white', down, [0, 0.08], [0.35, 0.082], [0.5, 0.079], [0.72, 0.0835], [0.9, 0.083]);
+    limb(sleeve, 'white', down, [0.88, 0.085], [0.9, 0.087], [0.98, 0.087], [1, 0.085]);
+    // Thickest just below the elbow.
+    limb(fore, 'skin', down, [0, 0.05], [0.22, 0.054], [0.5, 0.0475], [0.8, 0.037], [1, 0.033]);
+    knob.blob('skin', [0, 0, 0], 0.0515, 0, 0, 3);
     for (const curl of ['rest', 'open', 'flat', 'point', 'hold']) {
-      const palm = g.joint();
+      const palm = chest.joint();
       hand(palm, new T.Matrix4(), {
         wear: 'boss',
         side: name,
@@ -789,7 +1144,7 @@ export function bossModel({ mug = false, board = false } = {}) {
   let clip, cup;
   if (mug) {
     // Always upright. He has not spilled a drop since the merger.
-    cup = g.joint();
+    cup = chest.joint();
     cup.tube('blue', [0, 0, -0.058], [0, 0, 0.064], 0.045, 0.048, 12, 0.004);
     cup.tube('ink', [0, 0, 0.058], [0, 0, 0.0655], 0.04, 0.04, 12);
     cup.text('white', 'BCI', [0, -0.0495, 0.002], 0.038);
@@ -808,7 +1163,7 @@ export function bossModel({ mug = false, board = false } = {}) {
     });
   }
   if (board) {
-    clip = g.joint();
+    clip = chest.joint();
     clip.box('wood', [0, 0, 0], [0.24, 0.012, 0.33], 0.006);
     clip.box('paper', [0, -0.009, -0.012], [0.205, 0.006, 0.28], 0.002);
     clip.box('steel', [0, -0.012, 0.15], [0.09, 0.02, 0.035], 0.005);
@@ -863,8 +1218,26 @@ export function bossModel({ mug = false, board = false } = {}) {
     leftWay,
     rightWay,
     sip = 0,
+    lean = [0, 0, 0],
+    shift = 0,
+    breath = 0,
+    blink = 0,
+    mouth = 0,
+    brow = 0,
   } = {}) => {
-    for (const [name, face] of Object.entries(moods)) face.visible = name === mood;
+    for (const [name, one] of Object.entries(moods)) {
+      one.face.visible = name === mood;
+      one.mouth.scale.z = 1 + mouth;
+      one.brows.position.z = brow;
+    }
+    lids.object.visible = blink > 0.45;
+    // Turn about the belt, not about the floor.
+    chest.object.rotation.set(...lean);
+    chest.object.scale.y = 1 + BREATH * breath;
+    chest.object.position
+      .set(0, 0, -HIPS)
+      .applyEuler(chest.object.rotation)
+      .add(v3(shift, 0, HIPS));
     head.object.rotation.set(...nod, 'ZYX');
     const held = arm(parts.left, left, leftHand, leftPalm, leftWay);
     const other = arm(parts.right, right, rightHand, rightPalm, rightWay);
@@ -898,12 +1271,51 @@ export function toothbrush(g, at, way, up, size = 1) {
   const top = v3(...up);
   top.addScaledVector(line, -top.dot(line)).normalize();
   const b = g.at(axes(at, line.clone().cross(top), line, top).scale(v3(size, size, size)));
-  b.box('blue', [0, -0.02, 0], [0.02, 0.2, 0.016], 0.005);
-  b.box('blue', [0, 0.13, 0], [0.013, 0.12, 0.012], 0.004);
-  b.box('blue', [0, 0.225, 0], [0.026, 0.085, 0.013], 0.005);
-  b.box('white', [0, -0.05, 0.0085], [0.012, 0.09, 0.003], 0.001);
-  for (let row = 0; row < 5; row++)
-    b.box(row === 2 ? 'blue' : 'white', [0, 0.193 + row * 0.016, -0.021], [0.022, 0.012, 0.032], 0.002);
+  // Rings along the handle: [how far, half width, half height, how high].
+  const rings = [
+    [-0.122, 0.005, 0.004, 0],
+    [-0.117, 0.0085, 0.0068, 0],
+    [-0.09, 0.0108, 0.0084, 0],
+    [-0.03, 0.0102, 0.0088, 0.0006],
+    [0.035, 0.0106, 0.0084, 0.0006],
+    [0.066, 0.0078, 0.0068, 0],
+    [0.09, 0.0058, 0.0056, -0.0006],
+    [0.15, 0.0054, 0.005, 0],
+    [0.178, 0.0066, 0.0052, 0.001],
+    [0.19, 0.0112, 0.0058, 0.001],
+    [0.206, 0.0134, 0.0062, 0.001],
+    [0.25, 0.0132, 0.0062, 0.001],
+    [0.264, 0.0098, 0.0056, 0.001],
+    [0.27, 0.004, 0.003, 0.001],
+  ];
+  b.at(along([0, 1, 0])).loft(
+    'blue',
+    rings.map(([d, w, h, z]) => [0, z, d, w, h]),
+    14,
+    2.5,
+  );
+  // A rubber back with ridges for the thumb.
+  b.box('white', [0, -0.05, 0.0082], [0.0125, 0.092, 0.003], 0.0012);
+  for (let k = 0; k < 6; k++)
+    b.box('white', [0, 0.012 + k * 0.0085, 0.0088], [0.0125, 0.0042, 0.003], 0.0012);
+  for (const s of [-1, 1])
+    for (let k = 0; k < 5; k++)
+      b.box('white', [s * 0.0102, -0.075 + k * 0.014, 0.0005], [0.003, 0.007, 0.007], 0.001);
+  // Three rows of tufts. The middle ones have seen some use.
+  for (let row = 0; row < 8; row++)
+    for (let i = -1; i <= 1; i++) {
+      const y = 0.1965 + row * 0.0082;
+      const used = 0.0345 - 0.0035 * cos(((row - 3.5) * PI) / 7) + 0.001 * ((row * 5 + i + 1) % 3);
+      const splay = 1 + 0.18 * abs(i);
+      b.tube(
+        row === 3 || row === 4 ? 'blue' : 'white',
+        [i * 0.0074, y, -0.003],
+        [i * 0.0074 * splay, y + (row - 3.5) * 0.0005, -used],
+        0.0028,
+        0.0036,
+        6,
+      );
+    }
   return b;
 }
 
@@ -911,22 +1323,36 @@ export function toothbrush(g, at, way, up, size = 1) {
 export function broom(g, a, b) {
   const [top, foot] = [v3(...a), v3(...b)];
   const way = foot.clone().sub(top);
-  g.tube('wood', a, b, 0.0145, 0.0145, 7);
-  g.tube('rust', a, top.clone().addScaledVector(way.clone().normalize(), 0.09).toArray(), 0.017, 0.017, 7);
+  const line = way.clone().normalize();
+  const on = d => top.clone().addScaledVector(line, d).toArray();
+  g.tube('wood', a, b, 0.0145, 0.0145, 12);
+  g.tube('rust', a, on(0.09), 0.0172, 0.0172, 12, 0.004);
+  for (const d of [0.1, 0.112]) g.tube('steel', on(d), on(d + 0.006), 0.0158, 0.0158, 12);
   const head = g.at(b, Math.atan2(way.y, way.x) - TAU / 4);
-  head.tube('steel', [0, -0.03, 0.05], [0, 0, 0], 0.022, 0.026, 7);
-  head.box('rust', [0, 0, 0], [0.46, 0.085, 0.045], 0.01);
-  for (let i = 0; i < 15; i++) {
-    const lean = (((i * 37) % 7) - 3) * 0.02;
-    head.box(
-      'straw',
-      [(i - 7) * 0.0295, 0.008, -0.062],
-      [0.027, 0.075, 0.09],
-      0.004,
-      [0.16 + lean, lean, 0],
-      [0.85, 0.8],
-    );
+  head.tube('steel', [0, -0.05, 0.075], [0, 0, 0], 0.0195, 0.026, 12);
+  head.box('rust', [0, 0, 0], [0.46, 0.085, 0.045], 0.012);
+  head.box('rust', [0, 0, 0.026], [0.13, 0.06, 0.016], 0.006);
+  head.box('dark', [0, 0, -0.022], [0.466, 0.09, 0.012], 0.004);
+  // Two stays from the handle down to the head.
+  for (const s of [-1, 1]) {
+    head.tube('steel', [0, -0.062, 0.098], [s * 0.12, 0, 0.024], 0.0042, 0.0042, 8);
+    head.tube('steel', [s * 0.12, 0, 0.02], [s * 0.12, 0, 0.03], 0.0105, 0.0085, 6);
   }
+  const columns = 20;
+  for (let i = 0; i < columns; i++)
+    for (let row = 0; row < 3; row++) {
+      const x = (i - (columns - 1) / 2 + (row % 2 ? 0.2 : -0.2)) * 0.0222;
+      const lean = (((i * 37 + row * 13) % 7) - 3) * 0.0022;
+      const y = (row - 1) * 0.025;
+      head.tube(
+        'straw',
+        [x, y, -0.022],
+        [x * 1.05 + lean, y * 1.3 + 0.018, -0.106 + lean],
+        0.0075,
+        0.0118,
+        6,
+      );
+    }
 }
 
 /* ---------- Rockets ---------- */
