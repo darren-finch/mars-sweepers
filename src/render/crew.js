@@ -6,6 +6,7 @@ import { HAMMER, MONITOR, VEHICLES } from '../data/kit.js';
 import { climbHeight } from '../sim/collide.js';
 import { walkingHeight } from '../world/surface.js';
 import { drive, held, vehicle } from './equipment.js';
+import { chop, SWUNG } from './hand-tools.js';
 import { contractorFigure, jetFlames } from './cast.js';
 import { wearing } from './suits.js';
 
@@ -128,10 +129,14 @@ export function createCrew(world, root, pins) {
       // The head of a tool is its origin and the handle runs back along +Z to the
       // grip. Hold the grip at the gloves, and lean it until the head is on the dust.
       const reach = tool.grip ?? 0.8;
-      const lean = player.sweeping ? Math.asin(Math.min(0.94, GRIP.y / reach)) : 0.35;
+      const swung = SWUNG.has(id);
+      const down = Math.asin(Math.min(0.94, GRIP.y / reach));
+      let lean = player.sweeping ? down : 0.35;
+      // A pick stops with its handle still well off the ground, where the point meets the dust.
+      if (swung) lean = player.sweeping ? 0.5 - (calm ? 0.5 : 1.4 * chop(time)) : -0.5;
       hand.rotation.set(lean, Math.PI, 0);
       hand.position.set(
-        GRIP.x + scrub * 0.09,
+        GRIP.x + (swung ? 0 : scrub * 0.09),
         Math.max(0.03, GRIP.y - Math.sin(lean) * reach),
         GRIP.z + Math.cos(lean) * reach,
       );

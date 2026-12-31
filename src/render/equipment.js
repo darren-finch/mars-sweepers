@@ -6,7 +6,7 @@ import { walkingHeight } from '../world/surface.js';
 import { cargoGeometry, factoryPaint } from './factory-art.js';
 import { batchModel, mk, tor, sph, cyl, box, WHITE, RUST, BLUE, GLOW } from './models.js';
 import { contractorFigure } from './cast.js';
-import { toolModel, viewScale } from './hand-tools.js';
+import { chop, SWUNG, toolModel, viewScale } from './hand-tools.js';
 import { weatherModel } from './look.js';
 import { paintedMaterial } from './kit.js';
 import { robotGeometry } from './robot-art.js';
@@ -198,7 +198,14 @@ export function createEquipment(root, world) {
       .set((hammer ? 0.12 : 0.16 - swing * 0.1) * width, hammer ? -0.3 + strike() : sweeping ? -0.1 : 0.05, 1)
       .normalize();
     tool.quaternion.setFromUnitVectors(axis, reach);
-    if (hammer) tool.rotateZ(-0.1);
+    if (SWUNG.has(id)) {
+      // Upright like the hammer, and brought down on the dust again and again.
+      const lift = sweeping ? (calm ? 0.35 : chop(time)) : 0.62;
+      tool.position.set(0.31 * width, -0.27 + bob, -0.5);
+      reach.set(0.15 * width, 0.12 - 0.62 * lift, 1).normalize();
+      tool.quaternion.setFromUnitVectors(axis, reach);
+    }
+    if (hammer || SWUNG.has(id)) tool.rotateZ(-0.1);
     tool.scale.setScalar(scale);
     tool.position.addScaledVector(reach, -tool.grip * scale);
     if (tool.disc && !calm) tool.disc.rotation.y = time * 8;

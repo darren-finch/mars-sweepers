@@ -100,7 +100,12 @@ const onTheBar = wear =>
 
 const CURL = 'hold';
 const BOSS = {
-  mug: { right: [-0.26, -0.33, 1.2], rightHand: CURL },
+  mug: {
+    right: [-0.29, -0.3, 1.17],
+    rightHand: CURL,
+    rightPalm: [-1, -0.12, 0],
+    rightWay: [0.12, -1, 0],
+  },
   board: { left: [0.2, -0.3, 1.06] },
   open: {
     left: [0.56, -0.3, 1.28],

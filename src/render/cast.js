@@ -44,22 +44,41 @@ export function hand(
   const out = side === 'right' ? -1 : 1;
   const pose = POSES[curl] ?? curl;
   const poses = Array.isArray(pose[0]) ? pose : [pose, pose, pose, pose];
-  g.box(glove, [0, 0.05, 0], [0.088, 0.105, 0.036], 0.011, [0, 0, 0], [0.86, 0.92]);
-  if (wear === 'suit') g.box(glove, [0, 0.052, 0.017], [0.07, 0.07, 0.016], 0.005);
+  // The palm is one rounded piece: narrow at the wrist, full at the heel, flat at the knuckles.
+  g.at(along([0, 1, 0])).loft(
+    glove,
+    [
+      [0, 0, -0.016, 0.03, 0.021],
+      [0, -0.001, 0.012, 0.037, 0.0225],
+      [0, -0.001, 0.045, 0.043, 0.021],
+      [0, 0, 0.08, 0.0445, 0.0185],
+      [0, -0.001, 0.1, 0.041, 0.0125],
+    ],
+    12,
+    2.7,
+  );
+  // A padded back on the suit, so it reads as a glove and not as a bare hand.
+  if (wear === 'suit')
+    g.box(glove, [0, 0.05, 0.0185], [0.062, 0.058, 0.012], 0.0045, [0, 0, 0], [0.86, 0.86]);
   const spread = poses[3][0] < 20;
   for (let i = 0; i < 4; i++) {
     const x = (i - 1.5) * 0.0215;
     const at = v3(x, 0.098 - abs(i - 1.4) * 0.004, -0.002);
     const finger = out < 0 ? i : 3 - i;
     const reach = [0.96, 1.05, 1, 0.8][finger];
+    const thick = [1, 1.03, 1, 0.9][finger];
     let angle = 0;
+    g.blob(glove, [x, at.y - 0.003, 0.0035], [0.0118, 0.0135, 0.0125], 0, 0, 2);
     [0.044, 0.031, 0.024].forEach((size, k) => {
       if (wrap) angle = around(wrap, x * out, at, size * reach, angle, k);
       else angle += (poses[finger][k] * PI) / 180;
       const way = v3(spread && poses[finger][0] < 20 ? x * 0.6 : 0, cos(angle), -sin(angle));
       const tip = at.clone().addScaledVector(way, size * reach);
-      const mid = at.clone().add(tip).multiplyScalar(0.5);
-      g.box(glove, mid.toArray(), [0.0195, size * reach + 0.007, 0.021], 0.005, [-angle, 0, 0]);
+      const [from, to] = [0.0114 - k * 0.0006, 0.0107 - k * 0.0008].map(r => r * thick);
+      g.tube(glove, at.toArray(), tip.toArray(), from, to, 8);
+      // A round joint fills the bend, and a round end closes the finger.
+      const end = k === 2 ? to : to * 1.03;
+      g.blob(glove, tip.toArray(), end, 0, 0, k === 2 ? 2 : 1);
       at.copy(tip);
     });
   }
@@ -68,9 +87,12 @@ export function hand(
     nail = [out * tx, 0.055 + ty, tz];
   if (wrap) [knuckle, nail] = thumbOver(wrap, out);
   // The ball of the thumb, so it grows out of the palm instead of sticking to it.
-  g.tube(glove, [out * 0.026, 0.012, -0.008], [out * 0.04, 0.04, -0.014], 0.019, 0.017, 6);
-  g.tube(glove, [out * 0.036, 0.026, -0.01], knuckle, 0.0165, 0.0135, 6);
-  g.tube(glove, knuckle, nail, 0.0135, 0.0105, 6);
+  const ball = [out * 0.031, 0.026, -0.01];
+  g.blob(glove, ball, [0.0185, 0.026, 0.0185], 0, 0, 2);
+  g.tube(glove, ball, knuckle, 0.0165, 0.0132, 8);
+  g.blob(glove, knuckle, 0.0142, 0, 0, 2);
+  g.tube(glove, knuckle, nail, 0.0132, 0.0112, 8);
+  g.blob(glove, nail, 0.0114, 0, 0, 2);
   if (!elbow) return g;
   const back = v3(...elbow).applyMatrix4(whole.clone().invert());
   const arm = back.length();
@@ -572,6 +594,8 @@ const MOODS = {
 };
 
 const WRIST = 1.1; // Radians.
+// The cup's handle: how thick it is, and how far it stands from the middle of the cup.
+const HANDLE = { r: 0.0085, out: 0.083 };
 
 function bossHead(h) {
   h.tube('skin', [0, 0.01, -0.03], [0, 0.005, 0.07], 0.062, 0.058, 9);
@@ -748,8 +772,8 @@ export function bossModel({ mug = false, board = false } = {}) {
       hand(palm, new T.Matrix4(), {
         wear: 'boss',
         side: name,
-        curl: curl === 'hold' ? [50, 60, 40] : curl,
-        scale: 1.02,
+        curl: curl === 'hold' ? 'rest' : curl,
+        wrap: curl === 'hold' ? { r: HANDLE.r, lean: 0 } : undefined,
       });
       if (s < 0) palm.box('dark', [0, -0.035, 0], [0.072, 0.03, 0.05], 0.006);
       hands[name][curl] = palm.object;
@@ -760,9 +784,22 @@ export function bossModel({ mug = false, board = false } = {}) {
   if (mug) {
     // Always upright. He has not spilled a drop since the merger.
     cup = g.joint();
-    cup.tube('blue', [0, 0, -0.05], [0, 0, 0.055], 0.041, 0.043, 10, 0.004);
-    cup.tube('ink', [0, 0, 0.05], [0, 0, 0.0565], 0.035, 0.035, 10);
-    cup.text('white', 'BCI', [0, -0.045, 0], 0.034);
+    cup.tube('blue', [0, 0, -0.058], [0, 0, 0.064], 0.045, 0.048, 12, 0.004);
+    cup.tube('ink', [0, 0, 0.058], [0, 0, 0.0655], 0.04, 0.04, 12);
+    cup.text('white', 'BCI', [0, -0.0495, 0.002], 0.038);
+    const { r, out } = HANDLE;
+    const loop = [
+      [-0.04, 0, 0.045],
+      [-out + 0.012, 0, 0.05],
+      [-out, 0, 0.038],
+      [-out, 0, -0.038],
+      [-out + 0.012, 0, -0.05],
+      [-0.04, 0, -0.045],
+    ];
+    loop.forEach((at, i) => {
+      if (i) cup.tube('blue', loop[i - 1], at, r, r, 7);
+      cup.blob('blue', at, r, 0, 0, 1);
+    });
   }
   if (board) {
     clip = g.joint();
@@ -819,6 +856,7 @@ export function bossModel({ mug = false, board = false } = {}) {
     rightPalm = [0, 0, 1],
     leftWay,
     rightWay,
+    sip = 0,
   } = {}) => {
     for (const [name, face] of Object.entries(moods)) face.visible = name === mood;
     head.object.rotation.set(...nod, 'ZYX');
@@ -826,7 +864,11 @@ export function bossModel({ mug = false, board = false } = {}) {
     const other = arm(parts.right, right, rightHand, rightPalm, rightWay);
     if (cup) {
       cup.object.visible = rightHand === 'hold';
-      cup.object.position.set(0, 0.12, -0.035).applyMatrix4(other);
+      // The handle sits in the fist, and the cup hangs level from it whatever the wrist does.
+      const [y, z] = middleOf({ r: HANDLE.r, lean: 0 }, 0);
+      const back = v3().setFromMatrixColumn(other, 2).setZ(0).normalize();
+      cup.object.position.set(0, y, z).applyMatrix4(other).addScaledVector(back, -HANDLE.out);
+      cup.object.rotation.set(sip, 0, Math.atan2(-back.y, -back.x));
     }
     if (!clip) return;
     const spot = v3(0, 0.1, 0)

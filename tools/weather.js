@@ -56,6 +56,9 @@ try {
         },
       };
     }
+    // Frozen first, or a last beat still on its way replaces the players.
+    game.freeze(true);
+    await new Promise(done => setTimeout(done, 400));
     const { state } = game;
     const { world, colony } = state;
     const [player] = state.players;
@@ -83,7 +86,6 @@ try {
       world.biome.findIndex(
         (b, id) => b === biome && id > 400 && Math.abs(direction(world, id)[1]) < 0.9 && open(id),
       );
-    game.freeze(true);
     colony.time = 0;
     for (let biome = 1; biome < 6; biome++) {
       const id =
