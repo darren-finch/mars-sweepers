@@ -138,6 +138,7 @@ export function createUI({
   shared = () => null,
   coop,
   testing,
+  playerName = () => null,
   together = () => null,
 }) {
   const options = [...document.querySelectorAll('#planets button')];
@@ -211,6 +212,7 @@ export function createUI({
       state,
       view: view(),
       frame,
+      who: playerName(),
       then() {
         milestones.hold(false);
         then?.();

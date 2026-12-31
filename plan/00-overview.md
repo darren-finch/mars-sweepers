@@ -44,8 +44,7 @@ Ledger, your BCI assistant, talks you through the job. The first release is Mars
 | Milestones | 100 achievements, colony projects, advancements, research; no long grind | 03, 08 |
 | Multiplayer | Designed in from the start. Email accounts, co-op for up to 4 players, OCI servers created with Terraform | 03, 09, 16, 17 |
 | Live site | The co-op machine can serve the game. Stage 11 stays parked with Babylon unless the owner asks | 15 |
-| Next build | Plan 27: terrain, collision, hands, tools, whirl grit, cinematics, speech sounds, testing skip, power lines, stuck fallback. Regions stay 12 m | 27 |
-| After 27 | Plan 28: exclusive alpha. Finished sign-in, live OCI servers, Windows accounts, profile, lifetime stats, account achievements, skins | 28 |
+| Next build | Plan 28: exclusive alpha. Finished sign-in, live OCI servers, Windows accounts, profile, lifetime stats, account achievements, skins | 28 |
 | Parked | Stage 9 balance, Stage 10 Babylon.js, plan 23 AI models | 10, 14, 23 |
 
 ## Documents
@@ -72,7 +71,7 @@ Ledger, your BCI assistant, talks you through the job. The first release is Mars
 | 24-solar-system-steam.md | Later worlds, freight, Steam client. Not a lore pass. Mars comes first |
 | 25-bci-mars.md | Built. The Mars lore and feel pass: opening, Ledger, Earth rocket, Super Senior Janitor. Refs in style-refs/plan-25 |
 | future/26-long-game.md | Future release: Mars postgame, Overtime Issue, later CEO. Keep updated as the game progresses |
-| 27-terrain-collision.md | Next: terrain, collision, hands, tools, whirl grit, cinematics, speech sounds, testing skip, power ghost lines, stuck fallback |
+| 27-terrain-collision.md | Built. Terrain, collision, hands, tools, whirl grit, cinematics, speech sounds, testing skip, power ghost lines, stuck fallback |
 | 28-alpha-profile.md | Exclusive alpha: finished sign-in, live OCI servers, Windows accounts, profile, lifetime stats, account achievements, skins |
 | 29-blueprints-logistics.md | Planned: Mk.3 logistics docks, crates, builder and logistics robots, blueprint ghosts, master builder drone, robot retirement |
 | 30-wildlife.md | Later: optional Martian wildlife, world difficulty, defense. Do not start unless the owner asks |
@@ -83,8 +82,7 @@ Ledger, your BCI assistant, talks you through the job. The first release is Mars
 
 | Order | Work |
 |---|---|
-| Now | Plan 27: terrain, collision, hands, tools, whirl grit, cinematics, speech sounds, testing skip, power lines, stuck fallback |
-| Next | Plan 28: sign-in, live OCI servers, Windows accounts, profile and skins |
+| Now | Plan 28: sign-in, live OCI servers, Windows accounts, profile and skins |
 | Later | Plan 29, then plan 30. Then the Mars postgame, solar-system release and CEO |
 | Parked | Balance, Babylon.js, AI models |
 

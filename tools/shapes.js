@@ -154,7 +154,8 @@ function solidParts(list, { skip = () => false, whole = false } = {}) {
     const [x, y, z] = bounds(points);
     const size = Math.max(x[1] - x[0], y[1] - y[0], z[1] - z[0]);
     if (y[1] < LOW || size < SMALL || width(points) < THIN) continue;
-    if (skip({ x: (x[0] + x[1]) / 2, y: (y[0] + y[1]) / 2, z: (z[0] + z[1]) / 2, wide: x[1] - x[0] })) continue;
+    if (skip({ x: (x[0] + x[1]) / 2, y: (y[0] + y[1]) / 2, z: (z[0] + z[1]) / 2, wide: x[1] - x[0] }))
+      continue;
     // Only the corners that stick out matter.
     let hull;
     for (const far of [WELD, WELD / 4]) {
@@ -180,7 +181,9 @@ function solidParts(list, { skip = () => false, whole = false } = {}) {
     .filter(points => {
       // Slivers a few centimetres thick do not survive rounding.
       const piece = pieceFrom(points);
-      return piece.over.length && piece.under.length && points.every(([x, y, z]) => y < topAt(piece, x, z) + 0.03);
+      return (
+        piece.over.length && piece.under.length && points.every(([x, y, z]) => y < topAt(piece, x, z) + 0.03)
+      );
     })
     .map(points => points.flat().map(v => Math.round(v * 100)));
 }

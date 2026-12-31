@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import { ACHIEVEMENTS } from '../src/data/achievements.js';
 import { LANDING } from '../src/data/landing.js';
 import { JETS, TOOLS, VEHICLES } from '../src/data/kit.js';
-import { PROPS } from '../src/data/scenery.js';
 import { park } from '../src/sim/fleet.js';
 import { generate } from '../src/world/generate.js';
 import { neighbours, regionAt } from '../src/world/grid.js';

@@ -8,11 +8,10 @@ Each change still ends with a playable build, tests, and a short changelog. Save
 
 | Order | Work | Plan |
 |---|---|---|
-| 1 | Terrain, collision, hands, tools, whirl grit, cinematics, speech sounds, testing skip, power lines, stuck fallback, toothbrush tank and packing | [27-terrain-collision.md](27-terrain-collision.md). Regions stay 12 m |
-| 2 | Exclusive alpha: sign-in, live OCI servers, Windows accounts, profile, stats, skins | [28-alpha-profile.md](28-alpha-profile.md) |
-| 3 | Mk.3 blueprints, logistics network, robot retirement | [29-blueprints-logistics.md](29-blueprints-logistics.md) |
-| 4 | Martian wildlife, world difficulty, defense | [30-wildlife.md](30-wildlife.md) |
-| 5 | Windows Tauri wrap, started because the owner asked | [24-solar-system-steam.md](24-solar-system-steam.md) |
+| 1 | Exclusive alpha: sign-in, live OCI servers, Windows accounts, profile, stats, skins | [28-alpha-profile.md](28-alpha-profile.md) |
+| 2 | Mk.3 blueprints, logistics network, robot retirement | [29-blueprints-logistics.md](29-blueprints-logistics.md) |
+| 3 | Martian wildlife, world difficulty, defense | [30-wildlife.md](30-wildlife.md) |
+| 4 | Windows Tauri wrap, started because the owner asked | [24-solar-system-steam.md](24-solar-system-steam.md) |
 
 Do not add Venus or another planet until the Mars first release is playable and the owner asks.
 
@@ -35,6 +34,6 @@ Do not add Venus or another planet until the Mars first release is playable and 
 
 ## Already built
 
-Stages 0 to 8 finished the first Mars game. Stages 12 and 13 added co-op. Plan 12, 13, 18, 19, 20 and 21 shipped HUD, factory panels, kit models, recorded sound, co-op polish and the main menu. Plan 25 rebuilt every model by hand, replaced the story with BCI, and added the opening, Ledger, the Earth rocket, Super Senior Janitor, building on dust, hovering jump jets and new weather.
+Stages 0 to 8 finished the first Mars game. Stages 12 and 13 added co-op. Plan 12, 13, 18, 19, 20 and 21 shipped HUD, factory panels, kit models, recorded sound, co-op polish and the main menu. Plan 25 rebuilt every model by hand, replaced the story with BCI, and added the opening, Ledger, the Earth rocket, Super Senior Janitor, building on dust, hovering jump jets and new weather. [Plan 27](27-terrain-collision.md) made collision match the picture, raised the hills and grouped the rocks, rebuilt the contractor and every tool in more detail, made the scenes livelier, and added testing worlds.
 
 Those briefs stay in the archive so a later change can still open the HUD pictures, menu pictures, or co-op notes. They are not current work.

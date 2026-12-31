@@ -32,7 +32,8 @@ let seq = 0,
   state,
   view;
 let coop = null, // The co-op world being played, if there is one.
-  together = null;
+  together = null,
+  profile = null; // The signed-in player's account, once there is a config.
 let mode = 'title',
   space = false,
   elapsed = 0,
@@ -56,6 +57,8 @@ const ui = createUI({
   together: () => together,
   shared: () => coop && `This world saves itself.`,
   coop: () => coopPage(),
+  // In a co-op world the server has the last word on what everyone is called.
+  playerName: () => (coop && state.players[0].name) || (profile?.signedIn && profile.name) || null,
   testing: more => (coop || !state?.colony.testing ? null : { ...testingTools, ...more }),
 });
 const sound = createSound();
@@ -450,6 +453,7 @@ await title();
 const config = await loadConfig();
 if (config) {
   const account = createAccount(config);
+  profile = account;
   const servers = createServers(config.servers, account);
   together = createTogether({
     account,

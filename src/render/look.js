@@ -207,7 +207,7 @@ export function skyReflection(ren) {
   );
   scene.add(dome);
   const maker = new T.PMREMGenerator(ren);
-  const { texture } = maker.fromScene(scene, 0.05);
+  const { texture } = maker.fromScene(scene, 0.04);
   maker.dispose();
   dome.geometry.dispose();
   dome.material.dispose();

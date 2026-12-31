@@ -1,10 +1,12 @@
 # 27. Terrain, collision, hands, tools, weather grit, cinematics, and testing skip
 
-Owner request, 31 December 2026, revised the same day. This is the next build. It adds a little more ground height, grouped rock and ice formations, and small terrain details, without taking much dust away. It makes collision match the drawn shapes, draws ghost power lines when looking at a grid, and sends a stuck contractor back to Landfall. It also fixes the boss’s cup grip, the contractor’s hands, tool orientation, and the neat spiral of grit around red-sand whirlwinds. The toothbrush tank drops to 2 kg. Q still packs the whole tank into the backpack at once, after a short delay that research can shorten. A second animation pass makes the cinematics livelier. The player and the boss get gibberish speech sounds. Ledger gets a short robotic chirp when he starts a line. A testing-only mode lets the owner step through the campaign and try every phase and tool without blockers.
+**Built on 31 December 2026.** What was tested and what is left over is in `CHANGELOG.md`.
+
+Owner request, 31 December 2026, revised the same day. It adds a little more ground height, grouped rock and ice formations, and small terrain details, without taking much dust away. It makes collision match the drawn shapes, draws ghost power lines when looking at a grid, and sends a stuck contractor back to Landfall. It also fixes the boss’s cup grip, the contractor’s hands, tool orientation, and the neat spiral of grit around red-sand whirlwinds. The toothbrush tank drops to 2 kg. Q still packs the whole tank into the backpack at once, after a short delay that research can shorten. A second animation pass makes the cinematics livelier. The player and the boss get gibberish speech sounds. Ledger gets a short robotic chirp when he starts a line. A testing-only mode lets the owner step through the campaign and try every phase and tool without blockers.
 
 Read `plan/01-lore.md`, `plan/02-world.md`, `plan/03-progression.md`, `plan/04-tools-and-vehicles.md`, `plan/06-factory.md`, `plan/09-technical.md`, `plan/16-coop.md` and `plan/25-bci-mars.md` with this file. Open the pictures in `plan/style-refs/plan-25/` before changing rocks, Landfall, restored bases, hands, tools, weather, or story scenes. Run `npm run hands`, `npm run story`, `npm run weather` and `npm run listen` after those look and sound changes.
 
-This work comes before the exclusive alpha (plan 28), logistics (plan 29) and wildlife (plan 30). Regions stay **12 m** across. Do not add Venus, postgame storms, wildlife, or Stage 9 balance in this pass. Saves today are version 17. Co-op protocol is 8.
+This work comes before the exclusive alpha (plan 28), logistics (plan 29) and wildlife (plan 30). Regions stay **12 m** across. Do not add Venus, postgame storms, wildlife, or Stage 9 balance in this pass. Saves were version 17 and the co-op protocol was 8 before this pass. They are now 18 and 9.
 
 ## Owner decisions
 
@@ -112,6 +114,8 @@ Keep models handmade in code, in the plan 25 look. This is not the parked AI mod
 - Wands, heat tools, the hammer, the monitor, the blower, bombs, pulses and orbital strike keep a readable working end, not a sideways broom pose.
 - Apply the same orientation to the first-person view, other contractors, parked or dropped tools if they show the held model, and `npm run hands`.
 
+**Added while building.** The owner asked for the whole contractor to be more high poly, so third person matches first person, and for a detail pass on every tool: ribbed grips, bolts, seams, hoses, gauges, wear and proper bristles. `npm run closeup` photographs them.
+
 **Whirl grit.** Break the neat spiral. Give each grain its own hashed offset in angle, radius, height, size and tumble, so the cloud looks thrown. Prefer irregular grit over identical square slabs. Keep the whirl readable and catchable. `npm run weather` after the change. Other local weathers keep their own look unless the same neat lattice shows up there too.
 
 **Toothbrush tank and packing.** The toothbrush holds 2 kg. Numbers live in `src/data/`. A full tank stops the brush until the player packs, dumps at a hub or hopper, or uses Dust tether. Q packs everything from the held tool tank into the backpack at once. The pack action takes about 0.8 seconds at the start. Add a Packing speed research line that shortens that delay. Put the timing in `src/data/`. On load, a tool that already holds more than its new cap keeps that dust until it is packed or emptied. The other Mk.1 tanks step up with the toothbrush: hand scrubber 8 kg, push broom 20 kg, wide broom 45 kg. The hand scrubber stays the first real tank upgrade. The start takes a bit longer. Campaign length stays close to today’s targets.
@@ -127,6 +131,8 @@ Keep every story line id. Keep first-person cameras. Skip, Creative skip, Contin
 - First-person hands fidget, grip and gesture instead of sitting still.
 - Walks, turns, door pushes, rocket boarding and the office promotion have follow-through, not a snap from pose to pose.
 - Keep the current storyboards. Do not add new plot. `npm run story` after the pass.
+
+The promotion name tag and the first line of the credits show the signed-in account’s name. Without a sign-in they say Player.
 
 Reduced motion keeps the short stills-and-captions version.
 
@@ -150,6 +156,7 @@ Creative already unlocks everything at Frostline. Testing skip keeps the campaig
   - Skip a cinematic, or play it.
 - No blockers: shop costs, lab costs, project deliveries, advancement goods, and “region must be clean” gates do not stop a skip. The owner can still choose to gather and pay if they want to feel that phase.
 - After a jump, the world matches that phase: colony level, advancements, tools that phase would have given, and the Earth rocket when that step is reached.
+- Going back to an earlier phase, or taking the current one from its beginning, starts the world over first. The button asks for a second press.
 - Testing worlds earn no achievements and are labelled Testing on the world list. They do not go to public co-op.
 - Contract and Creative stay as they are. Tests cover a skip from Landing to each later phase, and that a skipped world can still load.
 
@@ -187,4 +194,4 @@ Creative already unlocks everything at Frostline. Testing skip keeps the campaig
 - The player and the boss have gibberish speech while their lines type. Ledger plays a short robotic chirp when he starts a line, including over achievements. The chirp is not long enough to get annoying.
 - A testing world can jump through every campaign phase and grant that phase’s tools, with no resource or delivery blockers. Contract and Creative are unchanged. Testing worlds earn no achievements.
 - Regions stay 12 m. Old saves load. Tests, autopilot, `npm run look`, `npm run rocks`, `npm run hands`, `npm run story`, `npm run weather`, `npm run listen`, and `npm run coop-check` pass.
-- Plan 27 is the next build. Plan 26 lives in `plan/future/` and stays the long-game source of truth.
+- Plan 26 lives in `plan/future/` and stays the long-game source of truth.
