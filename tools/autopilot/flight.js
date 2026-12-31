@@ -124,7 +124,16 @@ async function checkLanding(page, planet) {
   await page.evaluate(async () => {
     const game = window.marsSweepers;
     await game.visit('dust');
-    await game.step(8, { sweep: true, move: 1, run: true });
+    // The toothbrush is soon full. Pack it into capsules until there is enough for a hammer.
+    const capsules = () => game.P.backpack.reduce((n, slot) => n + (slot?.item ? slot.n : 0), 0);
+    const sweep = () => game.step(0.5, { sweep: true, move: 1, run: true });
+    for (let tries = 0; capsules() < 24 && tries < 120; tries++) {
+      await sweep();
+      if (!game.state.inventory.packable) continue;
+      await game.command({ type: 'pack' });
+      await game.step(1, {});
+    }
+    for (let tries = 0; !game.state.inventory.packable && tries < 20; tries++) await sweep();
     await game.visit('landfall');
     await game.step(2.5, { move: 1, run: true });
     if (!game.P.tank || !game.state.inventory.atHub)
@@ -227,6 +236,16 @@ async function checkFactory(page, size, sheetPath) {
     const saved = await loadGame(size);
     saved.colony.hub.red = 1000;
     saved.players[0].owned = Array.from({ length: 25 }, (_, i) => i);
+    // Around the place where the visit to Landfall puts the player, close enough to board
+    // and far enough not to be parked on top of anyone.
+    const { VEHICLES } = await import('/src/data/kit.js');
+    const { radius } = saved.world;
+    const beside = (kind, i) => {
+      const x = [-1, 1, 0][i] * (VEHICLES[kind].size + 3);
+      const y = 21 + [0, 0, 1][i] * (VEHICLES[kind].size + 3);
+      const p = [x / radius, y / radius, 1];
+      return p.map(n => n / Math.hypot(...p));
+    };
     saved.colony.vehicles = ['scuttle', 'roller', 'hauler'].map((kind, i) => ({
       kind,
       id: i + 1,
@@ -234,9 +253,8 @@ async function checkFactory(page, size, sheetPath) {
       driver: null,
       tank: 0,
       cargo: {},
-      // Where the visit to Landfall puts the player, so each can be boarded in turn.
-      p: [0, Math.sin(21 / saved.world.radius), Math.cos(21 / saved.world.radius)],
-      forward: [0, -Math.cos(21 / saved.world.radius), Math.sin(21 / saved.world.radius)],
+      p: beside(kind, i),
+      forward: [0, -Math.cos(21 / radius), Math.sin(21 / radius)],
     }));
     saved.players[0].modules = ['drone'];
     await saveGame(saved);
@@ -270,10 +288,14 @@ async function checkFactory(page, size, sheetPath) {
       await game.equip(i);
       await frame();
     }
-    for (const vehicle of [1, 2, 3, null]) {
+    for (const vehicle of [1, 2, 3]) {
+      await game.visit('landfall');
       await game.command({ type: 'drive', vehicle });
       await frame();
+      await game.command({ type: 'drive', vehicle: null });
+      await frame();
     }
+    await game.visit('landfall');
     await game.equip(5);
     await frame();
   });
