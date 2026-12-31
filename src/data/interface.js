@@ -42,7 +42,6 @@ export const ACTIONS = [
   { id: 'hover', label: 'Hover, with jump jets', key: 'KeyH' },
   { id: 'recall', label: 'Recall', key: 'KeyR' },
   { id: 'records', label: 'Colony records', key: 'KeyJ' },
-  { id: 'talk', label: 'Hold to talk, in co-op', key: 'KeyC' },
 ];
 
 // Defaults that changed when the backpack moved to Tab. A saved key that still
@@ -148,7 +147,6 @@ export const SETTINGS = [
         text: percent,
       },
       { id: 'music', label: 'Music', value: 40, min: 0, max: 100, step: 5, text: percent },
-      { id: 'voice', label: 'Voice chat', value: 80, min: 0, max: 100, step: 5, text: percent },
       { id: 'wind', label: 'Wind', value: 60, min: 0, max: 100, step: 5, text: percent },
     ],
   },

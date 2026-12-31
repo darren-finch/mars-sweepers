@@ -1,4 +1,4 @@
-import { openShare, regionKg, stripsFor, touch } from '../src/sim/brush.js';
+import { openShare, patchesOf, regionKg, stripsFor, touch } from '../src/sim/brush.js';
 import { coverOf } from '../src/world/cover.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -433,4 +433,56 @@ test('2,000 Crumbs stay inside the simulation budget', () => {
     times[Math.floor(times.length * 0.99)] < 8,
     `${times[Math.floor(times.length * 0.99)]} ms at worst`,
   );
+});
+
+test('a robot never jumps, and only drives faster than it sweeps when it is on its way to dust', () => {
+  const s = setup();
+  put(s, 'dock', home, 5);
+  const crew = add(s, 'crumb', 6);
+  const last = new Map();
+  let most = 0;
+  run(s, 400, () => {
+    for (const robot of crew) {
+      const p = robotSpot(s.world, robot, s.colony.ticks);
+      const old = last.get(robot.id);
+      if (old) most = Math.max(most, Math.hypot(...p.map((n, k) => n - old[k])) * s.world.radius);
+      last.set(robot.id, p);
+    }
+  });
+  // Five metres a second is 8 cm a tick. Corners are cut, so allow a little more.
+  assert.ok(most < 0.25, `a Crumb moved ${most.toFixed(2)} m in one tick`);
+});
+
+test('a nearly clean region is swept patch by patch, not from end to end', () => {
+  const s = setup();
+  const region = s.world.biome.findIndex(
+    (tier, id) => id > 5000 && tier === 1 && !s.world.features[id] && !s.world.flags[id],
+  );
+  const order = sweepOrder('crumb');
+  const mask = touch(s, region).fill(0);
+  for (const from of [600, 4200]) for (let n = 0; n < 60; n++) mask[order[from + n]] = 255;
+  s.world.remaining[region] = Math.round((65535 * 120) / order.length);
+  const patches = patchesOf(s, 'crumb', region, [600, order.length], 60, 24);
+  assert.deepEqual(
+    patches.map(({ k0, k1 }) => [k0, k1]),
+    [
+      [600, 660],
+      [4200, 4260],
+    ],
+  );
+});
+
+test('a robot turns round at once when someone else cleans the region it is heading for', () => {
+  const s = setup();
+  put(s, 'dock');
+  const [robot] = add(s, 'crumb', 1);
+  while (robot.job.then !== 'sweep' || robot.job.end - s.colony.ticks < 30) run(s, 0.05);
+  const goal = robot.target;
+  s.world.remaining[goal] = 0;
+  const before = robotSpot(s.world, robot, s.colony.ticks);
+  run(s, 0.3);
+  assert.notEqual(robot.target, goal);
+  assert.ok(robot.target === null || s.world.remaining[robot.target] > 0);
+  const after = robotSpot(s.world, robot, s.colony.ticks);
+  assert.ok(Math.hypot(...after.map((n, k) => n - before[k])) * s.world.radius < 3);
 });

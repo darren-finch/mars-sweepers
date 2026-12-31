@@ -62,10 +62,10 @@ export function projectLine({ phase }, colony, count) {
   const rows = Object.entries(phase.cost);
   const share =
     rows.reduce((sum, [item, n]) => sum + Math.min(1, (phase.delivered[item] || 0) / n), 0) / rows.length;
-  const tail = phase.active ? '' : ' Start deliveries at the research lab.';
+  const tail = phase.active ? '' : ' Start the project at the research lab.';
   return {
     title: `${LEVELS[colony.level + 1]}, phase ${phase.index + 1} of 3: ${phase.name}`,
-    detail: `${amounts(phase.cost, phase.delivered)} delivered.${tail}`,
+    detail: `${amounts(phase.cost, phase.delivered)} ready.${tail}`,
     share,
   };
 }

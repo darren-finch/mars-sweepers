@@ -319,7 +319,7 @@ test('the server makes, lists, opens and restarts worlds over the network', asyn
       socket.on('message', (data, binary) => {
         if (!binary) {
           const message = JSON.parse(data);
-          if (message.t === 'chat' || message.t === 'signal') return;
+          if (message.t === 'chat') return;
           return resolve({ reason: message.reason });
         }
         resolve({ socket, ...unframe(data).message });

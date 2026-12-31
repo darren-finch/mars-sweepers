@@ -7,7 +7,7 @@ import { covers, createStation, needs, num, waiting } from './station.js';
 const card = (title, body, action = '', style = '') =>
   `<article class="${style}"><div><h3>${title}</h3>${body}</div>${action}</article>`;
 
-// The share of a phase that has been delivered, counting each item equally.
+// The share of a phase the hub already covers, counting each item equally.
 export function phaseShare({ cost, delivered }) {
   const rows = Object.entries(cost);
   return rows.reduce((sum, [item, n]) => sum + Math.min(1, (delivered[item] || 0) / n), 0) / rows.length;
@@ -25,20 +25,23 @@ function project({ state, button }) {
   let html = card(
     `${LEVELS[state.colony.level + 1]}, phase ${phase.index + 1} of 3: ${phase.name}`,
     `<p>${phase.reward}.</p><progress class="wide" value="${share}" max="1"></progress>`,
-    button(phase.active ? 'Stop deliveries' : 'Start deliveries', { type: 'project', active: !phase.active }),
+    button(phase.active ? 'Hold the project' : 'Start the project', {
+      type: 'project',
+      active: !phase.active,
+    }),
   );
   html +=
-    '<p>While deliveries are on, the project takes goods from the hub by itself. Pause an item to keep it for building.</p>';
+    '<p>Everything in the hub counts, and you can still build with it. The goods are only used when the whole phase is ready. Hold an item to stop the phase from using it.</p>';
   for (const [item, n] of Object.entries(phase.cost)) {
     const paid = phase.delivered[item] || 0;
     html += card(
       `${icon(item)}${ITEMS[item]}`,
-      `<p><b>${num(paid)} of ${num(n)}</b> delivered. The hub holds ${num(state.colony.hub[item])}.</p>
+      `<p><b>${num(paid)} of ${num(n)}</b> ready. The hub holds ${num(state.colony.hub[item])}.</p>
         <progress value="${paid}" max="${n}"></progress>`,
       button(
-        phase.paused.includes(item) ? 'Resume' : 'Pause',
+        phase.paused.includes(item) ? 'Use it' : 'Hold',
         { type: 'pauseItem', item },
-        { disabled: paid >= n, style: 'quiet' },
+        { style: 'quiet' },
       ),
     );
   }
@@ -98,9 +101,9 @@ export function createLab({ send, close }) {
       if (row) return row.cap ? `${row.name} is now rank ${command.rank}.` : `${row.name} is unlocked.`;
       const { phase } = state.progress;
       if (command.type === 'project')
-        return phase?.active ? 'Deliveries have started.' : 'Deliveries have stopped.';
+        return phase?.active ? 'The project is running.' : 'The project is on hold.';
       const paused = phase?.paused.includes(command.item);
-      return `${ITEMS[command.item]} deliveries are ${paused ? 'paused' : 'running again'}.`;
+      return paused ? `${ITEMS[command.item]} is on hold.` : `${ITEMS[command.item]} counts again.`;
     },
   });
 }

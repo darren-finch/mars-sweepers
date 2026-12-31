@@ -7,6 +7,15 @@ export const COOP = {
   maxCatchUp: 15,
   // A contractor whose browser goes quiet for this long stands still.
   quietTicks: 15,
+  // How far behind the server the others, robots and belts are drawn, in ticks. It grows
+  // towards the second number when messages arrive unevenly.
+  playbackTicks: 7,
+  playbackMost: 24,
+  // Messages remembered for that, and the furthest anyone can move between two of them.
+  trackLength: 40,
+  travelMetres: 12,
+  // Dust this screen has swept stays swept for this long while the server catches up.
+  holdMs: 500,
   // Movement waiting on the server beyond this is worked off at double speed, but
   // only to make up time that was really lost. This is what stops speed cheats.
   backlogTicks: 9,

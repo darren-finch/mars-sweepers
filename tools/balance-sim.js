@@ -193,7 +193,7 @@ export function simulate(planet, options = {}) {
         const { phase } = view();
         const cost = {};
         for (const [key, n] of Object.entries(phase.cost)) {
-          const rest = n - (phase.delivered[key] || 0);
+          const rest = n - (phase.paid[key] || 0);
           if (rest > 0) cost[key] = rest;
         }
         prepare(cost);

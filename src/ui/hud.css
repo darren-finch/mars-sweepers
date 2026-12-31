@@ -336,12 +336,15 @@
   white-space: nowrap;
 }
 
+/* Down the right-hand side, between the survey ring and the key hints. */
 #chat {
   position: absolute;
-  left: var(--edge);
-  bottom: calc(var(--edge) + 168px);
-  width: min(360px, 42vw);
+  right: var(--edge);
+  bottom: calc(var(--edge) + 372px);
+  width: min(320px, 30vw);
   display: grid;
+  justify-items: end;
+  text-align: right;
   gap: 6px;
   pointer-events: none;
 }
@@ -382,10 +385,6 @@
   font:
     700 22px/1 'Barlow Condensed',
     sans-serif;
-}
-.touch #chat {
-  bottom: calc(var(--edge) + 210px);
-  width: min(280px, 58vw);
 }
 
 /* Tool in hand and its tank */

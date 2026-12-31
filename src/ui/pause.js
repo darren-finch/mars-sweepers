@@ -210,13 +210,6 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase, coop }) {
         { className: 'set' },
         element('span', { textContent: person.host ? `${person.name}, host` : person.name }),
       );
-      if (person.id !== info.self) {
-        const mute = element('button', {
-          textContent: person.muted ? 'Unmute' : 'Mute',
-          onclick: () => info.mute(person.id, !person.muted),
-        });
-        row.append(mute);
-      }
       if (info.host && person.id !== info.self) {
         row.append(
           element('button', { textContent: 'Kick', onclick: () => info.kick(person.id) }),
@@ -225,18 +218,6 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase, coop }) {
       }
       body.append(row);
     }
-    const openMic = element('input', { type: 'checkbox', className: 'switch' });
-    openMic.checked = info.openMic;
-    openMic.onchange = () => info.setOpenMic(openMic.checked);
-    body.append(
-      element('div', { className: 'set' }, element('span', { textContent: 'Open microphone' }), openMic),
-    );
-    if (info.mic === 'denied')
-      body.append(element('p', { textContent: 'The microphone is off. Text chat still works.' }));
-    if (info.voiceFailed)
-      body.append(
-        element('p', { textContent: 'Voice could not connect to everyone. Text chat still works.' }),
-      );
     if (info.host && info.bans.length) {
       body.append(element('h3', { textContent: 'Banned' }));
       for (const ban of info.bans) {

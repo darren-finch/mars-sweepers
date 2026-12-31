@@ -245,7 +245,7 @@ function build(state, { kind, cell, rotation, deck = 1, mk = BUILDINGS[kind]?.ti
 }
 
 function connect(state, command) {
-  const { from = null, to = null, mk = 1, filter = null } = command;
+  const { mk = 1, filter = null } = command;
   const { colony } = state;
   validate(colony, 'belt', mk);
   check(filter === null || Object.hasOwn(ITEMS, filter), 'Unknown cargo.');
@@ -259,8 +259,6 @@ function connect(state, command) {
     mk,
     filter,
     ...line,
-    from: line.from ?? from,
-    to: line.to ?? to,
     segments: [],
     planned: true,
     cost,

@@ -39,18 +39,23 @@ test('new contractors start with one brush; existing kit survives initialisation
   assert.equal(view().advancements.find(a => a.key === 'scrubber').command.type, 'advance');
 });
 
-test('only active projects take stock; partial deliveries, pauses and phase rewards persist', () => {
+test('a project shares the goods in the hub, and only uses them when a whole phase is ready', () => {
   const { state, colony, view, send } = setup();
   const initial = required(state);
   colony.hub.red = 500;
   progress(state);
   assert.equal(colony.hub.red, 500);
   send({ type: 'project', active: true });
-  assert.equal(required(state).red, initial.red - 500);
+  // Counted, but still there to build with.
   assert.equal(view().phase.delivered.red, 500);
-  assert.equal(colony.hub.red, 0);
-  colony.hub.red = 19500;
+  assert.equal(colony.hub.red, 500);
+  assert.equal(required(state).red, initial.red);
+  colony.hub.red -= 200;
   progress(state);
+  assert.equal(view().phase.delivered.red, 300);
+  colony.hub.red = 20050;
+  progress(state);
+  assert.equal(colony.hub.red, 50);
   assert.equal(colony.smelterRevealed, true);
   assert.ok(!colony.advancements.includes('smelter'));
   assert.equal(view().advancements.find(a => a.key === 'smelter').command, null);
@@ -65,12 +70,13 @@ test('only active projects take stock; partial deliveries, pauses and phase rewa
   initProgress(state);
   assert.deepEqual(view().phase.paused, ['brick']);
   assert.equal(colony.hub.brick, 4001);
-  assert.equal(colony.hub.salvage, 10);
+  assert.equal(colony.hub.salvage, 70, 'nothing leaves while one item is held');
   send({ type: 'project', active: false });
   send({ type: 'pauseItem', item: 'brick' });
   assert.equal(colony.level, 0);
   send({ type: 'project', active: true });
   assert.equal(colony.hub.brick, 1);
+  assert.equal(colony.hub.salvage, 10);
   assert.equal(colony.level, 1);
   assert.equal(view().phase.active, false);
   assert.deepEqual(state.players[0].owned, [0, 4]);

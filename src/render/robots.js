@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { calm } from '../core/util.js';
 import { LANDING } from '../data/landing.js';
-import { ROBOTS } from '../data/robots.js';
+import { ROBOT, ROBOTS } from '../data/robots.js';
 import { robotSpot } from '../sim/robot-motion.js';
 import { siteOf } from '../world/lattice.js';
 import { regionAt } from '../world/grid.js';
@@ -12,9 +12,7 @@ import { cargoGeometry, factoryPaint } from './factory-art.js';
 import { robotBrush, robotGeometry } from './robot-art.js';
 import { walkingHeight } from './scenery.js';
 
-const PARK = { crumb: 2.9, mop: 6.5, orbital: 9 }; // Metres from a dock or hub when waiting.
-const HUB_PARK = 17;
-const EASE = 7;
+const EASE = 12; // The path is already continuous. This only rounds off its corners.
 const JUMP = 45; // Metres. Further than this is a new arrival, not a movement.
 const FLIGHT = 2.1; // Seconds a capsule spends in the air.
 const DOT = [0x7cc8ff, 0xffb35c, 0xffffff];
@@ -125,7 +123,7 @@ export function createRobots(world, root, relief) {
     return batches.get(key);
   }
 
-  // Waiting robots stand around their dock or outside a base, not on one spot.
+  // Robots waiting in a save from before jobs said where: around their dock, or a base.
   const homes = new Set(world.sites.slice(0, 4).map(site => site.id));
   function parked(robot) {
     const dock = sites.get(robot.dock);
@@ -133,7 +131,7 @@ export function createRobots(world, root, relief) {
     const angle = robot.id * 2.4;
     const atHub = homes.has(robot.at);
     const metres =
-      (dock?.region === robot.at ? PARK[robot.kind] : atHub ? HUB_PARK : 0) + (robot.id % 3) * 0.5;
+      (dock?.region === robot.at ? ROBOT.park[robot.kind] : atHub ? ROBOT.hubPark : 0) + (robot.id % 3) * 0.5;
     up.fromArray(home);
     side.set(0, 1, 0).cross(up);
     if (side.lengthSq() < 1e-4) side.set(1, 0, 0);
@@ -147,10 +145,14 @@ export function createRobots(world, root, relief) {
   }
 
   function place(robot, ticks, dt) {
-    const { kind, mk, job } = robot;
+    const { kind, mk } = robot;
     const { size, hover = 0 } = ROBOTS[kind];
-    const moving = job.type === 'drive' || job.type === 'sweep';
-    if (moving) goal.fromArray(robotSpot(world, robot, ticks));
+    // In co-op the next job arrives before it begins. Finish the one on screen first.
+    const shown = bodies.get(robot.id)?.shown;
+    if (shown && robot.job.start > ticks) robot = shown;
+    const { job } = robot;
+    const placed = job.type === 'drive' || job.type === 'sweep' || job.p;
+    if (placed) goal.fromArray(robotSpot(world, robot, ticks));
     else parked(robot);
     let body = bodies.get(robot.id);
     const fresh = !body;
@@ -158,6 +160,7 @@ export function createRobots(world, root, relief) {
       body = { p: goal.clone(), forward: new T.Vector3(0, 1, 0), height: 0, spin: robot.id, wait: 0 };
       bodies.set(robot.id, body);
     }
+    body.shown = robot;
     const { p, forward } = body;
     const gap = p.distanceTo(goal) * world.radius;
     const share = gap > JUMP ? 1 : 1 - Math.exp(-dt * EASE);
@@ -247,7 +250,7 @@ export function createRobots(world, root, relief) {
     dots.visible = orbit && !regions;
     if (orbit) return drawDots(state.robotDots ?? []);
     const { nearRobots, colony } = state;
-    const ticks = colony.time * LANDING.hz;
+    const ticks = colony.playTicks ?? colony.time * LANDING.hz;
     if (layout !== colony.buildings) {
       layout = colony.buildings;
       sites = new Map(layout.map(b => [b.id, b]));

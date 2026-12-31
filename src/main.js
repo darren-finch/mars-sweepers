@@ -21,7 +21,6 @@ import { regionAt } from './world/grid.js';
 import { createAccount } from './net/account.js';
 import { createServers, loadConfig } from './net/servers.js';
 import { joinWorld } from './net/session.js';
-import { createVoice } from './net/voice.js';
 import { chatLine, createChat } from './ui/chat.js';
 import { createTogether } from './ui/together.js';
 
@@ -57,10 +56,7 @@ const ui = createUI({
   coop: () => coopPage(),
 });
 const sound = createSound();
-const muted = new Set();
 const chat = createChat({ send: text => coop?.talk(text) });
-let voice = null;
-let openMic = false;
 onSettings(configure);
 onSettings(({ fps }) => {
   document.getElementById('fps').hidden = !fps;
@@ -88,7 +84,8 @@ function apply(snapshot) {
   if (robots) {
     for (const id of robots.gone) state.nearRobots.delete(id);
     for (const robot of robots.near) state.nearRobots.set(robot.id, robot);
-    for (const shot of robots.shots) view.launch(shot, state.colony.time);
+    const { playTicks, time } = state.colony;
+    for (const shot of robots.shots) view.launch(shot, playTicks ? playTicks / LANDING.hz : time);
     if (robots.shots.length) sound.shots(robots.shots, state);
   }
   for (const [id, remaining, mask] of changes) {
@@ -241,7 +238,6 @@ async function joinCoop(account, servers, code) {
       for (const id of ids) view?.changed(id);
     },
     hear: message => {
-      if (message.t === 'signal') return voice?.hear(message);
       const line = chatLine(message);
       if (!line) return;
       chat.add(line);
@@ -265,14 +261,6 @@ async function joinCoop(account, servers, code) {
   ui.message('Invite code is on the Co-op page of the pause menu.');
   chat.show(true);
   ui.arrive(state, { host: session.host });
-  voice = createVoice({
-    signal: (to, data) => session.signal(to, data),
-    volume: () => settings.voice / 100,
-  });
-  voice.see(
-    state.players.map(player => player.id),
-    state.players[0].id,
-  );
 }
 function coopPage() {
   if (!coop || !state) return null;
@@ -287,20 +275,7 @@ function coopPage() {
       id: player.id,
       name: player.name,
       host: !!player.host || (coop.host && player.id === self.id),
-      muted: muted.has(player.id),
     })),
-    mic: voice?.mic ?? 'off',
-    openMic,
-    voiceFailed: voice?.failed() ?? false,
-    mute(id, on) {
-      if (on) muted.add(id);
-      else muted.delete(id);
-      voice?.mute(id, on);
-    },
-    setOpenMic(on) {
-      openMic = on;
-      voice?.setOpen(on);
-    },
     kick: id => command({ type: 'kick', id }),
     async ban(id) {
       const person = state.players.find(player => player.id === id);
@@ -315,10 +290,6 @@ function coopPage() {
 }
 async function leaveCoop(reason) {
   if (!coop) return;
-  voice?.stop();
-  voice = null;
-  openMic = false;
-  muted.clear();
   chat.clear();
   coop.leave();
   coop = null;
@@ -371,6 +342,7 @@ function frame(now) {
       const ticks = Math.floor(elapsed);
       elapsed -= ticks;
       coop.step(ticks, {}, ui.watching);
+      coop.replay();
     }
     ui.story();
     sound.update({ playing: false, music: false, state });
@@ -389,7 +361,7 @@ function frame(now) {
   elapsed -= ticks;
   if (coop) {
     coop.step(ticks, space ? {} : input, ui.watching);
-    state.colony.drawTicks = (coop.drawn ?? state.colony.ticks) + elapsed;
+    coop.replay();
   } else {
     state.colony.drawTicks = state.colony.ticks + elapsed;
     if (ticks || input.yaw || input.pitch)
@@ -414,13 +386,7 @@ function frame(now) {
     time: state.colony.time,
   });
   ui.update(state, space);
-  if (coop) {
-    chat.tick();
-    voice?.see(
-      state.players.map(player => player.id),
-      state.players[0].id,
-    );
-  }
+  if (coop) chat.tick();
   if (!coop && state.colony.time - lastSave >= LANDING.autosave) {
     lastSave = state.colony.time;
     save(true).catch(console.error);
@@ -438,14 +404,9 @@ document.addEventListener(
       event.preventDefault();
       chat.open();
     }
-    if (event.code === settings.keys.talk && !chat.typing && !event.repeat) voice?.hold(true);
   },
   true,
 );
-document.addEventListener('keyup', event => {
-  if (event.code === settings.keys.talk) voice?.hold(false);
-});
-onSettings(() => voice?.setVolume());
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   sound.update({ playing: false });

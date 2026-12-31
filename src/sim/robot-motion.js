@@ -55,28 +55,66 @@ const STEP = 16;
 export const sweepOrder = kind => pattern(kind).order;
 
 // Two directions across each region, matching the hexagon above.
+function frameAt(world, region) {
+  const o = centre(world, region);
+  const rim = corners(world, region);
+  const middle = rim[1].map((v, k) => (v + rim[2][k]) / 2);
+  return [o, rim[0].map((v, k) => v - o[k]), middle.map((v, k) => (v - o[k]) / sin(PI / 3))];
+}
 const frames = new WeakMap();
 function frameOf(world, job) {
   let frame = frames.get(job);
-  if (!frame) {
-    const o = centre(world, job.region);
-    const rim = corners(world, job.region);
-    const middle = rim[1].map((v, k) => (v + rim[2][k]) / 2);
-    frame = [o, rim[0].map((v, k) => v - o[k]), middle.map((v, k) => (v - o[k]) / sin(PI / 3))];
-    frames.set(job, frame);
-  }
+  if (!frame) frames.set(job, (frame = frameAt(world, job.region)));
   return frame;
 }
 
-function sweeping(world, { kind, job }, t) {
+// Metres of driving for each brush cell along the strips.
+const AREA = (3 * Math.sqrt(3) * REGION ** 2) / 2;
+export const metresPerCell = kind => AREA / cells / ROBOTS[kind].lane;
+
+// Where a robot stands with k cells of the pattern behind it.
+export const stripSpot = (world, kind, region, k) => along(kind, k, frameAt(world, region));
+
+function along(kind, k, [o, x, y]) {
   const { line } = pattern(kind);
-  const n = (job.k0 + (job.k1 - job.k0) * t) / STEP;
+  const n = k / STEP;
   const i = min(line.length / 2 - 2, floor(n));
   const f = min(1, n - i);
   const u = line[2 * i] * (1 - f) + line[2 * i + 2] * f,
     v = line[2 * i + 1] * (1 - f) + line[2 * i + 3] * f;
-  const [o, x, y] = frameOf(world, job);
   return unit([o[0] + u * x[0] + v * y[0], o[1] + u * x[1] + v * y[1], o[2] + u * x[2] + v * y[2]]);
+}
+
+const mixed = (a, b, t) => unit(a.map((v, n) => v * (1 - t) + b[n] * t));
+
+// A sweep is a list of patches: strips from k0 to k1, between t0 and t1 ticks into the job.
+// In between, the robot drives straight to the next dusty patch.
+function sweeping(world, { kind, job }, tick) {
+  const frame = frameOf(world, job);
+  if (!job.patches) return along(kind, job.k0 + (job.k1 - job.k0) * progressOf(job, tick), frame);
+  const t = max(0, tick - job.start);
+  let before = job.from,
+    since = 0;
+  for (const [k0, k1, t0, t1] of job.patches) {
+    if (t < t0) return mixed(before, along(kind, k0, frame), (t - since) / (t0 - since));
+    if (t < t1) return along(kind, k0 + ((k1 - k0) * (t - t0)) / (t1 - t0), frame);
+    before = along(kind, k1, frame);
+    since = t1;
+  }
+  return before;
+}
+
+// How many cells of the pattern a sweep has passed by now.
+export function cellsDone(job, tick) {
+  if (tick >= job.end) return job.k1;
+  if (!job.patches) return floor(job.k0 + (job.k1 - job.k0) * progressOf(job, tick));
+  const t = tick - job.start;
+  let k = job.k0;
+  for (const [k0, k1, t0, t1] of job.patches) {
+    if (t < t0) break;
+    k = t >= t1 ? k1 : floor(k0 + ((k1 - k0) * (t - t0)) / (t1 - t0));
+  }
+  return k;
 }
 
 function between({ centres }, a, b, t) {
@@ -92,20 +130,20 @@ export const progressOf = (job, tick) =>
 // regions instead of each middle.
 export function robotSpot(world, robot, tick) {
   const { job, at } = robot;
-  const t = progressOf(job, tick);
-  if (job.type === 'sweep') return sweeping(world, robot, t);
-  if (job.type !== 'drive' || job.path.length < 2) return between(world, at, at, 0);
+  if (job.type === 'sweep') return sweeping(world, robot, tick);
+  if (job.type !== 'drive') return job.p ?? between(world, at, at, 0);
   const { path } = job;
+  const t = progressOf(job, tick);
   const last = path.length - 1;
-  if (ROBOTS[robot.kind].hover) return between(world, path[0], path[last], t);
-  const along = t * last;
-  const i = min(last - 1, floor(along));
-  const f = along - i;
-  // Straight through the middle at both ends, and from edge to edge in between.
-  if ((i === 0 && f < 0.5) || (i === last - 1 && f >= 0.5)) return between(world, path[i], path[i + 1], f);
+  // Every drive starts where the robot stood and ends where its next job begins.
+  const point = i => (i === 0 && job.from) || (i === last && job.to) || between(world, path[i], path[i], 0);
+  if (!last || ROBOTS[robot.kind].hover) return mixed(point(0), job.to ?? point(last), t);
+  const way = t * last;
+  const i = min(last - 1, floor(way));
+  const f = way - i;
+  // Straight at both ends, and from edge to edge in between.
+  if ((i === 0 && f < 0.5) || (i === last - 1 && f >= 0.5)) return mixed(point(i), point(i + 1), f);
   const k = f < 0.5 ? i : i + 1;
   const g = f < 0.5 ? f + 0.5 : f - 0.5;
-  const a = between(world, path[k - 1], path[k], 0.5),
-    b = between(world, path[k], path[k + 1], 0.5);
-  return unit(a.map((v, n) => v * (1 - g) + b[n] * g));
+  return mixed(mixed(point(k - 1), point(k), 0.5), mixed(point(k), point(k + 1), 0.5), g);
 }

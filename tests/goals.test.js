@@ -168,12 +168,12 @@ test('banners show every achievement first, then only the newest goal of each ki
   assert.equal(shown.filter(text => text.startsWith('assigned phase')).length, 1);
 });
 
-test('the colony bar names the level, the phase and what is delivered, then counts regions', () => {
+test('the colony bar names the level, the phase and what is ready, then counts regions', () => {
   const { state, colony, player } = setup();
   colony.project.delivered = { red: 4200 };
   const line = projectLine(progressView(state, player), colony, world.count);
   assert.equal(line.title, 'Foundry, phase 1 of 3: Clear the furnace hall');
-  assert.equal(line.detail, '4,200 of 20,000 kg red dust delivered. Start deliveries at the research lab.');
+  assert.equal(line.detail, '4,200 of 20,000 kg red dust ready. Start the project at the research lab.');
   assert.ok(Math.abs(line.share - 0.21) < 1e-9);
   colony.level = 4;
   const last = projectLine(progressView(state, player), colony, world.count);

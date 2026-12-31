@@ -322,7 +322,8 @@ export function createView(world) {
       if (d >= chute) return { cell: hub, id: 1 };
       if (!above(d)) return ground(clear, d);
       const found = standing();
-      if (found) return found;
+      // Which side of a building the eye landed on, for picking one of its ports.
+      if (found) return { ...found, p };
       clear = d;
     }
     for (let d = close + 3; d <= reach; d += 3) {
@@ -340,7 +341,7 @@ export function createView(world) {
       look(far);
       const cell = cellAt(world, p);
       const b = buildingAt(colony, cell);
-      return { cell, id: b?.id ?? null };
+      return { cell, id: b?.id ?? null, p };
     }
   }
   function flash(id) {

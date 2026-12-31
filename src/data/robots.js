@@ -86,6 +86,13 @@ export const ROBOT = {
   buffer: [0, 2000, 4000, 8000, 15000, 30000],
   radius: [0, 300, 330, 360, 400, 450],
   unloadSeconds: 3,
+  // Where robots wait: metres from the middle of their dock, by kind, or from a hub.
+  park: { crumb: 2.9, mop: 6.5, orbital: 9 },
+  hubPark: 17,
+  // Bare ground longer than this along a strip is driven over, not swept, in metres.
+  bare: 1.5,
+  // The most separate patches one job sweeps.
+  patches: 24,
   // However strong it is, a robot spends at least this long over a region, in seconds.
   leastSweep: 1,
   // Hoppers, by Mk: capsules caught in a minute. Below Mk.3 they catch nothing.

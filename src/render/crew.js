@@ -175,12 +175,14 @@ export function createCrew(world, root, pins) {
       }
       member ??= enter(player);
       const { p, forward, whole, body, tag } = member;
-      goal.fromArray(player.p);
+      // Already smoothed between two messages, or eased here when it is not.
+      const seen = player.shown ?? player;
+      goal.fromArray(seen.p);
       const gap = goal.distanceTo(p) * world.radius;
-      const share = gap > JUMP ? 1 : 1 - Math.exp(-dt * EASE);
+      const share = player.shown || gap > JUMP ? 1 : 1 - Math.exp(-dt * EASE);
       p.lerp(goal, share).normalize();
-      forward.lerp(goal.fromArray(player.forward), share);
-      member.altitude += (player.altitude - member.altitude) * share;
+      forward.lerp(goal.fromArray(seen.forward), share);
+      member.altitude += (seen.altitude - member.altitude) * share;
       const step = gap > JUMP ? 0 : gap * share;
       member.walked += step;
       member.speed += ((dt ? step / dt : 0) - member.speed) * 0.2;

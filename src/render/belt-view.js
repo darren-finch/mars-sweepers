@@ -92,7 +92,7 @@ export function beltView(site) {
 
   function update({ ticks, drawTicks, activeBelts }) {
     old = null;
-    // Co-op beats arrive slower than the screen. Draw from the local clock between them.
+    // The clock and the report always belong to the same moment, in co-op as well.
     const shown = drawTicks ?? ticks;
     if (lastReport === activeBelts && lastTicks === shown) return;
     lastTicks = shown;

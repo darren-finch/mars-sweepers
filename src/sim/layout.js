@@ -366,7 +366,7 @@ function openGround({ world, colony }) {
 
 // A* over cell, deck and heading. Belts turn by 60 degrees at most, and only a
 // ramp tower changes their height. The search never touches a planet-sized table.
-function search({ world }, { ringOf, free, ramps }, starts, target, arrived, reach) {
+function search({ world }, { ringOf, free, ramps }, starts, target, arrived, reach, straight) {
   const steps = stepsTo(world, target);
   const estimate = cell => Math.max(0, steps(cellPoint(world, cell)) - reach);
   const best = new Map();
@@ -409,7 +409,8 @@ function search({ world }, { ringOf, free, ramps }, starts, target, arrived, rea
     }
     const ring = ringOf(cell);
     const level = climbs ? 2 * ramp.deck + 1 - deck : deck;
-    for (const turn of climbs ? [0] : [0, 1, 5]) {
+    // A belt the player has turned leaves exactly the way it was pointed.
+    for (const turn of climbs || (straight && !node.from) ? [0] : [0, 1, 5]) {
       const next = ring[(heading + turn) % 6];
       if (!free(next, level)) continue;
       const on = (ringOf(next).indexOf(cell) + 3) % 6;
@@ -454,17 +455,50 @@ function aimed(world, b, which, cell) {
   return docks[which].filter(d => d.cell === cell);
 }
 
+// The mouth of a building closest to a point on the ground or on its walls. Looking
+// at a machine's back means its input, even though the port stands a metre outside.
+export function nearestMouth(world, b, p) {
+  const { inputs, outputs } = docksOf(world, b);
+  let best = null,
+    least = Infinity;
+  for (const [which, list] of [
+    ['outputs', outputs],
+    ['inputs', inputs],
+  ])
+    for (const dock of list) {
+      const away = Math.hypot(...mix(cellPoint(world, dock.cell), p, 1, -1));
+      if (away >= least - 1e-12) continue;
+      least = away;
+      best = { which, dock };
+    }
+  return best;
+}
+
+// The free port standing on a cell, for a click on the ground right in front of it.
+export function mouthAt({ world, colony }, cell, which) {
+  for (const b of colony.buildings) {
+    const docks = docksOf(world, b);
+    for (const list of which ? [which] : ['outputs', 'inputs'])
+      if (docks[list].some(dock => dock.cell === cell && !isTaken(colony, dock))) return b;
+  }
+  return null;
+}
+
 // The first click may be an input. Goods still flow from an output, so the
 // hammer swaps the two clicks before it asks for a route.
 export function beltClick(state, spec) {
   const { colony } = state;
   const source = occupancy(colony).byId.get(spec.from);
-  if (source && !source.path && source.kind !== 'hub') {
+  if (source && !source.path) {
     const docks = docksOf(state.world, source);
-    const aimedIn = spec.fromCell != null && docks.inputs.some(dock => dock.cell === spec.fromCell);
-    const aimedOut = spec.fromCell != null && docks.outputs.some(dock => dock.cell === spec.fromCell);
-    if ((aimedIn && !aimedOut) || (!docks.outputs.length && docks.inputs.length))
-      return { sink: true, source };
+    const aimedIn = docks.inputs.filter(dock => dock.cell === spec.fromCell);
+    const aimedOut = docks.outputs.some(dock => dock.cell === spec.fromCell);
+    if ((aimedIn.length && !aimedOut) || (!docks.outputs.length && docks.inputs.length)) {
+      const free = (aimedIn.length ? aimedIn : docks.inputs).filter(dock => !isTaken(colony, dock));
+      // Stacked inputs share a cell. Take the height the player chose, or the lowest open one.
+      const dock = free.find(d => d.deck === spec.start) ?? free[0];
+      return { sink: true, source, dock, reason: dock ? undefined : 'All inputs are connected.' };
+    }
   }
   return beltStart(state, spec);
 }
@@ -479,6 +513,7 @@ export function beltEnds(state, first, second) {
     port: second.port,
   });
   if (a.sink && b.sink) return { reason: 'Both ends take goods in.' };
+  if (a.sink && a.reason) return { reason: a.reason };
   if (!a.sink && !b.sink && a.reason) return { reason: a.reason };
   if (a.sink && !b.sink && b.reason) return { reason: b.reason };
   if (!a.sink && b.sink === false && second.to != null) {
@@ -507,7 +542,7 @@ export function beltEnds(state, first, second) {
 // never starts an impossible run.
 export function beltStart(
   state,
-  { from = null, fromCell, start = 1, port = null },
+  { from = null, fromCell, start = 1, port = null, heading = null },
   ground = openGround(state),
 ) {
   const { world, colony } = state;
@@ -516,7 +551,7 @@ export function beltStart(
   if (!validDeck(start)) return { reason: 'Choose a height from 1 to 4 m.' };
   if (from != null ? !source : !validCell(world, fromCell)) return { reason: 'Choose a starting point.' };
   if (source?.kind === 'bridge' || source?.kind === 'ramp')
-    return beltStart(state, { from: null, fromCell: fromCell ?? source.cell, start, port }, ground);
+    return beltStart(state, { from: null, fromCell: fromCell ?? source.cell, start, port, heading }, ground);
   let starts;
   if (!source) {
     starts = [0, 1, 2, 3, 4, 5].map(outward => ({ cell: fromCell, deck: start, outward, port: 0 }));
@@ -541,6 +576,12 @@ export function beltStart(
   }
   starts = starts.filter(dock => ground.free(dock.cell, dock.deck));
   if (!starts.length) return { reason: blocked(source) };
+  // A building's port decides which way its belt leaves. Anywhere else the player can.
+  if (heading !== null && (!source || source.path)) {
+    starts = starts.filter(dock => dock.outward === heading);
+    if (!starts.length) return { reason: 'No room that way. Turn the belt.' };
+    return { starts, source, straight: true };
+  }
   return { starts, source };
 }
 
@@ -548,13 +589,25 @@ export function beltStart(
 // its downstream end (or feeds its upstream end).
 export function route(
   state,
-  { from = null, to = null, cell, fromCell, toCell = cell, deck = 1, start = deck, end = deck, port = null },
+  {
+    from = null,
+    to = null,
+    cell,
+    fromCell,
+    toCell = cell,
+    deck = 1,
+    start = deck,
+    end = deck,
+    port = null,
+    heading = null,
+  },
 ) {
   const lead = { from, fromCell, start, port };
   if (beltClick(state, lead).sink) {
     const ordered = beltEnds(state, lead, { to, toCell, end, port });
     if (ordered.reason) return { reason: ordered.reason };
     ({ from, fromCell, start, to, toCell, end, port } = ordered);
+    heading = null;
   }
   const { world, colony } = state;
   const { byId, ramps } = occupancy(colony);
@@ -571,7 +624,11 @@ export function route(
   )
     return { reason: 'Choose two different spots.' };
   const ground = openGround(state);
-  const { starts, source, reason } = beltStart(state, { from, fromCell, start, port }, ground);
+  const { starts, source, reason, straight } = beltStart(
+    state,
+    { from, fromCell, start, port, heading },
+    ground,
+  );
   if (reason) return { reason };
 
   let found;
@@ -610,6 +667,7 @@ export function route(
         : dest.kind === 'hub'
           ? Math.max(...depotDocks(world).offsets.map(([n, side]) => n + Math.abs(side)))
           : Math.ceil(BUILDINGS[dest.kind].size / 2),
+      straight,
     );
   } else {
     const ramp = ramps.get(toCell);
@@ -622,6 +680,7 @@ export function route(
       toCell,
       node => node.cell === toCell && decks.includes(node.deck),
       0,
+      straight,
     );
   }
   if (found.boxed) return { reason: blocked(source) };

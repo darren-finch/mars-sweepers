@@ -6,10 +6,12 @@ import { LANDING } from '../data/landing.js';
 import { restoreWorld } from '../save/pack.js';
 import { aim, look, predict, predictSweep } from '../sim/commands.js';
 import { rings } from '../sim/brush.js';
+import { FACTORY } from '../data/factory.js';
 import { regionAt } from '../world/grid.js';
 import { equipment } from '../sim/kit.js';
 import { setParked, setSolids } from '../sim/collide.js';
 import { initFinds } from '../sim/finds.js';
+import { createPlayback, createReports, createTrack } from './playback.js';
 import { decodeChanges, fingerprint, PROTOCOL, unframe } from './protocol.js';
 
 const FLUSH_MS = 30;
@@ -38,9 +40,13 @@ export function joinWorld({ code, url, token, state, apply, status, ended, dust,
   let clock = 0;
   let host = false;
   let bans = [];
-  let drawn = 0;
-  // Last masks the server confirmed, so a guessed sweep can be replayed without doubling.
+  // What the server last said about the few regions this screen has guessed ahead on.
   const confirmed = new Map();
+  // Dust swept here a moment ago, so a small disagreement never puts it back.
+  const held = new Map();
+  let playback = createPlayback();
+  const tracks = new Map();
+  const belts = createReports(LANDING.hz / FACTORY.hz);
   let live = false,
     over = false,
     lostAt = 0;
@@ -80,7 +86,7 @@ export function joinWorld({ code, url, token, state, apply, status, ended, dust,
     here.onmessage = ({ data }) => {
       if (typeof data === 'string') {
         const message = JSON.parse(data);
-        if (message.t === 'chat' || message.t === 'signal') return hear?.(message);
+        if (message.t === 'chat') return hear?.(message);
         return finish(message.reason);
       }
       // Unpacking the world takes a moment. Later messages wait their turn.
@@ -125,8 +131,11 @@ export function joinWorld({ code, url, token, state, apply, status, ended, dust,
     outbox = [];
     seq = 0;
     clock = snapshot.colony.time;
-    drawn = snapshot.colony.ticks ?? 0;
     confirmed.clear();
+    held.clear();
+    tracks.clear();
+    belts.clear();
+    playback = createPlayback();
     show({
       ...snapshot,
       world,
@@ -150,8 +159,11 @@ export function joinWorld({ code, url, token, state, apply, status, ended, dust,
       pending[0].seen = true;
       if (!ack.left) pending.shift();
     }
+    // The message only says what differs from the server's own last words, so take back
+    // every guess before reading it.
+    const guessed = restoreDust(world);
     const changes = decodeChanges(bytes, world.masks, LANDING.maskSize ** 2);
-    show({ ...snapshot, events, notice, swept, completed, changes });
+    show({ ...snapshot, events, notice, swept, completed, changes }, guessed);
     for (const { n, error } of answers) {
       const reply = replies.get(n);
       replies.delete(n);
@@ -160,9 +172,9 @@ export function joinWorld({ code, url, token, state, apply, status, ended, dust,
     }
   }
 
-  function show(snapshot) {
-    const { colony, players } = snapshot;
-    if (snapshot.activeBelts) snapshot.activeBelts = Uint32Array.from(snapshot.activeBelts);
+  function show(snapshot, guessed = []) {
+    const { colony, players, activeBelts } = snapshot;
+    delete snapshot.activeBelts;
     if (players) mine = players[0];
     const others = (players ?? state().players).slice(1);
     snapshot.players = [{ ...mine, readyAt: { ...mine.readyAt } }, ...others];
@@ -172,9 +184,16 @@ export function joinWorld({ code, url, token, state, apply, status, ended, dust,
     clock += Math.abs(drift) > 0.5 ? drift : drift * 0.1;
     colony.time = clock;
     apply(snapshot);
-    for (const [id] of snapshot.changes ?? []) remember(state().world, id);
 
     const now = state();
+    const { ticks } = now.colony;
+    playback.heard(ticks, performance.now());
+    if (activeBelts) belts.add(ticks, Uint32Array.from(activeBelts));
+    for (const other of others) {
+      if (!tracks.has(other.id)) tracks.set(other.id, createTrack(now.world.radius));
+      tracks.get(other.id).add(ticks, other);
+    }
+    for (const id of tracks.keys()) if (!others.some(other => other.id === id)) tracks.delete(id);
     if (colony.buildings)
       setSolids(
         now.world,
@@ -182,51 +201,68 @@ export function joinWorld({ code, url, token, state, apply, status, ended, dust,
       );
     if (colony.vehicles) setParked(now.world, now.colony.vehicles);
     const [player] = now.players;
+    const touched = new Set(guessed);
     for (const step of pending) {
       if (!step.seen) look(player, step.input);
-      predict(now, player, step.input, step.left, !step.seen);
+      play(now, player, step.input, step.left, !step.seen, touched);
     }
-    replayDust(now, player);
-    const serverTicks = now.colony.ticks ?? drawn;
-    const waiting = pending.reduce((sum, step) => sum + step.left, 0);
-    drawn = serverTicks + waiting;
-    now.colony.drawTicks = drawn;
+    keepSwept(now.world, touched);
+    if (touched.size) dust?.([...touched]);
   }
 
-  // Save the server's dust before the local brush guesses, so a replay starts clean.
-  function guardDust(now, player) {
-    if (!player) return;
-    const kit = equipment(now.colony, player);
-    const point = aim(now.world, player, kit);
-    const id = regionAt(now.world, ...point);
-    for (const other of rings(now.world, id, 3)) if (!confirmed.has(other)) remember(now.world, other);
+  // Move and sweep one tick at a time, as the server does. Sweeping only from where the
+  // contractor ended up would put back the dust along the way.
+  function play(now, player, input, ticks, pressed, touched) {
+    const { world } = now;
+    for (let i = 0; i < ticks; i++) {
+      predict(now, player, input, 1, pressed && i === 0);
+      if (!input.sweep && player.vehicle == null) continue;
+      const kit = equipment(now.colony, player);
+      for (const id of rings(world, regionAt(world, ...aim(world, player, kit)), 1)) remember(world, id);
+      for (const id of predictSweep(now, player, input)) {
+        touched.add(id);
+      }
+    }
   }
 
   function remember(world, id) {
-    confirmed.set(id, {
-      remaining: world.remaining[id],
-      mask: world.masks.get(id)?.slice() ?? null,
-    });
+    if (confirmed.has(id) || !world.remaining[id]) return;
+    confirmed.set(id, { remaining: world.remaining[id], mask: world.masks.get(id)?.slice() ?? null });
   }
 
+  // Put back what the server said. Returns the regions that changed.
   function restoreDust(world) {
-    for (const [id, saved] of confirmed) {
-      world.remaining[id] = saved.remaining;
-      if (saved.mask) world.masks.set(id, saved.mask.slice());
+    const ids = [...confirmed.keys()];
+    for (const [id, { remaining, mask }] of confirmed) {
+      world.remaining[id] = remaining;
+      if (mask) world.masks.set(id, mask);
       else world.masks.delete(id);
     }
+    confirmed.clear();
+    return ids;
   }
 
-  function replayDust(now, player) {
-    restoreDust(now.world);
-    const touched = new Set();
-    for (const step of pending) {
-      for (let i = 0; i < step.left; i++) {
-        guardDust(now, player);
-        for (const id of predictSweep(now, player, step.input)) touched.add(id);
+  // Note what has just been swept here.
+  function holdSwept(world, ids) {
+    const until = performance.now() + COOP.holdMs;
+    for (const id of ids) held.set(id, { until, mask: world.masks.get(id)?.slice() ?? null });
+  }
+
+  // Keep freshly swept dust off the screen until the server has had time to agree.
+  function keepSwept(world, touched) {
+    const now = performance.now();
+    for (const [id, { until, mask }] of held) {
+      const theirs = world.masks.get(id);
+      if (now > until || !mask || !world.remaining[id]) {
+        held.delete(id);
+        touched.add(id);
+        continue;
       }
+      remember(world, id);
+      if (theirs) for (let i = 0; i < mask.length; i++) theirs[i] = Math.min(theirs[i], mask[i]);
+      else world.masks.set(id, mask.slice());
+      touched.add(id);
     }
-    if (touched.size) dust?.([...touched]);
   }
 
   function flush() {
@@ -247,17 +283,12 @@ export function joinWorld({ code, url, token, state, apply, status, ended, dust,
       const now = state();
       const [player] = now.players;
       look(player, input);
-      predict(now, player, input, ticks);
       const touched = new Set();
-      for (let i = 0; i < ticks; i++) {
-        guardDust(now, player);
-        for (const id of predictSweep(now, player, input)) touched.add(id);
-      }
+      play(now, player, input, ticks, true, touched);
+      holdSwept(now.world, touched);
       if (touched.size) dust?.([...touched]);
       clock += ticks / LANDING.hz;
-      drawn += ticks;
       now.colony.time = clock;
-      now.colony.drawTicks = drawn;
       pending.push({ seq: ++seq, left: ticks, input });
       outbox.push({ seq, ticks, input });
       watching = watch;
@@ -286,8 +317,13 @@ export function joinWorld({ code, url, token, state, apply, status, ended, dust,
     get pending() {
       return pending.length;
     },
-    get drawn() {
-      return drawn;
+    // Set out everything this screen cannot predict, a moment behind the server.
+    replay() {
+      const { colony, players } = state();
+      const tick = playback.at(performance.now());
+      colony.playTicks = colony.drawTicks = tick;
+      colony.activeBelts = belts.at(tick) ?? colony.activeBelts;
+      for (const other of players.slice(1)) other.shown = tracks.get(other.id)?.at(tick);
     },
     get host() {
       return host;
@@ -300,10 +336,6 @@ export function joinWorld({ code, url, token, state, apply, status, ended, dust,
     },
     talk(text) {
       if (live && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ t: 'chat', text }));
-    },
-    signal(to, data) {
-      if (live && socket.readyState === WebSocket.OPEN)
-        socket.send(JSON.stringify({ t: 'signal', to, data }));
     },
   };
 }

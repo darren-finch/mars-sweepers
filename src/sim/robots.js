@@ -6,12 +6,13 @@ import { RAW_DUST } from '../data/kit.js';
 import { LANDING } from '../data/landing.js';
 import { FLEET_COST, ROBOT, ROBOT_PARTS, ROBOTS } from '../data/robots.js';
 import { siteOf } from '../world/lattice.js';
-import { direction, dot } from '../world/surface.js';
-import { clearCells, regionKg, settleRegion, stripsFor } from './brush.js';
+import { cross, direction, dot, unit } from '../world/surface.js';
+import { regionAt } from '../world/grid.js';
+import { clearCells, patchesOf, regionKg, settleRegion, stripsFor } from './brush.js';
 import { receive, record, room } from './flow.js';
 import { tierBonus } from './kit.js';
 import { metresBetween, nearest, route } from './paths.js';
-import { robotSpot } from './robot-motion.js';
+import { cellsDone, metresPerCell, progressOf, robotSpot, stripSpot } from './robot-motion.js';
 import { count } from './tally.js';
 
 const { hz } = LANDING;
@@ -191,8 +192,31 @@ function findWork(state, robot) {
 
 /* Jobs */
 
+// Where the robot really is right now. Each job begins there, so nothing ever jumps.
+// Seven decimals are about a millimetre.
+const tidy = p => p.map(n => Math.round(n * 1e7) / 1e7);
+const here = ({ world, colony }, robot) => tidy(robotSpot(world, robot, colony.ticks));
+const apart = ({ radius }, a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * radius;
+
+// A spot of its own to stand in around a dock or a base, so a crew never stacks up.
+function parkingSpot({ world, colony }, robot, region) {
+  const { docks, hubs } = indexOf({ world, colony });
+  const dock = docks.get(robot.dock);
+  const atDock = dock?.region === region;
+  const metres =
+    (atDock ? ROBOT.park[robot.kind] : hubs.some(b => b.region === region) ? ROBOT.hubPark : 0) +
+    (robot.id % 3) * 0.5;
+  const up = atDock ? siteOf(world, dock) : direction(world, region);
+  const side = unit(Math.abs(up[1]) > 0.99 ? cross([1, 0, 0], up) : cross([0, 1, 0], up));
+  const front = cross(up, side);
+  const angle = robot.id * 2.4;
+  const [x, z] = [Math.cos(angle), Math.sin(angle)].map(n => (n * metres) / world.radius);
+  return tidy(unit(up.map((n, k) => n + side[k] * x + front[k] * z)));
+}
+
 function start(state, robot, job, length) {
   const now = state.colony.ticks;
+  if (job.type !== 'drive' && job.type !== 'sweep') job.p = here(state, robot);
   robot.job = { ...job, start: now, end: now + length };
   robot.due = robot.job.end;
   robot.rev = (robot.rev || 0) + 1;
@@ -213,15 +237,28 @@ function wait(state, robot, note, length = ROBOT.rest) {
 function drive(state, robot, path, then) {
   const { world } = state;
   robot.note = '';
-  let metres = 0;
-  for (let i = 1; i < path.length; i++) metres += metresBetween(world, path[i - 1], path[i]);
-  if (metres < 1) {
-    robot.at = path.at(-1);
-    robot.job = { type: 'drive', path, then, start: state.colony.ticks, end: state.colony.ticks };
+  const goal = path.at(-1);
+  const from = here(state, robot);
+  const to = then === 'sweep' ? firstDust(state, robot, goal) : parkingSpot(state, robot, goal);
+  let metres = path.length < 3 ? apart(world, from, to) : 0;
+  if (path.length > 2) {
+    metres = apart(world, from, direction(world, path[1])) + apart(world, direction(world, path.at(-2)), to);
+    for (let i = 2; i < path.length - 1; i++) metres += metresBetween(world, path[i - 1], path[i]);
+  }
+  const job = { type: 'drive', path, then, from, to };
+  if (metres < 0.5) {
+    robot.at = goal;
+    robot.job = { ...job, start: state.colony.ticks, end: state.colony.ticks };
     return arrive(state, robot);
   }
-  const speed = ROBOTS[robot.kind].speed * pace(state, robot);
-  start(state, robot, { type: 'drive', path, then }, seconds(metres / speed));
+  start(state, robot, job, seconds(metres / travel(state, robot)));
+}
+const travel = (state, robot) => ROBOTS[robot.kind].speed * pace(state, robot);
+
+// The place in a region where a robot would start sweeping.
+function firstDust(state, { kind }, region) {
+  const [k] = stripsFor(state, kind, region, regionKg(state, region), 1);
+  return tidy(stripSpot(state.world, kind, region, k));
 }
 
 function sweep(state, robot, region) {
@@ -239,13 +276,28 @@ function sweep(state, robot, region) {
     robot.note = slow ? 'No hopper in range' : '';
   } else robot.note = '';
   const share = Math.min(1, space / kg);
-  const [k0, k1] = stripsFor(state, robot.kind, region, kg, share);
+  const strips = stripsFor(state, robot.kind, region, kg, share);
+  const metres = metresPerCell(robot.kind);
+  const dusty = patchesOf(state, robot.kind, region, strips, ROBOT.bare / metres, ROBOT.patches);
+  // Sweep each patch as fast as its dust allows, and drive over the bare ground between.
+  const speed = travel(state, robot);
+  const spot = k => stripSpot(world, robot.kind, region, k);
+  const from = here(state, robot);
+  let time = 0,
+    stand = from;
+  const patches = dusty.map(patch => {
+    const t0 = time + apart(world, stand, spot(patch.k0)) / speed;
+    time = t0 + Math.max(patch.kg / power, ((patch.k1 - patch.k0) * metres) / speed);
+    stand = spot(patch.k1);
+    return [patch.k0, patch.k1, Math.round(t0 * hz), Math.round(time * hz)];
+  });
+  const k0 = dusty[0]?.k0 ?? strips[0];
   robot.at = region;
   start(
     state,
     robot,
-    { type: 'sweep', region, k0, k1, k: k0, kg, left: world.remaining[region] },
-    seconds(Math.max(ROBOT.leastSweep, (kg * share) / power)),
+    { type: 'sweep', region, from, patches, k0, k1: strips[1], k: k0, kg, left: world.remaining[region] },
+    seconds(Math.max(ROBOT.leastSweep, time)),
   );
 }
 
@@ -253,8 +305,7 @@ function sweep(state, robot, region) {
 function gather(state, robot, now) {
   const { colony } = state;
   const { job } = robot;
-  const t = Math.min(1, (now - job.start) / (job.end - job.start));
-  const k = t >= 1 ? job.k1 : Math.floor(job.k0 + (job.k1 - job.k0) * t);
+  const k = cellsDone(job, now);
   if (k <= job.k) return;
   const kg = clearCells(state, robot.kind, job, k, isNear(state, job.region, ROBOT.detail));
   job.k = k;
@@ -522,6 +573,20 @@ function sendForRefits(state) {
   }
 }
 
+// Someone else finished the region a robot is driving to or sweeping. Look for more dust
+// from right here, instead of carrying on over clean ground.
+function turnBack(state, robot) {
+  const { world, colony } = state;
+  const { job } = robot;
+  if (job.type === 'drive') {
+    const p = here(state, robot);
+    robot.at = ROBOTS[robot.kind].hover
+      ? regionAt(world, ...p)
+      : job.path[Math.round(progressOf(job, colony.ticks) * (job.path.length - 1))];
+  }
+  choose(state, robot);
+}
+
 const watchEvery = hz / 5; // Close robots cut their marks this often.
 export function tickRobots(state) {
   const { colony } = state;
@@ -534,8 +599,13 @@ export function tickRobots(state) {
     if (ticks >= robot.due) {
       if (robot.job.type === 'sweep') gather(state, robot, ticks);
       finishJob(state, robot);
-    } else if (watching && robot.job.type === 'sweep' && isNear(state, robot.job.region, ROBOT.near))
-      gather(state, robot, ticks);
+    } else if (watching) {
+      const { type, then, region } = robot.job;
+      const goal = type === 'sweep' ? region : type === 'drive' && then === 'sweep' ? robot.target : null;
+      if (goal === null) continue;
+      if (!state.world.remaining[goal]) turnBack(state, robot);
+      else if (type === 'sweep' && isNear(state, region, ROBOT.near)) gather(state, robot, ticks);
+    }
   }
 }
 
@@ -572,7 +642,7 @@ export function addRobot(state, kind) {
     rev: 0,
     due: colony.ticks + 1,
   };
-  robot.job = { type: 'idle', start: colony.ticks, end: robot.due };
+  robot.job = { type: 'idle', start: colony.ticks, end: robot.due, p: parkingSpot(state, robot, robot.at) };
   colony.robots.push(robot);
   return robot;
 }
@@ -715,9 +785,17 @@ export function robotReporter() {
         gone.push(robot.id);
       } else if (seen !== robot.rev) {
         known.set(robot.id, robot.rev);
-        const { type, start, end, path, region, k0, k1 } = robot.job;
+        const { type, start, end, path, from, to, p, region, patches, k0, k1 } = robot.job;
         const { id, kind, mk, at, dock, note } = robot;
-        near.push({ id, kind, mk, at, dock, note, job: { type, start, end, path, region, k0, k1 } });
+        near.push({
+          id,
+          kind,
+          mk,
+          at,
+          dock,
+          note,
+          job: { type, start, end, path, from, to, p, region, patches, k0, k1 },
+        });
       }
     }
     const shots = (state.shots ?? []).filter(

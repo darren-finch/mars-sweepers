@@ -23,7 +23,7 @@ function nearestRobot({ world, nearRobots, colony }, p) {
     metres = Infinity;
   for (const robot of nearRobots?.values() ?? []) {
     if (robot.job.type !== 'sweep' && robot.job.type !== 'drive') continue;
-    const q = robotSpot(world, robot, colony.time * LANDING.hz);
+    const q = robotSpot(world, robot, colony.playTicks ?? colony.time * LANDING.hz);
     const away = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) * world.radius;
     if (away < metres) [found, metres] = [robot, away];
   }

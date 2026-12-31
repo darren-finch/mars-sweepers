@@ -2,7 +2,7 @@
 const KEEP = 8;
 const FADE_MS = 12000;
 
-export function createChat({ send, openMic }) {
+export function createChat({ send }) {
   const root = document.getElementById('chat');
   const log = document.getElementById('chatLog');
   const form = document.getElementById('chatForm');
@@ -75,7 +75,6 @@ export function createChat({ send, openMic }) {
       show(false);
     },
     tick: paint,
-    openMic,
   };
 }
 

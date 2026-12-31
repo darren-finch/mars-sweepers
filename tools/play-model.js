@@ -557,8 +557,8 @@ export function play(planet, skill = 'decent') {
       for (const [item, n] of Object.entries(cost)) reserved[item] = (reserved[item] || 0) + n;
 
     if (view.phase) {
-      const { cost, delivered, name } = view.phase;
-      for (const [item, n] of Object.entries(cost)) make(item, n - (delivered[item] || 0), now);
+      const { cost, paid, name } = view.phase;
+      for (const [item, n] of Object.entries(cost)) make(item, n - (paid[item] || 0), now);
       const held = {};
       for (const [item, n] of Object.entries(reserved)) {
         held[item] = Math.min(n, hub[item] || 0);

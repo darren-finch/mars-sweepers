@@ -2,15 +2,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HAMMER } from '../src/data/kit.js';
 import { generate } from '../src/world/generate.js';
-import { cellOf, cellRing, walk } from '../src/world/lattice.js';
+import { cellOf, cellPoint, cellRing, walk } from '../src/world/lattice.js';
 import { begin, act } from '../src/sim/commands.js';
 import { beltView, flow } from '../src/sim/flow.js';
-import { docksOf, endsOf, placement, route } from '../src/sim/layout.js';
+import { beltClick, docksOf, endsOf, mouthAt, nearestMouth, placement, route } from '../src/sim/layout.js';
 import { carried } from '../src/sim/slots.js';
 
 const world = generate(0);
 const home = cellOf(world, world.sites[0].id);
 const along = metres => walk(world, home, 1, metres);
+const apart = (a, b) => Math.hypot(...cellPoint(world, a).map((n, k) => n - cellPoint(world, b)[k]));
 const at = (metres, side = 0) => {
   const { cell, heading } = along(metres);
   return side ? walk(world, cell, (heading + (side > 0 ? 1 : 4)) % 6, Math.abs(side)).cell : cell;
@@ -63,7 +64,9 @@ test('a hub pad pick fixes the exact mouth; a hall pick still chooses automatica
   const { inputs, outputs } = docksOf(s.world, hub);
   const fromCell = outputs[1].cell,
     toCell = inputs[1].cell;
-  assert.ok(route(s, { from: 1, fromCell: toCell, toCell: at(30) }).reason);
+  // A run may start on an input. Its goods still travel towards the hub.
+  const inward = route(s, { from: 1, fromCell: toCell, toCell: at(30) });
+  assert.deepEqual([inward.from, inward.to, inward.path.at(-1)], [null, 1, toCell]);
   assert.ok(route(s, { to: 1, toCell: fromCell, fromCell: at(30) }).reason);
   const a = line({ from: 1, fromCell, toCell: at(28, 5) });
   assert.equal(a.path[0], fromCell);
@@ -345,5 +348,53 @@ test('a closed conveyor loop advances exactly one metre per tick without losing 
     run(1);
     assert.equal(loop[i % loop.length].red, 1);
     assert.equal(total('red'), 1);
+  }
+});
+
+test('looking at the back of a machine starts a belt at its input', () => {
+  const { s, colony, build, send } = setup();
+  const kiln = build('kiln', 36);
+  const [input] = docksOf(s.world, kiln).inputs;
+  const [output] = docksOf(s.world, kiln).outputs;
+  // The eye lands on the walls, never on the port a metre outside them.
+  const wall = dock =>
+    cellPoint(
+      world,
+      kiln.cells.reduce((a, b) => (apart(b, dock.cell) < apart(a, dock.cell) ? b : a)),
+    );
+  assert.equal(nearestMouth(world, kiln, wall(input)).which, 'inputs');
+  assert.equal(nearestMouth(world, kiln, wall(output)).which, 'outputs');
+  assert.equal(mouthAt(s, input.cell), kiln, 'so does the ground in front of it');
+
+  // Out to open ground: the far end stays open, and goods run towards the kiln.
+  const click = beltClick(s, { from: kiln.id, fromCell: input.cell, start: 1 });
+  assert.ok(click.sink && click.dock);
+  send('route', { from: kiln.id, fromCell: input.cell, start: 1, toCell: at(20), end: 1 });
+  const belt = colony.belts.at(-1);
+  assert.deepEqual([belt.from, belt.to], [null, kiln.id]);
+  assert.equal(belt.path.at(-1), input.cell);
+  assert.equal(
+    beltClick(s, { from: kiln.id, fromCell: input.cell, start: 1 }).reason,
+    'All inputs are connected.',
+  );
+});
+
+test('a belt can start on one of Landfall’s inputs', () => {
+  const { s, colony, build, send } = setup();
+  const hopper = build('hopper', 30);
+  const [input] = docksOf(s.world, colony.buildings[0]).inputs;
+  const [output] = docksOf(s.world, hopper).outputs;
+  send('route', { from: 1, fromCell: input.cell, to: hopper.id, toCell: output.cell, start: 1, end: 1 });
+  const belt = colony.belts.at(-1);
+  assert.deepEqual([belt.from, belt.to], [hopper.id, 1]);
+});
+
+test('a turned belt leaves the way it was pointed', () => {
+  const { s } = setup();
+  for (let heading = 0; heading < 6; heading++) {
+    const { path, reason } = route(s, { fromCell: at(30), toCell: at(44), heading });
+    assert.ok(path, reason);
+    assert.equal(cellRing(world, path[0]).indexOf(path[1]), heading);
+    assert.equal(path.at(-1), at(44));
   }
 });

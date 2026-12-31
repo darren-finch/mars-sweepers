@@ -183,16 +183,11 @@ export class Room {
     for (const client of this.clients.values()) client.send(text);
   }
 
-  tell(client, message) {
-    client.send(JSON.stringify(message));
-  }
-
   receive(client, message) {
     if (this.clients.get(client.player.id) !== client) return;
     if (message.t === 'input') this.queueInput(client, message);
     else if (message.t === 'command') this.command(client, message);
     else if (message.t === 'chat') this.chat(client, message);
-    else if (message.t === 'signal') this.signal(client, message);
   }
 
   chat(client, { text }) {
@@ -207,12 +202,6 @@ export class Room {
     recent.push(now);
     this.chatAt.set(client.player.id, recent);
     this.say({ kind: 'talk', name: client.player.name, text: line });
-  }
-
-  signal(client, { to, data }) {
-    const other = this.clients.get(to);
-    if (!other || other === client || data == null) return;
-    this.tell(other, { t: 'signal', from: client.player.id, data });
   }
 
   moderate(client, type, { id, account, name } = {}) {

@@ -618,11 +618,12 @@ export function look(player, input) {
 // Clear dust on this screen before the server answers. The tank, salvage and survey
 // still wait for the beat, so a wrong guess cannot pay twice.
 export function predictSweep(state, player, input) {
-  if (!input?.sweep || input.interact || player.ride) return [];
+  if (!input || player.ride) return [];
+  const kit = equipment(state.colony, player);
+  if (!kit.kind && (!input.sweep || input.interact)) return [];
   state.samples ??= new Map();
   state.changed ??= new Set();
   const carrier = carrierOf(state.colony, player);
-  const kit = equipment(state.colony, player);
   if (kit.kind) {
     if (!input.run)
       brush(state, carrier, aim(state.world, player, kit), { ...kit, rate: Infinity }, undefined, true);

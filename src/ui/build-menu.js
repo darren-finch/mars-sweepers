@@ -13,6 +13,8 @@ import {
   docksOf,
   INSERTABLE,
   JUNCTIONS,
+  mouthAt,
+  nearestMouth,
   pasted,
   placement,
   route,
@@ -220,6 +222,7 @@ export function createBuilder(hooks) {
     rotation = 0,
     deck = 1; // The height belts are laid at, in metres.
   let cursor, look, hit, ghost, press, sheet, problem;
+  let bearing = null; // Which way a belt from open ground leaves, once the player has turned it.
   let anchor = null, // The first click fixes a cell, an optional sender and a deck.
     moving = null, // The building being carried to a new spot.
     linking = null; // The launcher waiting for something to fire at.
@@ -239,8 +242,14 @@ export function createBuilder(hooks) {
         : unlocked(state.colony, kind);
   // Belts, ramps and junctions can sit at any of the four heights.
   const canRaise = () => moving === null && (tool === 'belt' || tool === 'ramp' || JUNCTIONS.includes(tool));
+  // A port decides which way its belt leaves. On the ground, or off another belt, the player does.
+  const canTurnBelt = () =>
+    tool === 'belt' &&
+    (anchor ? !anchor.sink && !byId(anchor.from)?.kind?.match(/^(?!belt)/) : !hit || !!hit.path);
   const canRotate = () =>
-    !ghost?.splice && (tool === 'paste' || moving !== null || (!!BUILDINGS[tool] && tool !== 'belt'));
+    tool === 'belt'
+      ? canTurnBelt()
+      : !ghost?.splice && (tool === 'paste' || moving !== null || !!BUILDINGS[tool]);
   const canUpgrade = obj => !!obj && !isFixed(obj.kind) && !obj.planned && obj.mk < maxMk(obj.kind);
   const isTouch = () => document.body.classList.contains('touch');
   const mouse = () => matchMedia('(pointer: fine)').matches && !isTouch();
@@ -358,7 +367,7 @@ export function createBuilder(hooks) {
   /* Placing */
 
   function drop() {
-    anchor = moving = linking = null;
+    anchor = moving = linking = bearing = null;
     selected = [];
     press = undefined;
   }
@@ -390,7 +399,21 @@ export function createBuilder(hooks) {
     refresh();
   }
 
+  // Point the first metre of a belt another way. Until then the route picks for itself.
+  function turnBelt(sign) {
+    if (!canTurnBelt()) return;
+    const path = ghost?.path ?? [];
+    const now = path.length > 1 ? cellRing(state.world, path[0]).indexOf(path[1]) : 0;
+    const next = ((anchor ? anchor.heading : bearing) ?? now) + sign;
+    if (anchor) anchor.heading = (next + 6) % 6;
+    else bearing = (next + 6) % 6;
+    feedback({ type: 'rotate' });
+    refresh();
+  }
+
   function turn(sign) {
+    // The wheel never changes tools halfway through laying a belt.
+    if (tool === 'belt') return turnBelt(sign);
     if (canRotate()) {
       rotation = (rotation + sign + 6) % 6;
       feedback({ type: 'rotate' });
@@ -434,14 +457,27 @@ export function createBuilder(hooks) {
 
   const sender = () => ({
     from: hit?.id ?? null,
-    fromCell: cursor,
+    fromCell: inputAimed(look)?.cell ?? cursor,
     start: hit?.path ? beltDeck() : deck,
+    ...(canTurnBelt() && { heading: bearing }),
   });
+
+  // The input the player is looking at, when they look at the side of a machine that has one.
+  function inputAimed(at) {
+    const obj = at?.id == null ? null : byId(at.id);
+    if (!obj || obj.path || obj.kind === 'hub' || through(obj) || !at.p) return null;
+    const mouth = nearestMouth(state.world, obj, at.p);
+    return mouth?.which === 'inputs' ? mouth.dock : null;
+  }
 
   function beltHit() {
     const obj = aimed();
     if (through(obj)) return beltAt(state.colony, cursor, deck);
-    return obj ?? beltAt(state.colony, cursor, look?.deck ?? deck);
+    const line = obj ?? beltAt(state.colony, cursor, look?.deck ?? deck);
+    if (line) return line;
+    // The ground right in front of a port counts as the port.
+    const port = mouthAt(state, cursor, anchor ? (anchor.sink ? 'outputs' : 'inputs') : null);
+    return port && port.id !== anchor?.from ? port : null;
   }
 
   // One metre of ghost belt, before the second click draws the whole route.
@@ -449,12 +485,19 @@ export function createBuilder(hooks) {
     if (cursor == null) return {};
     const ring = cellRing(state.world, cursor);
     const docks = hit && !hit.path ? docksOf(state.world, hit) : null;
-    const mouth = into ? docks?.inputs[0] : docks?.outputs[0];
-    const heading = mouth ? state && cellRing(state.world, mouth.cell).indexOf(hit.cell) : 0;
-    const next = ring[(heading + 6) % 6];
+    const mouth = into ?? docks?.outputs[0];
+    if (mouth) {
+      // One metre standing in the port itself, so it is plain which port is meant.
+      const { cell, outward } = mouth;
+      const outside = cellRing(state.world, cell)[outward];
+      if (outside == null) return {};
+      const path = into ? [outside, cell] : [cell, outside];
+      const level = into?.deck ?? sender().start;
+      return { kind: 'belt', path, decks: [level, level], mk, id: -1 };
+    }
+    const next = ring[bearing ?? 0];
     if (next == null) return {};
-    const path = into ? [next, cursor] : [cursor, next];
-    return { kind: 'belt', path, decks: [sender().start, sender().start], mk, id: -1 };
+    return { kind: 'belt', path: [cursor, next], decks: [sender().start, sender().start], mk, id: -1 };
   }
 
   function aimBelt() {
@@ -462,14 +505,15 @@ export function createBuilder(hooks) {
     if (anchor === null) {
       const click = beltClick(state, sender());
       if (click.sink) {
-        problem = null;
+        problem = click.reason ?? null;
+        const { dock } = click;
         ghost = {
           buildings: hit ? [{ ...hit, colors: hit.cells?.map(() => 'green') ?? [] }] : [],
           belts: [],
           colors: [],
-          docks: [],
-          marks: cursor == null ? [] : [{ cell: cursor, deck: sender().start, role: 'to' }],
-          ...metreGhost(true),
+          docks: dock ? [{ ...dock, heading: dock.inward, lit: true }] : [],
+          marks: dock ? [{ cell: dock.cell, deck: dock.deck, role: 'to' }] : [],
+          ...(dock && metreGhost(dock)),
         };
         return;
       }
@@ -490,7 +534,7 @@ export function createBuilder(hooks) {
         colors: [],
         docks,
         marks: cursor == null ? [] : [{ cell: cursor, deck: sender().start, role: 'from' }],
-        ...metreGhost(false),
+        ...metreGhost(),
       };
       return;
     }
@@ -518,16 +562,16 @@ export function createBuilder(hooks) {
       );
       if (dock) docks.push({ ...dock, heading: dock.inward, lit: true });
     }
-    light(source, 'outputs', 0);
-    light(hit, 'inputs', -1);
+    light(anchor.sink ? hit : source, 'outputs', 0);
+    light(anchor.sink ? source : hit, 'inputs', -1);
     const buildings = [source, hit, gantryAt(spec.fromCell), gantryAt(spec.toCell)]
       .filter(obj => obj && !obj.path && !isFixed(obj.kind))
       .filter((obj, index, list) => list.findIndex(other => other.id === obj.id) === index)
       .map(obj => ({ ...obj, colors: obj.cells.map(() => 'green') }));
     const belts = [source, hit].filter(obj => obj?.path).map(obj => ({ ...obj, shade: 'green' }));
     const marks = [
-      { cell: spec.fromCell ?? plan.path?.[0], deck: spec.start, role: 'from' },
-      { cell: spec.toCell ?? plan.path?.at(-1), deck: spec.end, role: 'to' },
+      { cell: spec.fromCell ?? plan.path?.[0], deck: spec.start, role: anchor.sink ? 'to' : 'from' },
+      { cell: spec.toCell ?? plan.path?.at(-1), deck: spec.end, role: anchor.sink ? 'from' : 'to' },
     ].filter(mark => mark.cell != null);
     if (!plan.path) {
       ghost = { buildings, belts, colors: [], docks, marks };
@@ -540,8 +584,10 @@ export function createBuilder(hooks) {
     if (page !== 'aim') return;
     look = next;
     // Keep the ghost facing the same way as it moves over a seam in the grid.
-    if (next && cursor != null && next.cell !== cursor)
+    if (next && cursor != null && next.cell !== cursor) {
       rotation = sameHeading(state.world, cursor, next.cell, rotation);
+      if (bearing !== null) bearing = sameHeading(state.world, cursor, next.cell, bearing);
+    }
     const id = (cursor = next?.cell ?? null);
     ghost = hit = problem = null;
     if (id != null) {
@@ -584,7 +630,10 @@ export function createBuilder(hooks) {
   function frame() {
     if (panel.hidden || page !== 'aim') return;
     const next = pick();
-    if (next?.cell !== look?.cell || next?.id !== look?.id || next?.deck !== look?.deck) refresh(next);
+    const moved = next?.cell !== look?.cell || next?.id !== look?.id || next?.deck !== look?.deck;
+    // A one metre junction has several ports on the same cell.
+    const mouth = at => (tool === 'belt' && anchor === null ? inputAimed(at)?.cell : null);
+    if (moved || mouth(next) !== mouth(look)) refresh(next);
   }
 
   function status(text, color = '', cost = '') {
@@ -602,7 +651,7 @@ export function createBuilder(hooks) {
       (canRaise()
         ? `, ${tool === 'ramp' ? `${deck} to ${deck + 1}` : (ghost?.deck ?? ghost?.end ?? deck)} m high`
         : '') +
-      (canRotate() ? `, turned ${rotation * 60}°` : '');
+      (canRotate() && tool !== 'belt' ? `, turned ${rotation * 60}°` : '');
     const heading = find('.b-note h3');
     if (heading.textContent !== title) heading.textContent = title;
     paint(find('.b-note i'), picture(kind));
@@ -678,7 +727,7 @@ export function createBuilder(hooks) {
     if (anchor === null) {
       const click = beltClick(state, sender());
       if (click.sink)
-        return status(`This ${fromName} takes the belt. Aim at an output, the ground, or another belt.`);
+        return status(`Bring goods to the ${fromName}. Click, then choose where they come from.`);
       return status(
         hit
           ? `Send goods from the ${fromName}.`
@@ -694,7 +743,12 @@ export function createBuilder(hooks) {
       : startGantry
         ? nameOf(startGantry).toLowerCase()
         : 'the ground';
-    if (!ghost?.path) return status(`From ${startName}. Aim at the ground, a building or another belt.`);
+    if (!ghost?.path)
+      return status(
+        anchor.sink
+          ? `Into the ${startName}. Aim at an output, the ground or another belt.`
+          : `From ${startName}. Aim at the ground, a building or another belt.`,
+      );
     const length = ghost.path.length;
     const cost = costOf('belt', mk, length);
     const endGantry = gantryAt(cursor);
@@ -706,11 +760,15 @@ export function createBuilder(hooks) {
         ? 'to the belt'
         : `to the ${nameOf(hit).toLowerCase()}, slot at ${ghost.decks.at(-1)} m`;
     const ready = affordable(state.colony.hub, cost);
-    status(
-      ready ? `${length} m from ${startName} ${target}.` : 'More supplies needed at the hub.',
-      ready ? 'green' : 'red',
-      amounts(cost),
-    );
+    const other = !hit
+      ? endGantry
+        ? nameOf(endGantry).toLowerCase()
+        : 'an open end'
+      : nameOf(hit).toLowerCase();
+    const words = anchor.sink
+      ? `${length} m from ${hit ? 'the ' : ''}${other} to the ${startName}.`
+      : `${length} m from ${startName} ${target}.`;
+    status(ready ? words : 'More supplies needed at the hub.', ready ? 'green' : 'red', amounts(cost));
   }
 
   function renderPrompts() {
@@ -725,13 +783,15 @@ export function createBuilder(hooks) {
             ? 'Link'
             : (LAYOUT[tool]?.verb ?? 'Place');
     const rows = [[cap('leftClick'), verb, 'main']];
-    if (canRotate()) rows.push([cap('scroll'), 'Rotate', 'rotate']);
+    const turnsBelt = tool === 'belt' && canRotate();
+    if (turnsBelt) rows.push([cap('scroll') + cap('move'), 'Turn belt', 'rotate']);
+    else if (canRotate()) rows.push([cap('scroll'), 'Rotate', 'rotate']);
     if (canRaise()) rows.push([cap('lower') + cap('higher'), `Height ${deck} m`, 'raise']);
     if (tool !== 'belt' && moving === null && canUse('belt')) rows.push([cap('belt'), 'Belt', 'belt']);
     if (upgradeTarget()) rows.push([cap('grade'), 'Upgrade', 'grade']);
     else if (BUILDINGS[tool] && maxMk() > BUILDINGS[tool].tier)
       rows.push([cap('grade'), `Mk.${mk}`, 'grade']);
-    if (moving === null) rows.push([cap('move'), 'Move/Rotate', 'move']);
+    if (moving === null && !turnsBelt) rows.push([cap('move'), 'Move/Rotate', 'move']);
     rows.push([cap('demolish'), tool === 'remove' ? 'Stop demolishing' : 'Demolish', 'remove']);
     if (anchor !== null || moving !== null || linking !== null)
       rows.push([cap('rightClick'), 'Cancel', 'cancel']);
@@ -803,7 +863,8 @@ export function createBuilder(hooks) {
         feedback({ type: 'deny' });
         return message(problem);
       }
-      anchor = { ...sender(), sink: !!beltClick(state, sender()).sink };
+      const click = beltClick(state, sender());
+      anchor = { ...sender(), sink: !!click.sink, ...(click.sink && { start: click.dock.deck }) };
       deck = anchor.start;
       press.sender = true;
       feedback({ type: 'beltStart' });
@@ -843,7 +904,7 @@ export function createBuilder(hooks) {
       return message(note.textContent);
     }
     const cmd = { type: 'route', ...endpoints(), mk, filter: null };
-    if (byId(anchor.from)?.kind === 'hub') return openSheet({ kind: 'cargo', cmd });
+    if (byId(ghost.from)?.kind === 'hub') return openSheet({ kind: 'cargo', cmd });
     run(cmd);
   }
 
@@ -1032,8 +1093,11 @@ export function createBuilder(hooks) {
   function aimKey(code) {
     if (WALKING.some(action => settings.keys[action] === code)) return false;
     if (code === BUILD_KEYS.demolish) demolishTool();
-    else if (code === BUILD_KEYS.move) moveTool();
-    else if (code === BUILD_KEYS.grade) grade();
+    else if (code === BUILD_KEYS.move) {
+      // R turns a belt being laid. Looking at a building, it still picks that up.
+      if (canTurnBelt()) turnBelt(1);
+      else moveTool();
+    } else if (code === BUILD_KEYS.grade) grade();
     else if (code === BUILD_KEYS.belt) beltTool();
     else if (code === BUILD_KEYS.lower) raise(-1);
     else if (code === BUILD_KEYS.higher) raise(1);

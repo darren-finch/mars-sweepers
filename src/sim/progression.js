@@ -75,13 +75,22 @@ function currentPhase({ world, colony, toolsOnly }) {
   const cost = toolsOnly
     ? { [DUST[level]]: TOOLS_ONLY.phases[level][project.index] }
     : scaled(phase.cost, PROJECT_SCALE[world.size]);
-  return { ...phase, ...project, cost };
+  // The project and the hub share one pool. Goods in the hub count towards the phase, and
+  // stay free to build with until it completes. Older saves may have paid part already.
+  const paid = project.delivered;
+  const delivered = {};
+  for (const [item, n] of Object.entries(cost)) {
+    const held = project.paused.includes(item) ? 0 : colony.hub[item] || 0;
+    delivered[item] = Math.min(n, (paid[item] || 0) + held);
+  }
+  return { ...phase, ...project, cost, paid, delivered };
 }
 
-function remaining({ cost, delivered }) {
+// What the phase will still take from the hub when it completes.
+function owed({ cost, paid }) {
   const amounts = {};
   for (const [item, n] of Object.entries(cost)) {
-    const needed = n - (delivered?.[item] || 0);
+    const needed = n - (paid[item] || 0);
     if (needed > 0) amounts[item] = needed;
   }
   return amounts;
@@ -91,7 +100,7 @@ function remaining({ cost, delivered }) {
 export function required(state) {
   const { colony } = state;
   const phase = currentPhase(state);
-  const needs = phase ? remaining(phase) : {};
+  const needs = phase ? owed(phase) : {};
   if (state.toolsOnly) return needs;
   for (let i = 0; i <= colony.level; i++) {
     for (const row of ADVANCEMENTS[i]) {
@@ -105,21 +114,14 @@ export function required(state) {
 export function progress(state) {
   const { colony, players } = state;
   if (!colony.project.active) return;
-  // A single delivery can finish several phases, but cannot start a new project.
+  // A full hub can finish several phases, but cannot start a new project.
   while (colony.project.active) {
     const phase = currentPhase(state);
     if (!phase) return;
-    const { delivered, paused, effect } = phase;
-    let complete = true;
-    for (const [item, n] of Object.entries(remaining(phase))) {
-      const take = paused.includes(item) ? 0 : Math.min(n, colony.hub[item] || 0);
-      if (take > 0) {
-        colony.hub[item] -= take;
-        delivered[item] = (delivered[item] || 0) + take;
-      }
-      if (take < n) complete = false;
-    }
-    if (!complete) return;
+    const { paused, effect } = phase;
+    const bill = Object.entries(owed(phase));
+    if (bill.some(([item, n]) => paused.includes(item) || (colony.hub[item] || 0) < n)) return;
+    for (const [item, n] of bill) colony.hub[item] -= n;
     const { name, reward } = phase;
     if (typeof effect === 'number') colony.markedBiomes.push(effect);
     else if (effect) colony[effect] = true;
@@ -291,7 +293,7 @@ export function progressCommand(state, player, command) {
     const phase = currentPhase(state);
     if (!phase) throw new Error('All colony projects complete.');
     if (type === 'project') {
-      if (typeof active !== 'boolean') throw new Error('Choose whether to deliver supplies.');
+      if (typeof active !== 'boolean') throw new Error('Choose whether to run the project.');
       colony.project.active = active;
     } else {
       if (typeof item !== 'string' || !Object.hasOwn(phase.cost, item))

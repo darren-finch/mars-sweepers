@@ -115,7 +115,7 @@ test('a small planet can be played from start to the promotion', async () => {
     while (colony.level === level) {
       const { phase } = progressView(state, player);
       const left = Object.fromEntries(
-        Object.entries(phase.cost).map(([item, n]) => [item, n - (phase.delivered[item] || 0)]),
+        Object.entries(phase.cost).map(([item, n]) => [item, n - (phase.paid[item] || 0)]),
       );
       stock(left);
       run.tick();

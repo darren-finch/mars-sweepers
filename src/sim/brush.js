@@ -297,6 +297,26 @@ export function stripsFor(state, kind, id, kg, share) {
   return [from, share >= 1 ? cells : to];
 }
 
+// Split those strips into patches that still hold dust. Going over a nearly clean region
+// strip by strip looks like a robot polishing bare rock.
+export function patchesOf(state, kind, id, [from, to], bare, most) {
+  const mask = state.world.masks.get(id);
+  if (!mask) return [{ k0: from, k1: to, kg: (regionKg(state, id) * (to - from)) / cells }];
+  const order = sweepOrder(kind);
+  for (let gap = bare; ; gap *= 2) {
+    const patches = [];
+    let last = null;
+    for (let k = from; k < to; k++) {
+      const units = mask[order[k]];
+      if (!units) continue;
+      if (!last || k - last.k1 > gap) patches.push((last = { k0: k, k1: k, kg: 0 }));
+      last.k1 = k + 1;
+      last.kg += units * kgPerUnit;
+    }
+    if (patches.length <= most) return patches;
+  }
+}
+
 // A robot has swept from job.k to k along its strips. Far from any contractor only the
 // total changes. Close by, the strips are cut into the brush marks, including the part
 // it had already done before anyone was near enough to see. Returns the kilograms.
