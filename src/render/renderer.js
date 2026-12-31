@@ -223,19 +223,3 @@ export const ntex = (() => {
   setGrain(t);
   return t;
 })();
-
-// Preserve the noisy silhouettes of the old Martian boulders.
-export function rockGeo(v) {
-  const g = new T.IcosahedronGeometry(1, 2);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const a = p.getX(i);
-    const b = p.getY(i);
-    const c = p.getZ(i);
-    const k =
-      0.72 + 0.5 * noise(a * 1.6 + v * 9, b * 1.6 + c * 1.3 + v) + 0.12 * noise(a * 5 + v, c * 5 + b * 5);
-    p.setXYZ(i, a * k, b * k * (v === 2 ? 1.7 : 0.85), c * k);
-  }
-  g.computeVertexNormals();
-  return g;
-}

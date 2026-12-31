@@ -2,6 +2,7 @@
 // in the base's own axes: +Z is out of the door. See data/colonies.js.
 import * as T from 'three';
 import { BASE, BASE_STATIONS } from '../data/colonies.js';
+import { DOMES } from '../data/domes.js';
 import { clear, sign } from './base-camp.js';
 import { kit } from './kit.js';
 import { BLUE, DARK, GLOW, RUST, STEEL, WHITE, YEL, batchModel, box, cyl, mk, sph, tor } from './models.js';
@@ -63,15 +64,10 @@ function walls(g, trim, windows) {
 }
 
 function roof(g, trim) {
-  const { hall, height } = BASE;
-  const rings = [
-    [hall + 0.4, height + 0.18],
-    [hall * 0.86, height + 1.0],
-    [hall * 0.6, height + 1.75],
-    [2.1, height + 2.15],
-  ];
+  const { height } = BASE;
+  const { rings, glass, turn } = DOMES.base;
   const position = [];
-  const at = ([r, y], i) => [sin((i * PI) / 6 + PI / 12) * r, y, cos((i * PI) / 6 + PI / 12) * r];
+  const at = ([r, y], i) => [sin((i * PI) / 6 + turn) * r, y, cos((i * PI) / 6 + turn) * r];
   for (let k = 0; k + 1 < rings.length; k++)
     for (let i = 0; i < 12; i++) {
       const [a, b, c, d] = [
@@ -86,7 +82,8 @@ function roof(g, trim) {
   shell.setAttribute('position', new T.Float32BufferAttribute(position, 3));
   shell.computeVertexNormals();
   mk(g, shell, M_(WHITE, { roughness: 0.7, side: T.DoubleSide }));
-  still(mk(g, new T.CylinderGeometry(0.5, 2.1, 0.4, 12), clear(0x9fd4ff, 0.24), 0, height + 2.35));
+  const pane = new T.CylinderGeometry(glass[1][0], glass[0][0], glass[1][1] - glass[0][1], 12);
+  still(mk(g, pane, clear(0x9fd4ff, 0.24), 0, (glass[0][1] + glass[1][1]) / 2)).rotation.y = turn;
   mk(g, tor(2.1, 0.13), trim, 0, height + 2.17).rotation.x = PI / 2;
   mk(g, tor(3.2, 0.05), 0xffffff, 0, height + 1.5, 0, PANEL).rotation.x = PI / 2;
   kit(g, 'dishLarge', 2.6, height + 1.85, -2, 1.7, 0.8);

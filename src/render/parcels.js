@@ -2,11 +2,12 @@ import * as T from 'three';
 import { RAW_DUST } from '../data/kit.js';
 import { SCENERY } from '../data/scenery.js';
 import { regionAt } from '../world/grid.js';
+import { walkingHeight } from '../world/surface.js';
 import { cargoGeometry } from './factory-art.js';
 import { paintedMaterial } from './kit.js';
 import { surface } from './look.js';
 import { BLUE, DARK, RUST, STEEL, WHITE, YEL } from './models.js';
-import { surfaceFrame, walkingHeight } from './scenery.js';
+import { surfaceFrame } from './scenery.js';
 
 // A reusable shipping case, with wraparound straps, clasp plates and a
 // raised lid grip. Both ends carry the same waybill for either approach.

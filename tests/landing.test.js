@@ -8,7 +8,6 @@ import { begin, act, walkLap } from '../src/sim/commands.js';
 import { brush, drift, touch } from '../src/sim/brush.js';
 import { blocked } from '../src/sim/collide.js';
 import { LANDING, BRUSHES } from '../src/data/landing.js';
-import { PROPS } from '../src/data/scenery.js';
 
 const world = generate(0);
 const state = begin(world);
@@ -229,8 +228,7 @@ test('large rocks and landmarks stop the player', () => {
   ]);
   for (let n = 0; n < 180; n++)
     act(s, { type: 'step', id: player.id, ticks: 1, input: { move: 1, run: true } });
-  const gap = Math.hypot(...player.p.map((x, i) => x - centre[i])) * w.radius;
-  assert.ok(gap >= PROPS.large[1] + LANDING.body - 0.05, `walked into the rock, ${gap.toFixed(2)} m`);
+  assert.equal(blocked(w, player.p, player.altitude), false, 'never inside it');
   const marker = 2;
   assert.equal(blocked(w, direction(w, marker)), true);
 });

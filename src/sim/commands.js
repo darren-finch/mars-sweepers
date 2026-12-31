@@ -5,8 +5,10 @@ import { ITEMS } from '../data/factory.js';
 import { ADVANCEMENTS, RESEARCH, STARTERS } from '../data/progression.js';
 import { stash } from './slots.js';
 import { BASE } from '../data/colonies.js';
-import { HALL, STATIONS } from '../data/scenery.js';
+import { DOMES } from '../data/domes.js';
+import { DOOR, HALL, STATIONS } from '../data/scenery.js';
 import { basePoint, baseSpot } from '../world/bases.js';
+import { domeAt } from '../world/solids.js';
 import { LOOK_METRES } from '../data/interface.js';
 import { FLAGS } from '../world/generate.js';
 import { regionAt, neighbours } from '../world/grid.js';
@@ -15,7 +17,7 @@ import { brush, clearRegions, drift, preparePulse, rings } from './brush.js';
 import { carrierOf, equipment, radiusBonus, ready, recharge, slot, tierBonus } from './kit.js';
 import { colonyCommand, deposit, initColony, ship, tickColony } from './colony.js';
 import { handleGoods } from './inventory.js';
-import { block, blocked, openBases, standHeight } from './collide.js';
+import { block, blocked, openBases, roomAbove, standHeight } from './collide.js';
 import { flyHome, initBases, tickBases } from './bases.js';
 import { initMemos, tickMemos } from './memos.js';
 import { count } from './tally.js';
@@ -203,30 +205,51 @@ function visit(world, player, label) {
   place(player, rotate(target, forward, -distance / world.radius), forward, label === 'dust' ? -0.8 : -0.35);
 }
 
-function depotWall(p, next, radius) {
+// Whether a round wall stops someone here. Over the eaves there is only the roof, and
+// that is a floor like any other. `d` is metres from the middle of the hall.
+const underRoof = (dome, d, altitude) =>
+  altitude < (domeAt(dome, 0, Math.min(d, 0.99 * dome.rings[0][0])) ?? 0) - rules.body;
+
+const atDoor = (x, z) => (z > 0 && Math.abs(x) < rules.doorway) || Math.abs(z) < rules.doorway;
+const atBaseDoor = ({ x, z }) => z > 0 && Math.abs(x) < BASE.door;
+
+// How high someone in a doorway can rise before the lintel stops them.
+function underLintel(world, p) {
+  const [x, z] = [p[0] * world.radius, p[1] * world.radius];
+  if (p[2] > 0.99 && Math.abs(Math.hypot(x, z) - HALL) < rules.wallClearance && atDoor(x, z))
+    return DOOR - rules.head;
+  for (const site of openBases(world)) {
+    const spot = baseSpot(world, site, p);
+    if (spot && Math.abs(Math.hypot(spot.x, spot.z) - BASE.hall) < BASE.wall && atBaseDoor(spot))
+      return BASE.lintel - rules.head;
+  }
+  return Infinity;
+}
+
+function depotWall(p, next, radius, altitude) {
   if (next[2] < 0.99) return next;
   const x = next[0] * radius,
     z = next[1] * radius;
   const d = Math.hypot(x, z);
-  if (d > HALL + rules.wallClearance) return next;
-  const door = (z > 0 && Math.abs(x) < rules.doorway) || Math.abs(z) < rules.doorway;
-  let limit = rules.chuteClearance;
-  if (!door && Math.abs(d - HALL) < rules.wallClearance) {
-    const outside = Math.hypot(p[0], p[1]) * radius > HALL;
-    limit = HALL + (outside ? 1 : -1) * rules.wallClearance;
-  } else if (d >= limit) return next;
+  if (Math.abs(d - HALL) >= rules.wallClearance) return next;
+  if (atDoor(x, z) && altitude <= DOOR - rules.head) return next;
+  if (!underRoof(DOMES.landfall, d, altitude)) return next;
+  const outside = Math.hypot(p[0], p[1]) * radius > HALL;
+  const limit = HALL + (outside ? 1 : -1) * rules.wallClearance;
   const s = limit / (d * radius);
   return [x * s, z * s, Math.sqrt(1 - (limit / radius) ** 2)];
 }
 
 // The same idea for a restored base: one round wall with a doorway to its north.
-function baseWall(world, p, next) {
+function baseWall(world, p, next, altitude) {
   for (const site of openBases(world)) {
     const spot = baseSpot(world, site, next);
     if (!spot) continue;
     const { x, z } = spot;
     const d = Math.hypot(x, z);
-    if (Math.abs(d - BASE.hall) >= BASE.wall || (z > 0 && Math.abs(x) < BASE.door)) continue;
+    if (Math.abs(d - BASE.hall) >= BASE.wall) continue;
+    if (atBaseDoor(spot) && altitude <= BASE.lintel - rules.head) continue;
+    if (!underRoof(DOMES.base, d, altitude)) continue;
     const was = baseSpot(world, site, p);
     const outside = !was || Math.hypot(was.x, was.z) > BASE.hall;
     const s = (BASE.hall + (outside ? 1 : -1) * BASE.wall) / d;
@@ -234,19 +257,20 @@ function baseWall(world, p, next) {
   }
   return next;
 }
+const walls = (world, p, next, altitude) =>
+  baseWall(world, p, depotWall(p, next, world.radius, altitude), altitude);
 
 // Parallel transport the heading with each great-circle step. No
-// latitude singularity. Terrain height never blocks; large props do.
-function walk(world, player, input, speed = rules.walk, solid = true, climbs = false) {
+// latitude singularity. Terrain height never blocks; solid things do.
+function walk(world, player, input, speed = rules.walk, solid = true) {
   const { move = 0, strafe = 0 } = input;
   const length = Math.hypot(move, strafe);
   if (length) {
     const { p, forward } = player;
     const t = mix(forward, cross(forward, p), move / length, strafe / length);
     const angle = (Math.min(1, length) * speed * dt) / world.radius;
-    let next = depotWall(p, unit(rotate(p, t, angle)), world.radius);
-    next = baseWall(world, p, next);
-    if (solid) next = block(world, p, next, climbs, player.altitude);
+    let next = walls(world, p, unit(rotate(p, t, angle)), player.altitude);
+    if (solid) next = block(world, p, next, null, player.altitude);
     player.forward = unit(mix(forward, mix(p, next, 1, 1), 1, -dot(forward, next) / (1 + dot(p, next))));
     player.p = next;
   }
@@ -274,9 +298,8 @@ function roll(world, player, input, kit, solid) {
   const heading = back ? mix(player.forward, player.forward, -1, 0) : player.forward;
   const angle = (Math.abs(player.speed) * dt) / world.radius;
   const { p, forward } = player;
-  let next = depotWall(p, unit(rotate(p, heading, angle)), world.radius);
-  next = baseWall(world, p, next);
-  if (solid) next = block(world, p, next, kit.climbs, Infinity);
+  let next = walls(world, p, unit(rotate(p, heading, angle)), 0);
+  if (solid) next = block(world, p, next, kit);
   const stepped = Math.hypot(next[0] - p[0], next[1] - p[1], next[2] - p[2]) * world.radius;
   if (stepped < Math.abs(player.speed) * dt * 0.2) player.speed = 0;
   player.forward = unit(mix(forward, mix(p, next, 1, 1), 1, -dot(forward, next) / (1 + dot(p, next))));
@@ -351,8 +374,8 @@ function move(state, player, input, kit, pressed) {
   if (pressed && input.recall && modules.includes('recall') && ready(state, player, 'recall'))
     return goHome(state, player);
   const jets = modules.includes('jets');
-  const floor = standHeight(world, player.p);
-  const onRoof = floor > 0 && player.altitude >= floor - 0.05;
+  const floor = standHeight(world, player.p, player.altitude);
+  const onRoof = floor > 0 && player.altitude >= floor - 0.05 && player.altitude <= floor + 0.05;
   const grounded = (onRoof || player.altitude <= 0.02) && player.velocity <= 0.05;
   if (pressed && input.jump && grounded) player.velocity = rules.jump;
   if (
@@ -371,11 +394,47 @@ function move(state, player, input, kit, pressed) {
   let speed = (input.run ? rules.run : rules.walk) * (1 + KIT.servos * (colony.research.servos || 0));
   if (player.coffeeUntil > colony.time) speed *= 1 + rules.coffeeBoost;
   if (airborne) speed = Math.max(speed, input.run ? JETS.airRun : JETS.air);
-  const over = airborne && player.altitude > JETS.clear;
-  if (!player.pounding) walk(world, player, input, speed, !over);
+  if (!player.pounding) walk(world, player, input, speed);
   if (jets) fly(world, player, input, pressed, colony.research.jets || 0);
   else player.burning = player.hovering = false;
   fall(world, player, jets);
+  unstick(state, player);
+}
+
+// The last resort for someone caught inside a solid, which should never happen: the
+// nearest free spot, or else home.
+function unstick(state, player) {
+  const { world, events } = state;
+  const { p, altitude } = player;
+  if (!blocked(world, p, altitude)) {
+    if (player.stuck) player.stuck = 0;
+    return;
+  }
+  const side = cross(player.forward, p);
+  for (const metres of rules.easeOut)
+    for (let i = 0; i < 12; i++) {
+      const way = mix(player.forward, side, Math.cos((i * Math.PI) / 6), Math.sin((i * Math.PI) / 6));
+      const spot = unit(rotate(p, way, metres / world.radius));
+      if (walls(world, p, spot, altitude) !== spot || blocked(world, spot, altitude)) continue;
+      player.p = spot;
+      player.forward = tangent(spot, player.forward);
+      return;
+    }
+  // Something large came up underneath, such as a ruin somebody is digging out.
+  const top = standHeight(world, p);
+  if (top > altitude && top < altitude + rules.liftOut && !blocked(world, p, top)) {
+    player.altitude = top;
+    player.velocity = 0;
+    return;
+  }
+  // A co-op browser guesses ahead of the server, but only the server sends anyone home.
+  if (!events) return;
+  player.stuck = (player.stuck ?? 0) + 1;
+  if (player.stuck < rules.stuckSeconds * rules.hz) return;
+  player.stuck = 0;
+  visit(world, player, 'landfall');
+  state.notice = 'You were stuck, so you were sent back to Landfall.';
+  events.push({ type: 'rescued' });
 }
 
 // Burn fuel to climb or to hold a height. Everything here is also run by the browser of
@@ -384,8 +443,8 @@ function fly(world, player, input, pressed, rank) {
   const more = 1 + JETS.rankHeight * rank;
   player.fuel ??= 1;
   player.burning = false;
-  const floor = standHeight(world, player.p);
-  const standing = (floor > 0 && player.altitude >= floor - 0.05) || player.altitude <= 0.02;
+  const floor = standHeight(world, player.p, player.altitude);
+  const standing = player.altitude <= floor + 0.05;
   if (standing && player.velocity <= 0) {
     player.hovering = false;
     player.fuel = Math.min(1, player.fuel + dt / JETS.refill);
@@ -412,37 +471,28 @@ function fly(world, player, input, pressed, rank) {
   player.fuel = Math.max(0, player.fuel - (burn * dt) / (JETS.seconds * more));
 }
 
+// Down to whatever is underfoot, and up over anything low enough to step on.
 function fall(world, player, jets) {
-  const floor = standHeight(world, player.p);
-  const onRoof = floor > 0 && player.altitude >= floor - 0.05;
-  if (!player.velocity && (onRoof || player.altitude <= 0)) {
-    if (onRoof) player.altitude = floor;
+  const was = player.altitude;
+  const floor = standHeight(world, player.p, was);
+  if (!player.velocity && was <= floor + rules.stepDown) {
+    player.altitude = floor;
     return;
   }
-  const was = player.altitude;
   player.altitude += dt * (player.velocity - (rules.gravity * dt) / 2);
   player.velocity -= rules.gravity * dt;
   if (jets && !player.pounding && player.fuel > 0) player.velocity = Math.max(player.velocity, -JETS.glide);
-  const landed = standHeight(world, player.p);
-  if (jets && player.altitude < JETS.clear && player.altitude > landed + 0.04) {
-    // Coming down beside a rock or a wall: slide off its edge rather than land inside it.
-    const { p } = player;
-    const out = block(world, p, p, false, player.altitude);
-    const metres = Math.hypot(...mix(out, p, 1, -1)) * world.radius;
-    if (metres > 1e-3) {
-      const share = player.altitude <= landed + 0.04 ? 1 : Math.min(1, (JETS.slide * dt) / metres);
-      player.p = unit(mix(p, out, 1 - share, share));
-      player.forward = tangent(player.p, player.forward);
+  if (player.altitude > was) {
+    const lintel = underLintel(world, player.p);
+    const room = Math.min(roomAbove(world, player.p, was), was <= lintel ? lintel : Infinity);
+    if (player.altitude > room) {
+      player.altitude = Math.max(was, room);
+      player.velocity = Math.min(player.velocity, 0);
     }
   }
-  const stand = standHeight(world, player.p);
-  // Only catch a roof when coming down onto it. Standing on the ground inside a
-  // footprint, as a test may place someone, must not lift them onto the machine.
-  if (stand > 0 && was >= stand - 0.05 && player.altitude <= stand) {
-    player.altitude = stand;
-    player.velocity = 0;
-  }
-  if (player.altitude <= 0) player.altitude = player.velocity = 0;
+  if (player.altitude > floor) return;
+  player.altitude = floor;
+  player.velocity = Math.max(player.velocity, 0);
 }
 
 function special(state, player, kit) {

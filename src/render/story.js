@@ -6,7 +6,7 @@
 import * as T from 'three';
 import { calm } from '../core/util.js';
 import { regionAt } from '../world/grid.js';
-import { heightAt } from '../world/surface.js';
+import { heightAt, walkingHeight } from '../world/surface.js';
 import {
   WHEELS,
   bossModel,
@@ -20,7 +20,6 @@ import {
 } from './cast.js';
 import { axes, Form, free } from './form.js';
 import { cam, present, sun } from './renderer.js';
-import { walkingHeight } from './scenery.js';
 import {
   backdrop,
   BAR,

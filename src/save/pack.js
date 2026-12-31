@@ -1,7 +1,7 @@
 // Turns a world into compressed bytes and back. The browser keeps the result in
 // IndexedDB and the co-op server keeps it on disk, so nothing here may use either.
 import { LANDING } from '../data/landing.js';
-import { generate } from '../world/generate.js';
+import { FLAGS, generate, keepBare } from '../world/generate.js';
 import { checkVersion, upgrade } from './migrate.js';
 
 export function gzip(blob) {
@@ -14,10 +14,10 @@ function unpack(data) {
 
 // v3 world: one UTF-8 header line, then raw dust, flags and brush marks in LRU order.
 // Static geometry, sites and biomes come from the seed, not a second copy of the grid.
-export function snapshotWorld({ size, seed, count, remaining, flags, masks }) {
+export function snapshotWorld({ size, seed, count, remaining, flags, masks, bare }) {
   // Thousands of tiny Blob parts stall the worker when the cache is full.
   const stride = masks.values().next().value?.byteLength ?? 0;
-  const header = JSON.stringify({ size, seed, count, stride, ids: [...masks.keys()] });
+  const header = JSON.stringify({ size, seed, count, stride, ids: [...masks.keys()], bare });
   const marks = new Uint8Array(stride * masks.size);
   let offset = 0;
   for (const mask of masks.values()) {
@@ -35,6 +35,10 @@ export async function restoreWorld(data) {
   const header = JSON.parse(new TextDecoder().decode(bytes.subarray(0, newline)));
   const world = generate(header.size, header.seed);
   if (world.count !== header.count) throw new Error('Saved region count changed');
+  if (header.bare?.length) keepBare(world, header.bare);
+  // Which regions have rocks comes from the seed, whatever the save remembers.
+  const rocky = FLAGS.large | FLAGS.hidden;
+  const rocks = world.flags.map(flag => flag & rocky);
 
   let offset = newline + 1;
   for (const field of [world.remaining, world.flags]) {
@@ -42,6 +46,7 @@ export async function restoreWorld(data) {
     target.set(new Uint8Array(buffer, offset, target.length));
     offset += target.length;
   }
+  for (let id = 0; id < world.count; id++) world.flags[id] = (world.flags[id] & ~rocky) | rocks[id];
   const { ids, stride } = header;
   if (ids.length && stride > LANDING.maskSize ** 2) throw new Error('Brush marks are too detailed');
   if (offset + ids.length * stride !== bytes.length) throw new Error('Invalid brush marks in save');

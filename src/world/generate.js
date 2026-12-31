@@ -1,6 +1,7 @@
 import { LANDSCAPE as L, PLANETS, SITES } from '../data/planet.js';
 import { createGrid, neighbours, regionAt } from './grid.js';
-import { coverOf } from './cover.js';
+import { coverOf, forgetCover } from './cover.js';
+import { forgetRocks } from './rocks.js';
 import { fillBiomes, hash, noise, smooth } from './biomes.js';
 
 export const FLAGS = { building: 1, colony: 2, ruin: 4, large: 8, hidden: 16, fenced: 32 };
@@ -109,21 +110,51 @@ function shapeTerrain({ seed, radius, centres, count, height }) {
   }
 }
 
-function placeFeatures(world, sectors, start) {
-  const { seed, count, features, flags, sector } = world;
-  const offsets = new Uint32Array(sectors + 1);
-  for (let id = 12; id < count; id++) {
-    if (flags[id]) continue;
-    const roll = hash(seed, id, 1, 0);
-    if (roll < L.largeChance && !start.has(id)) {
-      features[id] = 2;
-      flags[id] |= FLAGS.large;
-      if (hash(seed, id, 2, 0) < L.hiddenChance) flags[id] |= FLAGS.hidden;
-    } else if (roll < L.largeChance + L.smallChance) {
-      features[id] = 1;
-    } else continue;
-    offsets[sector[id] + 1]++;
+// Large rocks, a few at a time. Three regions that all touch each other never get one
+// each, or they would close off a pocket of dust that nobody could reach.
+function placeGroups(world, start) {
+  const { seed, count, features, flags, biome } = world;
+  const chance = L.spread.map(spread => L.largeShare / (1 + 6 * L.spreadLeft * spread));
+  const ring = [];
+  function raise(id) {
+    if (id < 12 || flags[id] & ~FLAGS.large || features[id] || start.has(id)) return;
+    neighbours(world, id, ring);
+    if (ring.some((a, k) => features[a] === 2 && features[ring[(k + 1) % ring.length]] === 2)) return;
+    features[id] = 2;
+    flags[id] |= FLAGS.large;
   }
+  const seeds = [];
+  for (let id = 12; id < count; id++) if (hash(seed, id, 5, 0) < chance[biome[id]]) seeds.push(id);
+  seeds.forEach(raise);
+  const joins = new Set();
+  for (const id of seeds) {
+    if (features[id] !== 2) continue;
+    for (const next of neighbours(world, id))
+      if (hash(seed, next, 6, id) < L.spread[biome[next]]) joins.add(next);
+  }
+  for (const id of [...joins].sort((a, b) => a - b)) raise(id);
+}
+
+function placeFeatures(world, sectors, start) {
+  const { seed, count, features, flags } = world;
+  placeGroups(world, start);
+  for (let id = 12; id < count; id++) {
+    if (features[id] === 2) {
+      if (hash(seed, id, 2, 0) < L.hiddenChance) flags[id] |= FLAGS.hidden;
+    } else {
+      // Below `largeShare` was once a large rock. Those places stay open.
+      const roll = hash(seed, id, 1, 0) - L.largeShare;
+      if (flags[id] || roll < 0 || roll >= L.smallChance) continue;
+      features[id] = 1;
+    }
+  }
+  indexFeatures(world, sectors);
+}
+
+function indexFeatures(world, sectors) {
+  const { count, features, sector } = world;
+  const offsets = new Uint32Array(sectors + 1);
+  for (let id = 0; id < count; id++) if (features[id]) offsets[sector[id] + 1]++;
   // Sector s owns featureIds[featureOffsets[s] .. featureOffsets[s+1]).
   for (let s = 0; s < sectors; s++) offsets[s + 1] += offsets[s];
   const ids = new Uint32Array(offsets[sectors]);
@@ -131,6 +162,19 @@ function placeFeatures(world, sectors, start) {
   for (let id = 0; id < count; id++) if (features[id]) ids[cursor[sector[id]]++] = id;
   world.featureOffsets = offsets;
   world.featureIds = ids;
+}
+
+// Ground an older colony had already built on when the rocks moved. It stays open, and the
+// save remembers it.
+export function keepBare(world, ids) {
+  world.bare = [...new Set([...(world.bare ?? []), ...ids])].sort((a, b) => a - b);
+  for (const id of world.bare) {
+    world.features[id] = 0;
+    world.flags[id] &= ~(FLAGS.large | FLAGS.hidden);
+  }
+  indexFeatures(world, PLANETS[world.size].sectors);
+  forgetRocks(world);
+  forgetCover(world);
 }
 
 export function generate(size, seed = PLANETS[size].seed) {

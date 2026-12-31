@@ -6,8 +6,8 @@ import { VEHICLES } from '../data/kit.js';
 import { BIOMES } from '../data/planet.js';
 import { WAKE } from '../data/scenery.js';
 import { regionAt } from '../world/grid.js';
+import { walkingHeight } from '../world/surface.js';
 import { createPuffs } from './clouds.js';
-import { walkingHeight } from './scenery.js';
 
 const { cos, max, min, PI, random, sin } = Math;
 const EXHAUST = 0xf3d9bd;
