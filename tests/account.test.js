@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createAccount } from '../src/net/account.js';
+import { projectUrl } from '../src/net/address.js';
 
 // Supabase's sign-in service, as far as the page can tell, and a browser to ask it.
 function browser(t, answer, hash = '') {
@@ -15,7 +16,7 @@ function browser(t, answer, hash = '') {
     location: { origin: 'https://mars.test', pathname: '/', search: '', hash },
     history: { replaceState: () => (stand.location.hash = '') },
     async fetch(url, { method, headers, body }) {
-      const call = { path: url.split('/auth/v1')[1], method, headers, body: body && JSON.parse(body) };
+      const call = { url, path: url.split('/auth/v1')[1], method, headers, body: body && JSON.parse(body) };
       asked.push(call);
       const [status, data] = answer(call);
       return { ok: status < 400, status, json: async () => data };
@@ -56,6 +57,19 @@ test('signing in lasts across visits and refreshes once when it runs low', async
   again.signOut();
   assert.equal(kept.size, 0);
   await assert.rejects(again.token(), /Sign in first/);
+});
+
+test('the address of the database works as well as the address of the project', async t => {
+  for (const end of ['', '/', '/rest/v1', '/rest/v1/', '/auth/v1'])
+    assert.equal(projectUrl(`https://x.supabase.co${end}`), 'https://x.supabase.co');
+  assert.equal(projectUrl('http://localhost:54321'), 'http://localhost:54321');
+  assert.equal(projectUrl(undefined), '');
+  const { asked } = browser(t, () => [200, session(1)]);
+  await createAccount({ ...config, supabaseUrl: 'https://x.supabase.co/rest/v1/' }).signIn(
+    'a@b.c',
+    'password',
+  );
+  assert.equal(asked[0].url, 'https://x.supabase.co/auth/v1/token?grant_type=password');
 });
 
 test('problems read as sentences, and a lost network does not sign anyone out', async t => {

@@ -110,6 +110,12 @@ resource "oci_objectstorage_preauthrequest" "machine" {
   access_type           = "AnyObjectReadWrite"
   bucket_listing_action = "ListObjects"
   time_expires          = "2036-01-01T00:00:00Z"
+
+  # Oracle never reports this one back, so every apply would make a new address. The
+  # machine only learns the address on its first boot, and would be locked out.
+  lifecycle {
+    ignore_changes = [bucket_listing_action]
+  }
 }
 
 locals {

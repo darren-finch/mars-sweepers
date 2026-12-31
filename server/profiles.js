@@ -5,6 +5,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { emptyProfile, settle } from './progress.js';
 import { PROFILES } from '../src/data/coop.js';
 import { PLAIN } from '../src/data/skins.js';
+import { projectUrl } from '../src/net/address.js';
 
 const QUIET_MS = 60_000;
 const DOWN = 'Your profile isn’t answering. Try again in a minute.';
@@ -34,7 +35,7 @@ export function keyHeaders(key) {
 /* Where rows live. read and the writes answer with a row, or null if there was none. */
 
 function onlineTable(url, key) {
-  const table = `${url.replace(/\/$/, '')}/rest/v1/profiles`;
+  const table = `${projectUrl(url)}/rest/v1/profiles`;
   let complainedAt = -Infinity;
 
   // The reason goes in the log without anything that says who it was about.

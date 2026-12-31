@@ -1,5 +1,15 @@
 # Changelog
 
+## 31 December 2026: Sign-in address, account emails and the app icon
+
+- Signing in on the live site failed because its settings held the database address, ending in `/rest/v1`. The game, the servers and the tools now accept either address.
+- Six account emails in the game's look, in `infra/supabase/emails/`. `npm run emails` makes them, and `-- --apply` sends them to Supabase.
+- The app icon and the browser tab icon are a picture of the game's own globe. `npm run icon` makes them.
+
+- `npm run infra apply` replaced the server's private storage address every time, which locked the server out of its settings and its second copy of the worlds. It now keeps the address, and the server still takes a git push when its settings can't be fetched.
+
+**Left over:** the emails are not in Supabase yet. That needs a mail sender with its own domain, and an access token.
+
 ## 31 December 2026: Plan 28, accounts with a profile, and 26 skins
 
 **Accounts**

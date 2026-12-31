@@ -16,7 +16,12 @@ rm -f $ETC/settings.new
 install -m 600 /dev/null $ETC/settings.new
 # Terraform writes the settings after the machine exists, so wait for them at first.
 until curl -fsS "${BACKUP_URL%/}/settings.env" -o $ETC/settings.new; do
-  [ -f $ETC/settings.env ] && exit 0
+  if [ -f $ETC/settings.env ]; then
+    # Carry on with the settings it has, so a git push still arrives.
+    echo "The settings could not be fetched. BACKUP_URL in $ETC/storage.env may be out of date." >&2
+    cat $ETC/settings.env >$ETC/settings.new
+    break
+  fi
   sleep 5
 done
 branch=$(sed -n 's/^BRANCH=//p' $ETC/settings.new)

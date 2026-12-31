@@ -64,6 +64,7 @@ flowchart TD
 - Add **Send the email again** after an unconfirmed signup, using Supabase `/resend`.
 - Let a signed-in player change the crew name from the Profile screen. Write it to `user_metadata.display_name` and to the profiles row.
 - Keep player-facing text free of the word Supabase.
+- Account emails are written in `tools/emails.js` and sent to the project with `npm run emails -- --apply`. They need the owner’s own mail sender.
 - Confirmation and reset emails always return to the live HTTPS site, even when the request came from the Windows app. After confirming in the browser, the player signs in inside the app with email and password. A packaged Tauri origin cannot open from an inbox.
 
 ## 2. Live OCI servers

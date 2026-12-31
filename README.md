@@ -93,6 +93,14 @@ A signed-in player has a profile: a crew name, lifetime figures, account achieve
 2. Put the secret key in `.env` as `SUPABASE_SERVICE_KEY`. Only the co-op servers read it. A local `npm run server` then writes to the same profiles as the live game.
 3. To make somebody a developer, let them sign in and open Profile once. Then set `is_developer` to true on their row in the Table Editor. They get the `[DEV]` tag and can try every skin.
 
+### Account emails
+
+`npm run emails` writes the emails to `infra/supabase/emails/` and a preview to `tools/autopilot/out/emails.html`. The words and the look are in `tools/emails.js`. Their picture comes from the live site, so push first.
+
+1. Set up a mail sender with a domain you own, and fill in the `SMTP_` settings in `.env`. Without one Supabase only emails members of your organization, and a free project made since June 2026 can't change its emails.
+2. Put an access token in `.env` as `SUPABASE_ACCESS_TOKEN`.
+3. Run `npm run emails -- --apply`. Or paste each file into Authentication, Emails in Supabase by hand.
+
 With `npm run server -- --guests`, profiles live in memory and are forgotten when the server stops.
 
 ## Putting it online
@@ -133,6 +141,8 @@ After that, every push to `main` is live about a minute later. Worlds are saved 
 | `npm run listen` | Plays the game in Chrome and measures how loud each moment is |
 | `npm run desktop` | Opens the game in a Windows Tauri window |
 | `npm run desktop-build` | Builds the Windows installer |
+| `npm run icon` | Photographs the globe and makes the app icons from it. `-- --try` only shows a few views |
+| `npm run emails` | Writes the account emails and a preview. `-- --apply` sends them to Supabase |
 | `npm run format` | Formats the code with Prettier |
 
 Before the first autopilot run, install the test browser once:

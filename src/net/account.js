@@ -1,5 +1,7 @@
 // Signing in. This talks to Supabase's sign-in service directly, which is a handful
 // of requests, so the game needs no library and no build step for it.
+import { projectUrl } from './address.js';
+
 const STORE = 'ms-account';
 const WAITING = 'ms-unconfirmed'; // The email of an account whose link has not been opened yet.
 const EARLY_S = 60;
@@ -47,7 +49,7 @@ function write(key, value) {
 // site is the live address, when this page is not on it: the Windows app has no address
 // that a link in an email could open.
 export function createAccount({ supabaseUrl = '', supabaseKey = '', guests = false, site = '' }) {
-  const base = `${supabaseUrl.replace(/\/$/, '')}/auth/v1`;
+  const base = `${projectUrl(supabaseUrl)}/auth/v1`;
   const listeners = new Set();
   let session = read(STORE);
   let waiting = read(WAITING); // { email, sent }

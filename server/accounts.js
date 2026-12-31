@@ -1,6 +1,7 @@
 // Who is asking. Supabase signs players in; this only checks what they show us.
 import { createHash } from 'node:crypto';
 import { COOP } from '../src/data/coop.js';
+import { projectUrl } from '../src/net/address.js';
 
 const REMEMBER_MS = 60_000;
 
@@ -21,7 +22,7 @@ export function createAccounts({ url, key, guests = false }) {
   const recent = new Map();
 
   async function ask(token) {
-    const response = await fetch(`${url.replace(/\/$/, '')}/auth/v1/user`, {
+    const response = await fetch(`${projectUrl(url)}/auth/v1/user`, {
       headers: { apikey: key, Authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(8000),
     }).catch(() => ({ status: 503 }));

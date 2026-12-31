@@ -195,6 +195,8 @@ Keep the current build's look:
 | `npm run story` | Photographs every shot of the opening and the promotion | Run it after changing a story scene, a character or Landfall |
 | `npm run weather` | Photographs the storm and the local weathers | Run it after changing weather or lighting |
 | `npm run listen` | Plays the game in Chrome and measures the loudness of each moment | Run it after changing any sound. It cannot judge how something sounds; `tools/audition.html` lets the owner do that |
+| `npm run icon` | Photographs the globe and makes every app icon, the browser tab icon and the picture in the emails | Run it after changing the globe’s look |
+| `npm run emails` | Writes the account emails to `infra/supabase/emails/`. `-- --apply` sends them to Supabase | Words are in `tools/emails.js`. Never put a player’s chosen name in one |
 | `npm run desktop` | Opens the game in a Windows Tauri window | Needs Rust, MSVC and WebView2. `npm run desktop-build` makes the installer. Playtesting and interactive checks go through this window |
 | Local server | Run the game from files | Any static server, for example `npx serve .` or `python -m http.server 8000`, then open `http://localhost:8000` |
 
@@ -328,6 +330,7 @@ When the owner changes a design decision, record it here and update the matching
 | 31 Dec 2026 | The whole contractor is more high poly, so third person matches the arms and hands seen in first person, and every tool gets a real detail pass | 25, 27, AGENTS |
 | 31 Dec 2026 | The name tag in the promotion scene, and the first line of the credits, show the signed-in account's name. Without a sign-in they say Player | 25, 27, AGENTS |
 | 31 Dec 2026 | Built plan 27. Details settled while building: going back to an earlier phase in a testing world starts that world over; the Windows app always shows the Testing world button, and a browser shows it only on the same computer with `?testing` in the address; the title pages scroll on a phone held sideways | 00, 01, 02, 03, 09, 10, 25, 27, AGENTS |
+| 31 Dec 2026 | The app icon is a picture of the game’s own globe. Account emails carry the game’s look and are kept in the repo | 28, AGENTS |
 
 ## 10. Starting prompts
 

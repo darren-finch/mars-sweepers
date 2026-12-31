@@ -2,6 +2,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isSecretKey } from '../server/profiles.js';
+import { projectUrl } from '../src/net/address.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -33,7 +34,7 @@ export function localConfig(env) {
       },
     ],
     guests,
-    ...(!guests && { supabaseUrl: env.SUPABASE_URL, supabaseKey: publicKey(env) }),
+    ...(!guests && { supabaseUrl: projectUrl(env.SUPABASE_URL), supabaseKey: publicKey(env) }),
   };
 }
 
@@ -63,7 +64,7 @@ export function liveConfig(env) {
     name: `Home ${i + 1}`,
     url: `/s${i + 1}`,
   }));
-  return { site, servers, supabaseUrl: env.SUPABASE_URL, supabaseKey: publicKey(env) };
+  return { site, servers, supabaseUrl: projectUrl(env.SUPABASE_URL), supabaseKey: publicKey(env) };
 }
 
 // The Windows app uses the live game, unless DESKTOP_SERVER is local. While working on

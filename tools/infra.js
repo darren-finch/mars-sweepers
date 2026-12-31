@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { isSecretKey } from '../server/profiles.js';
+import { projectUrl } from '../src/net/address.js';
 import { loadEnv, ROOT } from './env.js';
 
 const REQUIRED = [
@@ -63,7 +64,7 @@ const vars = {
   fingerprint: env.OCI_FINGERPRINT,
   private_key_path: privateKey.replaceAll('\\', '/'),
   region: env.OCI_REGION,
-  supabase_url: env.SUPABASE_URL.replace(/\/$/, ''),
+  supabase_url: projectUrl(env.SUPABASE_URL),
   supabase_key: env.SUPABASE_KEY,
   supabase_service_key: env.SUPABASE_SERVICE_KEY,
   ssh_public_key: fs.readFileSync(`${ssh}.pub`, 'utf8').trim(),
