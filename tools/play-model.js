@@ -2,7 +2,7 @@
 // budget route in balance-sim.js, work overlaps: the contractor sweeps or builds while
 // robots sweep and machines run beside them. Unlocks, projects, prices, achievements and
 // kit all go through the game's own code. Everything assumed is in MODEL.
-import { ACHIEVEMENTS, targetOf } from '../src/data/achievements.js';
+import { achievementsFor, targetOf } from '../src/data/achievements.js';
 import { BUILDINGS, FACTORY, RECIPES, buildCost } from '../src/data/factory.js';
 import { KIT } from '../src/data/kit.js';
 import { LANDING } from '../src/data/landing.js';
@@ -501,7 +501,7 @@ export function play(planet, skill = 'decent') {
   }
 
   function achievements() {
-    for (const row of ACHIEVEMENTS) {
+    for (const row of achievementsFor(world.size)) {
       if (
         UNSEEN.has(row.ask[0]) ||
         colony.earned[row.key] ||

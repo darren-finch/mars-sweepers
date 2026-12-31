@@ -1,0 +1,148 @@
+// What the Profile page says, and in what order. No drawing here, so the wording can be
+// tested. A hidden mystery leaves these functions with no name, no rule and no key.
+import { ACHIEVEMENTS, CATEGORIES, DEEDS } from '../data/achievements.js';
+import { ACCOUNT_ACHIEVEMENTS, ACCOUNT_CATEGORIES, LIFETIME } from '../data/account.js';
+import { DEVELOPER, SKINS } from '../data/skins.js';
+import { num } from './goal.js';
+
+export const SECRET = '???';
+export const SKIN_KEYS = Object.keys(SKINS);
+
+export function timeText(seconds) {
+  const s = Math.floor(seconds || 0);
+  const hours = Math.floor(s / 3600);
+  const minutes = Math.floor(s / 60) % 60;
+  if (hours) return `${num(hours)} h${minutes ? ` ${minutes} min` : ''}`;
+  return minutes || !s ? `${minutes} min` : `${s} s`;
+}
+
+// Some counts grow with the planet, and an account has all three sizes.
+const bySize = n => (Array.isArray(n) ? `${n.slice(0, -1).map(num).join(', ')} or ${num(n.at(-1))}` : num(n));
+export function worldRule({ text, n }) {
+  const rule = text.replace('{n}', bySize(n)).replace('{minutes}', bySize(DEEDS.early));
+  const varies = text.includes('{minutes}') || (Array.isArray(n) && text.includes('{n}'));
+  return varies ? `${rule} The number depends on the planet.` : rule;
+}
+
+// "Every one of them" is counted from the world list itself.
+const targetOf = (row, n) => (typeof n === 'number' ? n : row.n === 'all' ? ACHIEVEMENTS.length : row.n);
+const accountRule = row => row.text.replace('{n}', num(targetOf(row)));
+
+function progressText(row, now, n) {
+  // A yes or no needs no count.
+  if (n <= 1) return '';
+  const have = Math.min(now, n);
+  if (row.unit === 'time') return `${timeText(have)} of ${timeText(n)}`;
+  return `${num(have)} of ${num(n)}${row.unit ?? ''}`;
+}
+
+/* Skins */
+
+// The achievement that opens a skin: its name, and what to do for it.
+export function unlockOf(key) {
+  const { kind, key: deed } = SKINS[key].unlock;
+  if (kind === 'developer') return { name: '', rule: 'Only for developers.' };
+  if (kind === 'world') {
+    const row = ACHIEVEMENTS.find(entry => entry.key === deed);
+    return { name: row.name, rule: worldRule(row) };
+  }
+  const row = ACCOUNT_ACHIEVEMENTS.find(entry => entry.key === deed);
+  return { name: row.name, rule: accountRule(row) };
+}
+
+// One card for each skin this account is told about. `index` is its place in SKIN_KEYS.
+// `worn` can run ahead of the profile while a change is on its way.
+export function skinCards(view, worn = view.worn) {
+  const known = new Map((view.skins ?? []).map(entry => [entry.key, entry]));
+  const cards = SKIN_KEYS.map((key, index) => {
+    const { name, about = '', mystery } = SKINS[key];
+    const { open = false, earned = false, hidden = !!mystery } = known.get(key) ?? {};
+    const secret = hidden && !view.developer;
+    if (secret) return { index, name: SECRET, about: '', hidden: true, open: false };
+    return {
+      index,
+      name,
+      about,
+      hidden: false,
+      open,
+      worn: key === worn,
+      // A developer may try on what the account has not earned.
+      trying: open && !earned && key !== DEVELOPER,
+      unlock: earned ? null : unlockOf(key),
+    };
+  });
+  const own = cards.filter(({ index }) => SKIN_KEYS[index] === DEVELOPER);
+  const rest = cards.filter(({ index }) => SKIN_KEYS[index] !== DEVELOPER);
+  return view.developer ? [...own, ...rest] : rest;
+}
+
+/* Achievements */
+
+// What is still to do comes first, nearest to done at the top. Secrets go last.
+const place = row => (row.hidden ? -2 : row.done ? -1 : row.share);
+const inOrder = rows => rows.sort((a, b) => place(b) - place(a));
+const group = (key, name, rows) => ({
+  key,
+  name,
+  done: rows.filter(row => row.done).length,
+  total: rows.length,
+  rows: inOrder(rows),
+});
+
+function deedRow(row, { now = 0, n, done = false, hidden = !!row.gates } = {}, developer) {
+  if (hidden && !developer && !done)
+    return { title: SECRET, text: '', progress: '', share: 0, done: false, hidden: true };
+  const target = targetOf(row, n);
+  return {
+    title: row.name,
+    text: done ? row.line : accountRule(row),
+    progress: done ? '' : progressText(row, now, target),
+    share: done ? 1 : Math.min(1, now / target),
+    done,
+    hidden: false,
+  };
+}
+
+export function accountGroups(view) {
+  const known = new Map((view.deeds ?? []).map(entry => [entry.key, entry]));
+  return Object.entries(ACCOUNT_CATEGORIES).map(([key, name]) =>
+    group(
+      key,
+      name,
+      ACCOUNT_ACHIEVEMENTS.filter(row => row.category === key).map(row =>
+        deedRow(row, known.get(row.key), view.developer),
+      ),
+    ),
+  );
+}
+
+// Every world achievement, whichever world it was earned in.
+export function worldGroups(view) {
+  const badges = new Set(view.badges ?? []);
+  return Object.entries(CATEGORIES).map(([key, name]) =>
+    group(
+      key,
+      name,
+      ACHIEVEMENTS.filter(row => row.category === key).map(row => {
+        const done = badges.has(row.key);
+        return { title: row.name, text: done ? row.line : worldRule(row), share: 0, done, hidden: false };
+      }),
+    ),
+  );
+}
+
+export const tally = groups => ({
+  done: groups.reduce((n, entry) => n + entry.done, 0),
+  total: groups.reduce((n, entry) => n + entry.total, 0),
+});
+
+/* Lifetime figures */
+
+export function lifetimeRows({ stats = {} }) {
+  const outOf = { badges: ACHIEVEMENTS.length, deeds: ACCOUNT_ACHIEVEMENTS.length };
+  return LIFETIME.map(({ key, name, unit }) => {
+    const n = stats[key] || 0;
+    if (unit === 'time') return [name, timeText(n)];
+    return [name, `${num(n)}${unit ? ` ${unit}` : ''}${outOf[key] ? ` of ${outOf[key]}` : ''}`];
+  });
+}

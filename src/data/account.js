@@ -1,6 +1,6 @@
 // The account's own achievements and lifetime figures. World achievements stay in each
 // planet's save. These follow a signed-in player into every world. Each row is a question
-// from account/profile.js and the number it has to reach. Keys are saved, so reword
+// from server/progress.js and the number it has to reach. Keys are saved, so reword
 // freely but never change a key.
 import { LANDING } from './landing.js';
 import { PERCENT } from './percent.js';
@@ -200,7 +200,7 @@ add(
   'fullCabinet',
   'Every Box, No Raise',
   ['badges'],
-  // Counted from the list itself, in account/profile.js.
+  // Counted from the list itself, in server/progress.js.
   'all',
   'Earn every world achievement across the account, on all three sizes.',
   'All of them. I checked twice. There is no raise attached.',
@@ -464,7 +464,7 @@ mystery(
   1,
   ['janitor'],
   'Have an Orbital sweeper and a Halo satellite working through the same storm.',
-  'Both of them worked the whole storm. Neither got a window.',
+  'Both of them worked the whole storm. Neither got a window seat.',
 );
 mystery(
   'fiveWeathers',

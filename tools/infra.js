@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { isSecretKey } from '../server/profiles.js';
 import { loadEnv, ROOT } from './env.js';
 
 const REQUIRED = [
@@ -13,6 +14,7 @@ const REQUIRED = [
   'OCI_REGION',
   'SUPABASE_URL',
   'SUPABASE_KEY',
+  'SUPABASE_SERVICE_KEY',
 ];
 const OPTIONAL = { DOMAIN: 'domain', BRANCH: 'branch', PROCESSES: 'processes', OCPUS: 'ocpus' };
 Object.assign(OPTIONAL, { MEMORY_GB: 'memory_gb', AVAILABILITY_DOMAIN: 'availability_domain' });
@@ -31,16 +33,12 @@ const privateKey = atHome(env.OCI_PRIVATE_KEY_PATH);
 if (!fs.existsSync(privateKey)) stop(`OCI_PRIVATE_KEY_PATH points at ${privateKey}, and nothing is there.`);
 
 // This key goes to every browser. The secret one would hand over all accounts.
-function isSecret(key) {
-  if (key.startsWith('sb_secret_')) return true;
-  try {
-    return JSON.parse(Buffer.from(key.split('.')[1], 'base64url')).role === 'service_role';
-  } catch {
-    return false;
-  }
-}
-if (isSecret(env.SUPABASE_KEY))
+if (isSecretKey(env.SUPABASE_KEY))
   stop('SUPABASE_KEY is the secret key. Use the publishable (anon) one: this key is sent to every browser.');
+if (!isSecretKey(env.SUPABASE_SERVICE_KEY))
+  stop(
+    'SUPABASE_SERVICE_KEY is not the secret key. It starts with sb_secret_, or is the older service_role one.',
+  );
 
 if (spawnSync('terraform', ['-version']).error)
   stop('Terraform is not installed. Run: winget install Hashicorp.Terraform\nThen open a new terminal.');
@@ -67,6 +65,7 @@ const vars = {
   region: env.OCI_REGION,
   supabase_url: env.SUPABASE_URL.replace(/\/$/, ''),
   supabase_key: env.SUPABASE_KEY,
+  supabase_service_key: env.SUPABASE_SERVICE_KEY,
   ssh_public_key: fs.readFileSync(`${ssh}.pub`, 'utf8').trim(),
   repo_url: repo,
 };
@@ -87,5 +86,7 @@ terraform(...args);
 if (args[0] === 'apply')
   console.log(
     '\nThe first start takes several minutes. Then open the address above.\n' +
-      'In Supabase, under Authentication, URL Configuration, set the Site URL to that address.',
+      'In Supabase, under Authentication, URL Configuration, set the Site URL to that address,\n' +
+      'and add it and http://localhost:8000 to the Redirect URLs. If you have not yet, paste\n' +
+      'infra/supabase/profiles.sql into the SQL Editor and run it once.',
   );

@@ -1,16 +1,23 @@
 // The co-op server. npm run server starts one on this computer.
 // Settings come from the environment, or from .env in the project folder.
+import { randomUUID } from 'node:crypto';
 import http from 'node:http';
 import path from 'node:path';
+import { setTimeout as pause } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { COOP } from '../src/data/coop.js';
+import { cleanRecord, mayWear, mergeRecord, profileView, wornBy } from './progress.js';
+import { ACCOUNT, ACCOUNT_ACHIEVEMENTS } from '../src/data/account.js';
+import { COOP, PROFILES } from '../src/data/coop.js';
 import { LANDING } from '../src/data/landing.js';
 import { PLANETS } from '../src/data/planet.js';
+import { SKINS } from '../src/data/skins.js';
 import { PROTOCOL } from '../src/net/protocol.js';
+import { careerReport } from '../src/sim/career.js';
 import { begin } from '../src/sim/commands.js';
 import { generate } from '../src/world/generate.js';
-import { createAccounts } from './accounts.js';
+import { cleanName, createAccounts } from './accounts.js';
+import { createProfiles } from './profiles.js';
 import { beatMs, Room } from './room.js';
 import { openStore } from './worlds.js';
 
@@ -18,6 +25,24 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HELLO_MS = 10_000;
 const PING_MS = 15_000;
 const EMPTY_MS = 60_000;
+const deedOf = new Map(ACCOUNT_ACHIEVEMENTS.map(row => [row.key, row]));
+
+// Changes a player may make to their own profile, by name.
+const wearing = key => profile => {
+  if (typeof key !== 'string' || !Object.hasOwn(SKINS, key)) throw new Error('Choose a skin on the list.');
+  if (!mayWear(profile, key)) throw new Error('That skin is still locked.');
+  profile.worn_skin = key;
+};
+function renaming(text) {
+  const name = typeof text === 'string' && cleanName(text);
+  if (!name) throw new Error('Choose a name first.');
+  return profile => {
+    if (profile.display_name === name) return;
+    // The first name is not a change of name.
+    if (profile.display_name) profile.stats.renamed = 1;
+    profile.display_name = name;
+  };
+}
 
 export async function startCoop({
   port = 8101,
@@ -27,7 +52,11 @@ export async function startCoop({
   backupUrl,
   supabaseUrl,
   supabaseKey,
+  serviceKey,
   guests = false,
+  // Tests can bring their own, and hurry the progress reports along.
+  profiles = createProfiles({ url: supabaseUrl, serviceKey, guests }),
+  reportEvery = ACCOUNT.roomReportEvery,
 } = {}) {
   const identify = createAccounts({ url: supabaseUrl, key: supabaseKey, guests });
   const store = await openStore({ dir, serverId, backupUrl });
@@ -36,6 +65,60 @@ export async function startCoop({
   let closing = false;
 
   const running = () => [...rooms.values()].map(entry => entry.live).filter(Boolean);
+
+  /* Profiles. Play never waits for one, and never stops because one is missing. */
+
+  // Applies a change, then shows it in whichever world here has that contractor.
+  async function change(who, edit) {
+    const { profile, fresh } = await profiles.change(who, edit);
+    const look = lookOf(profile, who);
+    identify.rename(who.account, look.name);
+    for (const { room } of running()) {
+      room.dress(who.account, look);
+      room.congratulate(
+        who.account,
+        fresh.map(key => deedOf.get(key)),
+      );
+    }
+    return { profile, fresh };
+  }
+  const lookOf = (profile, who) => ({
+    name: profile.display_name || who.name,
+    skin: wornBy(profile),
+    developer: profile.is_developer,
+  });
+
+  // A contractor asking from inside a world.
+  async function desk({ account, name }, type, args) {
+    await change({ account, name }, type === 'skin' ? wearing(args.key) : renaming(args.name));
+  }
+
+  // Tells one account what its contractor has done in this world so far. The numbers are
+  // totals, so a report that gets lost is made good by the next one.
+  function report(room, { account, name }) {
+    let record;
+    try {
+      record = careerReport(room.state, account);
+    } catch (error) {
+      console.error(`${room.code}: a progress report failed`, error);
+    }
+    if (!record || !profiles.ready) return;
+    const company = room.company(account);
+    // The store has already written down why it is not answering.
+    change({ account, name }, profile => mergeRecord(profile, record, company)).catch(quietly);
+  }
+  function quietly(error) {
+    if (error.constructor !== Error) console.error(error);
+  }
+
+  function reportAll(live, patient = true) {
+    live.nextReport = Date.now() + reportEvery * 1000;
+    // One that is still on its way will do for now, unless this is the last chance.
+    for (const { player } of live.room.clients.values())
+      if (!patient || !profiles.busy(player.account)) report(live.room, player);
+  }
+  const reportSoon = live =>
+    (live.nextReport = Math.min(live.nextReport, Date.now() + PROFILES.soonSeconds * 1000));
 
   function open(code) {
     if (rooms.has(code)) return rooms.get(code).ready;
@@ -50,11 +133,21 @@ export async function startCoop({
       for (const player of record.players) player.vehicle = null;
       const absent = record.players;
       const state = begin(record.world, { ...record, players: [] });
+      const room = new Room(code, state, {
+        absent,
+        name: info.name,
+        owner: info.owner,
+        bans: info.bans ?? [],
+        desk,
+        // Stopping has already sent everyone's last report.
+        left: player => closing || report(room, player),
+      });
       entry.live = {
         info,
-        room: new Room(code, state, { absent, name: info.name, owner: info.owner, bans: info.bans ?? [] }),
+        room,
         lastSave: Date.now(),
         emptySince: Date.now(),
+        nextReport: Date.now() + reportEvery * 1000,
       };
       return entry.live;
     })();
@@ -66,6 +159,7 @@ export async function startCoop({
   function save(live) {
     const { room, info } = live;
     live.lastSave = Date.now();
+    reportAll(live, !closing);
     info.members = room.everyone.map(({ account, name }) => ({ account, name }));
     info.bans = room.bans;
     info.finished = room.state.colony.finished / room.state.world.count;
@@ -95,6 +189,7 @@ export async function startCoop({
       worldId: code,
       name: info.name,
       creative: info.creative,
+      run: randomUUID(),
       players: [],
     });
     await store.save(info, new Room(code, state, { name: info.name, owner: info.owner }).save());
@@ -121,14 +216,40 @@ export async function startCoop({
     mine: owner === who.account,
   });
 
-  async function body(req) {
+  async function body(req, longest = 4096) {
     let text = '';
     for await (const chunk of req) {
       text += chunk;
-      if (text.length > 4096) throw new Error('That message is too long.');
+      if (text.length > longest) throw new Error('That message is too long.');
     }
-    return JSON.parse(text || '{}');
+    let value;
+    try {
+      value = JSON.parse(text || '{}');
+    } catch {
+      // Said below.
+    }
+    if (!value || typeof value !== 'object') throw new Error('That message makes no sense.');
+    return value;
   }
+
+  // Everything a page may ask about its own profile. Only the account in the sign-in
+  // counts, so there is no way to name anybody else's.
+  async function profileAnswer(req, pathname) {
+    const isReport = pathname === '/profile/report';
+    if (req.method !== 'POST' && (isReport || req.method !== 'GET')) return null;
+    const who = await identify(req.headers.authorization?.replace(/^Bearer /, ''));
+    if (req.method === 'GET') return viewOf(await change(who));
+    const asked = await body(req, PROFILES.reportLength);
+    if (isReport) {
+      const record = cleanRecord(asked.record);
+      if (!record) throw new Error('That report makes no sense.');
+      const { profile, fresh } = await change(who, profile => mergeRecord(profile, record));
+      return { view: profileView(profile), fresh };
+    }
+    return viewOf(await change(who, 'skin' in asked ? wearing(asked.skin) : renaming(asked.name)));
+  }
+  // The view, and anything this very request turned out to earn.
+  const viewOf = ({ profile, fresh }) => ({ ...profileView(profile), fresh });
 
   async function answer(req) {
     const { pathname } = new URL(req.url, 'http://x');
@@ -143,6 +264,7 @@ export async function startCoop({
         memoryMb: Math.round(process.memoryUsage().rss / 1e6),
       };
     }
+    if (pathname === '/profile' || pathname === '/profile/report') return profileAnswer(req, pathname);
     const match = pathname.match(/^\/worlds(?:\/([0-9A-Z]+))?$/);
     if (!match) return null;
     const who = await identify(req.headers.authorization?.replace(/^Bearer /, ''));
@@ -165,7 +287,7 @@ export async function startCoop({
       res.end(JSON.stringify(result ?? { error: 'Not found' }));
     } catch (error) {
       if (error.constructor !== Error) console.error(error);
-      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.writeHead(error.status ?? 400, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: error.message }));
     }
   });
@@ -178,8 +300,8 @@ export async function startCoop({
   sockets.on('connection', socket => {
     let client, room;
     let alive = true;
-    const hangUp = reason => {
-      if (socket.readyState === socket.OPEN) socket.send(JSON.stringify({ t: 'bye', reason }));
+    const hangUp = (reason, outdated) => {
+      if (socket.readyState === socket.OPEN) socket.send(JSON.stringify({ t: 'bye', reason, outdated }));
       socket.close();
     };
     const patience = setTimeout(() => hangUp('The server did not hear from you.'), HELLO_MS);
@@ -195,13 +317,16 @@ export async function startCoop({
       clearTimeout(patience);
       // No goodbye message, so the browser tries again once the server is back.
       if (closing) return socket.close(1012);
-      if (protocol !== PROTOCOL) throw new Error('The game has been updated. Reload the page.');
+      if (protocol !== PROTOCOL) return hangUp('The game has been updated. Reload the page.', true);
       const who = await identify(token);
+      const asked = profiles.ready ? profiles.change(who).catch(quietly) : null;
       const live = await open(String(code).toUpperCase());
+      const known = await Promise.race([asked, pause(PROFILES.joinWaitMs, null, { ref: false })]);
+      if (closing) return socket.close(1012);
       if (socket.readyState !== socket.OPEN) return;
       room = live.room;
       live.emptySince = null;
-      client = await room.join(who, {
+      client = await room.join(known ? { ...who, ...lookOf(known.profile, who) } : who, {
         // A browser that cannot keep up is dropped, not buffered without limit.
         send(bytes) {
           if (socket.bufferedAmount > 16e6) return socket.terminate();
@@ -209,7 +334,16 @@ export async function startCoop({
         },
         close: hangUp,
       });
-      if (socket.readyState !== socket.OPEN) room.leave(client);
+      if (socket.readyState !== socket.OPEN) return room.leave(client);
+      reportSoon(live);
+      // Too slow to wait for, but not too late to put on.
+      const { profile, fresh } = (await asked) ?? {};
+      if (!profile) return;
+      if (!known) room.dress(who.account, lookOf(profile, who));
+      room.congratulate(
+        who.account,
+        fresh.map(key => deedOf.get(key)),
+      );
     }
 
     let greeted = false;
@@ -262,6 +396,9 @@ export async function startCoop({
           continue;
         }
         tickMs += ((performance.now() - start) / ticks - tickMs) * 0.02;
+        if (room.news) reportSoon(live);
+        room.news = false;
+        if (Date.now() >= live.nextReport) reportAll(live);
         if (Date.now() - live.lastSave > LANDING.autosave * 1000) save(live).catch(console.error);
       } else if (!live.emptySince) {
         live.emptySince = Date.now();
@@ -278,11 +415,13 @@ export async function startCoop({
   return {
     port: server.address().port,
     rooms,
+    profiles,
     async stop() {
       closing = true;
       clearInterval(clock);
       // Save first. Then browsers reconnect to whatever starts next.
       await Promise.allSettled(running().map(save));
+      await Promise.race([profiles.idle(), pause(PROFILES.stopMs, null, { ref: false })]);
       for (const socket of sockets.clients) socket.close(1012);
       server.close();
       server.closeAllConnections();
@@ -307,6 +446,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     backupUrl: env.BACKUP_URL,
     supabaseUrl: guests ? '' : env.SUPABASE_URL,
     supabaseKey: env.SUPABASE_KEY,
+    serviceKey: env.SUPABASE_SERVICE_KEY,
     guests,
   });
   console.log(

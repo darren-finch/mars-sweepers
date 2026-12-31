@@ -1,9 +1,17 @@
 // Tauri's beforeDevCommand. Reuse npm start when it is already serving, otherwise
 // open the same static server the browser game uses.
 import net from 'node:net';
+import { devConfig, loadEnv } from './env.js';
 import { startServer } from './serve.js';
 
 const port = 8000;
+let site;
+try {
+  ({ site } = devConfig(loadEnv()));
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
 
 function portOpen() {
   return new Promise(resolve => {
@@ -17,9 +25,12 @@ function portOpen() {
 
 if (await portOpen()) {
   console.log(`I Want A Promotion desktop is using the game already on http://localhost:${port}`);
+  if (site)
+    console.log('That one uses the co-op server on this computer. Stop it first to use the live one.');
 } else {
-  await startServer(port);
+  await startServer(port, () => devConfig(loadEnv()));
   console.log(`I Want A Promotion desktop is using http://localhost:${port}`);
+  if (site) console.log(`Accounts and co-op come from ${site}`);
 }
 
 // Keep this process alive for Tauri. An empty promise exits Node 24 when the

@@ -1,6 +1,7 @@
 // Multiplayer on the title screen: sign in, then join or return to a co-op world.
 import { COOP } from '../data/coop.js';
 import { PLANETS } from '../data/planet.js';
+import { isDesktop } from '../desktop.js';
 
 const get = id => document.getElementById(id);
 
@@ -22,6 +23,8 @@ export function createTogether({ account, servers, join, showPlay, onNewWorld })
   let page = 'signIn';
   let busy = false;
   let picked = null;
+  let whenIn = null; // Somebody else is waiting for the sign-in, such as the Profile page.
+  let popup = null; // The window the form sits in while a world is being played.
 
   const say = (text, bad = false) => {
     status.textContent = text;
@@ -47,6 +50,44 @@ export function createTogether({ account, servers, join, showPlay, onNewWorld })
     return failure;
   }
 
+  // Signed in. Go back to whoever asked, or on to the worlds.
+  function arrived() {
+    if (!whenIn) return show('worlds');
+    const go = whenIn;
+    whenIn = null;
+    popup?.close();
+    go();
+  }
+
+  const sentTo = to =>
+    isDesktop()
+      ? `We sent an email to ${to}. Open its link in your browser, then sign in here.`
+      : `We sent an email to ${to}. Open its link, then sign in.`;
+
+  // Sends the confirmation email again, with a pause between sends.
+  function resendButton() {
+    const button = element('button', { type: 'button' });
+    let timer;
+    const paint = () => {
+      const { resendIn } = account;
+      button.textContent = resendIn ? `Send the email again in ${resendIn} s` : 'Send the email again';
+      // Leave it alone while run() has every button switched off.
+      if (!busy) button.disabled = !!resendIn;
+      if (!resendIn || (timer && !button.isConnected)) {
+        clearInterval(timer);
+        timer = undefined;
+      } else timer ??= setInterval(paint, 1000);
+    };
+    button.onclick = async () => {
+      const to = account.unconfirmed;
+      const failure = await run('Sending…', () => account.resend(to));
+      if (!failure) say(sentTo(to));
+      paint();
+    };
+    paint();
+    return button;
+  }
+
   function form(title, fields, action, submit) {
     const node = element(
       'form',
@@ -68,7 +109,7 @@ export function createTogether({ account, servers, join, showPlay, onNewWorld })
       type: 'email',
       required: true,
       autocomplete: 'email',
-      value: account.email ?? '',
+      value: account.email ?? account.unconfirmed ?? '',
     });
   const password = autocomplete =>
     field('Password', { name: 'password', type: 'password', required: true, minLength: 8, autocomplete });
@@ -86,49 +127,54 @@ export function createTogether({ account, servers, join, showPlay, onNewWorld })
     guest: () => [
       form('Who’s sweeping?', [crewName()], 'Continue', ({ name }) => {
         account.playAsGuest(name.trim());
-        show('worlds');
+        arrived();
       }),
     ],
     signIn: () => [
-      form('Sign in', [email(), password('current-password')], 'Sign in', data =>
-        run('Signing in…', async () => {
-          await account.signIn(data.email, data.password);
-          await show('worlds');
-        }),
-      ),
+      form('Sign in', [email(), password('current-password')], 'Sign in', async data => {
+        const failure = await run('Signing in…', () => account.signIn(data.email, data.password));
+        if (!failure && account.signedIn) arrived();
+        // Draw the page again, so it offers to send that email once more.
+        else if (failure.code === 'email_not_confirmed') show('signIn', failure.message, true);
+      }),
       element(
         'div',
         { className: 'links' },
+        ...(account.unconfirmed ? [resendButton()] : []),
         link('Create an account', 'signUp'),
         link('Forgot password', 'forgot'),
       ),
     ],
     signUp: () => [
-      form('Create an account', [crewName(), email(), password('new-password')], 'Create account', data =>
-        run('Creating your account…', async () => {
-          const ready = await account.signUp(data.email, data.password, data.name.trim());
-          if (ready) await show('worlds');
-          else show('signIn', 'Check your email and open the link, then sign in.');
-        }),
+      form(
+        'Create an account',
+        [crewName(), email(), password('new-password')],
+        'Create account',
+        async data => {
+          const failure = await run('Creating your account…', () =>
+            account.signUp(data.email, data.password, data.name.trim()),
+          );
+          if (failure) return;
+          if (account.signedIn) arrived();
+          else show('signIn', sentTo(data.email));
+        },
       ),
       element('div', { className: 'links' }, link('I have an account', 'signIn')),
     ],
     forgot: () => [
-      form('Forgot your password?', [email()], 'Email me a link', data =>
-        run('Sending…', async () => {
-          await account.forgot(data.email);
-          show('signIn', 'If that account exists, a link is on its way.');
-        }),
-      ),
+      form('Forgot your password?', [email()], 'Email me a link', async data => {
+        const failure = await run('Sending…', () => account.forgot(data.email));
+        if (failure) return;
+        const then = isDesktop() ? ' Choose the new password in your browser, then sign in here.' : '';
+        show('signIn', `If that account exists, a link is on its way.${then}`);
+      }),
       element('div', { className: 'links' }, link('Back', 'signIn')),
     ],
     newPassword: () => [
-      form('Choose a new password', [password('new-password')], 'Save password', data =>
-        run('Saving…', async () => {
-          await account.setPassword(data.password);
-          await show('worlds');
-        }),
-      ),
+      form('Choose a new password', [password('new-password')], 'Save password', async data => {
+        const failure = await run('Saving…', () => account.setPassword(data.password));
+        if (!failure && account.signedIn) arrived();
+      }),
     ],
     worlds: () => {
       const list = element('div', { className: 'worldList' });
@@ -237,10 +283,36 @@ export function createTogether({ account, servers, join, showPlay, onNewWorld })
     box.replaceChildren(...pages[page](), status);
   }
 
-  function open() {
+  // `then` runs once somebody has signed in, in place of the list of worlds. `over` shows
+  // the form in a window of its own, for a player in the middle of a world.
+  function open({ then = null, over = false } = {}) {
+    whenIn = then;
     box.hidden = false;
-    get('coopNote').hidden = true;
+    if (over) openPopup();
+    else get('coopNote').hidden = true;
+    if (then && account.signedIn) return arrived();
     show(account.signedIn ? 'worlds' : account.guests ? 'guest' : 'signIn');
+  }
+
+  function openPopup() {
+    if (popup) return;
+    const home = box.parentElement;
+    const spot = box.nextSibling;
+    popup = element('dialog', {}, box);
+    popup.setAttribute('aria-label', 'Sign in');
+    popup.style.cssText =
+      'width: min(440px, 92vw); padding: 24px; border: 0; background: var(--ink); color: #f4efe9;';
+    const leave = element('button', { type: 'button', textContent: 'Back', onclick: () => popup.close() });
+    leave.style.cssText = 'min-height: 44px; margin-top: 12px; padding: 8px 18px;';
+    popup.append(leave);
+    popup.onclose = () => {
+      whenIn = null;
+      home.insertBefore(box, spot);
+      popup.remove();
+      popup = null;
+    };
+    document.body.append(popup);
+    popup.showModal();
   }
 
   get('bNewCoop').onclick = () => onNewWorld?.();

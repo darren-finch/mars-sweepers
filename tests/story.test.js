@@ -43,7 +43,11 @@ test('nothing is left of the old story', () => {
   for (const text of words) assert.doesNotMatch(text, old);
   const files = ['index.html'];
   for (const dir of ['src/ui', 'src/data', 'src/sim', 'src/render'])
-    files.push(...readdirSync(dir).map(file => `${dir}/${file}`));
+    files.push(
+      ...readdirSync(dir, { recursive: true })
+        .filter(file => /\.(js|css)$/.test(file))
+        .map(file => `${dir}/${file.replaceAll('\\', '/')}`),
+    );
   for (const file of files) {
     if (file === 'src/sim/layout.js') continue; // `occupancy` is what stands on a cell.
     assert.doesNotMatch(

@@ -1,10 +1,20 @@
 // Every achievement, earned in a test save, and the rules around rewards and sharing.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { ACHIEVEMENTS, CATEGORIES, DEEDS, PAINTS, SUITS, targetOf } from '../src/data/achievements.js';
+import {
+  ACHIEVEMENTS,
+  achievementsFor,
+  CATEGORIES,
+  DEEDS,
+  PAINTS,
+  SUITS,
+  targetOf,
+} from '../src/data/achievements.js';
 import { ITEMS } from '../src/data/factory.js';
 import { TOOLS } from '../src/data/kit.js';
 import { LANDING } from '../src/data/landing.js';
+import { PERCENT } from '../src/data/percent.js';
 import { ADVANCEMENTS, RESEARCH } from '../src/data/progression.js';
 import { compress, restoreState, snapshotState } from '../src/save/pack.js';
 import { SAVE_VERSION, upgrade } from '../src/save/migrate.js';
@@ -173,10 +183,12 @@ const HOW = {
   plots: count(100),
   watch: count(1000),
   district: count(10000),
-  quarter: finished(26),
-  half: finished(51),
-  three: finished(76),
-  spotless: game => game.clean(() => true),
+  oneSmall: finished(2),
+  tenSmall: finished(11),
+  quarterSmall: finished(26),
+  halfSmall: finished(51),
+  threeSmall: finished(76),
+  spotlessSmall: game => game.clean(() => true),
   sector: game => game.clean(r => world.sector[r] === 3),
   sectors: game => game.clean(r => world.sector[r] < 10),
   north: game => game.clean(r => world.centres[3 * r + 1] > -0.2),
@@ -301,15 +313,15 @@ const HOW = {
   fullStory: ({ colony }) => (colony.logs = own(24, i => i)),
   memos: ({ colony }) => (colony.memos.read = own(50, i => `memo${i}`)),
   chaser: ({ player }) => (player.weatherCaught = 10),
-  purist: mine('toothbrush', 100),
+  purist: mine('toothbrush', 150),
 };
 
-test('there are 100 achievements, all readable, and every prize can be won', () => {
-  assert.equal(ACHIEVEMENTS.length, 100);
-  assert.equal(new Set(ACHIEVEMENTS.map(row => row.key)).size, 100);
-  assert.equal(new Set(ACHIEVEMENTS.map(row => row.name)).size, 100);
+test('there are 114 achievements, all readable, and every prize can be won', () => {
+  assert.equal(ACHIEVEMENTS.length, 114);
+  assert.equal(new Set(ACHIEVEMENTS.map(row => row.key)).size, 114);
+  assert.equal(new Set(ACHIEVEMENTS.map(row => row.name)).size, 114);
   const sizes = Object.keys(CATEGORIES).map(key => ACHIEVEMENTS.filter(row => row.category === key).length);
-  assert.deepEqual(sizes, [15, 10, 12, 12, 10, 14, 11, 9, 7]);
+  assert.deepEqual(sizes, [29, 10, 12, 12, 10, 14, 11, 9, 7]);
   for (const row of ACHIEVEMENTS) {
     assert.ok(row.salvage > 0 && row.level >= 0 && row.level <= 4, row.key);
     for (const size of [0, 1, 2]) {
@@ -323,6 +335,62 @@ test('there are 100 achievements, all readable, and every prize can be won', () 
   assert.deepEqual([...prizes('paint'), 'standard'].sort(), Object.keys(PAINTS).sort());
 });
 
+// The plan's own table is the list, so a name can only be wrong in one place.
+test('every displayed name is the one in plan 28', () => {
+  const plan = readFileSync(new URL('../plan/28-alpha-profile.md', import.meta.url), 'utf8');
+  const from = plan.indexOf('**World achievements (100)**');
+  const table = plan.slice(from, plan.indexOf('**Account achievements (55)**'));
+  const names = [...table.matchAll(/^\| (?:\d+ \| )?`(\w+)` \|(.*)\|\s*$/gm)].map(([, key, cells]) => [
+    key,
+    cells.split('|').at(-2).trim(),
+  ]);
+  assert.equal(names.length, 118);
+  for (const [key, name] of names)
+    if (!['quarter', 'half', 'three', 'spotless'].includes(key)) assert.equal(byKey[key]?.name, name, key);
+});
+
+test('a planet only offers the percentages of its own size', () => {
+  for (const size of [0, 1, 2]) {
+    const rows = achievementsFor(size);
+    assert.equal(rows.length, 102);
+    assert.deepEqual(
+      rows.filter(row => row.size !== undefined).map(row => row.key),
+      PERCENT.filter(row => row.size === size).map(row => row.key),
+    );
+  }
+  const { state, colony, player, wait, clean } = setup();
+  clean(() => true);
+  wait(2);
+  assert.ok('spotlessSmall' in colony.earned);
+  assert.ok(!Object.keys(colony.earned).some(key => /(Medium|Large)$/.test(key)));
+  assert.ok(!achievementsView(state, player).some(({ key }) => /(Medium|Large)$/.test(key)));
+  assert.ok(canUse(state, player, 'paint', 'parade'));
+});
+
+test('the old shared percentages become this size’s own, and pay nothing again', async () => {
+  const { state, colony, player, clean } = setup();
+  clean(r => r % 100 < 51);
+  // Everything it can earn, apart from the percentages, so only those can pay.
+  colony.earned = Object.fromEntries(ACHIEVEMENTS.map(row => [row.key, 5]));
+  for (const { key } of PERCENT) delete colony.earned[key];
+  Object.assign(colony.earned, { oneSmall: 5, tenSmall: 5, quarter: 7, half: 8 });
+  player.earned = { ...colony.earned };
+  player.feature = { keys: ['three', 'lap', 'spotless'], at: 0 };
+  const salvage = (colony.hub.salvage = 1000);
+  const loaded = begin(...(await reload(state)));
+  assert.deepEqual([loaded.colony.earned.quarterSmall, loaded.colony.earned.halfSmall], [7, 8]);
+  assert.ok(!('quarter' in loaded.colony.earned) && !('half' in loaded.colony.earned));
+  // The one for ten regions is somebody else.
+  assert.equal(loaded.colony.earned.ten, 5);
+  assert.deepEqual(loaded.players[0].feature.keys, ['threeSmall', 'lap', 'spotlessSmall']);
+  for (let i = 0; i < 8; i++) {
+    loaded.colony.ticks += hz / 4;
+    tickAchievements(loaded);
+  }
+  assert.equal(loaded.colony.hub.salvage, salvage);
+  assert.equal(loaded.version, SAVE_VERSION);
+});
+
 test('a new colony has earned nothing', () => {
   const { wait, state, colony, player } = setup();
   wait(3);
@@ -331,7 +399,12 @@ test('a new colony has earned nothing', () => {
 });
 
 test('every achievement can be earned in a save', () => {
-  assert.deepEqual(Object.keys(HOW).sort(), Object.keys(byKey).sort());
+  assert.deepEqual(
+    Object.keys(HOW).sort(),
+    achievementsFor(0)
+      .map(row => row.key)
+      .sort(),
+  );
   for (const [key, how] of Object.entries(HOW)) {
     const game = setup();
     how(game);
@@ -347,7 +420,8 @@ test('every achievement can be earned in a save', () => {
 test('close is not enough', () => {
   const near = {
     ten: count(9),
-    spotless: game => game.clean(r => r !== 20000),
+    spotlessSmall: game => game.clean(r => r !== 20000),
+    purist: mine('toothbrush', 149),
     notRed: finished(99),
     lap: ({ stand, wait }) => {
       // Out to the far side and back the same way.
@@ -513,6 +587,14 @@ test('creative worlds earn nothing and wear everything', () => {
   assert.equal(player.suit, 'sock');
 });
 
+test('testing worlds earn nothing either', () => {
+  const { state, colony, wait } = setup();
+  colony.testing = true;
+  colony.level = 4;
+  wait(5);
+  assert.deepEqual([colony.earned, featuredView(state, state.players[0])], [{}, []]);
+});
+
 test('a version 13 save is paid for what it had already done, once and quietly', async () => {
   const { state, colony, player, wait } = setup();
   colony.level = 1;
@@ -529,7 +611,7 @@ test('a version 13 save is paid for what it had already done, once and quietly',
   assert.equal(loaded.colony.hub.salvage, salvage + byKey.approved.salvage + byKey.foundry.salvage);
   assert.equal(loaded.events.length, 0);
   assert.match(loaded.notice, /2 achievements/);
-  // An hour is too late for Ahead of Schedule, and nobody knows when it happened.
+  // An hour is too late for the early one, and nobody knows when it happened.
   assert.ok(achievementsView(loaded, loaded.players[0]).find(row => row.key === 'early').late);
   wait(1);
   const again = begin(...(await reload(loaded)));

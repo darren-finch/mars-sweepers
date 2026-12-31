@@ -3,6 +3,7 @@
 import { COOP } from '../src/data/coop.js';
 import { LANDING } from '../src/data/landing.js';
 import { TOOLS } from '../src/data/kit.js';
+import { PLAIN } from '../src/data/skins.js';
 import { encodeChanges, fingerprint, frame } from '../src/net/protocol.js';
 import { gzip, snapshotState, snapshotWorld } from '../src/save/pack.js';
 import { act, enlist, look, tick } from '../src/sim/commands.js';
@@ -16,7 +17,7 @@ const COMMANDS = new Set(
     'brew bed ride recall slot drive store take select equip unequip moveItem pack drop pickUp upgradeBag ' +
     'advance research upgradeKit project pauseItem recallVehicle ' +
     'build route remove move copy paste configure upgrade link ' +
-    'buyRobot upgradeFleet fleetAuto moveCrew wear paint flyHome seen'
+    'buyRobot upgradeFleet fleetAuto moveCrew paint flyHome seen heard'
   ).split(' '),
 );
 
@@ -50,6 +51,8 @@ function seen(client, owner) {
     jets: !!player.modules?.includes('jets'),
     tool: player.tool,
     suit: player.suit,
+    skin: player.skin,
+    dev: player.dev,
     vehicle: player.vehicle,
     vehicleKind: player.vehicleKind,
     sweeping: !!turn?.sweep && player.tool != null && !!TOOLS[player.tool].tank,
@@ -58,13 +61,22 @@ function seen(client, owner) {
 }
 
 export class Room {
-  constructor(code, state, { absent = [], name, owner, bans = [] } = {}) {
+  // desk(player, type, args) resolves when an account request is done. It answers later
+  // than everything else here, because profiles live somewhere else.
+  // left(player) is told just before somebody goes, for any reason.
+  constructor(code, state, { absent = [], name, owner, bans = [], desk, left } = {}) {
     this.code = code;
     this.state = state;
     this.name = name;
     this.owner = owner;
     this.bans = bans;
     this.absent = absent;
+    this.desk = desk;
+    this.left = left;
+    // The most contractors each account has been here with, themselves included.
+    this.crews = new Map();
+    // Set when someone earns a world achievement, which is worth telling their account.
+    this.news = false;
     this.chatAt = new Map();
     this.clients = new Map();
     this.sent = new Map();
@@ -91,6 +103,7 @@ export class Room {
     }
     if (!state.events.length) return;
     for (const event of state.events.splice(0)) {
+      if (event.type === 'achieved' && event.kind === 'achievement') this.news = true;
       const id = event.all ? null : (event.player ?? player?.id);
       for (const client of id == null ? this.clients.values() : [this.clients.get(id)])
         client?.events.push(event);
@@ -102,8 +115,8 @@ export class Room {
   }
 
   // send(frame) delivers bytes to one browser. close(reason) hangs up on it.
-  async join({ account, name }, { send, close }) {
-    const old = [...this.clients.values()].find(client => client.player.account === account);
+  async join({ account, name, skin = PLAIN, developer = false }, { send, close }) {
+    const old = this.clientOf(account);
     if (old) {
       this.leave(old);
       old.close('You joined from somewhere else.');
@@ -119,7 +132,7 @@ export class Room {
       index >= 0
         ? this.absent.splice(index, 1)[0]
         : { id: 1 + Math.max(0, ...this.everyone.map(p => p.id)), account };
-    player.name = name;
+    Object.assign(player, { name, skin, dev: !!developer });
     enlist(state, player);
     const client = {
       player,
@@ -140,6 +153,8 @@ export class Room {
       held: [], // Messages waiting for the packed world to go first.
     };
     this.clients.set(player.id, client);
+    for (const { player } of this.clients.values())
+      this.crews.set(player.account, Math.max(this.size, this.crews.get(player.account) ?? 0));
     this.deliver(player);
 
     const terrain = snapshotWorld(state.world);
@@ -167,11 +182,36 @@ export class Room {
     const { state } = this;
     const { player } = client;
     if (this.clients.get(player.id) !== client) return;
+    this.left?.(player);
     if (player.vehicle != null) drive(state, player, null);
     this.clients.delete(player.id);
     state.players.splice(state.players.indexOf(player), 1);
     this.absent.push(player);
     this.say({ kind: 'leave', name: player.name });
+  }
+
+  clientOf(account) {
+    return [...this.clients.values()].find(client => client.player.account === account);
+  }
+
+  // What only the server knows about somebody's time here.
+  company(account) {
+    return { coop: true, host: account === this.owner, crew: this.crews.get(account) ?? 0 };
+  }
+
+  // Shows a changed profile to everyone on the next beat.
+  dress(account, { name, skin, developer }) {
+    const client = this.clientOf(account);
+    if (!client) return;
+    Object.assign(client.player, { name, skin, dev: !!developer });
+    client.hurry = true;
+  }
+
+  // Account achievements this contractor has just earned.
+  congratulate(account, deeds) {
+    const client = this.clientOf(account);
+    for (const { key, name } of client ? deeds : [])
+      client.events.push({ type: 'achieved', kind: 'account', key, name, player: client.player.id });
   }
 
   banned(account, name) {
@@ -229,7 +269,30 @@ export class Room {
     while (client.queue.reduce((n, step) => n + step.left, 0) > COOP.maxQueue) client.queue.shift();
   }
 
-  command(client, { n, type, args }) {
+  // Skins and names. The world carries on while the answer is on its way, and whoever
+  // asked may be gone when it comes.
+  async errand(client, { n, type, args }) {
+    let error;
+    try {
+      if (!this.desk) throw new Error('This server doesn’t keep profiles yet.');
+      await this.desk(client.player, type, args ?? {});
+    } catch (failure) {
+      error = this.explain(type, failure);
+    }
+    client.hurry = true;
+    client.replies.push({ n, error });
+  }
+
+  // A mistake by the player reads as a sentence. A bug belongs in the log.
+  explain(type, failure) {
+    if (failure.constructor === Error) return failure.message;
+    console.error(`${this.code}: ${type} failed`, failure);
+    return 'That did not work.';
+  }
+
+  command(client, message) {
+    const { n, type, args } = message;
+    if (type === 'skin' || type === 'rename') return void this.errand(client, message);
     let error;
     try {
       if (type === 'kick' || type === 'ban' || type === 'unban') this.moderate(client, type, args);
@@ -238,10 +301,7 @@ export class Room {
         act(this.state, { ...args, type, id: client.player.id });
       }
     } catch (failure) {
-      // A mistake by the player reads as a sentence. A bug belongs in the log.
-      const bug = failure.constructor !== Error;
-      if (bug) console.error(`${this.code}: ${type} failed`, failure);
-      error = bug ? 'That did not work.' : failure.message;
+      error = this.explain(type, failure);
     }
     this.deliver(client.player);
     client.hurry = true;
@@ -352,7 +412,9 @@ export class Room {
   }
 
   save() {
-    return snapshotState({ ...this.state, players: this.everyone });
+    // Skins and developer tags belong to the account, not to this world.
+    const players = this.everyone.map(({ skin, dev, ...player }) => player);
+    return snapshotState({ ...this.state, players });
   }
 }
 export const beatMs = (1000 * COOP.beatTicks) / LANDING.hz;

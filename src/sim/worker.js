@@ -9,6 +9,7 @@ import {
   ensureDefaultWorld,
 } from '../save/save.js';
 import { begin, act, walkLap } from './commands.js';
+import { careerReport, signIn } from './career.js';
 import { createObserver } from './snapshot.js';
 
 let state;
@@ -39,7 +40,10 @@ async function handle(command) {
       worldId: id,
       name: meta.name,
       creative: meta.creative,
+      run: globalThis.crypto?.randomUUID?.() ?? `${id}-${Date.now()}`,
     });
+    // Nobody is signed in until the page says so. The save may be somebody else's.
+    signIn(state, state.players[0], {});
     if (!saved) state.colony.creative = !!meta.creative;
   }
   const { world, players, colony, changed, completed } = state;
@@ -48,6 +52,7 @@ async function handle(command) {
     return {};
   }
   if (command.type === 'lap') return { result: walkLap(world) };
+  if (command.type === 'career') return { result: careerReport(state, players[0].account) };
   const start = performance.now();
   const result = init ? null : act(state, command);
   const changes = [];

@@ -8,9 +8,12 @@ import WebSocket from 'ws';
 import { createAccounts } from '../server/accounts.js';
 import { startCoop } from '../server/index.js';
 import { Room } from '../server/room.js';
+import { createProfiles } from '../server/profiles.js';
 import { openStore } from '../server/worlds.js';
+import { emptyProfile } from '../server/progress.js';
 import { COOP } from '../src/data/coop.js';
 import { LANDING } from '../src/data/landing.js';
+import { DEVELOPER, PLAIN } from '../src/data/skins.js';
 import { decodeChanges, PROTOCOL, unframe } from '../src/net/protocol.js';
 import { restoreWorld } from '../src/save/pack.js';
 import { act, begin, look, predict } from '../src/sim/commands.js';
@@ -24,7 +27,7 @@ function room({ creative = false, seed = 7 } = {}) {
 }
 
 // A browser without the browser: it keeps the world the way session.js does.
-async function join(place, name) {
+async function join(place, name, look = {}) {
   const screen = { messages: [], events: [], notices: [], completed: [], seq: 0, colony: {} };
   const inbox = [];
   let world;
@@ -48,7 +51,7 @@ async function join(place, name) {
     screen.messages.push(message);
   };
   screen.client = await place.join(
-    { account: name.toLowerCase(), name },
+    { account: name.toLowerCase(), name, ...look },
     {
       send: bytes => {
         if (typeof bytes === 'string') {
@@ -187,7 +190,7 @@ test('browsers cannot run the clock, teleport, act as someone else or move too f
   const place = room();
   const ada = await join(place, 'Ada');
   const bo = await join(place, 'Bo');
-  for (const type of ['step', 'visit', 'save', 'constructor'])
+  for (const type of ['step', 'visit', 'save', 'constructor', 'account', 'wear'])
     assert.match(ada.ask(type, { ticks: 60, label: 'dust' }), /not something/);
   ada.ask('select', { slot: 2, id: bo.players[0].id });
   assert.equal(place.state.players[1].slot, 0);
@@ -292,6 +295,8 @@ test('only a real sign-in is let in', async t => {
   await assert.rejects(identify('bad'), /Sign in again/);
   await assert.rejects(identify('guest:Ada'), /Sign in again/, 'no guests on a real server');
   await assert.rejects(identify(undefined), /Sign in/);
+  identify.rename('u1', 'Zed');
+  assert.equal((await identify('good')).name, 'Zed', 'a new name shows at once');
 });
 
 test('the server makes, lists, opens and restarts worlds over the network', async t => {
@@ -381,4 +386,235 @@ test('chat, kick and ban stay with the crew and the host', async () => {
   assert.equal(ada.ask('unban', { account: 'bo', name: 'Bo' }), undefined);
   const back = await join(place, 'Bo');
   assert.equal(back.players[0].name, 'Bo');
+});
+
+/* Accounts: skins, names and achievements */
+
+test('a skin and a developer tag are worn by the account, not kept by the world', async () => {
+  const place = room();
+  const ada = await join(place, 'Ada', { skin: 'lapRust' });
+  const bo = await join(place, 'Bo', { developer: true });
+  place.beat(3);
+  const { skin, dev } = ada.players[0];
+  assert.deepEqual([skin, dev], ['lapRust', false]);
+  assert.deepEqual([ada.players[1].skin, ada.players[1].dev], [PLAIN, true]);
+  assert.deepEqual([bo.players[1].skin, bo.players[1].dev], ['lapRust', false]);
+  for (const { blob } of place.save().players) {
+    const kept = JSON.parse(await blob.text());
+    assert.ok(kept.account && !('skin' in kept) && !('dev' in kept));
+  }
+  place.leave(ada.client);
+  const again = await join(place, 'Ada');
+  assert.equal(again.players[0].skin, PLAIN);
+  assert.equal(again.ask('heard'), undefined);
+});
+
+test('a request about an account never holds up the room', async () => {
+  let answer;
+  const place = room();
+  place.desk = () => new Promise((resolve, reject) => (answer = { resolve, reject }));
+  const ada = await join(place, 'Ada');
+  const send = (n, type, args) => place.receive(ada.client, { t: 'command', n, type, args });
+  send(1, 'skin', { key: 'lapRust' });
+  place.beat(3);
+  assert.deepEqual(ada.replies, []);
+  answer.reject(new Error('That skin is still locked.'));
+  await new Promise(setImmediate);
+  place.beat(3);
+  assert.deepEqual(ada.replies, [{ n: 1, error: 'That skin is still locked.' }]);
+
+  // The answer comes back to an empty chair.
+  send(2, 'rename', null);
+  place.leave(ada.client);
+  answer.resolve();
+  await new Promise(setImmediate);
+  place.beat(3);
+  place.dress('ada', { name: 'Zed', skin: PLAIN });
+  place.congratulate('ada', [{ key: 'clockedIn', name: 'x' }]);
+
+  place.desk = undefined;
+  const bo = await join(place, 'Bo');
+  place.receive(bo.client, { t: 'command', n: 3, type: 'skin' });
+  await new Promise(setImmediate);
+  place.beat(3);
+  assert.match(bo.replies[0].error, /doesn’t keep profiles/);
+});
+
+// A server with its own folder, and browsers that talk to it over the network.
+async function site(t, options) {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'mars-'));
+  const server = await startCoop({ port: 0, dir, reportEvery: 0.1, ...options });
+  t.after(async () => {
+    await server.stop();
+    await fs.rm(dir, { recursive: true, force: true });
+  });
+  const pass = name => (options.guests ? `guest:${name}` : name);
+  const ask = async (method, route, name, body) => {
+    const response = await fetch(`http://localhost:${server.port}${route}`, {
+      method,
+      headers: { Authorization: `Bearer ${pass(name)}` },
+      body: body && JSON.stringify(body),
+    });
+    return { status: response.status, data: await response.json() };
+  };
+  async function enter(name, code) {
+    const socket = new WebSocket(`ws://localhost:${server.port}/play`);
+    socket.binaryType = 'arraybuffer';
+    const screen = { socket, events: [], replies: [], players: [], closed: null };
+    socket.on('open', () =>
+      socket.send(JSON.stringify({ t: 'hello', protocol: PROTOCOL, token: pass(name), code })),
+    );
+    socket.on('message', (data, binary) => {
+      const message = binary ? unframe(data).message : JSON.parse(data);
+      if (message.t === 'bye') screen.closed = message.reason;
+      if (!binary) return;
+      if (message.snapshot.players) screen.players = message.snapshot.players;
+      screen.events.push(...(message.events ?? []));
+      screen.replies.push(...(message.replies ?? []));
+    });
+    let n = 0;
+    screen.ask = async (type, args) => {
+      const id = ++n;
+      socket.send(JSON.stringify({ t: 'command', n: id, type, args }));
+      await until(() => screen.replies.some(reply => reply.n === id));
+      return screen.replies.find(reply => reply.n === id).error;
+    };
+    screen.deeds = () => screen.events.filter(e => e.kind === 'account').map(e => e.key);
+    await until(() => screen.players.length || screen.closed);
+    return screen;
+  }
+  return { server, ask, enter };
+}
+async function until(check, ms = 8000) {
+  for (const end = Date.now() + ms; !(await check()); ) {
+    if (Date.now() > end) throw new Error(`Never happened: ${check}`);
+    await new Promise(done => setTimeout(done, 20));
+  }
+}
+
+test('skins, names and achievements reach the crew and the account', async t => {
+  const dev = { ...emptyProfile({ id: 'guest:bo', name: 'Bo' }), is_developer: true, worn_skin: DEVELOPER };
+  const profiles = createProfiles({ guests: true, rows: [dev] });
+  const { server, ask, enter } = await site(t, { guests: true, profiles });
+  const { data: world } = await ask('POST', '/worlds', 'Ada', { size: 0 });
+  const ada = await enter('Ada', world.code);
+  await until(() => ada.deeds().includes('clockedIn'));
+  const bo = await enter('Bo', world.code);
+  await until(() => ada.players.length === 2);
+  assert.deepEqual([ada.players[1].skin, ada.players[1].dev], [DEVELOPER, true]);
+  await until(() => ada.deeds().includes('crewOfTwo') && bo.deeds().includes('crewOfTwo'));
+  assert.ok(ada.deeds().includes('newPosting'));
+  const [event] = ada.events.filter(e => e.key === 'crewOfTwo');
+  assert.deepEqual(event, {
+    type: 'achieved',
+    kind: 'account',
+    key: 'crewOfTwo',
+    name: 'Two Brooms, One Planet',
+    player: ada.players[0].id,
+  });
+
+  // Locked for one of them, open to a developer.
+  assert.match(await ada.ask('skin', { key: 'largeLegend' }), /locked/);
+  assert.match(await ada.ask('skin', { key: '__proto__' }), /on the list/);
+  assert.match(await ada.ask('skin'), /on the list/);
+  assert.equal(await bo.ask('skin', { key: 'largeLegend' }), undefined);
+  await until(() => ada.players[1].skin === 'largeLegend' && bo.players[0].skin === 'largeLegend');
+  assert.equal(ada.players[1].dev, true, 'the tag stays on whatever is worn');
+
+  // The colony's own dust counts for whoever is here.
+  const { room } = [...server.rooms.values()][0].live;
+  room.state.colony.swept = (room.state.colony.swept || 0) + 5;
+  await until(() => ada.deeds().includes('lifetimeKilo'));
+  assert.equal(await ada.ask('skin', { key: 'firstBroom' }), undefined);
+  await until(() => bo.players[1].skin === 'firstBroom');
+
+  assert.match(await ada.ask('rename', { name: '  <> ' }), /Choose a name/);
+  assert.equal(await ada.ask('rename', { name: ' <b>Zed ' }), undefined);
+  await until(() => bo.players[1].name === 'bZed' && ada.players[0].name === 'bZed');
+  await until(() => ada.deeds().includes('namedBadge'));
+
+  // The same thing asked outside the world shows inside it.
+  assert.equal((await ask('POST', '/profile', 'Bo', { skin: 'gone' })).status, 400);
+  assert.match((await ask('POST', '/profile', 'Ada', { skin: DEVELOPER })).data.error, /locked/);
+  const { data: view } = await ask('POST', '/profile', 'Bo', { skin: 'frostbite' });
+  assert.deepEqual([view.worn, view.developer, view.name], ['frostbite', true, 'Bo']);
+  await until(() => ada.players[1].skin === 'frostbite');
+
+  ada.socket.close();
+  bo.socket.close();
+  await until(() => !room.size);
+  await profiles.idle();
+  const { data: kept } = await ask('GET', '/profile', 'Ada');
+  assert.deepEqual([kept.name, kept.worn, kept.stats.worlds], ['bZed', 'firstBroom', 1]);
+  const mine = (await profiles.change({ account: 'guest:ada' })).profile.worlds;
+  const [[key, row]] = Object.entries(mine);
+  assert.match(key, /^coop:[0-9a-f-]{36}$/);
+  assert.deepEqual([row.coop, row.host, row.crew], [true, true, 2]);
+  const theirs = Object.values((await profiles.change({ account: 'guest:bo' })).profile.worlds);
+  assert.equal(theirs[0].host, false);
+
+  const back = await enter('Ada', world.code);
+  assert.deepEqual([back.players[0].name, back.players[0].skin], ['bZed', 'firstBroom']);
+  // Stopping hands in what has not been reported yet, however recent.
+  const { swept } = room.state.colony;
+  room.state.colony.swept = swept + 100;
+  await server.stop();
+  assert.ok((await profiles.change({ account: 'guest:ada' })).profile.stats.kg >= 105);
+});
+
+test('a page can report its own planet, but not a crew', async t => {
+  const { ask } = await site(t, { guests: true });
+  assert.equal((await ask('GET', '/profile', '')).status, 400);
+  const lie = {
+    run: 'a',
+    size: 0,
+    kg: 4,
+    earned: ['foundry'],
+    coop: true,
+    host: true,
+    crew: 4,
+    regions: 500,
+  };
+  const { data } = await ask('POST', '/profile/report', 'Ada', { record: lie });
+  assert.ok(data.fresh.includes('lifetimeKilo') && data.fresh.includes('foundryAccount'));
+  for (const key of ['crewOfTwo', 'fourOnMars', 'hostsBroom', 'sharedShift'])
+    assert.ok(!data.view.deeds.find(row => row.key === key).done, key);
+  assert.deepEqual((await ask('POST', '/profile/report', 'Ada', { record: lie })).data.fresh, []);
+  assert.equal((await ask('POST', '/profile', 'Ada', { skin: 'foundryApron' })).data.worn, 'foundryApron');
+  assert.deepEqual((await ask('POST', '/profile', 'Ada', { name: 'Zed' })).data.fresh, ['namedBadge']);
+  for (const body of [{}, { record: 5 }, { record: { run: 'a' } }, [], null, 7])
+    assert.equal((await ask('POST', '/profile/report', 'Ada', body)).status, 400);
+  assert.equal((await ask('POST', '/profile', 'Ada', { is_developer: true })).status, 400);
+  assert.equal((await ask('GET', '/profile', 'Ada')).data.developer, false);
+  assert.equal((await ask('GET', '/profile/report', 'Ada')).status, 404);
+  assert.equal((await ask('DELETE', '/profile', 'Ada')).status, 404);
+});
+
+test('without the secret key, or an answer, everyone still plays in white', async t => {
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(console, 'error', () => {});
+  // Signs people in, and never says a word about their profiles.
+  const service = http.createServer((req, res) => {
+    if (!req.url.startsWith('/auth/')) return;
+    const name = req.headers.authorization.slice(7);
+    res.end(JSON.stringify({ id: `id-${name}`, user_metadata: { display_name: name } }));
+  });
+  await new Promise(done => service.listen(0, done));
+  t.after(() => {
+    service.closeAllConnections();
+    service.close();
+  });
+  const supabaseUrl = `http://localhost:${service.address().port}`;
+  for (const serviceKey of [undefined, 'sb_secret_x']) {
+    const { ask, enter } = await site(t, { supabaseUrl, supabaseKey: 'key', serviceKey });
+    const { data: world } = await ask('POST', '/worlds', 'Ada', { size: 0 });
+    const ada = await enter('Ada', world.code);
+    assert.deepEqual([ada.players[0].name, ada.players[0].skin, ada.players[0].dev], ['Ada', PLAIN, false]);
+    assert.equal(await ada.ask('brew'), 'Step closer to the station.');
+    if (serviceKey) continue;
+    assert.match(await ada.ask('skin', { key: PLAIN }), /doesn’t keep profiles/);
+    const { status, data } = await ask('GET', '/profile', 'Ada');
+    assert.equal(status, 503);
+    assert.match(data.error, /doesn’t keep profiles/);
+  }
 });

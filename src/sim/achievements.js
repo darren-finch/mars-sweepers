@@ -1,7 +1,18 @@
 // Earning the achievements in data/achievements.js, and choosing which three to show on
 // the HUD. Every one is a question and a number, so there is no code for any single one.
-import { ACHIEVEMENTS, DEEDS, PAINTS, SUITS, targetOf } from '../data/achievements.js';
+import {
+  ACHIEVEMENTS,
+  achievementsFor,
+  DEEDS,
+  PAINTS,
+  SPLIT,
+  SUITS,
+  targetOf,
+} from '../data/achievements.js';
 import { LANDING } from '../data/landing.js';
+import { PLANETS } from '../data/planet.js';
+import { PERCENT } from '../data/percent.js';
+import { initCareers, noteEarned, offRecord, tickCareers } from './career.js';
 import { initDeeds, tickDeeds, tooLate } from './deeds.js';
 import { measure } from './tally.js';
 
@@ -25,6 +36,7 @@ function earn(state, player, row, quiet) {
     state.stockChanged = true;
   }
   if (quiet) return;
+  noteEarned(state, row.mine ? [player] : state.players, row.key);
   state.events.push({
     type: 'achieved',
     kind: 'achievement',
@@ -47,15 +59,31 @@ function check(state, rows, quiet = false) {
   return n;
 }
 
+// The percentages were once shared by every planet size. What a world earned back then
+// becomes its own size's row. It has been paid for already.
+function splitBySize({ world, colony, players }) {
+  for (const { size, share, key } of PERCENT) {
+    if (size !== world.size || !SPLIT.includes(share)) continue;
+    if (has(colony.earned, share)) {
+      colony.earned[key] ??= colony.earned[share];
+      delete colony.earned[share];
+    }
+    for (const { feature } of players)
+      if (feature) feature.keys = feature.keys.map(old => (old === share ? key : old));
+  }
+}
+
 export function initAchievements(state) {
-  const { colony, players } = state;
+  const { world, colony, players } = state;
   initDeeds(state);
+  initCareers(state);
   for (const player of players) player.earned ??= {};
+  splitBySize(state);
   if (colony.earned) return;
   colony.earned = {};
-  if (!colony.ticks || colony.creative) return;
+  if (!colony.ticks || offRecord(colony)) return;
   // An older colony has done plenty already. Pay it all at once, without a parade.
-  const n = check(state, ACHIEVEMENTS, true);
+  const n = check(state, achievementsFor(world.size), true);
   if (n)
     state.notice = `Ledger has caught up on ${n} achievements you had already earned. The salvage is in the hub.`;
 }
@@ -68,13 +96,14 @@ function shareOf(state, player, row) {
 
 // The ones nearest to done, with a head start for the easy ones.
 function closest(state, player, not = []) {
-  return ACHIEVEMENTS.filter(
-    row =>
-      row.level <= state.colony.level &&
-      !not.includes(row.key) &&
-      !isEarned(state, player, row) &&
-      !tooLate(state, row.key),
-  )
+  return achievementsFor(state.world.size)
+    .filter(
+      row =>
+        row.level <= state.colony.level &&
+        !not.includes(row.key) &&
+        !isEarned(state, player, row) &&
+        !tooLate(state, row.key),
+    )
     .map((row, i) => ({ row, i, score: shareOf(state, player, row) + 6 / (10 + row.salvage) }))
     .sort((a, b) => b.score - a.score || a.i - b.i)
     .map(({ row }) => row);
@@ -110,16 +139,19 @@ function feature(state, player) {
   });
 }
 
-const quarters = Array.from({ length: DEEDS.hz }, (_, i) =>
-  ACHIEVEMENTS.filter((row, n) => n % DEEDS.hz === i),
+// By planet size, then by whose turn it is.
+const quarters = PLANETS.map((_, size) =>
+  Array.from({ length: DEEDS.hz }, (_, i) => achievementsFor(size).filter((row, n) => n % DEEDS.hz === i)),
 );
 
 export function tickAchievements(state) {
-  const { colony, players } = state;
+  const { world, colony, players } = state;
   tickDeeds(state);
-  if (colony.creative || colony.ticks % (hz / DEEDS.hz)) return;
+  if (offRecord(colony)) return;
+  tickCareers(state);
+  if (colony.ticks % (hz / DEEDS.hz)) return;
   const turn = (colony.ticks / (hz / DEEDS.hz)) % DEEDS.hz;
-  check(state, quarters[turn]);
+  check(state, quarters[world.size][turn]);
   if (turn === 0) for (const player of players) feature(state, player);
 }
 
@@ -128,10 +160,10 @@ export function tickAchievements(state) {
 const view = (state, player) => row => ({ key: row.key, now: measure(state, player, row.ask) });
 
 export const featuredView = (state, player) =>
-  state.colony.creative ? [] : (player.feature?.keys ?? []).map(key => view(state, player)(byKey.get(key)));
+  offRecord(state.colony) ? [] : (player.feature?.keys ?? []).map(key => view(state, player)(byKey.get(key)));
 
 export const achievementsView = (state, player) =>
-  ACHIEVEMENTS.map(row => ({
+  achievementsFor(state.world.size).map(row => ({
     ...view(state, player)(row),
     done: isEarned(state, player, row),
     late: tooLate(state, row.key),
@@ -141,7 +173,7 @@ export const achievementsView = (state, player) =>
 
 export const canUse = (state, player, field, key) =>
   key === 'standard' ||
-  !!state.colony.creative ||
+  offRecord(state.colony) ||
   ACHIEVEMENTS.some(row => row[field] === key && isEarned(state, player, row));
 
 export function dressCommand(state, player, { type, key }) {

@@ -36,3 +36,31 @@ export const COOP = {
   retrySeconds: 2,
   retryFor: 90,
 };
+
+// Account profiles, which every co-op server reads and writes.
+export const PROFILES = {
+  // Give up on one request after this long.
+  timeoutMs: 8000,
+  // Somebody joining is let in after this long, in plain white if need be.
+  joinWaitMs: 2500,
+  // Two servers may change one profile at once. The loser reads it again and retries.
+  tries: 6,
+  retryMs: 40,
+  // Changes one account may have waiting on one server.
+  waiting: 8,
+  // Seconds from joining, or from a world achievement, to the next progress report.
+  soonSeconds: 5,
+  // A server that is stopping waits this long for the last reports.
+  stopMs: 15_000,
+  // Longest messages a browser may post, in characters.
+  reportLength: 16_384,
+};
+
+// The most one world can report. Anything above this is a mistake or a fib.
+export const BELIEVABLE = {
+  seconds: 20_000 * 3600,
+  // Storms put some dust back, so a planet can give up more than it started with.
+  dustShare: 2,
+  weather: 20_000,
+  listLength: 1000,
+};

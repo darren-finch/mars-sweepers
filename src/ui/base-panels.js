@@ -1,7 +1,7 @@
 // Small windows for the outlying bases and the way between them, and the colony's
 // records: memos, recordings and statistics.
 import { isFixed } from '../data/factory.js';
-import { ACHIEVEMENTS, CATEGORIES, PAINTS, SUITS } from '../data/achievements.js';
+import { achievementsFor, CATEGORIES, PAINTS, SUITS } from '../data/achievements.js';
 import { BASES } from '../data/colonies.js';
 import { LOGS } from '../data/memos.js';
 import { canUse } from '../sim/achievements.js';
@@ -158,7 +158,8 @@ export const figureList = state =>
     .map(([label, value]) => `<div><span>${label}</span><b>${value}</b></div>`)
     .join('')}</div>`;
 
-const rowsOf = category => ACHIEVEMENTS.filter(row => !category || row.category === category);
+const rowsOf = (category, size) =>
+  achievementsFor(size).filter(row => !category || row.category === category);
 
 function achievementRow(row, { now = 0, done, late } = {}, size) {
   const { title, text, progress, share } = achievementText(row, now, size);
@@ -179,12 +180,13 @@ function achievementRow(row, { now = 0, done, late } = {}, size) {
 }
 
 function achievements({ state, button }, chosen) {
+  const { size } = state.world;
   if (state.colony.creative) return '<p>Creative worlds keep no score. Every colour is open to you.</p>';
   const known = new Map((state.achievements ?? []).map(entry => [entry.key, entry]));
   const earned = rows => rows.filter(row => known.get(row.key)?.done).length;
   const chip = (key, name) =>
     button(
-      `${name} ${earned(rowsOf(key))}/${rowsOf(key).length}`,
+      `${name} ${earned(rowsOf(key, size))}/${rowsOf(key, size).length}`,
       { type: 'show', category: key },
       {
         style: key === chosen ? 'chip on' : 'chip',
@@ -193,25 +195,25 @@ function achievements({ state, button }, chosen) {
   // What is still to do comes first, nearest to done at the top.
   const share = row => {
     const entry = known.get(row.key);
-    return !entry ? 0 : entry.done ? -1 : achievementText(row, entry.now, state.world.size).share;
+    return !entry ? 0 : entry.done ? -1 : achievementText(row, entry.now, size).share;
   };
-  const rows = rowsOf(chosen).sort((a, b) => share(b) - share(a));
+  const rows = rowsOf(chosen, size).sort((a, b) => share(b) - share(a));
   return `<div class="chips">${chip('', 'All')}${Object.entries(CATEGORIES)
     .map(([key, name]) => chip(key, name))
-    .join('')}</div>${rows.map(row => achievementRow(row, known.get(row.key), state.world.size)).join('')}`;
+    .join('')}</div>${rows.map(row => achievementRow(row, known.get(row.key), size)).join('')}`;
 }
 
 const css = hex => `#${hex.toString(16).padStart(6, '0')}`;
 const swatch = (...colours) =>
   `<span class="swatch">${colours.map(c => `<i style="background:${css(c)}"></i>`).join('')}</span>`;
 
-function colours({ state, button }) {
+function colours({ state, button }, signedIn) {
   const [player] = state.players;
   function list(field, all, type, current, plain) {
     return Object.entries(all)
       .map(([key, { name, ...tints }]) => {
         const [a, b] = Object.values(tints);
-        const source = ACHIEVEMENTS.find(row => row[field] === key);
+        const source = achievementsFor(state.world.size).find(row => row[field] === key);
         const open = canUse(state, player, field, key);
         const label = key === current ? 'In use' : 'Use';
         return `<article>${swatch(a ?? plain[0], b ?? plain[1])}<div><h3>${name}</h3>${
@@ -220,11 +222,16 @@ function colours({ state, button }) {
       })
       .join('');
   }
-  return `<h3 class="heading">Suit colours</h3>${list('suit', SUITS, 'wear', player.suit ?? 'standard', [0xf4efe9, 0x2f8fe0])}
+  // A signed-in contractor wears a skin from the account instead.
+  const suits =
+    signedIn || player.skin
+      ? '<p>You are signed in, so you wear a skin. Pause and open Profile to change it.</p>'
+      : list('suit', SUITS, 'wear', player.suit ?? 'standard', [0xf4efe9, 0x2f8fe0]);
+  return `<h3 class="heading">Suit colours</h3>${suits}
     <h3 class="heading">Depot paint</h3>${list('paint', PAINTS, 'paint', state.colony.paint ?? 'standard', [0x2f8fe0, 0xc9532a])}`;
 }
 
-export function createRecords({ close, watch, send }) {
+export function createRecords({ close, watch, send, profile = () => null }) {
   let category = '';
   const station = createStation({
     id: 'recordsPanel',
@@ -239,7 +246,7 @@ export function createRecords({ close, watch, send }) {
     closeKey: 'records',
     pages: {
       achievements: page => achievements(page, category),
-      colours,
+      colours: page => colours(page, !!profile()?.signedIn),
       memos,
       recordings,
       statistics: ({ state, button }) =>

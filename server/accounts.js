@@ -25,14 +25,15 @@ export function createAccounts({ url, key, guests = false }) {
       headers: { apikey: key, Authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(8000),
     }).catch(() => ({ status: 503 }));
-    if (response.status >= 500) throw new Error('Sign-in is not answering. Try again in a minute.');
+    if (response.status >= 500)
+      throw Object.assign(new Error('Sign-in is not answering. Try again in a minute.'), { status: 503 });
     if (!response.ok) return null;
     const user = await response.json();
     if (!user.id) return null;
     return { account: user.id, name: cleanName(user.user_metadata?.display_name) || 'Contractor' };
   }
 
-  return async function identify(token) {
+  async function identify(token) {
     if (typeof token !== 'string' || !token || token.length > 8192) throw new Error('Sign in first.');
     if (!url) {
       const name = token.startsWith('guest:') && cleanName(token.slice(6));
@@ -47,5 +48,11 @@ export function createAccounts({ url, key, guests = false }) {
     if (recent.size > 1000) recent.clear();
     recent.set(id, { who, until: Date.now() + REMEMBER_MS });
     return who;
+  }
+
+  // Somebody changed their name, so forget the old one.
+  identify.rename = (account, name) => {
+    for (const { who } of recent.values()) if (who.account === account) who.name = name;
   };
+  return identify;
 }

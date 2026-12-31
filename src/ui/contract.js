@@ -23,14 +23,14 @@ import { createBuilder } from './build-menu.js';
 import { slotMismatch } from './machine-slots.js';
 import { beltBlockage, createSitePanel, problemOf, siteName } from './site-panel.js';
 import { cap, withKeys } from './keycap.js';
-import { achievementText, goalLine, projectLine } from './goal.js';
-import { ACHIEVEMENTS } from '../data/achievements.js';
+import { achievementText, goalLine, projectLine, rowOf } from './goal.js';
 import { createMilestones } from './milestones.js';
 import { BUILD_KEYS, DISPLAY, LOOK_METRES, pickSplash } from '../data/interface.js';
 import { createControls } from './controls.js';
 import { describeSlot, useKitPictures } from './icons.js';
 import { blockReason, rechargeLines } from './tool-status.js';
 import { createPauseMenu } from './pause.js';
+import { createProfilePage } from './profile.js';
 import { onSettings } from './settings.js';
 import { createTitleSettings } from './title-settings.js';
 import { createSurvey, dustPercent } from './survey.js';
@@ -136,6 +136,9 @@ export function createUI({
   shared = () => null,
   coop,
   together = () => null,
+  // The signed-in account's record, or null when there is no server to keep one.
+  profile = () => null,
+  signIn,
 }) {
   const options = [...document.querySelectorAll('#planets button')];
   let worlds = [];
@@ -174,7 +177,7 @@ export function createUI({
     controls: createControlsPanel({ send: command, close, site: () => controlSite }),
     transit: createTransitPanel({ send: command, close }),
     recall: createRecallPanel({ send: command, close }),
-    records: createRecords({ send: command, close, watch: () => startStory('home', latest) }),
+    records: createRecords({ send: command, close, watch: () => startStory('home', latest), profile }),
   };
   useKitPictures(kitPicture);
   let controlSite = 0; // The dark base whose controls are open.
@@ -239,6 +242,8 @@ export function createUI({
 
   // Ledger in the hall: a joke, and the whole briefing for whoever wants it.
   const heard = new Map();
+  // The colony notices who asked Ledger to speak. Nobody needs to hear if that fails.
+  const listened = () => command({ type: 'heard' }).catch(() => {});
   function talkToLedger() {
     if (dialogue.place === 'face') return dialogue.more ? brief() : dialogue.press();
     const { world, colony, storm } = latest;
@@ -255,6 +260,7 @@ export function createUI({
     );
     heard.set(line.id, (heard.get(line.id) ?? 0) + 1);
     cue('ledgerHello');
+    listened();
     dialogue.now([
       {
         ...line,
@@ -263,7 +269,10 @@ export function createUI({
       },
     ]);
   }
-  const brief = () => dialogue.now(BRIEFING.map(id => aloud(id)));
+  function brief() {
+    listened();
+    dialogue.now(BRIEFING.map(id => aloud(id)));
+  }
   function boardRocket() {
     const { colony, world } = latest;
     if (colony.promoted || colony.finished >= world.count) return attempt({ type: 'flyHome' });
@@ -397,6 +406,23 @@ export function createUI({
     },
     true,
   );
+  // One Profile page, for the title screen and the pause menu.
+  let profilePage = null;
+  let profileStore = null;
+  function showProfile(body) {
+    const store = profile();
+    if (!profilePage || store !== profileStore) {
+      profilePage?.hide();
+      profileStore = store;
+      profilePage = createProfilePage({
+        store,
+        state: () => (playing ? latest : null),
+        openSignIn: () => (signIn ? signIn(() => showScreen('profile')) : showScreen('multi')),
+      });
+    }
+    profilePage.show(body);
+  }
+  const hideProfile = () => profilePage?.hide();
   const menu = createPauseMenu({
     onOpen: () => controls.setMode('off'),
     onClose(clicked) {
@@ -409,6 +435,8 @@ export function createUI({
     quit,
     erase,
     coop,
+    showProfile,
+    hideProfile,
   });
   const controls = createControls({
     orbit,
@@ -549,11 +577,13 @@ export function createUI({
     const previous = titlePage;
     titlePage = name;
     titleSettings.hide();
+    hideProfile();
     get('homeScreen').hidden = name !== 'home';
     get('worldsScreen').hidden = name !== 'worlds';
     get('newScreen').hidden = name !== 'new';
     get('createScreen').hidden = name !== 'create';
     get('multiScreen').hidden = name !== 'multi';
+    get('profileScreen').hidden = name !== 'profile';
     get('settingsScreen').hidden = name !== 'settings';
     get('planetReadout').hidden = name !== 'create';
     if (name === 'home') paintHome();
@@ -566,6 +596,10 @@ export function createUI({
     if (name === 'create') paintCreate();
     if (name === 'settings') titleSettings.show();
     if (name === 'multi') together()?.open();
+    if (name === 'profile') {
+      showProfile(get('profilePage'));
+      get('profilePage').querySelector('[aria-selected="true"], button:not([hidden])')?.focus();
+    }
   }
   function goBack() {
     if (titlePage === 'home') return;
@@ -673,6 +707,7 @@ export function createUI({
     playing = true;
     busy = false;
     menu.forceClose();
+    hideProfile();
     get('title').hidden = true;
     survey.reset();
     setScan(false);
@@ -716,10 +751,12 @@ export function createUI({
     showScreen('new');
   };
   get('bFriends').onclick = () => showScreen('multi');
+  get('bProfile').onclick = () => showScreen('profile');
   get('bBackWorlds').onclick =
     get('bBackNew').onclick =
     get('bBackCreate').onclick =
     get('bBackMulti').onclick =
+    get('bBackProfile').onclick =
     get('bBackSettings').onclick =
       goBack;
   get('modeContract').onclick = () => {
@@ -1098,11 +1135,7 @@ export function createUI({
             innerHTML: '<b></b> <span></span><progress max="1"></progress>',
           }),
         );
-      const { title, text, progress, share } = achievementText(
-        ACHIEVEMENTS.find(row => row.key === key),
-        now,
-        size,
-      );
+      const { title, text, progress, share } = achievementText(rowOf(key), now, size);
       const [name, words, bar] = line.children;
       name.textContent = title;
       words.textContent = progress ? `${text} ${progress}.` : text;

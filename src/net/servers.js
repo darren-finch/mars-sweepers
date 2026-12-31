@@ -1,11 +1,39 @@
 // Which co-op servers exist, and the few questions they answer over plain requests.
 // config.json is written by the machine that serves the page. Without it the game
 // is single player only.
+const SITE_MS = 4000; // How long the title screen waits for the live site.
+
+async function fetchConfig(url, options) {
+  const response = await fetch(url, { cache: 'no-store', ...options });
+  return response.ok ? response.json() : null;
+}
+
+// The Windows app holds a small config that names the live site, and asks the site for
+// the current one. Without an answer it goes by the copy it was packed with.
+async function fromSite(packed) {
+  let live = null;
+  try {
+    live = await fetchConfig(new URL('/config.json', packed.site), { signal: AbortSignal.timeout(SITE_MS) });
+  } catch {
+    // Offline, or the site is down. Single player still works.
+  }
+  const config = live?.servers?.length ? live : packed;
+  return {
+    ...config,
+    site: packed.site,
+    // The site lists its servers as /s1, which means nothing to a page that lives elsewhere.
+    servers: (config.servers ?? []).map(server => ({
+      ...server,
+      url: new URL(server.url, packed.site).href,
+    })),
+  };
+}
+
 export async function loadConfig() {
   try {
-    const response = await fetch('config.json', { cache: 'no-store' });
-    if (!response.ok) return null;
-    const config = await response.json();
+    let config = await fetchConfig('config.json');
+    if (!config) return null;
+    if (config.site && new URL(config.site).origin !== location.origin) config = await fromSite(config);
     // A friend running the game on their own computer can point at a tunneled
     // co-op server with ?server=http://host:port
     const override = new URLSearchParams(location.search).get('server');
@@ -23,14 +51,15 @@ export async function loadConfig() {
 export function createServers(servers, account) {
   const base = server => new URL(server.url.replace(/\/?$/, '/'), location.href);
 
-  async function ask(server, path, options = {}) {
+  // A refused error was the server's own answer. Any other one is worth another try.
+  async function ask(server, path, { token, ...options } = {}) {
     let response;
     try {
       response = await fetch(new URL(path, base(server)), {
         signal: AbortSignal.timeout(10_000),
         ...options,
         headers: {
-          Authorization: `Bearer ${await account.token()}`,
+          Authorization: `Bearer ${token ?? (await account.token())}`,
           ...(options.body && { 'Content-Type': 'application/json' }),
         },
       });
@@ -39,8 +68,25 @@ export function createServers(servers, account) {
       throw new Error('The co-op server isn’t answering. Try again in a minute.');
     }
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error ?? 'The co-op server had a problem.');
-    return data;
+    if (response.ok) return data;
+    const error = new Error(data.error ?? 'The co-op server had a problem.');
+    error.refused = response.status < 500;
+    throw error;
+  }
+
+  // Accounts are the same on every server, so any that answers will do. `near` is the
+  // code of the world being played, whose server has the freshest figures.
+  async function anywhere(path, { near, ...options }) {
+    const first = near && servers.find(({ id }) => id === near[0]);
+    let failure;
+    for (const server of first ? [first, ...servers.filter(other => other !== first)] : servers)
+      try {
+        return await ask(server, path, options);
+      } catch (error) {
+        if (error.refused) throw error;
+        failure = error;
+      }
+    throw failure;
   }
 
   // The healthy server with the fewest people on it.
@@ -78,6 +124,19 @@ export function createServers(servers, account) {
       return ask(await quietest(), 'worlds', { method: 'POST', body: JSON.stringify(world) });
     },
     remove: code => ask(serverOf(code), `worlds/${code}`, { method: 'DELETE' }),
+    // The account's profile. `pass` is { token, near }, so a request can never go out
+    // under a sign-in that changed a moment ago.
+    profile: pass => anywhere('profile', pass),
+    changeProfile: (change, pass) =>
+      anywhere('profile', { ...pass, method: 'POST', body: JSON.stringify(change) }),
+    // keepalive lets the last report outlive a closing page.
+    report: (record, pass) =>
+      anywhere('profile/report', {
+        ...pass,
+        method: 'POST',
+        body: JSON.stringify({ record }),
+        keepalive: true,
+      }),
     socketFor(code) {
       const url = new URL('play', base(serverOf(code)));
       url.protocol = url.protocol.replace('http', 'ws');

@@ -4,6 +4,8 @@
 //   --lag=60      milliseconds each way
 //   --planet=0    0 small, 1 medium, 2 large
 //   --headed      show the windows
+import { emptyProfile } from '../server/progress.js';
+import { DEVELOPER } from '../src/data/skins.js';
 import { homebound, raiseRocket } from '../src/sim/bases.js';
 import { cellPoint } from '../src/world/lattice.js';
 import assert from 'node:assert/strict';
@@ -14,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import { startCoop } from '../server/index.js';
+import { createProfiles } from '../server/profiles.js';
 import { startServer } from './serve.js';
 
 const { values: options } = parseArgs({
@@ -34,7 +37,13 @@ const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'mars-coop-'));
 await fs.mkdir(out, { recursive: true });
 const site = await startServer(0);
 const base = `http://localhost:${site.address().port}/`;
-let coop = await startCoop({ port: 0, dir, guests: true });
+// Kept here, so profiles outlive the restart below the way a real table does. Bo is a
+// developer. Everyone else starts with nothing.
+const profiles = createProfiles({
+  guests: true,
+  rows: [{ ...emptyProfile({ id: 'guest:bo', name: 'Bo' }), is_developer: true, worn_skin: DEVELOPER }],
+});
+let coop = await startCoop({ port: 0, dir, guests: true, profiles });
 const { port } = coop;
 const browser = await chromium.launch({
   headless: !options.headed,
@@ -195,6 +204,27 @@ try {
   console.log(`Before compression each window receives ${rate.map(n => n.toFixed(0)).join(', ')} kB/s.`);
   console.log(`The server spends ${health.tickMs} ms a tick and uses ${health.memoryMb} MB.`);
 
+  // That was more than a kilo, which opens a skin. Bo sees Ada put it on.
+  const looksLike = (page, name, skin, dev) =>
+    page.waitForFunction(
+      ([name, skin, dev]) => {
+        const other = window.marsSweepers.state.players.slice(1).find(p => p.name === name);
+        return other?.skin === skin && !!other.dev === dev;
+      },
+      [name, skin, dev],
+    );
+  await looksLike(ada, 'Bo', DEVELOPER, true);
+  await ada.waitForFunction(() =>
+    window.marsSweepers.profile.view?.skins.some(row => row.key === 'firstBroom' && row.open),
+  );
+  await assert.rejects(
+    ada.evaluate(() => window.marsSweepers.profile.wear('largeLegend')),
+    /locked/,
+  );
+  await ada.evaluate(() => window.marsSweepers.profile.wear('firstBroom'));
+  await looksLike(bo, 'Ada', 'firstBroom', false);
+  console.log('Ada earned a skin and put it on, and Bo saw it.');
+
   // Stand together for a picture, walking and sweeping.
   for (const page of pages) await page.evaluate(() => (window.ignoreJolt = true));
   const room = [...coop.rooms.values()][0].live.room;
@@ -235,7 +265,7 @@ try {
   const held = await look(bo);
   await coop.stop();
   await pause(1000);
-  coop = await startCoop({ port, dir, guests: true });
+  coop = await startCoop({ port, dir, guests: true, profiles });
   await Promise.all(
     pages.map(page =>
       page.waitForFunction(
@@ -250,6 +280,7 @@ try {
   await pause(1500);
   const again = await look(bo);
   assert.equal(again.dust, held.dust);
+  await looksLike(bo, 'Ada', 'firstBroom', false);
   assert.ok(metres(again.players[0].p, held.players[0].p, radius) < 0.5);
   assert.equal(again.players[0].tank, held.players[0].tank);
   await bo.keyboard.down('KeyW');

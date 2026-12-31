@@ -48,12 +48,13 @@ install -d -o mars -g mars -m 750 /var/lib/mars
 cd $APP
 npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
-# What the page needs to find the co-op servers. Only public values belong here.
+# What the page needs to find the co-op servers. Only public values belong here, and
+# never SUPABASE_SERVICE_KEY. The servers read that one from settings.env themselves.
 install -d -m 755 $ETC/public
-node >$ETC/public/config.json - "$processes" "$(setting SUPABASE_URL)" "$(setting SUPABASE_KEY)" <<'JS'
-const [processes, supabaseUrl, supabaseKey] = process.argv.slice(2);
+node >$ETC/public/config.json - "$processes" "$(setting SUPABASE_URL)" "$(setting SUPABASE_KEY)" "https://$host" <<'JS'
+const [processes, supabaseUrl, supabaseKey, site] = process.argv.slice(2);
 const servers = Array.from({ length: +processes }, (_, i) => ({ id: `${i + 1}`, name: `Home ${i + 1}`, url: `/s${i + 1}` }));
-console.log(JSON.stringify({ servers, supabaseUrl, supabaseKey }));
+console.log(JSON.stringify({ site, servers, supabaseUrl, supabaseKey }));
 JS
 chmod 755 $ETC
 chmod 644 $ETC/public/config.json
@@ -70,6 +71,8 @@ chmod 644 $ETC/public/config.json
   handle /config.json {
     root * /etc/mars/public
     header Cache-Control no-store
+    # The Windows app reads this from its own address.
+    header Access-Control-Allow-Origin "*"
     file_server
   }
   # Only the game itself. The plans, tests and server code stay private.

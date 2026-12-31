@@ -87,6 +87,9 @@ export function joinWorld({ code, url, token, state, apply, status, ended, dust,
       if (typeof data === 'string') {
         const message = JSON.parse(data);
         if (message.t === 'chat') return hear?.(message);
+        // The Windows app has no page to reload.
+        if (message.outdated && window.__TAURI__)
+          return finish('The game has been updated. Install the new version, then join again.');
         return finish(message.reason);
       }
       // Unpacking the world takes a moment. Later messages wait their turn.

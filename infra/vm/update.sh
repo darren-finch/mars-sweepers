@@ -11,6 +11,9 @@ source $ETC/storage.env
 cd $APP
 export HOME=/root
 
+# The settings hold a secret key, so nobody else may read them, even while they arrive.
+rm -f $ETC/settings.new
+install -m 600 /dev/null $ETC/settings.new
 # Terraform writes the settings after the machine exists, so wait for them at first.
 until curl -fsS "${BACKUP_URL%/}/settings.env" -o $ETC/settings.new; do
   [ -f $ETC/settings.env ] && exit 0

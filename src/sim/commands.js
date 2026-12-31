@@ -21,6 +21,7 @@ import { initMemos, tickMemos } from './memos.js';
 import { count } from './tally.js';
 import { dressCommand, initAchievements, tickAchievements } from './achievements.js';
 import { noteWork } from './deeds.js';
+import { hearLedger, noteDeed, settleCareers, signIn, startCareer } from './career.js';
 import { arrival, ride, rideOn, stopsOf } from './transit.js';
 import { drive, initFleet, park } from './fleet.js';
 import { throwLoad } from './robots.js';
@@ -112,6 +113,8 @@ export function begin(world, saved, meta = {}) {
     worldId: saved?.worldId ?? meta.worldId ?? meta.id ?? `size-${world.size}`,
     worldName: saved?.worldName ?? meta.name ?? meta.worldName ?? null,
   };
+  // Tells two worlds apart on an account, even when one was started over in the same place.
+  colony.run ??= (saved ? null : meta.run) ?? String(state.worldId);
   initColony(state);
   if (!saved && (meta.creative || colony.creative)) applyCreative(state);
   // Kept as a function so the saved state stays plain data.
@@ -564,13 +567,15 @@ function breakRoom(state, player, type) {
   const distance = Math.hypot(-p[0] * world.radius - x, p[1] * world.radius - z);
   if (player.vehicle != null || p[2] < 0 || distance > LOOK_METRES + r)
     throw new Error('Step closer to the station.');
+  const stormy = !!colony.weather && dot(p, colony.weather.axis) > rules.stormDot;
   if (type === 'brew') {
     player.coffeeUntil = colony.time + rules.coffeeSeconds;
     state.notice = `The coffee is older than you. Walk ${Math.round(rules.coffeeBoost * 100)}% faster for ${rules.coffeeSeconds} seconds.`;
     state.events.push({ type: 'load' });
+    if (stormy) noteDeed(state, player, 'coldCoffee');
     return;
   }
-  if (colony.weather && dot(p, colony.weather.axis) > rules.stormDot) {
+  if (stormy) {
     state.notice = 'Too loud to sleep. Wait for the storm to pass.';
     return;
   }
@@ -582,18 +587,26 @@ function breakRoom(state, player, type) {
   state.events.push({ type: 'pickup' });
 }
 
+// What still works inside a transit pod.
+const IN_TRANSIT = ['step', 'account', 'heard'];
+
 export function act(state, command) {
   const { world, players, colony } = state;
   const player = players.find(p => p.id === command.id);
   if (!player) throw new Error('Unknown contractor');
-  if (player.ride && command.type !== 'step') throw new Error('Wait for the pod to stop.');
+  if (player.ride && !IN_TRANSIT.includes(command.type)) throw new Error('Wait for the pod to stop.');
   switch (command.type) {
+    case 'account':
+      return signIn(state, player, command);
+    case 'heard':
+      return hearLedger(state, player);
     case 'ride':
       return ride(state, player, command.to);
     case 'recall':
       return recall(state, player, command.to);
     case 'flyHome':
-      return flyHome(state, player);
+      flyHome(state, player);
+      return settleCareers(state);
     case 'seen':
       // Which scenes this contractor has watched or skipped, so none plays twice.
       if (!SCENES.includes(command.scene)) throw new Error('Unknown scene.');
@@ -732,4 +745,5 @@ export function enlist(state, player) {
   player.earned ??= {};
   player.vehicleKind = null;
   player.vehicle = null;
+  startCareer(state, player);
 }

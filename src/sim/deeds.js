@@ -97,11 +97,15 @@ function been({ colony }, player, place) {
 const flat = p => Math.hypot(p[0], p[1]);
 
 // A lap in quarters: away from Landfall, to the far side, halfway back, and home, with
-// the way back on the other side of the planet from the way out.
+// the way back on the other side of the planet from the way out. `now.out` keeps the way
+// out of Landfall, so a finished lap still knows which direction it went.
 function lap(world, player) {
-  const { p } = player;
   const now = (player.lap ??= { quarter: 0, home: false });
-  if (now.quarter === 4) return;
+  if (now.quarter !== 4) circle(world, player, now);
+}
+
+export function circle(world, player, now) {
+  const { p } = player;
   const angle = Math.acos(Math.max(-1, Math.min(1, p[2])));
   if (player.ride) return Object.assign(now, { quarter: 0, home: false });
   if (angle * world.radius < DEEDS.place * 2) {
@@ -122,12 +126,15 @@ function lap(world, player) {
   if (now.quarter === 3 && angle > Math.PI * 0.85) now.quarter = 2;
 }
 
+export const atNorthPole = (world, { p, ride }) =>
+  !ride && Math.hypot(...mix([0, 1, 0], p, 1, -1)) * world.radius < DEEDS.pole;
+
 function visitPlaces(state, player) {
   const { world, colony } = state;
   lap(world, player);
   if (player.ride) return;
   const metres = p => Math.hypot(...mix(p, player.p, 1, -1)) * world.radius;
-  if (metres([0, 1, 0]) < DEEDS.pole) been(state, player, 'north');
+  if (atNorthPole(world, player)) been(state, player, 'north');
   if (metres([0, -1, 0]) < DEEDS.pole) been(state, player, 'south');
   if (metres(direction(world, world.sites[DROP].id)) < DEEDS.place) been(state, player, 'drop');
   for (let site = 0; site < 4; site++) {
@@ -248,6 +255,7 @@ function watchPower(state, watch) {
 
   const solar = grids.some(grid => grid.panels && grid.wanted > 0);
   const failing = grids.some(grid => grid.wanted > 0 && !steady(grid));
+  watch.failing = failing;
   if (colony.weather) {
     watch.storm ??= { held: true };
     watch.storm.held &&= solar && !failing;
@@ -280,6 +288,13 @@ export function tickDeeds(state) {
 /* The questions, asked through measure() in tally.js */
 
 const share = (part, whole) => (whole ? (100 * part) / whole : 0);
+
+// How far around the planet the belts that match would reach, as a percentage.
+export const beltLap = ({ world, colony }, test = () => true) =>
+  share(
+    colony.belts.reduce((n, b) => n + (!b.planned && test(b) ? b.path.length : 0), 0),
+    2 * Math.PI * world.radius,
+  );
 
 export const DEED_QUESTIONS = {
   swept: ({ colony }, player, item) => tallied(colony, item ? `swept ${item}` : 'swept'),
@@ -330,11 +345,7 @@ export const DEED_QUESTIONS = {
     const taken = watch?.intake ?? [];
     return taken.length > 60 ? (taken[60] - taken[0]) / 60 : 0;
   },
-  beltLap: ({ world, colony }) =>
-    share(
-      colony.belts.reduce((n, b) => n + (b.planned ? 0 : b.path.length), 0),
-      2 * Math.PI * world.radius,
-    ),
+  beltLap: state => beltLap(state),
 
   charged: ({ power }) =>
     (power?.grids ?? []).reduce(

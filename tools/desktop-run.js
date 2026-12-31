@@ -1,5 +1,7 @@
 // npm run desktop / desktop-build. A terminal opened before Rust was installed
 // often cannot see cargo, so this puts the default Cargo folder on PATH first.
+// Add -- --local or -- --live to choose which co-op server the window uses, whatever
+// DESKTOP_SERVER says in .env.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import os from 'node:os';
@@ -17,8 +19,12 @@ if (existsSync(path.join(cargoBin, process.platform === 'win32' ? 'cargo.exe' : 
   }
 }
 
+const FLAGS = { '--local': 'local', '--live': 'live' };
+const args = process.argv.slice(2);
+for (const flag of args) if (FLAGS[flag]) env.DESKTOP_SERVER = FLAGS[flag];
+
 const tauri = path.join(ROOT, 'node_modules', '@tauri-apps', 'cli', 'tauri.js');
-const child = spawn(process.execPath, [tauri, ...process.argv.slice(2)], {
+const child = spawn(process.execPath, [tauri, ...args.filter(arg => !FLAGS[arg])], {
   cwd: ROOT,
   env,
   stdio: 'inherit',

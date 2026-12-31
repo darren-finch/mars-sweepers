@@ -1,6 +1,7 @@
 import { calm } from './core/util.js';
 import { PLANETS, BIOMES } from './data/planet.js';
 import { ACHIEVEMENTS } from './data/achievements.js';
+import { ACCOUNT, ACCOUNT_ACHIEVEMENTS } from './data/account.js';
 import { LANDING } from './data/landing.js';
 import { HAMMER, MONITOR } from './data/kit.js';
 import {
@@ -19,11 +20,12 @@ import { blockReason } from './ui/tool-status.js';
 import { createSound } from './ui/sound.js';
 import { regionAt } from './world/grid.js';
 import { createAccount } from './net/account.js';
+import { createProfileStore } from './net/profile.js';
 import { createServers, loadConfig } from './net/servers.js';
 import { joinWorld } from './net/session.js';
 import { chatLine, createChat } from './ui/chat.js';
 import { createTogether } from './ui/together.js';
-import { bindDesktop } from './desktop.js';
+import { bindDesktop, isDesktop } from './desktop.js';
 
 const worker = new Worker(new URL('./sim/worker.js', import.meta.url), { type: 'module' });
 const requests = new Map();
@@ -32,12 +34,14 @@ let seq = 0,
   state,
   view;
 let coop = null, // The co-op world being played, if there is one.
-  together = null;
+  together = null,
+  profile = null; // The signed-in player's account, once there is a config.
 let mode = 'title',
   space = false,
   elapsed = 0,
   previous = 0,
   lastSave = 0,
+  lastReport = 0,
   frozen = false;
 const ui = createUI({
   choose,
@@ -55,6 +59,8 @@ const ui = createUI({
   together: () => together,
   shared: () => coop && `This world saves itself.`,
   coop: () => coopPage(),
+  profile: () => profile,
+  signIn: openSignIn,
 });
 const sound = createSound();
 const chat = createChat({ send: text => coop?.talk(text) });
@@ -110,13 +116,78 @@ function apply(snapshot) {
   for (const event of events) {
     if (event.type === 'flight') ui.flight(state, { ...event, host: !coop || coop.host });
     // Ledger has a word for every achievement, and everyone who shares it hears him.
-    if (event.type === 'achieved' && event.kind === 'achievement')
+    if (event.type === 'achieved' && event.kind === 'achievement') {
       ui.ledger(event.name, ACHIEVEMENTS.find(row => row.key === event.key).line);
+      const { colony, players } = state;
+      const counts = !colony.creative && !colony.testing;
+      if (counts && (!event.player || event.player === players[0].id)) event.skin = profile?.opens(event.key);
+    }
+    // The co-op server has added to this player's account.
+    if (isDeed(event)) profile?.heard(event.key);
   }
+  if (events.some(event => event.type === 'achieved')) reportCareer();
   const milestone = event => event.type === 'achieved' || event.type === 'assigned';
   events.filter(event => !milestone(event) && event.type !== 'flight').forEach(feedback);
-  ui.milestones(events.filter(milestone));
+  ui.milestones(events.filter(event => milestone(event) && !isDeed(event)));
   if (notice) ui.message(notice);
+}
+
+/* The account */
+
+// Account achievements wait here until the player is on the ground to hear about them.
+const deeds = [];
+const isDeed = event => event.type === 'achieved' && event.kind === 'account';
+function announceDeeds() {
+  if (!deeds.length) return;
+  const events = deeds.splice(0);
+  ui.milestones(events);
+  for (const { key, name } of events) {
+    // Some have a twin in the world's own list, and Ledger has just read that one out.
+    if (ACHIEVEMENTS.some(row => row.key === key)) continue;
+    ui.ledger(name, ACCOUNT_ACHIEVEMENTS.find(row => row.key === key)?.line ?? '');
+  }
+}
+
+// Tells a single-player world who is playing and what they wear. A co-op server knows.
+let signedOnAs = '';
+let career = null; // The account this world is counting for.
+async function signOn(afresh = false) {
+  if (coop) return;
+  const who = {
+    account: profile?.id ?? null,
+    skin: profile?.skin ?? null,
+    developer: !!profile?.developer,
+  };
+  if (!afresh && JSON.stringify(who) === signedOnAs) return;
+  signedOnAs = JSON.stringify(who);
+  career = who.account;
+  await send('account', who).catch(console.error);
+}
+function accountChanged() {
+  if (!profile.signedIn) deeds.length = 0;
+  if (mode === 'play') signOn();
+}
+
+// Hands in what this contractor has done here. Nothing waits for it: the report is
+// written down before it is sent, and goes later if the server can't be reached.
+async function reportCareer() {
+  if (mode !== 'play' || coop || !career) return;
+  const id = career;
+  lastReport = state.colony.time;
+  try {
+    profile.report(await send('career'), id);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Opens the sign-in form for the Profile page, then goes back there.
+function openSignIn(then = () => document.getElementById('bProfile').click()) {
+  if (!together) return;
+  const over = mode === 'play';
+  if (!over) ui.showPlay();
+  // The pause menu is still open underneath, and draws itself again.
+  together.open({ then: over ? () => {} : then, over });
 }
 
 // Why nothing happens when the player sweeps.
@@ -186,9 +257,11 @@ async function choose(selection, fresh = false) {
   ui.loading(open.size ?? state?.world.size ?? 0);
   try {
     await send('open', open);
-    lastSave = state.colony.time;
+    await signOn(true);
+    lastSave = lastReport = state.colony.time;
     elapsed = 0;
     mode = 'play';
+    signOn(); // In case the sign-in changed while the world was opening.
     ui.play();
     ui.setOrbit(false);
     view.draw(state, false);
@@ -201,6 +274,7 @@ async function choose(selection, fresh = false) {
 }
 async function save(silent = false) {
   if (mode !== 'play' || coop) return;
+  reportCareer();
   try {
     await send('save');
     lastSave = state.colony.time;
@@ -211,6 +285,7 @@ async function save(silent = false) {
   }
 }
 async function erase() {
+  await reportCareer();
   await choose({ world: state.worldId }, true);
 }
 async function quit() {
@@ -294,6 +369,7 @@ async function leaveCoop(reason) {
   chat.clear();
   coop.leave();
   coop = null;
+  profile?.refresh(); // The server has been adding to it.
   if (space) orbit();
   await title();
   ui.showPlay();
@@ -309,8 +385,11 @@ function orbit() {
 function equip(tool) {
   return send('equip', { tool });
 }
-function command({ type, ...args }) {
-  return send(type, args);
+async function command({ type, ...args }) {
+  const result = await send(type, args);
+  // The promotion counts once the scene in the Earth office is over.
+  if (type === 'seen' && args.scene === 'home') reportCareer();
+  return result;
 }
 const step = (seconds, input = {}) => send('step', { ticks: Math.round(seconds * LANDING.hz), input });
 let lastHint = 0;
@@ -388,6 +467,8 @@ function frame(now) {
     time: state.colony.time,
   });
   ui.update(state, space);
+  announceDeeds();
+  if (!coop && state.colony.time - lastReport >= ACCOUNT.reportEvery) reportCareer();
   if (coop) chat.tick();
   if (!coop && state.colony.time - lastSave >= LANDING.autosave) {
     lastSave = state.colony.time;
@@ -420,7 +501,8 @@ document.addEventListener('keydown', event => {
 document.addEventListener(
   'keydown',
   event => {
-    if (!coop || mode !== 'play') return;
+    // Enter belongs to the buttons while the pause menu is open.
+    if (!coop || mode !== 'play' || ui.paused) return;
     if (event.code === 'Enter' && !chat.typing && !event.target.matches?.('input, textarea')) {
       event.preventDefault();
       chat.open();
@@ -439,10 +521,21 @@ await deleteRetiredSaves(PLANETS.keys()).catch(console.error);
 // The preview must work even if the small save is damaged.
 await send('open', { size: 0, preview: true });
 await title();
+bindDesktop();
+// The planet turns while the config is on its way, which can take a few seconds offline.
+requestAnimationFrame(frame);
 const config = await loadConfig();
 if (config) {
   const account = createAccount(config);
   const servers = createServers(config.servers, account);
+  profile = createProfileStore({
+    account,
+    servers,
+    session: () => coop,
+    onFresh: events => deeds.push(...events),
+  });
+  profile.onChange(accountChanged);
+  accountChanged();
   together = createTogether({
     account,
     servers,
@@ -450,11 +543,15 @@ if (config) {
     showPlay: () => ui.showPlay(),
     onNewWorld: () => ui.showCreate({ coop: true }),
   });
+  // Somebody was quicker than the config.
+  if (mode === 'title' && !document.getElementById('multiScreen').hidden) together.open();
+  if (mode === 'title' && !document.getElementById('profileScreen').hidden)
+    document.getElementById('bProfile').click();
 } else {
-  document.getElementById('coopNote').textContent =
-    'Multiplayer needs this page to be served by npm start, and the co-op server running.';
+  document.getElementById('coopNote').textContent = isDesktop()
+    ? 'Multiplayer can’t be reached. Single player works as usual. Check your connection, then start the game again.'
+    : 'Multiplayer needs this page to be served by npm start, and the co-op server running.';
 }
-bindDesktop();
 window.marsSweepers = {
   choose,
   setup: choose,
@@ -502,6 +599,9 @@ window.marsSweepers = {
   get coop() {
     return coop;
   },
+  get profile() {
+    return profile;
+  },
   get paused() {
     return ui.paused;
   },
@@ -519,4 +619,3 @@ window.marsSweepers = {
   sweep: seconds => step(seconds, { sweep: true }),
   lap: () => send('lap'),
 };
-requestAnimationFrame(frame);

@@ -10,6 +10,13 @@ export function arrange(events) {
   return [...events.filter(event => event.type === 'achieved'), ...goals.values()];
 }
 
+// What a banner says. event.skin names a skin that a world achievement has just opened.
+export function bannerText(event) {
+  const words = milestoneText(event);
+  if (!event.skin) return words;
+  return { ...words, text: `${words.text} The ${event.skin} skin is yours. It is on your Profile page.` };
+}
+
 // Shows one banner at a time: what was achieved first, then what comes next. The
 // sound plays with its banner, so the two beats never talk over each other.
 export function createMilestones({ cue, assigned }) {
@@ -33,7 +40,7 @@ export function createMilestones({ cue, assigned }) {
     if (floats && node.matches(':popover-open')) node.hidePopover();
     node.hidden = true;
     if (!event) return;
-    const { title, text, cue: name } = milestoneText(event);
+    const { title, text, cue: name } = bannerText(event);
     node.className = name;
     node.children[0].textContent = title;
     node.children[1].textContent = text;

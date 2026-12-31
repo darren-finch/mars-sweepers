@@ -1,7 +1,9 @@
-// The 100 achievements. Each one is a question from sim/tally.js and the number it has
-// to reach. Keys are saved, so reword freely but never change a key.
+// The 114 world achievements: 96 for every planet, and 6 more for each of the three sizes,
+// so one world can earn 102. Each is a question from sim/tally.js and the number it has to
+// reach. Keys are saved, so reword freely but never change a key.
 import { LOST_PROPERTY } from './finds.js';
 import { TOOLS } from './kit.js';
+import { PERCENT } from './percent.js';
 import { ADVANCEMENTS, PROJECT_SCALE } from './progression.js';
 
 export const CATEGORIES = {
@@ -40,7 +42,20 @@ export const DEEDS = {
   early: [45, 120, 240],
   fleet: 10,
   topMk: 5,
+  // The mystery deeds, counted in sim/career.js.
+  // How nearly backwards the second lap has to set off, as the cosine of the angle between
+  // the two ways out of Landfall.
+  opposite: -0.5,
+  // The share of a sol that has to pass in the dark at the pole. A full night is half.
+  poleNight: 0.48,
+  // How high the sun may stand and still be setting, as the sine of its height.
+  sunset: { high: 0.35, low: -0.1 },
+  // Seconds a belt or an Orbital sweeper may stop for before it was not a full shift.
+  pause: 10,
 };
+
+// Shared by every planet before the percentages were split by size. Old saves hold these.
+export const SPLIT = ['quarter', 'half', 'three', 'spotless'];
 
 // Suit colours: the cloth of the suit and its blue trim. Depot paint: Landfall's blue
 // trim and its rust. `null` keeps the original.
@@ -65,8 +80,18 @@ const rows = [];
 let category;
 // `level` is the colony level it starts to make sense at. `mine` ones belong to one
 // contractor, the rest to everybody. `n` may be a list, one number for each planet size.
-function add(key, name, ask, n, salvage, text, line, { level = 0, mine = false, unit, suit, paint } = {}) {
-  rows.push({ key, name, ask, n, salvage, text, line, level, mine, unit, suit, paint, category });
+// A row with a `size` can only be earned on a planet of that size.
+function add(
+  key,
+  name,
+  ask,
+  n,
+  salvage,
+  text,
+  line,
+  { level = 0, mine = false, unit, suit, paint, size } = {},
+) {
+  rows.push({ key, name, ask, n, salvage, text, line, level, mine, unit, suit, paint, size, category });
 }
 const scaled = n => PROJECT_SCALE.map(scale => n * scale);
 const kitOf = mk => TOOLS.filter(tool => tool.mk === mk).length;
@@ -76,7 +101,7 @@ const percent = { unit: '%' };
 category = 'regions';
 add(
   'firstSweep',
-  'First Sweep',
+  'One Kilogram of Denial',
   ['swept'],
   1,
   2,
@@ -85,7 +110,7 @@ add(
 );
 add(
   'cleanSlate',
-  'Clean Slate',
+  'One Clean Patch, Somehow',
   ['finished'],
   1,
   3,
@@ -94,7 +119,7 @@ add(
 );
 add(
   'ten',
-  'Ten Tidy Tiles',
+  'Ten Regions, Still Employed',
   ['finished'],
   10,
   5,
@@ -103,7 +128,7 @@ add(
 );
 add(
   'plots',
-  'Plot Holder',
+  'A Hundred, No Parade',
   ['finished'],
   scaled(100),
   15,
@@ -112,7 +137,7 @@ add(
 );
 add(
   'watch',
-  'Neighbourhood Watch',
+  'A Thousand Empty Streets',
   ['finished'],
   scaled(1000),
   60,
@@ -122,7 +147,7 @@ add(
 );
 add(
   'district',
-  'District Manager',
+  'Ten Thousand, Still Mars',
   ['finished'],
   scaled(10000),
   200,
@@ -130,49 +155,17 @@ add(
   'You have been promoted. The pay is unchanged, as there is none.',
   { level: 2 },
 );
-add(
-  'quarter',
-  'Quarter Planet',
-  ['share'],
-  25,
-  200,
-  'Finish a quarter of the planet.',
-  'A quarter done. The rest has noticed.',
-  { ...percent, level: 2 },
-);
-add(
-  'half',
-  'Halfway There',
-  ['share'],
-  50,
-  300,
-  'Finish half of the planet.',
-  'More clean than dirty. I never doubted you on paper.',
-  { ...percent, level: 3 },
-);
-add(
-  'three',
-  'Three Quarters',
-  ['share'],
-  75,
-  400,
-  'Finish three quarters of the planet.',
-  'The dust is running out of places to be.',
-  { ...percent, level: 4 },
-);
-add(
-  'spotless',
-  'Spotless',
-  ['share'],
-  100,
-  500,
-  'Finish every region on Mars.',
-  'Inspected and passed. All of it.',
-  { ...percent, level: 4, paint: 'parade' },
-);
+// Each planet size has six of its own.
+for (const { key, name, n, salvage, text, line, level, size, share } of PERCENT)
+  add(key, name, ['share'], n, salvage, text, line, {
+    ...percent,
+    level,
+    size,
+    ...(share === 'spotless' ? { paint: 'parade' } : {}),
+  });
 add(
   'sector',
-  'Sector Certified',
+  'One Sector, Nobody Clapped',
   ['bestSector'],
   100,
   40,
@@ -182,7 +175,7 @@ add(
 );
 add(
   'sectors',
-  'Ten Sectors',
+  'Ten Certificates, No Raise',
   ['sectors'],
   10,
   120,
@@ -192,7 +185,7 @@ add(
 );
 add(
   'north',
-  'Northern Lights',
+  'The Top Half Is Fine',
   ['north'],
   100,
   400,
@@ -202,7 +195,7 @@ add(
 );
 add(
   'marker',
-  'Survey Marker',
+  'Five Sides, No Reason',
   ['markers'],
   1,
   10,
@@ -212,7 +205,7 @@ add(
 );
 add(
   'allMarkers',
-  'All Twelve',
+  'Twelve Corners of Nowhere',
   ['allMarkers'],
   12,
   150,
@@ -224,7 +217,7 @@ add(
 category = 'biomes';
 add(
   'red',
-  'Red Stripper',
+  'The Plains Are Merely Plain',
   ['biome', 1],
   scaled(1000),
   60,
@@ -234,7 +227,7 @@ add(
 );
 add(
   'iron',
-  'Magnetic Personality',
+  'It Sticks to Everything',
   ['swept', 'iron'],
   1,
   10,
@@ -244,7 +237,7 @@ add(
 );
 add(
   'basalt',
-  'Rock Bottom',
+  'The Dust That Dusts Back',
   ['swept', 'basalt'],
   1,
   15,
@@ -254,7 +247,7 @@ add(
 );
 add(
   'glass',
-  'Through the Looking Glass',
+  'Pretty. Do Not Eat It',
   ['swept', 'glassSand'],
   1,
   20,
@@ -264,7 +257,7 @@ add(
 );
 add(
   'frost',
-  'Cold Feet',
+  'Cold, Then Colder',
   ['swept', 'frost'],
   1,
   25,
@@ -274,7 +267,7 @@ add(
 );
 add(
   'tourist',
-  'Tourist',
+  'Five Biomes, No Holiday',
   ['within', 'dust'],
   5,
   100,
@@ -284,7 +277,7 @@ add(
 );
 add(
   'rockGarden',
-  'Rock Garden',
+  'Three Rocks, All Rocks',
   ['sights'],
   3,
   30,
@@ -294,7 +287,7 @@ add(
 );
 add(
   'notRed',
-  'Not So Red Planet',
+  'Marketing Will Hear of This',
   ['biomeShare', 1],
   100,
   300,
@@ -304,7 +297,7 @@ add(
 );
 add(
   'ironCurtain',
-  'Iron Curtain',
+  'Rust, Then Nothing',
   ['rustSector'],
   100,
   80,
@@ -314,7 +307,7 @@ add(
 );
 add(
   'noFrost',
-  'Permafrost No More',
+  'Permanent Was Optimistic',
   ['frostCap'],
   100,
   300,
@@ -326,7 +319,7 @@ add(
 category = 'places';
 add(
   'lap',
-  'First Lap',
+  'All the Way Around Dust',
   ['lap'],
   4,
   100,
@@ -336,7 +329,7 @@ add(
 );
 add(
   'northStar',
-  'North Star',
+  'Nowhere Further North',
   ['been', 'north'],
   1,
   40,
@@ -346,7 +339,7 @@ add(
 );
 add(
   'poles',
-  'Pole to Pole',
+  'Both Poles, No Tea',
   ['within', 'pole'],
   2,
   120,
@@ -356,7 +349,7 @@ add(
 );
 add(
   'upsideDown',
-  'Upside Down',
+  'So That’s Where It Went',
   ['been', 'drop'],
   1,
   40,
@@ -366,7 +359,7 @@ add(
 );
 add(
   'westFound',
-  'Westgate Found',
+  'Westgate: Filed Under Missing',
   ['found', 1],
   1,
   40,
@@ -376,7 +369,7 @@ add(
 );
 add(
   'westOnline',
-  'Westgate Online',
+  'Westgate: Lights On, Nobody Home',
   ['online', 1],
   1,
   60,
@@ -386,7 +379,7 @@ add(
 );
 add(
   'eastFound',
-  'Eastreach Found',
+  'Eastreach: A Bit of a Reach',
   ['found', 2],
   1,
   50,
@@ -396,7 +389,7 @@ add(
 );
 add(
   'eastOnline',
-  'Eastreach Online',
+  'Eastreach: More Work for Me',
   ['online', 2],
   1,
   80,
@@ -406,7 +399,7 @@ add(
 );
 add(
   'vaultFound',
-  'The Vault',
+  'The Vault: Walk Softly',
   ['found', 3],
   1,
   60,
@@ -416,7 +409,7 @@ add(
 );
 add(
   'vaultOnline',
-  'Vault Online',
+  'The Paperwork Stopped Shivering',
   ['online', 3],
   1,
   120,
@@ -426,7 +419,7 @@ add(
 );
 add(
   'commuter',
-  'Commuter',
+  'Season Ticket Declined',
   ['mine', 'rides'],
   10,
   40,
@@ -436,7 +429,7 @@ add(
 );
 add(
   'corners',
-  'Four Corners',
+  'Four Bases, Still a Sphere',
   ['within', 'base'],
   4,
   120,
@@ -448,7 +441,7 @@ add(
 category = 'kit';
 add(
   'approved',
-  'Budget Approved',
+  'Spending Approved, Briefly',
   ['owns', 1],
   1,
   3,
@@ -458,7 +451,7 @@ add(
 );
 add(
   'kit1',
-  'Full Brush Kit',
+  'The Toothbrush Still Counts',
   ['kit', 1],
   kitOf(1),
   30,
@@ -468,7 +461,7 @@ add(
 );
 add(
   'kit2',
-  'Magnet Collector',
+  'Keep Them Away From Memory',
   ['kit', 2],
   kitOf(2),
   60,
@@ -478,7 +471,7 @@ add(
 );
 add(
   'kit3',
-  'Rock Breaker',
+  'Break Rocks, Then Sweep',
   ['kit', 3],
   kitOf(3),
   90,
@@ -488,7 +481,7 @@ add(
 );
 add(
   'kit4',
-  'Sound Engineer',
+  'The Dunes Asked You to Stop',
   ['kit', 4],
   kitOf(4),
   120,
@@ -498,7 +491,7 @@ add(
 );
 add(
   'kit5',
-  'Thermal Expert',
+  'Warmest Thing on the Planet',
   ['kit', 5],
   kitOf(5),
   150,
@@ -508,7 +501,7 @@ add(
 );
 add(
   'boom',
-  'Boom',
+  'Fifty Regions, One Eardrum',
   ['mine', 'bombed'],
   50,
   50,
@@ -518,7 +511,7 @@ add(
 );
 add(
   'blown',
-  'Blown Away',
+  'There Were Never Any Leaves',
   ['mine', 'blown'],
   2000,
   40,
@@ -528,7 +521,7 @@ add(
 );
 add(
   'wheels',
-  'Wheels',
+  'No Seat Belts',
   ['vehicles'],
   1,
   20,
@@ -537,7 +530,7 @@ add(
 );
 add(
   'pool',
-  'Motor Pool',
+  'Six Vehicles, One Driver',
   ['vehicles'],
   6,
   120,
@@ -547,7 +540,7 @@ add(
 );
 add(
   'skim',
-  'Skim Milk',
+  'Skimmed, Then Forgotten',
   ['mine', 'plowed'],
   1000,
   120,
@@ -557,7 +550,7 @@ add(
 );
 add(
   'bigIron',
-  'Big Iron',
+  'It Has Its Own Weather',
   ['mine', 'titan'],
   1,
   100,
@@ -569,7 +562,7 @@ add(
 category = 'robots';
 add(
   'crumb',
-  'Crumb Crew',
+  'A Colleague Who Does Not Talk',
   ['robots', 'crumb'],
   1,
   10,
@@ -578,7 +571,7 @@ add(
 );
 add(
   'squad',
-  'Crumb Squad',
+  'They Have Started a Queue',
   ['robots', 'crumb'],
   25,
   40,
@@ -588,7 +581,7 @@ add(
 );
 add(
   'army',
-  'Crumb Army',
+  'I Stopped Naming Them',
   ['robots', 'crumb'],
   100,
   120,
@@ -598,7 +591,7 @@ add(
 );
 add(
   'swarm',
-  'Crumb Swarm',
+  'Less a Fleet, More a Carpet',
   ['robots', 'crumb'],
   400,
   300,
@@ -608,7 +601,7 @@ add(
 );
 add(
   'refit',
-  'Refit',
+  'New Parts, Same Attitude',
   ['tally', 'refits'],
   1,
   30,
@@ -618,7 +611,7 @@ add(
 );
 add(
   'artRobots',
-  'State of the Art',
+  'They Look Down on Me Now',
   ['topRobots'],
   100,
   300,
@@ -628,7 +621,7 @@ add(
 );
 add(
   'mother',
-  'Mother’s Day',
+  'She Is Disappointed in the Floor',
   ['robots', 'mop'],
   1,
   60,
@@ -638,7 +631,7 @@ add(
 );
 add(
   'bullseye',
-  'Bullseye',
+  'Five Thousand, None Dropped',
   ['tally', 'caught'],
   5000,
   150,
@@ -648,7 +641,7 @@ add(
 );
 add(
   'eye',
-  'Eye in the Sky',
+  'It Sees Mostly Dust',
   ['satellites'],
   1,
   150,
@@ -658,7 +651,7 @@ add(
 );
 add(
   'janitor',
-  'Orbital Janitor',
+  'The Dust Never Looks Up',
   ['robots', 'orbital'],
   1,
   150,
@@ -668,10 +661,18 @@ add(
 );
 
 category = 'factory';
-add('belt', 'Conveyor Belt', ['belts'], 1, 5, 'Build your first belt.', 'It goes round and round. So do I.');
+add(
+  'belt',
+  'It Goes Round. So Do I',
+  ['belts'],
+  1,
+  5,
+  'Build your first belt.',
+  'It goes round and round. So do I.',
+);
 add(
   'brick',
-  'Brick by Brick',
+  'A Brick, Honestly',
   ['made', 'brick'],
   1,
   5,
@@ -680,7 +681,7 @@ add(
 );
 add(
   'ingot',
-  'Ingot We Trust',
+  'Heavier Than It Looks',
   ['made', 'ingot'],
   1,
   10,
@@ -690,7 +691,7 @@ add(
 );
 add(
   'splitter',
-  'Splitting Hairs',
+  'Some for You, Some for You',
   ['built', 'splitter'],
   1,
   10,
@@ -699,7 +700,7 @@ add(
 );
 add(
   'sorted',
-  'Sorted',
+  'Everything in Its Place, Sadly',
   ['built', 'filter'],
   1,
   25,
@@ -709,7 +710,7 @@ add(
 );
 add(
   'mile',
-  'Mile of Belt',
+  'A Mile of Moving Floor',
   ['belts'],
   1600,
   80,
@@ -719,7 +720,7 @@ add(
 );
 add(
   'beltPlanet',
-  'Belt Planet',
+  'Mars Did Need a Belt',
   ['beltLap'],
   100,
   300,
@@ -729,7 +730,7 @@ add(
 );
 add(
   'motor',
-  'Assembly Required',
+  'It Turns. That Is All',
   ['made', 'motor'],
   1,
   20,
@@ -739,7 +740,7 @@ add(
 );
 add(
   'circuit',
-  'Chip Off the Old Block',
+  'A Distant Relative of Mine',
   ['made', 'circuit'],
   1,
   30,
@@ -749,7 +750,7 @@ add(
 );
 add(
   'concrete',
-  'Concrete Plans',
+  'My Favourite Kind of Plan',
   ['made', 'concrete'],
   1,
   30,
@@ -759,7 +760,7 @@ add(
 );
 add(
   'ratio',
-  'Ratio Master',
+  'Nothing Waited. I Watched Twice',
   ['line'],
   6,
   150,
@@ -769,7 +770,7 @@ add(
 );
 add(
   'bottleneck',
-  'Bottleneck Breaker',
+  'It Was the Thing in Front',
   ['tally', 'fixed'],
   1,
   15,
@@ -778,7 +779,7 @@ add(
 );
 add(
   'steady',
-  'Steady Stream',
+  'The Floor Is Creaking',
   ['intake'],
   [100, 250, 600],
   120,
@@ -788,7 +789,7 @@ add(
 );
 add(
   'firehose',
-  'Firehose',
+  'Does the Hub Have a Back Wall',
   ['intake'],
   [1000, 2500, 5000],
   300,
@@ -800,7 +801,7 @@ add(
 category = 'power';
 add(
   'light',
-  'Let There Be Light',
+  'Free Energy, Small Print',
   ['built', 'solar'],
   1,
   15,
@@ -810,7 +811,7 @@ add(
 );
 add(
   'nightShift',
-  'Night Shift',
+  'All Night, No Flicker, No Thanks',
   ['tally', 'nights'],
   1,
   50,
@@ -820,7 +821,7 @@ add(
 );
 add(
   'charged',
-  'Battery Included',
+  'Full, in a Filing Sense',
   ['charged'],
   100,
   25,
@@ -830,7 +831,7 @@ add(
 );
 add(
   'gridLock',
-  'Grid Lock',
+  'Nobody Touch the Switch',
   ['hubsJoined'],
   2,
   120,
@@ -840,7 +841,7 @@ add(
 );
 add(
   'neverSets',
-  'The Sun Never Sets',
+  'Always Noon Somewhere',
   ['allSol'],
   100,
   250,
@@ -850,7 +851,7 @@ add(
 );
 add(
   'stormProof',
-  'Storm Proof',
+  'The Storm Left a Complaint',
   ['tally', 'stormProof'],
   1,
   60,
@@ -860,7 +861,7 @@ add(
 );
 add(
   'plant',
-  'Power Plant',
+  'The Kettle Would Be Instant',
   ['kilowatts'],
   1000,
   100,
@@ -870,7 +871,7 @@ add(
 );
 add(
   'powerPlanet',
-  'Power Planet',
+  'Head Office Is Not Looking',
   ['kilowatts'],
   50000,
   400,
@@ -880,7 +881,7 @@ add(
 );
 add(
   'longShot',
-  'Long Shot',
+  'What Could Possibly Go Wrong',
   ['linked'],
   1,
   25,
@@ -890,7 +891,7 @@ add(
 );
 add(
   'horizon',
-  'Over the Horizon',
+  'Out of Sight, On the Ledger',
   ['linkFar'],
   1000,
   100,
@@ -900,7 +901,7 @@ add(
 );
 add(
   'airMail',
-  'Air Mail',
+  'Ten Thousand Parcels, No Returns',
   ['launched'],
   10000,
   200,
@@ -912,7 +913,7 @@ add(
 category = 'colony';
 add(
   'foundry',
-  'Foundry Founded',
+  'The Foundry Is Loud',
   ['level'],
   1,
   30,
@@ -921,7 +922,7 @@ add(
 );
 add(
   'quarry',
-  'Quarry Opened',
+  'The Quarry Is a Hole',
   ['level'],
   2,
   60,
@@ -931,7 +932,7 @@ add(
 );
 add(
   'glassworks',
-  'Glassworks Lit',
+  'Windows. Something to Clean',
   ['level'],
   3,
   100,
@@ -941,7 +942,7 @@ add(
 );
 add(
   'frostline',
-  'Frostline Crossed',
+  'Wear a Second Pair of Socks',
   ['level'],
   4,
   150,
@@ -951,7 +952,7 @@ add(
 );
 add(
   'founding',
-  'Ride Home',
+  'One Seat, One Direction',
   ['built', 'earth'],
   1,
   500,
@@ -961,7 +962,7 @@ add(
 );
 add(
   'scholar',
-  'Scholar',
+  'Overqualified to Sweep',
   ['research'],
   10,
   40,
@@ -970,7 +971,7 @@ add(
 );
 add(
   'professor',
-  'Professor',
+  'Nothing Left to Teach About Dust',
   ['research'],
   60,
   250,
@@ -980,7 +981,7 @@ add(
 );
 add(
   'early',
-  'Ahead of Schedule',
+  'Early. The Schedule Was Not',
   ['early'],
   1,
   60,
@@ -989,7 +990,7 @@ add(
 );
 add(
   'ticked',
-  'Every Box Ticked',
+  'Every Box. I Need More Boxes',
   ['advanced'],
   ADVANCEMENTS.flat().length,
   250,
@@ -1001,7 +1002,7 @@ add(
 category = 'lore';
 add(
   'junk',
-  'Junk Drawer',
+  'Finders Keepers Does Not Apply',
   ['finds'],
   1,
   10,
@@ -1010,7 +1011,7 @@ add(
 );
 add(
   'lostFound',
-  'Lost and Found',
+  'Found. Nobody Claimed It',
   ['finds'],
   LOST_PROPERTY.count,
   250,
@@ -1020,7 +1021,7 @@ add(
 );
 add(
   'diary',
-  'Dear Diary',
+  'I Filed It, Then I Read It',
   ['logs'],
   1,
   15,
@@ -1029,7 +1030,7 @@ add(
 );
 add(
   'fullStory',
-  'The Full Story',
+  'They Did Not Know Much',
   ['logs'],
   24,
   250,
@@ -1039,7 +1040,7 @@ add(
 );
 add(
   'memos',
-  'Memo Received',
+  'Nobody Has Ever Read Them',
   ['memos'],
   50,
   60,
@@ -1049,7 +1050,7 @@ add(
 );
 add(
   'chaser',
-  'Storm Chaser',
+  'The Manual Says Run Away',
   ['weather'],
   10,
   80,
@@ -1059,14 +1060,17 @@ add(
 );
 add(
   'purist',
-  'Toothbrush Purist',
+  'By Toothbrush. By Choice',
   ['mine', 'toothbrush'],
-  100,
+  150,
   100,
   'Finish {n} regions with the toothbrush.',
-  'A hundred regions. By hand. By toothbrush. By choice.',
+  'A hundred and fifty regions. By hand. By toothbrush. By choice.',
   mine,
 );
 
 export const ACHIEVEMENTS = rows;
+const bySize = PROJECT_SCALE.map((_, size) => rows.filter(row => (row.size ?? size) === size));
+// The ones a planet of this size can earn.
+export const achievementsFor = size => bySize[size];
 export const targetOf = ({ n }, size) => (Array.isArray(n) ? n[size] : n);

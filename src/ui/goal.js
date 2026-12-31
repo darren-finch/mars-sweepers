@@ -2,6 +2,7 @@
 import { DUST, goods, ITEMS } from '../data/factory.js';
 import { LEVELS } from '../data/progression.js';
 import { ACHIEVEMENTS, DEEDS, targetOf } from '../data/achievements.js';
+import { SKINS } from '../data/skins.js';
 
 const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 export const num = n => format.format(Math.floor((n || 0) + 1e-6));
@@ -85,7 +86,7 @@ export function achievementText(row, now, size) {
   };
 }
 
-const rowOf = key => ACHIEVEMENTS.find(row => row.key === key);
+export const rowOf = key => ACHIEVEMENTS.find(row => row.key === key);
 
 // The two beats of a milestone, and the bigger one for a colony level.
 export function milestoneText(event) {
@@ -102,6 +103,18 @@ export function milestoneText(event) {
       text: 'It shares the hub, and transit pods run to it.',
       cue: 'online',
     };
+  if (kind === 'account') {
+    const skin = Object.values(SKINS).find(
+      ({ unlock }) => unlock.kind === 'account' && unlock.key === event.key,
+    );
+    return {
+      title: `Account achievement: ${name}`,
+      text: skin
+        ? `The ${skin.name} skin is yours. It is on your Profile page.`
+        : 'It is on your Profile page.',
+      cue: 'award',
+    };
+  }
   if (kind === 'achievement') {
     const row = rowOf(event.key);
     if (type === 'assigned')

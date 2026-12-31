@@ -4,7 +4,7 @@
 import { cp, copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { loadEnv, localConfig, ROOT } from './env.js';
+import { loadEnv, packedConfig, ROOT } from './env.js';
 
 export const DIST = path.join(ROOT, 'desktop', 'dist');
 const THREE = path.join(ROOT, 'node_modules', 'three', 'build', 'three.module.js');
@@ -21,7 +21,9 @@ export function patchIndex(html) {
     .replace(THREE_CDN, './vendor/three.module.js');
 }
 
-export async function prepareDesktop(out = DIST) {
+export async function prepareDesktop(out = DIST, env = loadEnv()) {
+  // Before anything else, because this is what stops a build that nobody could play online.
+  const config = packedConfig(env);
   await rm(out, { recursive: true, force: true });
   await mkdir(path.join(out, 'vendor', 'fonts'), { recursive: true });
   await copyFile(path.join(ROOT, 'index.html'), path.join(out, 'index.html'));
@@ -32,11 +34,20 @@ export async function prepareDesktop(out = DIST) {
   await cp(FONT_DIR, path.join(out, 'vendor', 'fonts'), { recursive: true });
   const html = patchIndex(await readFile(path.join(out, 'index.html'), 'utf8'));
   await writeFile(path.join(out, 'index.html'), html);
-  await writeFile(path.join(out, 'config.json'), `${JSON.stringify(localConfig(loadEnv()), null, 2)}\n`);
+  await writeFile(path.join(out, 'config.json'), `${JSON.stringify(config, null, 2)}\n`);
   return out;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const out = await prepareDesktop();
-  console.log(`Desktop files are ready in ${path.relative(ROOT, out)}`);
+  try {
+    const out = await prepareDesktop();
+    const { site } = JSON.parse(await readFile(path.join(out, 'config.json'), 'utf8'));
+    console.log(`Desktop files are ready in ${path.relative(ROOT, out)}`);
+    console.log(
+      site ? `They use the live game at ${site}` : 'They only use a co-op server on this computer.',
+    );
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
 }

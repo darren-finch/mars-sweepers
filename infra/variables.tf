@@ -50,6 +50,12 @@ variable "supabase_key" {
   description = "The publishable (anon) key. It is sent to every browser, so never use the secret one."
 }
 
+variable "supabase_service_key" {
+  type        = string
+  sensitive   = true
+  description = "The secret (service_role) key. Only the co-op servers get it, to write player profiles."
+}
+
 # Always Free gives 2 OCPUs and 12 GB in total, checked 29 December 2026.
 variable "ocpus" {
   type    = number

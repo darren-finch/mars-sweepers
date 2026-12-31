@@ -118,6 +118,7 @@ locals {
 }
 
 # The machine reads this every minute, so a changed setting needs no new machine.
+# It holds the secret key, so the bucket is private and so is the Terraform state.
 resource "oci_objectstorage_object" "settings" {
   namespace = data.oci_objectstorage_namespace.this.namespace
   bucket    = oci_objectstorage_bucket.mars.name
@@ -128,6 +129,7 @@ resource "oci_objectstorage_object" "settings" {
     PROCESSES=${var.processes}
     SUPABASE_URL=${var.supabase_url}
     SUPABASE_KEY=${var.supabase_key}
+    SUPABASE_SERVICE_KEY=${var.supabase_service_key}
   EOT
 }
 

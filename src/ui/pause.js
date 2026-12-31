@@ -4,6 +4,7 @@ import { bind, change, keyName, onSettings, restore, settings } from './settings
 
 const get = id => document.getElementById(id);
 const GUIDE = 'Help';
+const PROFILE = 'Profile';
 const FIXED_KEYS = /^(Escape|Digit[1-9]|Arrow|Meta|F\d)/;
 
 function element(tag, props = {}, ...children) {
@@ -62,7 +63,7 @@ function settingRow(field) {
   ];
 }
 
-export function createPauseMenu({ onOpen, onClose, save, quit, erase, coop }) {
+export function createPauseMenu({ onOpen, onClose, save, quit, erase, coop, showProfile, hideProfile }) {
   const dialog = get('menu');
   let inGame = false;
   let busy = false;
@@ -151,6 +152,7 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase, coop }) {
     page = name;
     capture = null;
     shows = [];
+    hideProfile();
     const body = get('page');
     body.replaceChildren();
     body.scrollTop = 0;
@@ -161,6 +163,7 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase, coop }) {
     }
     if (name === GUIDE) return guide(body);
     if (name === 'Co-op') return coopPage(body);
+    if (name === PROFILE) return showProfile(body);
     for (const field of SETTINGS.find(p => p.page === name).fields) {
       if (field.id === 'fullscreen' && !document.fullscreenEnabled) continue;
       const [row, show] = settingRow(field);
@@ -236,7 +239,7 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase, coop }) {
     }
   }
 
-  for (const name of [...SETTINGS.map(p => p.page), 'Co-op', GUIDE]) {
+  for (const name of [...SETTINGS.map(p => p.page), 'Co-op', PROFILE, GUIDE]) {
     const tab = element('button', { textContent: name, onclick: () => showPage(name) });
     tab.setAttribute('role', 'tab');
     get('tabs').append(tab);
@@ -318,7 +321,10 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase, coop }) {
   dialog.oncancel = event => {
     if (busy || capture) event.preventDefault();
   };
-  dialog.onclose = () => onClose(false);
+  dialog.onclose = () => {
+    hideProfile();
+    onClose(false);
+  };
 
   return {
     open,

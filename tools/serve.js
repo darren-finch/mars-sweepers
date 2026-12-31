@@ -19,13 +19,14 @@ const TYPES = {
   '.md': 'text/plain; charset=utf-8',
 };
 
-export function startServer(port = 8000) {
+// config() is asked for each time, so a change to .env only needs a reload.
+export function startServer(port = 8000, config = () => localConfig(loadEnv())) {
   const server = http.createServer((req, res) => {
     const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     let file = path.join(ROOT, url === '/' ? 'index.html' : url);
     if (url === '/config.json') {
       res.writeHead(200, { 'Content-Type': TYPES['.json'], 'Cache-Control': 'no-store' });
-      res.end(JSON.stringify(localConfig(loadEnv())));
+      res.end(JSON.stringify(config()));
       return;
     }
     // Keys and worlds live in this folder too. Never hand those out.
