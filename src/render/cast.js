@@ -1,6 +1,7 @@
 // The people and machines in the story: your hands, the boss, Ledger, the contractor
 // other players see, and both rockets. Measurements match tools/storyboards/cast.py.
 import * as T from 'three';
+import { LIFE } from '../data/cinema.js';
 import { along, axes, Form, place, stand } from './form.js';
 import { cloth, trim } from './suits.js';
 
@@ -31,11 +32,12 @@ export const POSES = {
 };
 
 // Fingers point along +Y and the back of the hand faces +Z. The wrist is the origin.
-// The forearm runs from the wrist to the elbow, a place in the parent's axes.
+// The forearm runs from the wrist to the elbow, a place in the parent's axes. With `live`,
+// each finger is a part of its own that can bend at the knuckle: see `fingersOf`.
 export function hand(
   parent,
   matrix,
-  { wear = 'suit', side = 'right', curl = 'rest', thumb, elbow, scale = 1, wrap } = {},
+  { wear = 'suit', side = 'right', curl = 'rest', thumb, elbow, scale = 1, wrap, live = false } = {},
 ) {
   const [glove, cuff, sleeve, stripe] = WEAR[wear]();
   const bulk = BULK[wear] * scale;
@@ -69,16 +71,23 @@ export function hand(
     const thick = [1, 1.03, 1, 0.9][finger];
     let angle = 0;
     g.blob(glove, [x, at.y - 0.003, 0.0035], [0.0118, 0.0135, 0.0125], 0, 0, 2);
+    let f = g;
+    if (live) {
+      const root = new T.Matrix4().setPosition(at);
+      const part = g.joint(g.matrix.clone().multiply(root));
+      part.object.userData.finger = { finger, holds: !!wrap, side: out };
+      f = part.at(root.invert());
+    }
     [0.044, 0.031, 0.024].forEach((size, k) => {
       if (wrap) angle = around(wrap, x * out, at, size * reach, angle, k);
       else angle += (poses[finger][k] * PI) / 180;
       const way = v3(spread && poses[finger][0] < 20 ? x * 0.6 : 0, cos(angle), -sin(angle));
       const tip = at.clone().addScaledVector(way, size * reach);
       const [from, to] = [0.0114 - k * 0.0006, 0.0107 - k * 0.0008].map(r => r * thick);
-      g.tube(glove, at.toArray(), tip.toArray(), from, to, 8);
+      f.tube(glove, at.toArray(), tip.toArray(), from, to, 8);
       // A round joint fills the bend, and a round end closes the finger.
       const end = k === 2 ? to : to * 1.03;
-      g.blob(glove, tip.toArray(), end, 0, 0, k === 2 ? 2 : 1);
+      f.blob(glove, tip.toArray(), end, 0, 0, k === 2 ? 2 : 1);
       at.copy(tip);
     });
   }
@@ -112,6 +121,16 @@ export function hand(
   return g;
 }
 
+// The fingers of hands built with `live`, each with the turn it was made in.
+export function fingersOf(object) {
+  const list = [];
+  object.traverse(part => {
+    const { finger } = part.userData;
+    if (finger) list.push({ object: part, rest: part.quaternion.clone(), ...finger });
+  });
+  return list;
+}
+
 /* A grip. The handle crosses the palm at a slant, as it does in a real fist, and every
    finger closes until it touches. All of it is worked out in the hand's own axes. */
 
@@ -129,7 +148,9 @@ function around(wrap, x, at, size, before, joint) {
   const away = Math.hypot(dy, dz);
   const reach = wrap.r + FINGER;
   const cosine = (away ** 2 + size ** 2 - reach ** 2) / (2 * away * size);
-  const angle = Math.atan2(dz, dy) - Math.acos(max(-1, min(1, cosine)));
+  let angle = Math.atan2(dz, dy) - Math.acos(max(-1, min(1, cosine)));
+  // Past straight back the angle starts again from the other side. A finger does not.
+  if (angle < before - PI / 2) angle += TAU;
   // Knuckles only bend one way, and only so far.
   // Around something thin, a fist closes all the way.
   const tight = max(0, min(1, 1.25 - wrap.r / 0.032));
@@ -141,12 +162,15 @@ function thumbOver(wrap, out) {
   const { r, lean } = wrap;
   const along = min(1, lean / 0.7);
   const reach = r + 0.0125;
-  const mix = (a, b) => a + (b - a) * along;
-  const near = middleOf(wrap, 0.05);
-  const far = middleOf(wrap, mix(0.03, 0.072));
+  const mix = (a, b, k = along) => a + (b - a) * k;
+  // `turn` is how far round the handle it lies. It always rests on the outside.
+  const on = (x, turn) => {
+    const [y, z] = middleOf(wrap, x);
+    return [out * x, y - reach * cos(turn), z + reach * sin(turn)];
+  };
   return [
-    [out * mix(0.052, 0.056), near[0] - reach * mix(0.95, 0.8), near[1] + reach * mix(0.1, 0.62)],
-    [out * mix(0.026, 0.068), far[0] - reach * mix(0.45, 0.55), far[1] + reach * mix(-0.95, 0.84)],
+    on(mix(0.052, 0.056), mix(0.1, 0.66, along ** 2)),
+    on(mix(0.036, 0.068), mix(-1.1, 0.99, along ** 2)),
   ];
 }
 
@@ -516,6 +540,12 @@ export function ledgerModel({ dock = false } = {}) {
     8,
   );
 
+  // A whip aerial at the back. It never quite stops when he does.
+  const whip = body.joint([-0.21, 0.2, tall]);
+  whip.tube('dark', [0, 0, -0.01], [0, 0, 0.035], 0.017, 0.012, 6);
+  whip.tube('gray', [0, 0, 0.03], [0, 0, 0.27], 0.006, 0.0045, 5);
+  whip.blob('orange', [0, 0, 0.28], 0.017, 0, 0, 1);
+
   const faces = {};
   for (const [name, points] of Object.entries(EYES)) {
     const pair = body.joint([0, -SOCKET - 0.043, 0.366]);
@@ -565,6 +595,8 @@ export function ledgerModel({ dock = false } = {}) {
     bob = 0,
     blink = 0,
     roll = 0,
+    whip: bent = [0, 0],
+    lamp: glow = 1,
   } = {}) => {
     for (const [name, pair] of Object.entries(faces)) {
       pair.visible = name === eyes;
@@ -577,6 +609,8 @@ export function ledgerModel({ dock = false } = {}) {
     body.object.rotation.set(nod, tilt, 0);
     body.object.position.z = 0.39 + bob;
     for (const wheel of wheels) wheel.rotation.x = roll;
+    whip.object.rotation.set(bent[0], bent[1], 0);
+    lamp.object.scale.setScalar(glow);
   };
   model.pose();
   return model;
@@ -664,13 +698,14 @@ function bossHead(h) {
 
 function bossFace(h, mood) {
   const [brow, lid, smile] = MOODS[mood];
+  const brows = h.joint();
   const [ax, az] = { think: [0.009, 0.006], sorry: [0.007, -0.003] }[mood] ?? [0, 0];
   for (const s of [-1, 1]) {
     const x = s * 0.041;
     h.box('ink', [x + ax, -0.108, 0.15 + az], [0.013, 0.004, 0.016], 0.001);
     h.box('skin', [x, -0.105, 0.17 - lid * 0.012], [0.041, 0.014, 0.012], 0.003);
     const lift = (mood === 'think' && s > 0 ? 0.01 : 0) + (smile > 0 ? 0.006 : 0);
-    h.box('hair', [x, -0.109, 0.187 + lift], [0.05, 0.015, 0.012], 0.003, [0, s * brow, 0]);
+    brows.box('hair', [x, -0.109, 0.187 + lift], [0.05, 0.015, 0.012], 0.003, [0, s * brow, 0]);
     if (smile)
       h.box('ink', [s * 0.023, -0.093, 0.059 + smile * 0.004], [0.016, 0.012, 0.007], 0.002, [
         0,
@@ -678,11 +713,16 @@ function bossFace(h, mood) {
         0,
       ]);
   }
-  h.box('ink', [0, -0.096, 0.059], [0.036, 0.012, smile <= 0 ? 0.008 : 0.012], 0.002);
+  // Hangs from the top lip, so it opens downwards.
+  const mouth = h.joint([0, -0.096, 0.065]);
+  mouth.box('ink', [0, 0, -0.006], [0.036, 0.012, smile <= 0 ? 0.008 : 0.012], 0.002);
+  return { brows: brows.object, mouth: mouth.object };
 }
 
 // A tired middle manager. `pose` takes hand targets in his own axes, where his front
 // is -Y, and rebuilds his arms only when they move.
+const HIPS = 0.92;
+const BREATH = LIFE.boss.chest;
 export function bossModel({ mug = false, board = false } = {}) {
   const g = new Form();
   for (const s of [-1, 1]) {
@@ -708,7 +748,9 @@ export function bossModel({ mug = false, board = false } = {}) {
     2.5,
   );
   g.box('steel', [0, -0.2, 0.905], [0.05, 0.02, 0.036], 0.005);
-  g.loft(
+  // From the belt up he leans, breathes and turns in one piece.
+  const chest = g.joint();
+  chest.loft(
     'white',
     [
       [0, -0.015, 0.915, 0.222, 0.182],
@@ -728,7 +770,7 @@ export function bossModel({ mug = false, board = false } = {}) {
   ]) {
     const tilt = Math.atan2(a[1] - b[1], a[2] - b[2]);
     const long = Math.hypot(a[1] - b[1], a[2] - b[2]);
-    g.box(
+    chest.box(
       'rust',
       a.map((v, k) => (v + b[k]) / 2),
       [wide * 1.7, 0.016, long + 0.012],
@@ -736,21 +778,22 @@ export function bossModel({ mug = false, board = false } = {}) {
       [-tilt, 0, 0],
     );
   }
-  g.box('orange', [0, -0.108, 1.45], [0.05, 0.034, 0.042], 0.008, [0, 0, 0], [1.2, 1]);
+  chest.box('orange', [0, -0.108, 1.45], [0.05, 0.034, 0.042], 0.008, [0, 0, 0], [1.2, 1]);
   for (const s of [-1, 1]) {
-    g.box('white', [s * 0.052, -0.088, 1.462], [0.075, 0.026, 0.045], 0.006, [0.35, s * 0.55, s * 0.25]);
-    g.blob('white', [s * 0.225, 0, 1.375], 0.082, 0, 0, 2);
+    chest.box('white', [s * 0.052, -0.088, 1.462], [0.075, 0.026, 0.045], 0.006, [0.35, s * 0.55, s * 0.25]);
+    chest.blob('white', [s * 0.225, 0, 1.375], 0.082, 0, 0, 2);
   }
-  g.box('paper', [0.118, -0.193, 1.235], [0.08, 0.012, 0.055], 0.003, [-0.16, 0, 0.26]);
-  g.box('blue', [0.118, -0.2, 1.252], [0.08, 0.008, 0.02], 0.002, [-0.16, 0, 0.26]);
-  const head = g.joint([0, 0, 1.465]);
+  chest.box('paper', [0.118, -0.193, 1.235], [0.08, 0.012, 0.055], 0.003, [-0.16, 0, 0.26]);
+  chest.box('blue', [0.118, -0.2, 1.252], [0.08, 0.008, 0.02], 0.002, [-0.16, 0, 0.26]);
+  const head = chest.joint([0, 0, 1.465]);
   bossHead(head);
   const moods = {};
   for (const mood of Object.keys(MOODS)) {
     const face = head.joint();
-    bossFace(face, mood);
-    moods[mood] = face.object;
+    moods[mood] = { face: face.object, ...bossFace(face, mood) };
   }
+  const lids = head.joint();
+  for (const s of [-1, 1]) lids.box('skin', [s * 0.041, -0.1065, 0.152], [0.041, 0.013, 0.03], 0.003);
 
   const parts = {};
   const hands = { left: {}, right: {} };
@@ -759,16 +802,16 @@ export function bossModel({ mug = false, board = false } = {}) {
     ['right', -1],
   ]) {
     // One unit long, stretched between the joints.
-    const upper = g.joint(),
-      sleeve = g.joint(),
-      fore = g.joint(),
-      knob = g.joint();
+    const upper = chest.joint(),
+      sleeve = chest.joint(),
+      fore = chest.joint(),
+      knob = chest.joint();
     upper.tube('white', [0, 0, 0], [0, 0, 1], 0.07, 0.055, 8);
     sleeve.tube('white', [0, 0, 0], [0, 0, 1], 0.08, 0.084, 8);
     fore.tube('skin', [0, 0, 0], [0, 0, 1], 0.053, 0.033, 8);
     knob.blob('skin', [0, 0, 0], 0.054, 0, 0, 2);
     for (const curl of ['rest', 'open', 'flat', 'point', 'hold']) {
-      const palm = g.joint();
+      const palm = chest.joint();
       hand(palm, new T.Matrix4(), {
         wear: 'boss',
         side: name,
@@ -783,7 +826,7 @@ export function bossModel({ mug = false, board = false } = {}) {
   let clip, cup;
   if (mug) {
     // Always upright. He has not spilled a drop since the merger.
-    cup = g.joint();
+    cup = chest.joint();
     cup.tube('blue', [0, 0, -0.058], [0, 0, 0.064], 0.045, 0.048, 12, 0.004);
     cup.tube('ink', [0, 0, 0.058], [0, 0, 0.0655], 0.04, 0.04, 12);
     cup.text('white', 'BCI', [0, -0.0495, 0.002], 0.038);
@@ -802,7 +845,7 @@ export function bossModel({ mug = false, board = false } = {}) {
     });
   }
   if (board) {
-    clip = g.joint();
+    clip = chest.joint();
     clip.box('wood', [0, 0, 0], [0.24, 0.012, 0.33], 0.006);
     clip.box('paper', [0, -0.009, -0.012], [0.205, 0.006, 0.28], 0.002);
     clip.box('steel', [0, -0.012, 0.15], [0.09, 0.02, 0.035], 0.005);
@@ -857,8 +900,26 @@ export function bossModel({ mug = false, board = false } = {}) {
     leftWay,
     rightWay,
     sip = 0,
+    lean = [0, 0, 0],
+    shift = 0,
+    breath = 0,
+    blink = 0,
+    mouth = 0,
+    brow = 0,
   } = {}) => {
-    for (const [name, face] of Object.entries(moods)) face.visible = name === mood;
+    for (const [name, one] of Object.entries(moods)) {
+      one.face.visible = name === mood;
+      one.mouth.scale.z = 1 + mouth;
+      one.brows.position.z = brow;
+    }
+    lids.object.visible = blink > 0.45;
+    // Turn about the belt, not about the floor.
+    chest.object.rotation.set(...lean);
+    chest.object.scale.y = 1 + BREATH * breath;
+    chest.object.position
+      .set(0, 0, -HIPS)
+      .applyEuler(chest.object.rotation)
+      .add(v3(shift, 0, HIPS));
     head.object.rotation.set(...nod, 'ZYX');
     const held = arm(parts.left, left, leftHand, leftPalm, leftWay);
     const other = arm(parts.right, right, rightHand, rightPalm, rightWay);

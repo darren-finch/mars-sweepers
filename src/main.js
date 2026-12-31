@@ -48,6 +48,7 @@ const ui = createUI({
   command,
   feedback,
   cue: name => sound.cue(name),
+  speak: (who, text) => sound.speak(who, text),
   onArrival: () => ui.arrive(state),
   view: () => view,
   removeWorld: deleteWorld,
@@ -465,6 +466,7 @@ window.marsSweepers = {
   command,
   metrics,
   cue: sound.cue,
+  speak: sound.speak,
   announce: events => ui.milestones(events),
   toTitle: quit,
   // The story, for tests and for photographing the storyboard.

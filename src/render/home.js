@@ -5,6 +5,8 @@ import { calm } from '../core/util.js';
 import { LEDGER } from '../data/scenery.js';
 import { cellPoint } from '../world/lattice.js';
 import { direction, walkingHeight } from '../world/surface.js';
+import { LIFE } from '../data/cinema.js';
+import { createSprings, ledgerLife } from './life.js';
 import { launchPad, ledgerModel, rocketModel, WHEELS } from './cast.js';
 import { Form, free, stand } from './form.js';
 import { surfaceFrame } from './scenery.js';
@@ -51,7 +53,10 @@ export function createHome(world, root) {
     stay = 0, // Seconds to wait at the end before going home.
     rolled = 0,
     waving = 0,
+    voice = 0,
+    before = 0, // How fast he was going.
     last = performance.now();
+  const springs = createSprings();
   const toDock = from => [...(from ? [from] : []), ...LEDGER.path.toReversed(), home];
   // He stands on the floor or on top of the dust, on whichever wheel is highest.
   const under = (x, z) => walkingHeight(world, pointOf(x, z).toArray());
@@ -98,11 +103,10 @@ export function createHome(world, root) {
     place(upright, at[0], at[1], ground(at[0], at[1], turn) + (docked ? 0.2 : 0), turn);
     waving = max(0, waving - dt);
     const t = calm ? 0 : now / 1000;
-    const beat = t % 4.1;
     // How far his eyes follow you before the rest of him catches up.
     const lag =
       away < LOOK ? atan2(sin(atan2(dx, dz) - turn), Math.cos(atan2(dx, dz) - turn)) : 0.4 * sin(t * 0.31);
-    ledger.pose({
+    const pose = {
       eyes: talking || waving ? 'happy' : away > LOOK && !moving ? 'flat' : 'open',
       look: [max(-0.05, min(0.05, lag * 0.08)), 0],
       right: waving
@@ -111,13 +115,26 @@ export function createHome(world, root) {
           ? [-0.52, -0.34, 0.36 + 0.05 * sin(t * 6)]
           : undefined,
       left: talking ? [0.52, -0.3, 0.26 - 0.04 * sin(t * 5)] : undefined,
-      tilt: talking ? 0.04 * sin(t * 4) : 0,
-      bob: 0.005 * sin(t * 2.2),
-      blink: beat < 0.14 ? 1 - Math.abs(beat / 0.07 - 1) : 0,
       roll: rolled,
+    };
+    if (calm) return ledger.pose(pose);
+    // His lamp breathes while he thinks, and flickers while he talks. He tips when he sets
+    // off or pulls up, and the aerial takes a moment longer to agree.
+    voice += ((talking === 'aloud' ? 1 : 0) - voice) * (1 - Math.exp(-dt * LIFE.voice));
+    const pace = moving ? LEDGER.speed : 0;
+    before += (pace - before) * min(1, dt * 5);
+    const alive = ledgerLife(pose, t, { voice, heard: 0 });
+    const [tilt, nod] = springs.to('body', [alive.tilt, alive.nod + 0.09 * (before - pace)], dt, LIFE.body);
+    const [a, b] = springs.to('whip', [nod, tilt], dt, LIFE.whip);
+    const whip = [(a - nod) * LIFE.ledger.whip, (b - tilt) * LIFE.ledger.whip];
+    ledger.pose({
+      ...alive,
+      left: springs.to('left', alive.left, dt, LIFE.hands),
+      right: springs.to('right', alive.right, dt, LIFE.hands),
+      tilt,
+      nod,
+      whip,
     });
-    // His lamp breathes while he thinks, and flickers while he talks.
-    ledger.lamp.scale.setScalar(1 + (talking ? 0.06 * sin(t * 17) : 0.03 * sin(t * 2)));
   }
 
   /* The Earth rocket */

@@ -6,6 +6,41 @@ export const BELT_START = [
   ['sine', 495, 550, 0.18, 0.15, 0.21],
 ];
 
+// Talking without words, while a line types itself out. `type` is letters a second, and
+// `letters` is how many go into one syllable. Each vowel is the two tones of a mouth.
+export const SPEECH = {
+  type: 42,
+  letters: 4.4,
+  gap: 0.088, // The shortest time between two syllables.
+  longest: 0.15,
+  lips: 0.022,
+  level: 0.5,
+  tones: [
+    { q: 5, level: 1 },
+    { q: 8, level: 0.55 },
+  ],
+  body: { hz: 420, level: 0.22 },
+  // Most of it is “blub”, so the round vowels come first.
+  vowels: [
+    [330, 800],
+    [430, 980],
+    [600, 1150],
+    [720, 1300],
+    [500, 1700],
+    [320, 2100],
+  ],
+  voices: {
+    you: { hz: 178, tune: 0.2, fall: 0.12, mouth: 1.12 },
+    boss: { hz: 102, tune: 0.16, fall: 0.18, mouth: 0.9 },
+  },
+};
+
+// One short chirp when Ledger starts a line, wherever he says it.
+export const LEDGER_CHIRP = [
+  ['square', 1180, 1760, 0.055, 0.034],
+  ['sine', 1760, 1420, 0.085, 0.06, 0.05],
+];
+
 // Handheld blower: a small motor, a fan whine and a rush of air.
 export const BLOWER = {
   motorHz: 124,
