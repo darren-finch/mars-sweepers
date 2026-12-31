@@ -16,6 +16,7 @@
     "listen": "node tools/listen.js",
     "story": "node tools/story.js",
     "hands": "node tools/hands.js",
+    "closeup": "node tools/closeup.js",
     "rocks": "node tools/rocks.js",
     "shapes": "node tools/shapes.js",
     "weather": "node tools/weather.js",

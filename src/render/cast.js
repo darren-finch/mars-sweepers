@@ -11,14 +11,18 @@ const v3 = (...a) => new T.Vector3(...a);
 
 // How many sides an arm has. Any fewer and it looks like a pencil beside the hands.
 const ROUND = 16;
+const CLOSE = 24; // Your own arms fill a corner of the screen, so they need more.
 // A round limb from the origin along `way`, through [how far along, radius].
-function limb(g, color, way, ...rings) {
-  g.at(along(way)).loft(
-    color,
-    rings.map(([d, r]) => [0, 0, d, r, r]),
-    ROUND,
-  );
-}
+const limbOf =
+  sides =>
+  (g, color, way, ...rings) =>
+    g.at(along(way)).loft(
+      color,
+      rings.map(([d, r]) => [0, 0, d, r, r]),
+      sides,
+    );
+const limb = limbOf(ROUND);
+const sleeveOf = limbOf(CLOSE);
 
 /* ---------- Hands ---------- */
 
@@ -119,22 +123,22 @@ export function hand(
   back.normalize();
   if (wear === 'earth') {
     // A rubber gauntlet with a rolled edge, over a sleeve that creases where it bends.
-    limb(g, cuff, back, [-0.012, 0.034], [0.03, 0.0365], [0.055, 0.0415], [0.098, 0.052]);
-    limb(g, cuff, back, [0.094, 0.053], [0.098, 0.0565], [0.11, 0.0565], [0.115, 0.053]);
+    sleeveOf(g, cuff, back, [-0.012, 0.034], [0.03, 0.0365], [0.055, 0.0415], [0.098, 0.052]);
+    sleeveOf(g, cuff, back, [0.094, 0.053], [0.098, 0.0565], [0.11, 0.0565], [0.115, 0.053]);
     const folds = [0.0485, 0.051, 0.0495, 0.055, 0.0535, 0.059].map((r, i) => [0.11 + i * 0.045, r]);
-    limb(g, sleeve, back, ...folds.filter(([d]) => d < arm - 0.03), [arm, 0.068]);
-    limb(g, stripe, back, [0.148, 0.0535], [0.153, 0.0555], [0.174, 0.0555], [0.179, 0.0535]);
+    sleeveOf(g, sleeve, back, ...folds.filter(([d]) => d < arm - 0.03), [arm, 0.068]);
+    sleeveOf(g, stripe, back, [0.148, 0.0535], [0.153, 0.0555], [0.174, 0.0555], [0.179, 0.0535]);
   } else {
     // Padded cloth: soft rolls below a stiff cuff, smooth again by the elbow.
-    limb(g, sleeve, back, [-0.01, 0.035], [0.02, 0.0405], [0.045, 0.043], [0.07, 0.048]);
-    limb(g, cuff, back, [0.052, 0.054], [0.059, 0.059], [0.1, 0.0615], [0.107, 0.0565]);
+    sleeveOf(g, sleeve, back, [-0.01, 0.035], [0.02, 0.0405], [0.045, 0.043], [0.07, 0.048]);
+    sleeveOf(g, cuff, back, [0.052, 0.054], [0.059, 0.059], [0.1, 0.0615], [0.107, 0.0565]);
     const rolls = [0.055, 0.0605, 0.0575, 0.0635, 0.0635, 0.068, 0.0655, 0.0715].map((r, i) => [
       0.1 + i * 0.027,
       r,
     ]);
     const end = max(0.12, arm);
-    limb(g, sleeve, back, ...rolls.filter(([d]) => d < end - 0.02), [end, 0.078]);
-    limb(g, stripe, back, [0.166, 0.0645], [0.172, 0.0685], [0.203, 0.07], [0.209, 0.066]);
+    sleeveOf(g, sleeve, back, ...rolls.filter(([d]) => d < end - 0.02), [end, 0.078]);
+    sleeveOf(g, stripe, back, [0.166, 0.0645], [0.172, 0.0685], [0.203, 0.07], [0.209, 0.066]);
   }
   return g;
 }
@@ -262,141 +266,429 @@ const JOINTS = [
   ['foreArmR', 'upperArmR', [0, -0.27, 0]],
 ];
 
+// Extra rings between the given ones, so an outline curves instead of bending. It stays
+// within a few millimetres of the straight version, which clothes are cut to fit.
+function curved(rings, between = 1) {
+  const apart = (a, b) => Math.hypot(b[2] - a[2], b[3] - a[3], b[4] - a[4]) || 1;
+  const slope = i => {
+    const [a, b] = [rings[max(0, i - 1)], rings[min(rings.length - 1, i + 1)]];
+    const long = (i ? apart(a, rings[i]) : 0) + (i + 1 < rings.length ? apart(rings[i], b) : 0);
+    return a.map((v, k) => (b[k] - v) / long);
+  };
+  const all = [];
+  for (let i = 0; i + 1 < rings.length; i++) {
+    const [a, b] = [rings[i], rings[i + 1]];
+    const [out, back] = [slope(i), slope(i + 1)];
+    const long = apart(a, b);
+    for (let n = 0; n <= between; n++) {
+      const t = n / (between + 1);
+      const [t2, t3] = [t * t, t ** 3];
+      all.push(
+        a.map(
+          (v, k) =>
+            (2 * t3 - 3 * t2 + 1) * v +
+            (t3 - 2 * t2 + t) * long * out[k] +
+            (3 * t2 - 2 * t3) * b[k] +
+            (t3 - t2) * long * back[k],
+        ),
+      );
+    }
+  }
+  all.push(rings.at(-1));
+  return all;
+}
+const HELMET = curved([
+  [0, 0, -0.01, 0.15, 0.15],
+  [0, 0, 0.07, 0.195, 0.195],
+  [0, 0, 0.18, 0.212, 0.216],
+  [0, 0, 0.29, 0.185, 0.195],
+  [0, 0, 0.37, 0.11, 0.12],
+  [0, 0, 0.39, 0.04, 0.05],
+]);
+const TORSO = curved([
+  [0, 0, -0.02, 0.185, 0.145],
+  [0, -0.005, 0.14, 0.215, 0.165],
+  [0, 0, 0.3, 0.24, 0.17],
+  [0, 0, 0.4, 0.17, 0.135],
+]);
+const SQUARE = 2.6; // How square the body is, from above.
+
+// A place on one of the outlines above. `turn` counts from straight ahead, in radians.
+function onBody(rings, power, turn, z, lift = 0) {
+  let k = 0;
+  while (k < rings.length - 2 && z > rings[k + 1][2]) k++;
+  const [a, b] = [rings[k], rings[k + 1]];
+  const t = max(0, min(1, (z - a[2]) / (b[2] - a[2])));
+  const [y, rx, ry] = [1, 3, 4].map(i => a[i] + (b[i] - a[i]) * t);
+  const round = v => Math.sign(v) * abs(v) ** (2 / power);
+  return [round(sin(turn)) * (rx + lift), y - round(cos(turn)) * (ry + lift), z];
+}
+
+// The visor is a bulging window set into the helmet, with a frame around its edge.
+const VISOR = { wide: 1.03, middle: 0.172, tall: 0.128, bulge: 0.034, square: 2.7 };
+function visorGlass(f, paint, frame) {
+  const around = 28;
+  const round = v => Math.sign(v) * abs(v) ** (2 / VISOR.square);
+  const at = (share, i, lift) => {
+    const a = (TAU * i) / around;
+    return onBody(
+      HELMET,
+      2,
+      round(cos(a)) * VISOR.wide * share,
+      VISOR.middle + round(sin(a)) * VISOR.tall * share,
+      lift,
+    );
+  };
+  const steps = [1, 0.86, 0.62, 0.32];
+  const points = steps.flatMap(share =>
+    Array.from({ length: around }, (_, i) => at(share, i, 0.003 + VISOR.bulge * sqrt(1 - share ** 2))),
+  );
+  points.push(at(0, 0, 0.003 + VISOR.bulge));
+  const faces = [];
+  for (let row = 0; row < steps.length; row++)
+    for (let i = 0; i < around; i++) {
+      const j = (i + 1) % around;
+      if (row + 1 < steps.length)
+        faces.push([row * around + i, row * around + j, (row + 1) * around + j, (row + 1) * around + i]);
+      else faces.push([row * around + i, row * around + j, points.length - 1]);
+    }
+  f.mesh(paint, points, faces, { out: [0, 0.02, 0.17] });
+  // The frame stands a little proud of both, like the seal on a porthole.
+  const rows = [
+    [1.09, -0.004],
+    [1.075, 0.0085],
+    [0.985, 0.0125],
+    [0.955, 0.002],
+  ];
+  const rim = rows.flatMap(([share, lift]) => Array.from({ length: around }, (_, i) => at(share, i, lift)));
+  const sides = [];
+  for (let row = 0; row + 1 < rows.length; row++)
+    for (let i = 0; i < around; i++) {
+      const j = (i + 1) % around;
+      sides.push([row * around + i, row * around + j, (row + 1) * around + j, (row + 1) * around + i]);
+    }
+  f.mesh(frame, rim, sides, { out: [0, 0.02, 0.17] });
+}
+
+// A flat strap through a list of places on the body.
+function strap(f, color, points, wide, thick = 0.009) {
+  for (let i = 0; i + 1 < points.length; i++) {
+    const [a, b] = [v3(...points[i]), v3(...points[i + 1])];
+    const way = b.clone().sub(a);
+    const out = v3(1, 0, 0).cross(way).normalize();
+    const long = way.length() * 1.06;
+    f.at(axes(a.add(b).multiplyScalar(0.5), [1, 0, 0], way, out)).box(
+      color,
+      [0, 0, 0],
+      [wide, long, thick],
+      0,
+    );
+  }
+}
+
+// Every paint has a plain default, so a suit only has to name what it changes.
 const PIECES = {
-  hips(f, { suit }) {
+  hips(f, { suit, belt = 'gray', buckle = suit }) {
     f.loft(
       suit,
-      [
+      curved([
         [0, 0, -0.1, 0.13, 0.11],
         [0, 0, -0.02, 0.19, 0.15],
         [0, 0, 0.1, 0.195, 0.15],
-      ],
-      10,
-      2.6,
+      ]),
+      20,
+      SQUARE,
     );
     f.loft(
-      'gray',
+      belt,
       [
-        [0, 0, 0.055, 0.2, 0.158],
-        [0, 0, 0.115, 0.202, 0.16],
+        [0, 0, 0.055, 0.197, 0.155],
+        [0, 0, 0.06, 0.201, 0.159],
+        [0, 0, 0.11, 0.2025, 0.1605],
+        [0, 0, 0.115, 0.198, 0.156],
       ],
-      10,
-      2.6,
+      20,
+      SQUARE,
     );
-    f.box(suit, [0, -0.17, 0.085], [0.12, 0.05, 0.075], 0.012);
-    for (const s of [-1, 1]) f.box('gray', [s * 0.19, -0.03, 0.03], [0.05, 0.12, 0.11], 0.012);
+    f.box(buckle, [0, -0.166, 0.085], [0.12, 0.034, 0.075], 0.012);
+    f.box(belt, [0, -0.184, 0.085], [0.086, 0.008, 0.044], 0.003);
+    f.box(buckle, [0, -0.189, 0.085], [0.05, 0.008, 0.02], 0.003);
+    // Pouches with a flap and a stud.
+    for (const s of [-1, 1]) {
+      f.box(belt, [s * 0.19, -0.03, 0.026], [0.05, 0.12, 0.1], 0.014);
+      f.box(belt, [s * 0.193, -0.03, 0.066], [0.056, 0.126, 0.034], 0.01);
+      f.tube(buckle, [s * 0.218, -0.03, 0.058], [s * 0.225, -0.03, 0.058], 0.009, 0.007, 8);
+    }
   },
-  thigh(f, { suit }) {
+  thigh(f, { suit, band = 'rust', belt = 'gray' }) {
     f.loft(
       suit,
-      [
+      curved([
         [0, 0, -0.35, 0.082, 0.09],
+        [0, 0, -0.31, 0.089, 0.098],
         [0, 0, -0.18, 0.1, 0.108],
         [0, 0, 0.02, 0.112, 0.118],
-      ],
-      9,
+        [0, 0, 0.05, 0.095, 0.1],
+      ]),
+      16,
       2.3,
     );
     f.loft(
-      'rust',
+      band,
       [
-        [0, 0, -0.27, 0.095, 0.103],
-        [0, 0, -0.225, 0.099, 0.107],
+        [0, 0, -0.272, 0.092, 0.1],
+        [0, 0, -0.266, 0.0955, 0.1035],
+        [0, 0, -0.229, 0.0985, 0.1065],
+        [0, 0, -0.223, 0.095, 0.103],
       ],
-      9,
+      16,
       2.3,
     );
+    f.box(suit, [0, -0.108, -0.1], [0.085, 0.022, 0.1], 0.008, [0.06, 0, 0]);
+    f.box(suit, [0, -0.115, -0.063], [0.09, 0.022, 0.034], 0.007, [0.06, 0, 0]);
+    f.box(belt, [0, -0.128, -0.07], [0.02, 0.005, 0.012], 0.002, [0.06, 0, 0]);
   },
-  shin(f, { suit }) {
-    f.box(suit, [0, -0.085, -0.01], [0.12, 0.05, 0.13], 0.02, [0.1, 0, 0]);
+  shin(f, { suit, boot = suit, sole = 'gray' }) {
+    // Something round in the bend, so a lifted knee has no gap.
+    f.blob(suit, [0, 0, 0], [0.086, 0.093, 0.088], 0, 0, 2);
     f.loft(
       suit,
-      [
-        [0, 0.01, -0.36, 0.085, 0.09],
-        [0, 0, -0.2, 0.094, 0.1],
-        [0, 0, 0.03, 0.085, 0.092],
-      ],
-      9,
+      curved([
+        [0, 0.01, -0.37, 0.079, 0.086],
+        [0, 0.005, -0.29, 0.092, 0.098],
+        [0, 0, -0.16, 0.0945, 0.101],
+        [0, 0, -0.04, 0.086, 0.093],
+        [0, 0, 0.03, 0.08, 0.087],
+      ]),
+      16,
       2.3,
     );
-    f.box(suit, [0, -0.045, -0.4], [0.15, 0.29, 0.14], 0.03, [0, 0, 0], [0.85, 0.62]);
-    f.box('gray', [0, -0.045, -0.455], [0.162, 0.31, 0.05], 0.012);
-    for (const y of [-0.13, 0.05]) f.box('dark', [0, y, -0.472], [0.166, 0.05, 0.016], 0);
-  },
-  torso(f, { suit, accent, jets }) {
-    f.loft(
+    // A knee pad: a shell on a softer cushion.
+    const knee = f.at([0, -0.072, -0.012], [PI / 2 + 0.08, 0, 0]);
+    knee.loft(
+      sole,
+      [
+        [0, 0, 0, 0.066, 0.074],
+        [0, 0, 0.026, 0.064, 0.072],
+        [0, 0, 0.032, 0.056, 0.064],
+      ],
+      14,
+      2.8,
+    );
+    knee.loft(
       suit,
       [
-        [0, 0, -0.02, 0.185, 0.145],
-        [0, -0.005, 0.14, 0.215, 0.165],
-        [0, 0, 0.3, 0.24, 0.17],
-        [0, 0, 0.4, 0.17, 0.135],
+        [0, 0, 0.026, 0.056, 0.064],
+        [0, 0, 0.04, 0.052, 0.06],
+        [0, 0, 0.049, 0.036, 0.043],
       ],
-      12,
-      2.6,
+      14,
+      2.8,
     );
-    f.box(accent, [0, -0.172, 0.2], [0.17, 0.045, 0.13], 0.014);
-    f.box('headlamp', [-0.03, -0.197, 0.21], [0.05, 0.01, 0.05], 0.004);
-    f.box('redlamp', [0.045, -0.197, 0.225], [0.022, 0.008, 0.016], 0.002);
-    f.box('steel', [0.045, -0.197, 0.19], [0.04, 0.008, 0.012], 0.002);
+    // Boots: a rounded toe, a strap over the ankle and a deep tread.
+    f.loft(
+      boot,
+      curved([
+        [0, -0.045, -0.445, 0.074, 0.146],
+        [0, -0.043, -0.405, 0.074, 0.141],
+        [0, -0.018, -0.365, 0.072, 0.107],
+        [0, 0.008, -0.33, 0.082, 0.088],
+        [0, 0.008, -0.3, 0.094, 0.1],
+      ]),
+      18,
+      2.7,
+    );
+    f.loft(
+      sole,
+      [
+        [0, -0.045, -0.476, 0.076, 0.15],
+        [0, -0.045, -0.47, 0.081, 0.155],
+        [0, -0.045, -0.436, 0.081, 0.155],
+        [0, -0.045, -0.43, 0.077, 0.151],
+      ],
+      18,
+      3,
+    );
+    f.loft(
+      sole,
+      [
+        [0, 0.008, -0.312, 0.0935, 0.0995],
+        [0, 0.008, -0.308, 0.0975, 0.1035],
+        [0, 0.008, -0.294, 0.0975, 0.1035],
+        [0, 0.008, -0.29, 0.0935, 0.0995],
+      ],
+      16,
+      2.4,
+    );
+    f.box(sole, [0, -0.085, -0.376], [0.15, 0.036, 0.02], 0.005, [0.72, 0, 0]);
+    for (let k = 0; k < 6; k++) f.box('dark', [0, -0.165 + k * 0.047, -0.476], [0.148, 0.025, 0.012], 0);
+  },
+  torso(
+    f,
+    {
+      suit,
+      accent,
+      collar = 'rust',
+      pack = suit,
+      belt = 'gray',
+      lamp = 'headlamp',
+      alarm = 'redlamp',
+      jets,
+      chest = true,
+    },
+  ) {
+    f.loft(suit, TORSO, 20, SQUARE);
+    // Straps from the pack, over the shoulders and down the front.
+    for (const s of [-1, 1]) {
+      const front = [0.13, 0.2, 0.27, 0.33, 0.37].map(z => onBody(TORSO, SQUARE, s * 0.36, z, 0.003));
+      const x = s * 0.115;
+      strap(
+        f,
+        belt,
+        [...front.map(p => [x, p[1], p[2]]), [x, -0.075, 0.403], [x, 0.06, 0.403], [x, 0.14, 0.36]],
+        0.032,
+      );
+      f.box(accent, [x, front[1][1] - 0.006, 0.2], [0.042, 0.01, 0.03], 0.003);
+    }
+    if (chest) {
+      f.box(accent, [0, -0.172, 0.2], [0.17, 0.045, 0.13], 0.014);
+      f.box(belt, [0, -0.193, 0.2], [0.146, 0.006, 0.106], 0.002);
+      f.box(lamp, [-0.032, -0.197, 0.214], [0.054, 0.01, 0.046], 0.004);
+      f.box(alarm, [0.036, -0.197, 0.234], [0.022, 0.008, 0.016], 0.002);
+      f.box('steel', [0.045, -0.197, 0.208], [0.04, 0.008, 0.01], 0.002);
+      // Two dials and a row of switches nobody has explained.
+      for (const x of [0.03, 0.06]) {
+        f.tube('steel', [x, -0.195, 0.176], [x, -0.206, 0.176], 0.0125, 0.0105, 10);
+        f.box(collar, [x, -0.207, 0.181], [0.004, 0.003, 0.009], 0);
+      }
+      for (const x of [-0.052, -0.032, -0.012]) f.box('steel', [x, -0.198, 0.171], [0.01, 0.012, 0.02], 0);
+      // Air hoses, from the chest round to the pack.
+      for (const s of [-1, 1]) {
+        const path = [0.42, 0.75, 1.1, 1.5, 1.95, 2.35].map((turn, k) =>
+          onBody(TORSO, SQUARE, s * turn, 0.165 - [0, 0.028, 0.04, 0.036, 0.016, 0][k], 0.004),
+        );
+        for (let i = 0; i + 1 < path.length; i++) {
+          f.tube(belt, path[i], path[i + 1], 0.0115, 0.0115, 8);
+          f.blob(belt, path[i], 0.0122, 0, 0, 1);
+        }
+        f.tube(
+          collar,
+          path[0],
+          path[0].map((v, k) => v + (path[1][k] - v) * 0.35),
+          0.016,
+          0.015,
+          10,
+        );
+      }
+    }
     // The life-support pack. With jump jets fitted it carries two red bottles.
-    f.box(suit, [0, 0.2, 0.17], [0.31, 0.13, 0.4], 0.035);
-    f.box('gray', [0, 0.27, 0.2], [0.2, 0.03, 0.2], 0.01);
+    f.box(pack, [0, 0.2, 0.17], [0.31, 0.13, 0.4], 0.035);
+    f.box('gray', [0, 0.262, 0.2], [0.2, 0.03, 0.2], 0.01);
+    for (let k = 0; k < 5; k++) f.box('dark', [0, 0.279, 0.135 + k * 0.032], [0.15, 0.006, 0.012], 0);
+    f.box(accent, [0, 0.268, 0.335], [0.2, 0.012, 0.03], 0.004);
+    f.box(alarm, [0.075, 0.275, 0.335], [0.016, 0.01, 0.014], 0.003);
+    f.box('gray', [0, 0.2, 0.378], [0.12, 0.05, 0.02], 0.006);
+    for (const s of [-1, 1]) {
+      f.box('gray', [s * 0.157, 0.2, 0.22], [0.012, 0.07, 0.12], 0.004);
+      if (!jets) f.tube('steel', [s * 0.1, 0.262, 0], [s * 0.1, 0.262, 0.07], 0.024, 0.024, 12, 0.005);
+    }
     if (jets)
       for (const s of [-1, 1]) {
-        f.tube('rust', [s * 0.12, 0.31, -0.06], [s * 0.12, 0.31, 0.32], 0.078, 0.078, 9, 0.02);
-        f.tube('cream', [s * 0.12, 0.31, 0.08], [s * 0.12, 0.31, 0.17], 0.081, 0.081, 9);
-        f.tube('gray', [s * 0.12, 0.31, 0.31], [s * 0.12, 0.31, 0.4], 0.07, 0.035, 9);
-        f.tube('dark', [s * 0.12, 0.31, -0.13], [s * 0.12, 0.31, -0.05], 0.07, 0.045, 9);
+        const x = s * 0.12;
+        f.loft(
+          'rust',
+          curved([
+            [x, 0.31, -0.07, 0.06, 0.06],
+            [x, 0.31, -0.045, 0.078, 0.078],
+            [x, 0.31, 0.29, 0.078, 0.078],
+            [x, 0.31, 0.34, 0.052, 0.052],
+          ]),
+          16,
+        );
+        f.tube('cream', [x, 0.31, 0.08], [x, 0.31, 0.17], 0.081, 0.081, 16, 0.004);
+        for (const z of [0.02, 0.24]) f.tube('gray', [x, 0.31, z], [x, 0.31, z + 0.02], 0.0825, 0.0825, 16);
+        f.tube('gray', [x, 0.31, 0.33], [x, 0.31, 0.37], 0.036, 0.03, 12, 0.004);
+        f.tube('steel', [x, 0.31, 0.37], [x, 0.31, 0.4], 0.014, 0.014, 8);
+        f.tube('steel', [x - 0.03, 0.31, 0.395], [x + 0.03, 0.31, 0.395], 0.009, 0.009, 8);
+        // Nozzles, open at the bottom.
+        f.tube('dark', [x, 0.31, -0.13], [x, 0.31, -0.05], 0.07, 0.045, 16);
+        f.ring('steel', [x, 0.31, -0.128], 0.058, 0.015, 0.014, 16, 'z');
       }
+    // The neck ring, with a catch on each side.
     f.loft(
-      'rust',
+      collar,
       [
-        [0, 0, 0.385, 0.165, 0.155],
+        [0, 0, 0.385, 0.16, 0.15],
+        [0, 0, 0.392, 0.1675, 0.1575],
+        [0, 0, 0.413, 0.169, 0.159],
+        [0, 0, 0.418, 0.162, 0.152],
+        [0, 0, 0.424, 0.162, 0.152],
+        [0, 0, 0.428, 0.17, 0.16],
         [0, 0, 0.44, 0.17, 0.16],
       ],
-      12,
+      24,
     );
+    for (const turn of [0.7, -0.7, 2.4, -2.4])
+      f.box('steel', [sin(turn) * 0.168, -cos(turn) * 0.158, 0.415], [0.026, 0.014, 0.034], 0.004, [
+        0,
+        0,
+        turn,
+      ]);
   },
-  head(f, { suit, accent }) {
+  head(
+    f,
+    { suit, accent, visor = 'visor', lamp = 'headlamp', alarm = 'redlamp', belt = 'gray', grey = false },
+  ) {
+    f.loft(suit, HELMET, 24);
+    visorGlass(f, visor, suit);
+    for (const s of [-1, 1]) {
+      const pod = (paint, from, to, r1, r2, bevel = 0) =>
+        f.tube(paint, [s * from, 0.01, 0.17], [s * to, 0.01, 0.17], r1, r2, 16, bevel);
+      pod(suit, 0.19, 0.228, 0.064, 0.055, 0.008);
+      pod(belt, 0.226, 0.231, 0.045, 0.043);
+      pod(accent, 0.228, 0.238, 0.034, 0.03, 0.003);
+    }
+    // A short aerial, for a signal that is always bad.
+    f.tube(belt, [0.226, 0.045, 0.2], [0.232, 0.062, 0.3], 0.006, 0.0035, 8);
+    f.blob(alarm, [0.232, 0.063, 0.304], 0.0085, 0, 0, 1);
+    f.box(grey ? 'gray' : 'orange', [0, -0.03, 0.392], [0.09, 0.08, 0.03], 0.008);
+    f.box(belt, [0, -0.068, 0.392], [0.066, 0.012, 0.026], 0.004);
+    f.box(lamp, [0, -0.075, 0.392], [0.05, 0.014, 0.018], 0.003);
+  },
+  upperArm(f, { suit, band = 'rust' }) {
+    // A cap over the shoulder, with a hem where the sleeve comes out.
     f.loft(
       suit,
-      [
-        [0, 0, -0.01, 0.15, 0.15],
-        [0, 0, 0.07, 0.195, 0.195],
-        [0, 0, 0.18, 0.212, 0.216],
-        [0, 0, 0.29, 0.185, 0.195],
-        [0, 0, 0.37, 0.11, 0.12],
-        [0, 0, 0.39, 0.04, 0.05],
-      ],
-      12,
+      [-0.062, -0.056, -0.03, 0.005, 0.045, 0.075, 0.094].map((z, i) => {
+        const w = [0.088, 0.0945, 0.0965, 0.098, 0.087, 0.0615, 0.022][i];
+        return [0, 0, z, w, w * 1.02];
+      }),
+      ROUND,
     );
     f.loft(
-      'visor',
-      [
-        [0, -0.085, 0.045, 0.128, 0.122],
-        [0, -0.098, 0.12, 0.172, 0.158],
-        [0, -0.095, 0.225, 0.17, 0.155],
-        [0, -0.075, 0.3, 0.118, 0.112],
-      ],
-      12,
+      suit,
+      curved([
+        [0, 0, -0.29, 0.07, 0.07],
+        [0, 0, -0.25, 0.0775, 0.0775],
+        [0, 0, -0.17, 0.079, 0.079],
+        [0, 0, -0.06, 0.086, 0.086],
+        [0, 0, 0.02, 0.088, 0.088],
+      ]),
+      ROUND,
     );
-    for (const s of [-1, 1]) {
-      f.tube(suit, [s * 0.19, 0.01, 0.17], [s * 0.23, 0.01, 0.17], 0.062, 0.054, 8, 0.008);
-      f.tube(accent, [s * 0.215, 0.01, 0.17], [s * 0.236, 0.01, 0.17], 0.034, 0.03, 8);
+    for (const z of [-0.1, -0.21]) {
+      const r = 0.0885 + z * 0.02;
+      f.tube(band, [0, 0, z], [0, 0, z - 0.04], r, r - 0.002, ROUND, 0.004);
     }
-    f.box('orange', [0, -0.03, 0.392], [0.09, 0.08, 0.03], 0.008);
-    f.box('headlamp', [0, -0.075, 0.392], [0.05, 0.014, 0.02], 0.003);
   },
-  upperArm(f, { suit }) {
-    f.blob(suit, [0, 0, 0], [0.098, 0.1, 0.095], 0, 0, 3);
-    f.tube(suit, [0, 0, 0.02], [0, 0, -0.28], 0.088, 0.074, ROUND);
-    for (const z of [-0.1, -0.21])
-      f.tube('rust', [0, 0, z], [0, 0, z - 0.04], 0.089 + z * 0.02, 0.086 + z * 0.02, ROUND);
-  },
-  foreArm(f, { suit, glove, side }) {
-    f.tube(suit, [0, 0, 0.02], [0, 0, -0.19], 0.074, 0.068, ROUND);
-    f.tube(suit, [0, 0, -0.15], [0, 0, -0.23], 0.083, 0.08, ROUND, 0.012);
+  // The same arm the player sees: soft rolls, a stiff cuff and an orange stripe.
+  foreArm(f, { suit, cuff = trim('blue'), stripe = 'orange', glove, side }) {
+    f.blob(suit, [0, 0, 0], 0.0765, 0, 0, 2);
+    const down = [0, 0, -1];
+    limb(f, suit, down, [-0.02, 0.074], [0.03, 0.0765], [0.062, 0.073], [0.09, 0.0765], [0.115, 0.0715]);
+    limb(f, suit, down, [0.11, 0.07], [0.19, 0.056], [0.21, 0.049], [0.232, 0.042]);
+    limb(f, stripe, down, [0.022, 0.076], [0.028, 0.0795], [0.054, 0.0785], [0.06, 0.0745]);
+    limb(f, cuff, down, [0.1, 0.0765], [0.107, 0.081], [0.156, 0.078], [0.164, 0.071]);
     hand(
       f,
       axes([0, -0.005, -0.215], [0, side === 'L' ? -1 : 1, 0], [0, 0, -1], [side === 'L' ? 1 : -1, 0, 0]),
@@ -975,12 +1267,51 @@ export function toothbrush(g, at, way, up, size = 1) {
   const top = v3(...up);
   top.addScaledVector(line, -top.dot(line)).normalize();
   const b = g.at(axes(at, line.clone().cross(top), line, top).scale(v3(size, size, size)));
-  b.box('blue', [0, -0.02, 0], [0.02, 0.2, 0.016], 0.005);
-  b.box('blue', [0, 0.13, 0], [0.013, 0.12, 0.012], 0.004);
-  b.box('blue', [0, 0.225, 0], [0.026, 0.085, 0.013], 0.005);
-  b.box('white', [0, -0.05, 0.0085], [0.012, 0.09, 0.003], 0.001);
-  for (let row = 0; row < 5; row++)
-    b.box(row === 2 ? 'blue' : 'white', [0, 0.193 + row * 0.016, -0.021], [0.022, 0.012, 0.032], 0.002);
+  // Rings along the handle: [how far, half width, half height, how high].
+  const rings = [
+    [-0.122, 0.005, 0.004, 0],
+    [-0.117, 0.0085, 0.0068, 0],
+    [-0.09, 0.0108, 0.0084, 0],
+    [-0.03, 0.0102, 0.0088, 0.0006],
+    [0.035, 0.0106, 0.0084, 0.0006],
+    [0.066, 0.0078, 0.0068, 0],
+    [0.09, 0.0058, 0.0056, -0.0006],
+    [0.15, 0.0054, 0.005, 0],
+    [0.178, 0.0066, 0.0052, 0.001],
+    [0.19, 0.0112, 0.0058, 0.001],
+    [0.206, 0.0134, 0.0062, 0.001],
+    [0.25, 0.0132, 0.0062, 0.001],
+    [0.264, 0.0098, 0.0056, 0.001],
+    [0.27, 0.004, 0.003, 0.001],
+  ];
+  b.at(along([0, 1, 0])).loft(
+    'blue',
+    rings.map(([d, w, h, z]) => [0, z, d, w, h]),
+    14,
+    2.5,
+  );
+  // A rubber back with ridges for the thumb.
+  b.box('white', [0, -0.05, 0.0082], [0.0125, 0.092, 0.003], 0.0012);
+  for (let k = 0; k < 6; k++)
+    b.box('white', [0, 0.012 + k * 0.0085, 0.0088], [0.0125, 0.0042, 0.003], 0.0012);
+  for (const s of [-1, 1])
+    for (let k = 0; k < 5; k++)
+      b.box('white', [s * 0.0102, -0.075 + k * 0.014, 0.0005], [0.003, 0.007, 0.007], 0.001);
+  // Three rows of tufts. The middle ones have seen some use.
+  for (let row = 0; row < 8; row++)
+    for (let i = -1; i <= 1; i++) {
+      const y = 0.1965 + row * 0.0082;
+      const used = 0.0345 - 0.0035 * cos(((row - 3.5) * PI) / 7) + 0.001 * ((row * 5 + i + 1) % 3);
+      const splay = 1 + 0.18 * abs(i);
+      b.tube(
+        row === 3 || row === 4 ? 'blue' : 'white',
+        [i * 0.0074, y, -0.003],
+        [i * 0.0074 * splay, y + (row - 3.5) * 0.0005, -used],
+        0.0028,
+        0.0036,
+        6,
+      );
+    }
   return b;
 }
 
@@ -988,22 +1319,36 @@ export function toothbrush(g, at, way, up, size = 1) {
 export function broom(g, a, b) {
   const [top, foot] = [v3(...a), v3(...b)];
   const way = foot.clone().sub(top);
-  g.tube('wood', a, b, 0.0145, 0.0145, 7);
-  g.tube('rust', a, top.clone().addScaledVector(way.clone().normalize(), 0.09).toArray(), 0.017, 0.017, 7);
+  const line = way.clone().normalize();
+  const on = d => top.clone().addScaledVector(line, d).toArray();
+  g.tube('wood', a, b, 0.0145, 0.0145, 12);
+  g.tube('rust', a, on(0.09), 0.0172, 0.0172, 12, 0.004);
+  for (const d of [0.1, 0.112]) g.tube('steel', on(d), on(d + 0.006), 0.0158, 0.0158, 12);
   const head = g.at(b, Math.atan2(way.y, way.x) - TAU / 4);
-  head.tube('steel', [0, -0.03, 0.05], [0, 0, 0], 0.022, 0.026, 7);
-  head.box('rust', [0, 0, 0], [0.46, 0.085, 0.045], 0.01);
-  for (let i = 0; i < 15; i++) {
-    const lean = (((i * 37) % 7) - 3) * 0.02;
-    head.box(
-      'straw',
-      [(i - 7) * 0.0295, 0.008, -0.062],
-      [0.027, 0.075, 0.09],
-      0.004,
-      [0.16 + lean, lean, 0],
-      [0.85, 0.8],
-    );
+  head.tube('steel', [0, -0.05, 0.075], [0, 0, 0], 0.0195, 0.026, 12);
+  head.box('rust', [0, 0, 0], [0.46, 0.085, 0.045], 0.012);
+  head.box('rust', [0, 0, 0.026], [0.13, 0.06, 0.016], 0.006);
+  head.box('dark', [0, 0, -0.022], [0.466, 0.09, 0.012], 0.004);
+  // Two stays from the handle down to the head.
+  for (const s of [-1, 1]) {
+    head.tube('steel', [0, -0.062, 0.098], [s * 0.12, 0, 0.024], 0.0042, 0.0042, 8);
+    head.tube('steel', [s * 0.12, 0, 0.02], [s * 0.12, 0, 0.03], 0.0105, 0.0085, 6);
   }
+  const columns = 20;
+  for (let i = 0; i < columns; i++)
+    for (let row = 0; row < 3; row++) {
+      const x = (i - (columns - 1) / 2 + (row % 2 ? 0.2 : -0.2)) * 0.0222;
+      const lean = (((i * 37 + row * 13) % 7) - 3) * 0.0022;
+      const y = (row - 1) * 0.025;
+      head.tube(
+        'straw',
+        [x, y, -0.022],
+        [x * 1.05 + lean, y * 1.3 + 0.018, -0.106 + lean],
+        0.0075,
+        0.0118,
+        6,
+      );
+    }
 }
 
 /* ---------- Rockets ---------- */
