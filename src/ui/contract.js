@@ -650,6 +650,7 @@ export function createUI({
 
   function play() {
     close(false);
+    dialogue.clear();
     beltKey = '';
     playing = true;
     busy = false;
@@ -1109,6 +1110,7 @@ export function createUI({
     latest = state;
     if (cinema.playing) return;
     view().talk(dialogue.place === 'face');
+    get('hud').classList.toggle('talking', dialogue.place === 'face');
     if (menu.isOpen) return;
     const { world, colony, target, storm, inventory: inv } = state;
     const p = player();
