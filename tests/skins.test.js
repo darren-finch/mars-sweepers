@@ -1,0 +1,157 @@
+// The locker's skins: every one builds, looks like itself and falls back safely.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { SUITS } from '../src/data/achievements.js';
+import { PLAIN, SKINS } from '../src/data/skins.js';
+import { contractorFigure } from '../src/render/cast.js';
+import { dye, outfitOf, wearing } from '../src/render/suits.js';
+
+const KEYS = Object.keys(SKINS);
+const NAME_TAG = 2.12; // Metres. The bottom of the name above a contractor's head.
+const dressed = (key, options) => wearing(key, () => contractorFigure(options));
+
+function meshes(figure) {
+  const list = [];
+  figure.updateMatrixWorld(true);
+  figure.traverse(part => part.isMesh && list.push(part));
+  return list;
+}
+// Every corner's place and paint, boiled down to a short name.
+function looks(figure) {
+  const hash = createHash('md5');
+  for (const { geometry, material } of meshes(figure)) {
+    for (const name of ['position', 'color', 'glow']) hash.update(geometry.attributes[name].array);
+    hash.update(`${material.roughness}`);
+  }
+  return hash.digest('hex');
+}
+function box(figure) {
+  const low = [Infinity, Infinity, Infinity],
+    high = [-Infinity, -Infinity, -Infinity];
+  for (const mesh of meshes(figure)) {
+    const { position } = mesh.geometry.attributes;
+    const corner = mesh.position.clone();
+    for (let i = 0; i < position.count; i++) {
+      corner.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld);
+      corner.toArray().forEach((v, k) => {
+        low[k] = Math.min(low[k], v);
+        high[k] = Math.max(high[k], v);
+      });
+    }
+  }
+  return { low, high };
+}
+const triangles = figure => meshes(figure).reduce((sum, { geometry }) => sum + geometry.index.count / 3, 0);
+
+test('there are 25 skins and the developer one, each with a line for the locker', () => {
+  assert.equal(KEYS.length, 26);
+  for (const key of KEYS) {
+    const { about, look } = SKINS[key];
+    assert.match(about, /^[A-Z][^.]+\.$/, `${key} needs one sentence`);
+    assert.ok(look, key);
+    // Carried goods are painted with plain colours, not lamp paints.
+    for (const part of ['cloth', 'trim', 'glove', 'sleeve'])
+      assert.ok(look[part] == null || typeof look[part] === 'number', `${key} ${part}`);
+  }
+});
+
+test('every skin builds a sound contractor, with and without a jet pack', () => {
+  for (const key of KEYS)
+    for (const jets of [false, true]) {
+      const figure = dressed(key, { jets });
+      for (const { geometry } of meshes(figure))
+        for (const { array } of Object.values(geometry.attributes))
+          assert.ok(array.every(Number.isFinite), `${key} has a broken corner`);
+      const { low, high } = box(figure);
+      assert.ok(Math.abs(low[1]) < 0.02, `${key} stands at ${low[1]}`);
+      assert.ok(high[1] > 1.75 && high[1] < NAME_TAG, `${key} is ${high[1]} m tall`);
+      for (const k of [0, 2]) assert.ok(Math.max(-low[k], high[k]) < 0.62, `${key} is too wide`);
+      assert.ok(triangles(figure) < 14000, `${key} has ${triangles(figure)} triangles`);
+      assert.ok(meshes(figure).length <= 16, `${key} takes ${meshes(figure).length} draws`);
+    }
+});
+
+test('no two skins look the same', () => {
+  const seen = new Map();
+  for (const key of KEYS) {
+    const look = looks(dressed(key));
+    assert.ok(!seen.has(look), `${key} looks like ${seen.get(look)}`);
+    seen.set(look, key);
+  }
+});
+
+test('the animated skins move, and the others cost nothing', () => {
+  for (const key of KEYS) {
+    const figure = dressed(key);
+    assert.equal(typeof figure.tick === 'function', !!SKINS[key].animated, key);
+    if (!figure.tick) continue;
+    figure.tick(0.1);
+    const early = looks(figure);
+    figure.tick(1.3);
+    assert.notEqual(looks(figure), early, `${key} stands still`);
+    for (const { geometry } of meshes(figure))
+      assert.ok(
+        geometry.attributes.glow.array.every(v => v >= 0 && v < 8),
+        key,
+      );
+  }
+});
+
+test('a hidden mystery is grey, with only one part in colour', () => {
+  const colourful = figure => {
+    let count = 0,
+      all = 0;
+    for (const { geometry } of meshes(figure)) {
+      const { array } = geometry.attributes.color;
+      for (let i = 0; i < array.length; i += 3) {
+        const [r, g, b] = array.subarray(i, i + 3);
+        all++;
+        const top = Math.max(r, g, b);
+        if (top > 0.03 && (top - Math.min(r, g, b)) / top > 0.35) count++;
+      }
+    }
+    return count / all;
+  };
+  const mysteries = KEYS.filter(key => SKINS[key].mystery);
+  assert.equal(mysteries.length, 5);
+  const seen = new Set();
+  for (const key of mysteries) {
+    assert.ok(SKINS[key].look.shows, `${key} needs a hint`);
+    const secret = dressed(key, { secret: true });
+    const share = colourful(secret);
+    assert.ok(share > 0 && share < 0.25, `${key} shows ${share}`);
+    seen.add(looks(secret));
+  }
+  assert.equal(seen.size, 5);
+});
+
+test('company white is the standard suit, and unsigned colours only change cloth and trim', () => {
+  assert.equal(looks(dressed(PLAIN)), looks(dressed('standard')));
+  for (const key of Object.keys(SUITS)) {
+    const { cloth, trim } = SUITS[key];
+    wearing(key, () => {
+      assert.equal(dye('glove', 'white'), cloth ?? 'white');
+      assert.equal(dye('cuff', 'blue'), trim ?? 'blue');
+      assert.equal(dye('band', 'rust'), 'rust');
+      assert.equal(dye('stripe', 'orange'), 'orange');
+      assert.equal(dye('visor', 'visor'), 'visor');
+    });
+  }
+});
+
+test('an unknown outfit falls back to the standard suit', () => {
+  const standard = looks(dressed('standard'));
+  for (const key of ['neverMade', undefined, null]) assert.equal(looks(dressed(key)), standard);
+});
+
+test('an account skin comes before the colour of the world', () => {
+  assert.equal(outfitOf({ skin: 'poleParka', suit: 'rust' }), 'poleParka');
+  assert.equal(outfitOf({ suit: 'rust' }), 'rust');
+  assert.equal(outfitOf({}), 'standard');
+});
+
+test('the visor stays glass whatever the suit is made of', () => {
+  const glass = key => meshes(dressed(key)).filter(({ material }) => !material.vertexColors).length;
+  for (const key of ['frostbite', 'poleParka', 'rideHomeGold']) assert.equal(glass(key), 1, key);
+});

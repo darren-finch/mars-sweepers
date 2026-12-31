@@ -12,10 +12,10 @@ import { robotGeometry } from './robot-art.js';
 import { vehicleModel } from './vehicles.js';
 import { cam } from './renderer.js';
 import { walkingHeight } from './scenery.js';
-import { cloth, trim, wearing } from './suits.js';
+import { dye, polishHands, trim, wearing } from './suits.js';
 
-// The Scuttle and the Dash have an open seat. Keep the contractor in the same white suit
-// and striped cuffs seen on the hand tools.
+// The Scuttle and the Dash have an open seat. The contractor in it wears
+// the same suit as the hands on the tools.
 function rider(model) {
   const figure = contractorFigure();
   {
@@ -104,7 +104,7 @@ export function tidyDrone() {
 }
 
 export function held(id, hands = true) {
-  const tool = toolModel(id, hands);
+  const tool = polishHands(toolModel(id, hands));
   if (tool.disc) {
     tool.disc.removeFromParent();
     batchModel(tool.disc);
@@ -120,8 +120,8 @@ export function held(id, hands = true) {
 // A capsule or part carried in one glove, painted like the same goods on a belt.
 function carriedGoods(item, paint) {
   const model = new T.Group();
-  mk(model, sph(0.17), cloth(WHITE), 0.3, 0.13, 0.12).scale.set(0.75, 1.2, 1.1);
-  mk(model, cyl(0.15, 0.2, 0.9, 14), cloth(WHITE), 0.38, -0.03, 0.62).rotation.x = Math.PI / 2 - 0.15;
+  mk(model, sph(0.17), dye('glove', WHITE), 0.3, 0.13, 0.12).scale.set(0.75, 1.2, 1.1);
+  mk(model, cyl(0.15, 0.2, 0.9, 14), dye('sleeve', WHITE), 0.38, -0.03, 0.62).rotation.x = Math.PI / 2 - 0.15;
   mk(model, tor(0.17, 0.035), trim(BLUE), 0.35, 0.05, 0.3);
   mk(model, tor(0.17, 0.018), RUST, 0.35, 0.04, 0.38);
   batchModel(model);

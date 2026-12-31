@@ -1,40 +1,55 @@
-// Suit colours and depot paint. A model is built inside `wearing`, and its gloves,
-// sleeves and stripes ask here what colour they are.
+// What the contractor is wearing, and depot paint. A model is built inside `wearing`, and
+// its gloves, sleeves and stripes ask here what colour they are.
 import * as T from 'three';
 import { PAINTS, SUITS } from '../data/achievements.js';
+import { SKINS } from '../data/skins.js';
 import { surface, tone } from './look.js';
+import { polished } from './skins/finish.js';
 
-let suit = SUITS.standard;
+// An account skin when signed in, or the world's own suit colour.
+export const outfitOf = player => player.skin ?? player.suit ?? 'standard';
 
+const lookOf = key => (typeof key === 'object' ? key : (SKINS[key]?.look ?? SUITS[key])) ?? SUITS.standard;
+let look = SUITS.standard;
+
+// Everything `make` builds comes out in this outfit. Takes the key of a skin or
+// a suit colour, or a look of its own.
 export function wearing(key, make) {
-  const before = suit;
-  suit = SUITS[key] ?? SUITS.standard;
+  const before = look;
+  look = lookOf(key);
   try {
     return make();
   } finally {
-    suit = before;
+    look = before;
   }
 }
-export const cloth = standard => suit.cloth ?? standard;
-export const trim = standard => suit.trim ?? standard;
+export const worn = () => look;
 
-// The kit's contractor carries its paint on its corners, in linear colour. Only the
-// white cloth and the blue stripes change.
-const written = hex => new T.Color(tone(hex)).toArray();
-const CLOTH = written(0xf4efe9);
-const TRIM = written(0x2f8fe0);
-const matches = (array, i, [r, g, b]) =>
-  Math.abs(array[i] - r) + Math.abs(array[i + 1] - g) + Math.abs(array[i + 2] - b) < 0.02;
+// A part the look leaves out is the same colour as the part next to it.
+const FOLLOWS = {
+  helmet: 'cloth',
+  legs: 'cloth',
+  sleeve: 'cloth',
+  glove: 'cloth',
+  pack: 'cloth',
+  boots: 'legs',
+  cuff: 'trim',
+  collar: 'band',
+  stripe: 'band',
+};
+export function dye(part, standard) {
+  for (let name = part; name; name = FOLLOWS[name]) if (look[name] != null) return look[name];
+  return standard;
+}
+export const cloth = standard => dye('cloth', standard);
+export const trim = standard => dye('trim', standard);
 
-export function dyeSuit(color) {
-  for (const [from, to] of [
-    [CLOTH, suit.cloth],
-    [TRIM, suit.trim],
-  ]) {
-    if (to == null) continue;
-    const { r, g, b } = new T.Color(tone(to));
-    for (let i = 0; i < color.length; i += 3) if (matches(color, i, from)) color.set([r, g, b], i);
-  }
+// Gives the hands on a tool the same shine as the rest of the suit.
+export function polishHands(model) {
+  model.traverse(part => {
+    if (part.userData.hand) polished(part, look.finish);
+  });
+  return model;
 }
 
 /* Landfall's trim. One pair of materials serves the depot and its copy on the globe. */

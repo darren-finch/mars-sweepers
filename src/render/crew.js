@@ -7,36 +7,68 @@ import { climbHeight } from '../sim/collide.js';
 import { drive, held, vehicle } from './equipment.js';
 import { contractorFigure, jetFlames } from './cast.js';
 import { walkingHeight } from './scenery.js';
-import { wearing } from './suits.js';
+import { outfitOf, wearing } from './suits.js';
 
 const NAME_COLOUR = '#ffd9a0';
+const DEV = '[DEV] ';
+const DEV_COLOUR = '#b9f24a';
+const LAMPLIT = 'superSenior'; // The one skin with a lamp on its name.
+const LAMP = 1.3; // The lamp's glow, compared with the height of a tag.
 const EASE = 14; // How quickly a contractor glides to where the server put them.
 const JUMP = 12; // Metres. Further than this is travel, not walking.
 const STRIDE = 2.1; // Radians of leg swing for each metre walked.
 const GRIP = { x: -0.14, y: 0.92, z: 0.42 }; // Where the gloves meet, in metres.
 
-function nameTag(name) {
+// A soft gold lamp at the left end of a name. It shares the tag's place in the world and
+// is pushed aside on the screen, so it stays put from every side.
+function tagLamp() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  const light = ctx.createRadialGradient(32, 32, 2, 32, 32, 32);
+  light.addColorStop(0, '#fffbe8');
+  light.addColorStop(0.3, '#ffd257');
+  light.addColorStop(0.42, 'rgba(255,178,46,.55)');
+  light.addColorStop(1, 'rgba(255,150,30,0)');
+  ctx.fillStyle = light;
+  ctx.fillRect(0, 0, 64, 64);
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  const lamp = new T.Sprite(new T.SpriteMaterial({ map, fog: false, toneMapped: false, depthWrite: false }));
+  lamp.renderOrder = 1;
+  return lamp;
+}
+
+export function nameTag(name, { dev = false, lamp = false } = {}) {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   const font = '700 44px "Barlow Condensed", sans-serif';
   ctx.font = font;
-  canvas.width = Math.ceil(ctx.measureText(name).width) + 44;
+  const mark = dev ? DEV : '';
+  const start = 22 + (lamp ? 44 : 0);
+  const long = ctx.measureText(mark).width;
+  canvas.width = Math.ceil(start + long + ctx.measureText(name).width) + 22;
   canvas.height = 64;
   ctx.font = font;
   ctx.fillStyle = 'rgba(43,18,22,.8)';
   ctx.beginPath();
   ctx.roundRect(0, 0, canvas.width, canvas.height, 28);
   ctx.fill();
-  ctx.fillStyle = NAME_COLOUR;
-  ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(name, canvas.width / 2, 34);
+  ctx.fillStyle = DEV_COLOUR;
+  ctx.fillText(mark, start, 34);
+  ctx.fillStyle = NAME_COLOUR;
+  ctx.fillText(name, start + long, 34);
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   const tag = new T.Sprite(new T.SpriteMaterial({ map, fog: false, toneMapped: false, depthWrite: false }));
   tag.userData.width = canvas.width / canvas.height;
+  tag.userData.lamp = lamp ? tagLamp() : null;
   return tag;
 }
+
+// Everything that needs a new model or a new tag when it changes.
+const dressOf = player => [outfitOf(player), player.name, !!player.dev, !!player.jets].join('\n');
 
 export function createCrew(world, root, pins) {
   const group = new T.Group();
@@ -51,32 +83,35 @@ export function createCrew(world, root, pins) {
 
   function enter(player) {
     const body = new T.Group();
-    const { suit } = player;
-    const figure = wearing(suit, () => contractorFigure({ jets: !!player.jets }));
+    const outfit = outfitOf(player);
+    const figure = wearing(outfit, () => contractorFigure({ jets: !!player.jets }));
     const hand = new T.Group();
     const flames = player.jets ? jetFlames() : null;
     if (flames) figure.joints.torso.add(flames);
     body.add(figure, hand);
-    const tag = nameTag(player.name);
+    const tag = nameTag(player.name, { dev: player.dev, lamp: outfit === LAMPLIT });
     const whole = new T.Group();
     whole.add(body, tag);
+    const { lamp } = tag.userData;
+    if (lamp) whole.add(lamp);
     group.add(whole);
     const id = player.id;
     const unpin = pins.add(
-      player.name,
+      (player.dev ? DEV : '') + player.name,
       state => state.players.find((p, i) => i && p.id === id)?.p ?? null,
-      NAME_COLOUR,
+      player.dev ? DEV_COLOUR : NAME_COLOUR,
       true,
     );
     const member = {
-      name: player.name,
-      suit,
+      dress: dressOf(player),
+      outfit,
       whole,
       body,
       figure,
       flames,
       hand,
       tag,
+      lamp,
       unpin,
       tools: new Map(),
       cars: new Map(),
@@ -97,8 +132,10 @@ export function createCrew(world, root, pins) {
   function exit(id) {
     const member = crew.get(id);
     member.unpin();
-    member.tag.material.map.dispose();
-    member.tag.material.dispose();
+    for (const sprite of [member.tag, member.lamp]) {
+      sprite?.material.map.dispose();
+      sprite?.material.dispose();
+    }
     dropModel(member.whole);
     crew.delete(id);
   }
@@ -115,13 +152,14 @@ export function createCrew(world, root, pins) {
 
   function pose(member, player, time) {
     const { figure, hand } = member;
+    if (!calm) figure.tick?.(time);
     const swing = calm ? 0 : Math.sin(member.walked * STRIDE) * Math.min(1, member.speed / 3);
     const scrub = !calm && player.sweeping ? Math.sin(time * 15) : 0;
     const id = player.tool === HAMMER ? 'hammer' : player.tool;
     const tool = choose(
       member.tools,
       player.tool === MONITOR ? null : id,
-      () => wearing(member.suit, () => held(id, false)),
+      () => wearing(member.outfit, () => held(id, false)),
       hand,
     );
     if (tool) {
@@ -169,7 +207,7 @@ export function createCrew(world, root, pins) {
     group.visible = !orbit;
     for (const player of others) {
       let member = crew.get(player.id);
-      if (member && (member.name !== player.name || member.suit !== player.suit)) {
+      if (member && member.dress !== dressOf(player)) {
         exit(player.id);
         member = null;
       }
@@ -203,7 +241,7 @@ export function createCrew(world, root, pins) {
         member.cars,
         driving ? player.vehicleKind : null,
         () => {
-          const model = wearing(member.suit, () => vehicle(player.vehicleKind));
+          const model = wearing(member.outfit, () => vehicle(player.vehicleKind));
           model.rotation.y = Math.PI;
           return model;
         },
@@ -223,6 +261,12 @@ export function createCrew(world, root, pins) {
       // Stay readable a long way off without filling the screen up close.
       const away = Math.max(1, whole.position.distanceTo(goal.copy(root.position).negate()) / 14);
       tag.scale.set(height * away * tag.userData.width, height * away, 1);
+      const { lamp } = member;
+      if (!lamp) continue;
+      lamp.position.copy(tag.position);
+      lamp.scale.set(height * away * LAMP, height * away * LAMP, 1);
+      lamp.center.x = 0.5 + (tag.userData.width / 2 - 0.62) / LAMP;
+      lamp.material.opacity = calm ? 0.9 : 0.68 + 0.32 * Math.sin(state.colony.time * 1.7);
     }
   }
 

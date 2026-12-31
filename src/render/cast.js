@@ -2,7 +2,8 @@
 // other players see, and both rockets. Measurements match tools/storyboards/cast.py.
 import * as T from 'three';
 import { along, axes, Form, place, stand } from './form.js';
-import { cloth, trim } from './suits.js';
+import { dressing } from './skins/figure.js';
+import { dye } from './suits.js';
 
 const TAU = 2 * Math.PI;
 const { PI, abs, cos, max, min, sin, sqrt } = Math;
@@ -13,7 +14,7 @@ const v3 = (...a) => new T.Vector3(...a);
 // Glove, cuff, sleeve and stripe for each outfit. The suit can be dyed.
 const WEAR = {
   earth: () => ['yellow', 'yellow', 'work', 'rust'],
-  suit: () => [cloth('white'), trim('blue'), cloth('cream'), 'orange'],
+  suit: () => [dye('glove', 'white'), dye('cuff', 'blue'), dye('sleeve', 'cream'), dye('stripe', 'orange')],
   boss: () => ['skin'],
 };
 const BULK = { earth: 1.06, suit: 1.22, boss: 1 };
@@ -199,7 +200,7 @@ const JOINTS = [
 ];
 
 const PIECES = {
-  hips(f, { suit }) {
+  hips(f, { suit, belt, buckle }) {
     f.loft(
       suit,
       [
@@ -211,7 +212,7 @@ const PIECES = {
       2.6,
     );
     f.loft(
-      'gray',
+      belt,
       [
         [0, 0, 0.055, 0.2, 0.158],
         [0, 0, 0.115, 0.202, 0.16],
@@ -219,10 +220,10 @@ const PIECES = {
       10,
       2.6,
     );
-    f.box(suit, [0, -0.17, 0.085], [0.12, 0.05, 0.075], 0.012);
-    for (const s of [-1, 1]) f.box('gray', [s * 0.19, -0.03, 0.03], [0.05, 0.12, 0.11], 0.012);
+    f.box(buckle, [0, -0.17, 0.085], [0.12, 0.05, 0.075], 0.012);
+    for (const s of [-1, 1]) f.box(belt, [s * 0.19, -0.03, 0.03], [0.05, 0.12, 0.11], 0.012);
   },
-  thigh(f, { suit }) {
+  thigh(f, { suit, band }) {
     f.loft(
       suit,
       [
@@ -234,7 +235,7 @@ const PIECES = {
       2.3,
     );
     f.loft(
-      'rust',
+      band,
       [
         [0, 0, -0.27, 0.095, 0.103],
         [0, 0, -0.225, 0.099, 0.107],
@@ -243,7 +244,7 @@ const PIECES = {
       2.3,
     );
   },
-  shin(f, { suit }) {
+  shin(f, { suit, boot, sole }) {
     f.box(suit, [0, -0.085, -0.01], [0.12, 0.05, 0.13], 0.02, [0.1, 0, 0]);
     f.loft(
       suit,
@@ -255,11 +256,11 @@ const PIECES = {
       9,
       2.3,
     );
-    f.box(suit, [0, -0.045, -0.4], [0.15, 0.29, 0.14], 0.03, [0, 0, 0], [0.85, 0.62]);
-    f.box('gray', [0, -0.045, -0.455], [0.162, 0.31, 0.05], 0.012);
+    f.box(boot, [0, -0.045, -0.4], [0.15, 0.29, 0.14], 0.03, [0, 0, 0], [0.85, 0.62]);
+    f.box(sole, [0, -0.045, -0.455], [0.162, 0.31, 0.05], 0.012);
     for (const y of [-0.13, 0.05]) f.box('dark', [0, y, -0.472], [0.166, 0.05, 0.016], 0);
   },
-  torso(f, { suit, accent, jets }) {
+  torso(f, { suit, accent, collar, pack, lamp, alarm, jets, chest }) {
     f.loft(
       suit,
       [
@@ -271,12 +272,14 @@ const PIECES = {
       12,
       2.6,
     );
-    f.box(accent, [0, -0.172, 0.2], [0.17, 0.045, 0.13], 0.014);
-    f.box('headlamp', [-0.03, -0.197, 0.21], [0.05, 0.01, 0.05], 0.004);
-    f.box('redlamp', [0.045, -0.197, 0.225], [0.022, 0.008, 0.016], 0.002);
-    f.box('steel', [0.045, -0.197, 0.19], [0.04, 0.008, 0.012], 0.002);
+    if (chest) {
+      f.box(accent, [0, -0.172, 0.2], [0.17, 0.045, 0.13], 0.014);
+      f.box(lamp, [-0.03, -0.197, 0.21], [0.05, 0.01, 0.05], 0.004);
+      f.box(alarm, [0.045, -0.197, 0.225], [0.022, 0.008, 0.016], 0.002);
+      f.box('steel', [0.045, -0.197, 0.19], [0.04, 0.008, 0.012], 0.002);
+    }
     // The life-support pack. With jump jets fitted it carries two red bottles.
-    f.box(suit, [0, 0.2, 0.17], [0.31, 0.13, 0.4], 0.035);
+    f.box(pack, [0, 0.2, 0.17], [0.31, 0.13, 0.4], 0.035);
     f.box('gray', [0, 0.27, 0.2], [0.2, 0.03, 0.2], 0.01);
     if (jets)
       for (const s of [-1, 1]) {
@@ -286,7 +289,7 @@ const PIECES = {
         f.tube('dark', [s * 0.12, 0.31, -0.13], [s * 0.12, 0.31, -0.05], 0.07, 0.045, 9);
       }
     f.loft(
-      'rust',
+      collar,
       [
         [0, 0, 0.385, 0.165, 0.155],
         [0, 0, 0.44, 0.17, 0.16],
@@ -294,7 +297,7 @@ const PIECES = {
       12,
     );
   },
-  head(f, { suit, accent }) {
+  head(f, { suit, accent, visor, lamp, grey }) {
     f.loft(
       suit,
       [
@@ -308,7 +311,7 @@ const PIECES = {
       12,
     );
     f.loft(
-      'visor',
+      visor,
       [
         [0, -0.085, 0.045, 0.128, 0.122],
         [0, -0.098, 0.12, 0.172, 0.158],
@@ -321,18 +324,18 @@ const PIECES = {
       f.tube(suit, [s * 0.19, 0.01, 0.17], [s * 0.23, 0.01, 0.17], 0.062, 0.054, 8, 0.008);
       f.tube(accent, [s * 0.215, 0.01, 0.17], [s * 0.236, 0.01, 0.17], 0.034, 0.03, 8);
     }
-    f.box('orange', [0, -0.03, 0.392], [0.09, 0.08, 0.03], 0.008);
-    f.box('headlamp', [0, -0.075, 0.392], [0.05, 0.014, 0.02], 0.003);
+    f.box(grey ? 'gray' : 'orange', [0, -0.03, 0.392], [0.09, 0.08, 0.03], 0.008);
+    f.box(lamp, [0, -0.075, 0.392], [0.05, 0.014, 0.02], 0.003);
   },
-  upperArm(f, { suit }) {
+  upperArm(f, { suit, band }) {
     f.blob(suit, [0, 0, 0], [0.098, 0.1, 0.095], 0, 0, 2);
     f.tube(suit, [0, 0, 0.02], [0, 0, -0.28], 0.088, 0.074, 8);
     for (const z of [-0.1, -0.21])
-      f.tube('rust', [0, 0, z], [0, 0, z - 0.04], 0.089 + z * 0.02, 0.086 + z * 0.02, 8);
+      f.tube(band, [0, 0, z], [0, 0, z - 0.04], 0.089 + z * 0.02, 0.086 + z * 0.02, 8);
   },
-  foreArm(f, { suit, glove, side }) {
+  foreArm(f, { suit, cuff, glove, side }) {
     f.tube(suit, [0, 0, 0.02], [0, 0, -0.19], 0.074, 0.068, 8);
-    f.tube(suit, [0, 0, -0.15], [0, 0, -0.23], 0.083, 0.08, 8, 0.012);
+    f.tube(cuff, [0, 0, -0.15], [0, 0, -0.23], 0.083, 0.08, 8, 0.012);
     hand(
       f,
       axes([0, -0.005, -0.215], [0, side === 'L' ? -1 : 1, 0], [0, 0, -1], [side === 'L' ? 1 : -1, 0, 0]),
@@ -371,23 +374,26 @@ export function jetFlames() {
   return stand(f);
 }
 
-export function contractorFigure({ jets = false } = {}) {
-  const look = { suit: cloth('cream'), accent: trim('blue'), jets };
+// Wears whatever `wearing` in suits.js says. Skins that move get a `tick(time)`.
+export function contractorFigure({ jets = false, secret = false } = {}) {
+  const outfit = dressing({ jets, secret });
   const figure = new T.Group();
   figure.joints = {};
   for (const [name, parent, at] of JOINTS) {
     const joint = new T.Group();
     joint.position.set(...at);
-    const form = new Form();
     const kind = name.replace(/[LR]$/, '');
-    PIECES[kind](form, { ...look, side: name.at(-1) });
+    const paints = outfit.paints(name);
+    const form = outfit.form(name, paints);
+    outfit.draw(name, () => PIECES[kind](form, { ...paints, side: name.at(-1) }));
+    outfit.add(form, name);
     const piece = form.done();
     piece.rotation.x = -PI / 2;
     joint.add(piece);
     (figure.joints[parent] ?? figure).add(joint);
     figure.joints[name] = joint;
   }
-  return figure;
+  return outfit.finish(figure);
 }
 
 /* ---------- Ledger ---------- */

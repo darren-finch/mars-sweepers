@@ -16,6 +16,7 @@
     "listen": "node tools/listen.js",
     "story": "node tools/story.js",
     "hands": "node tools/hands.js",
+    "skins": "node tools/skins.js",
     "rocks": "node tools/rocks.js",
     "weather": "node tools/weather.js",
     "coop-check": "node tools/coop-check.js",

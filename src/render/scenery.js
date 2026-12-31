@@ -9,7 +9,7 @@ import { baseCamp } from './base-camp.js';
 import { ruin, supplyDrop, surveyMarker, weatherStation } from './landmarks.js';
 import { createRocks } from './rocks.js';
 import { toolModel, viewScale } from './hand-tools.js';
-import { wearing } from './suits.js';
+import { polishHands, wearing } from './suits.js';
 import { batchModel, BLUE, RUST, YEL } from './models.js';
 import { dimReflections } from './look.js';
 import { cam, halo, hemi, lamp, scene, skyU, sun } from './renderer.js';
@@ -267,7 +267,7 @@ function lighting(world, root) {
 
 function heldTools(group, suit) {
   const tools = [0, 1, 2, 3].map(i => {
-    const made = wearing(suit, () => toolModel(i));
+    const made = wearing(suit, () => polishHands(toolModel(i)));
     const model = Object.assign(batchModel(made), { grip: made.grip });
     model.traverse(part => {
       part.castShadow = false;
