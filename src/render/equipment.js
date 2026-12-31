@@ -6,8 +6,6 @@ import { cargoGeometry, factoryPaint } from './factory-art.js';
 import {
   batchModel,
   botModel,
-  carModel,
-  toolModel,
   mk,
   tor,
   sph,
@@ -18,7 +16,10 @@ import {
   BLUE,
   GLOW,
 } from './models.js';
-import { kitFigure } from './kit.js';
+import { contractorFigure } from './cast.js';
+import { toolModel } from './hand-tools.js';
+import { weatherModel } from './look.js';
+import { vehicleModel } from './vehicles.js';
 import { cam } from './renderer.js';
 import { walkingHeight } from './scenery.js';
 import { cloth, trim, wearing } from './suits.js';
@@ -26,8 +27,8 @@ import { cloth, trim, wearing } from './suits.js';
 // The Scuttle and the Dash have an open seat. Keep the contractor in the same white suit
 // and striped cuffs seen on the hand tools.
 function rider(model) {
-  const figure = kitFigure('contractor');
-  if (figure) {
+  const figure = contractorFigure();
+  {
     const turn = (joint, x, y = 0, z = 0) => figure.joints[joint].rotation.set(x, y, z);
     turn('torso', 0.1);
     turn('head', -0.06);
@@ -44,40 +45,20 @@ function rider(model) {
     figure.rotation.y = Math.PI;
     figure.position.set(0, 0.52, -0.02);
     model.add(figure);
-    return;
-  }
-  mk(model, sph(0.31), WHITE, 0, 1.59, -0.12).scale.set(1, 1.34, 0.78);
-  mk(model, box(0.45, 0.52, 0.22), BLUE, 0, 1.7, 0.1);
-  mk(model, cyl(0.22, 0.24, 0.12), RUST, 0, 1.93, -0.12);
-  mk(model, sph(0.29), WHITE, 0, 2.17, -0.12);
-  mk(model, sph(0.27), 0x183949, 0, 2.17, -0.23, { roughness: 0.18 }).scale.y = 0.77;
-  for (const s of [-1, 1]) {
-    mk(model, cyl(0.09, 0.09, 0.065), BLUE, s * 0.28, 2.16, -0.12).rotation.z = Math.PI / 2;
-    mk(model, cyl(0.092, 0.11, 0.48), WHITE, s * 0.245, 1.61, -0.38).rotation.x = -1.19;
-    mk(model, tor(0.091, 0.015), RUST, s * 0.24, 1.55, -0.54);
-    mk(model, sph(0.1), WHITE, s * 0.19, 1.5, -0.63);
   }
 }
 
-const SHAPES = {
-  scuttle: 0,
-  dash: 1,
-  quad: 2,
-  roller: 3,
-  hauler: 4,
-  crab: 5,
-  skimmer: 6,
-  titan: 7,
-  plow: 8,
-};
-
 export function vehicle(kind, driven = true) {
-  const model = carModel(SHAPES[kind]);
+  const model = weatherModel(vehicleModel(kind), 1);
   if ((kind === 'scuttle' || kind === 'dash') && driven) rider(model);
   const legs = model.legs ?? [];
   for (const leg of legs) {
     leg.removeFromParent();
+    // Batching bakes in where a group stands, so do it at the origin.
+    const at = leg.position.clone();
+    leg.position.set(0, 0, 0);
     batchModel(leg);
+    leg.position.copy(at);
   }
   for (const brush of model.spin) {
     brush.removeFromParent();

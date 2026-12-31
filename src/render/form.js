@@ -80,7 +80,7 @@ function colourOf(paint) {
     if (!glow && typeof paint === 'string') {
       // Warm light pushes flat paint towards neon, so it starts out dustier.
       const grey = 0.21 * c.r + 0.72 * c.g + 0.07 * c.b;
-      c.lerp(new T.Color(grey, grey, grey), 0.27);
+      c.lerp(new T.Color(grey, grey, grey), 0.27).multiplyScalar(0.8);
     }
     colours.set(paint, { c, lamp });
   }

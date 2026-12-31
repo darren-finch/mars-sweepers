@@ -193,10 +193,10 @@ const PIECES = {
     f.loft(
       'visor',
       [
-        [0, -0.06, 0.06, 0.13, 0.126],
-        [0, -0.075, 0.145, 0.16, 0.162],
-        [0, -0.07, 0.235, 0.15, 0.151],
-        [0, -0.055, 0.285, 0.107, 0.108],
+        [0, -0.085, 0.045, 0.128, 0.122],
+        [0, -0.098, 0.12, 0.172, 0.158],
+        [0, -0.095, 0.225, 0.17, 0.155],
+        [0, -0.075, 0.3, 0.118, 0.112],
       ],
       12,
     );
@@ -529,16 +529,18 @@ export function bossModel({ mug = false, board = false } = {}) {
         scale: 1.02,
       });
       if (s < 0) palm.box('dark', [0, -0.035, 0], [0.072, 0.03, 0.05], 0.006);
-      if (s < 0 && mug && curl === 'hold') {
-        const cup = palm.at([0, 0.12, -0.035], [-PI / 2, 0, 0]);
-        cup.tube('blue', [0, 0, -0.05], [0, 0, 0.055], 0.041, 0.043, 10, 0.004);
-        cup.tube('ink', [0, 0, 0.05], [0, 0, 0.0565], 0.035, 0.035, 10);
-      }
       hands[name][curl] = palm.object;
     }
     parts[name] = { s, upper: upper.object, sleeve: sleeve.object, fore: fore.object, knob: knob.object };
   }
-  let clip;
+  let clip, cup;
+  if (mug) {
+    // Always upright. He has not spilled a drop since the merger.
+    cup = g.joint();
+    cup.tube('blue', [0, 0, -0.05], [0, 0, 0.055], 0.041, 0.043, 10, 0.004);
+    cup.tube('ink', [0, 0, 0.05], [0, 0, 0.0565], 0.035, 0.035, 10);
+    cup.text('white', 'BCI', [0, -0.045, 0], 0.034);
+  }
   if (board) {
     clip = g.joint();
     clip.box('wood', [0, 0, 0], [0.24, 0.012, 0.33], 0.006);
@@ -584,7 +586,11 @@ export function bossModel({ mug = false, board = false } = {}) {
     for (const [name, face] of Object.entries(moods)) face.visible = name === mood;
     head.object.rotation.set(...nod, 'ZYX');
     const held = arm(parts.left, left, leftHand, leftPalm);
-    arm(parts.right, right, rightHand, rightPalm);
+    const other = arm(parts.right, right, rightHand, rightPalm);
+    if (cup) {
+      cup.object.visible = rightHand === 'hold';
+      cup.object.position.set(0, 0.12, -0.035).applyMatrix4(other);
+    }
     if (!clip) return;
     const spot = v3(0, 0.1, 0).applyMatrix4(held).add(v3(-0.06, -0.02, 0.07));
     place(spot.toArray(), [-0.5, 0.05, 0.25]).decompose(

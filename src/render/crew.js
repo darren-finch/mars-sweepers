@@ -5,8 +5,7 @@ import { calm } from '../core/util.js';
 import { HAMMER, MONITOR, VEHICLES } from '../data/kit.js';
 import { climbHeight } from '../sim/collide.js';
 import { drive, held, vehicle } from './equipment.js';
-import { kitFigure } from './kit.js';
-import { BLUE, box, cyl, mk, RUST, sph, WHITE } from './models.js';
+import { contractorFigure } from './cast.js';
 import { walkingHeight } from './scenery.js';
 import { wearing } from './suits.js';
 
@@ -15,16 +14,6 @@ const EASE = 14; // How quickly a contractor glides to where the server put them
 const JUMP = 12; // Metres. Further than this is travel, not walking.
 const STRIDE = 2.1; // Radians of leg swing for each metre walked.
 const GRIP = { x: -0.14, y: 0.92, z: 0.42 }; // Where the gloves meet, in metres.
-
-function plainFigure() {
-  const figure = new T.Group();
-  mk(figure, sph(0.31), WHITE, 0, 1.12, 0).scale.set(1, 1.34, 0.78);
-  mk(figure, box(0.45, 0.52, 0.22), BLUE, 0, 1.2, -0.24);
-  mk(figure, cyl(0.22, 0.24, 0.12), RUST, 0, 1.45, 0);
-  mk(figure, sph(0.27), WHITE, 0, 1.66, 0);
-  for (const s of [-1, 1]) mk(figure, cyl(0.11, 0.12, 0.75), WHITE, s * 0.14, 0.4, 0);
-  return figure;
-}
 
 function nameTag(name) {
   const canvas = document.createElement('canvas');
@@ -63,7 +52,7 @@ export function createCrew(world, root, pins) {
   function enter(player) {
     const body = new T.Group();
     const { suit } = player;
-    const figure = wearing(suit, () => kitFigure('contractor') ?? plainFigure());
+    const figure = wearing(suit, () => contractorFigure({ jets: true }));
     const hand = new T.Group();
     body.add(figure, hand);
     const tag = nameTag(player.name);

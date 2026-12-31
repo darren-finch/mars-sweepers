@@ -6,6 +6,7 @@ import { regionAt } from '../world/grid.js';
 import { ruinIds } from '../world/props.js';
 import { heightAt } from '../world/surface.js';
 import { baseCamp } from './base-camp.js';
+import { toolModel } from './hand-tools.js';
 import { wearing } from './suits.js';
 import { hasKit, kit, kitGeometry } from './kit.js';
 import {
@@ -21,7 +22,6 @@ import {
   cyl,
   mk,
   sph,
-  toolModel,
   tor,
 } from './models.js';
 import { dimReflections } from './look.js';
@@ -612,7 +612,8 @@ function lighting(world, root) {
 
 function heldTools(group, suit) {
   const tools = [0, 1, 2, 3].map(i => {
-    const model = batchModel(wearing(suit, () => toolModel(i)));
+    const made = wearing(suit, () => toolModel(i));
+    const model = Object.assign(batchModel(made), { grip: made.grip });
     model.traverse(part => {
       part.castShadow = false;
       part.receiveShadow = false;
@@ -636,7 +637,7 @@ function heldTools(group, suit) {
     // Pose in helmet coordinates: the glove stays at the grip, even looking
     // straight down, and the broom is foreshortened to clear the ground.
     const scale = long ? 0.5 : 1;
-    const grip = long ? 2.25 : index ? 0.42 : 0.48;
+    const { grip } = tool;
     hand.set(0.25 * width, -0.26 + bob, -0.43);
     reach.set((0.22 - swing * 0.18) * width, sweeping ? -0.12 : 0.09, 1).normalize();
     tool.quaternion.setFromUnitVectors(forward, reach);

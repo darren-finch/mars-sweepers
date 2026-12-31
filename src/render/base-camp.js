@@ -6,8 +6,9 @@ import { regionAt } from '../world/grid.js';
 import { hasKit, kit } from './kit.js';
 import * as shared from './models.js';
 import { M_ } from './renderer.js';
+import { toolModel } from './hand-tools.js';
 import { DEPOT_PAINT } from './suits.js';
-const { BLUE, DARK, GLOW, RUST, STEEL, WHITE, YEL, box, cyl, mk, sph, toolModel, tor } = shared;
+const { BLUE, DARK, GLOW, RUST, STEEL, WHITE, YEL, box, cyl, mk, sph, tor } = shared;
 const { PI, cos, round, sin } = Math;
 
 // A tabletop globe with Landfall facing the aisle. Sample the actual biomes
@@ -400,7 +401,7 @@ export function baseCamp(world) {
         ].forEach(([c, h], k) =>
           shared.mk(p, shared.box(0.36, h, 0.34), c, -1.2 + k * 0.48, (k % 2 ? 1.34 : 2.04) + h / 2, -0.65),
         );
-      const b = toolModel(2);
+      const b = toolModel(2, false);
       b.scale.setScalar(0.7);
       b.rotation.x = -PI / 2 + 0.12;
       b.position.set(1.7, 2.2, -0.2);

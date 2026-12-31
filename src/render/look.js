@@ -89,17 +89,17 @@ export function surface(material, { dust = 0, painted = false } = {}) {
         // Seams between panels: courses of plates, some of them split.
         vec2 sheet=side.y>.5 ? made.xz : side.x>.5 ? made.zy : made.xy;
         vec2 fine=fwidth(sheet);
-        float course=floor(sheet.y/.66+.31);
-        float odd=fract(sin(course*12.9898+floor(sheet.x/1.27+course*.37)*78.233)*43758.5453);
-        vec2 gap=vec2(abs(fract(sheet.x/1.27+course*.37)-.5)-.5,abs(fract(sheet.y/.66+.31)-.5)-.5)*vec2(-1.27,-.66);
+        float course=floor(sheet.y/1.18+.31);
+        float odd=fract(sin(course*12.9898+floor(sheet.x/2.3+course*.37)*78.233)*43758.5453);
+        vec2 gap=vec2(abs(fract(sheet.x/2.3+course*.37)-.5)-.5,abs(fract(sheet.y/1.18+.31)-.5)-.5)*vec2(-2.3,-1.18);
         vec2 seams=1.-smoothstep(vec2(.004),vec2(.009)+fine*1.2,gap);
-        float seam=max(seams.y,seams.x*step(.45,odd))*(1.-smoothstep(.012,.05,max(fine.x,fine.y)));
+        float seam=max(seams.y*step(.3,fract(odd*7.13)),seams.x*step(.5,odd))*(1.-smoothstep(.012,.05,max(fine.x,fine.y)));
         // Bare metal is the paint with almost no colour in it.
         float high=max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b);
         float low=min(min(diffuseColor.r,diffuseColor.g),diffuseColor.b);
         float steel=${painted ? '(1.-smoothstep(.12,.24,(high-low)/max(high,.001)))*smoothstep(.07,.13,high)*(1.-smoothstep(.45,.6,high))' : '0.'};
         diffuseColor.rgb*=(.9+.2*wash)*(1.-.07*smoothstep(.55,.7,scuff))*(.965+.07*odd);
-        diffuseColor.rgb*=1.-.42*seam;
+        diffuseColor.rgb*=1.-.34*seam;
         ${
           dust
             ? `float settled=smoothstep(.2,.62,scuff+.55*(1.-made.y/.5)-.35)*(1.-smoothstep(.1,.62,made.y))*.55
