@@ -5,7 +5,7 @@ import { climbHeight } from '../sim/collide.js';
 import { cargoGeometry, factoryPaint } from './factory-art.js';
 import { batchModel, mk, tor, sph, cyl, box, WHITE, RUST, BLUE, GLOW } from './models.js';
 import { contractorFigure } from './cast.js';
-import { toolModel } from './hand-tools.js';
+import { toolModel, viewScale } from './hand-tools.js';
 import { weatherModel } from './look.js';
 import { paintedMaterial } from './kit.js';
 import { robotGeometry } from './robot-art.js';
@@ -189,11 +189,11 @@ export function createEquipment(root, world) {
     tool.visible = true;
     const hammer = id === 'hammer';
     const width = Math.min(1, cam.aspect);
-    const scale = hammer ? 0.83 * width : tool.grip > 2 ? 0.47 : id === 21 || id === 25 ? 0.68 : 0.83;
+    const scale = viewScale(id, tool.grip) * (hammer ? width : 1);
     const swing = !calm && sweeping ? Math.sin(time * 15) : 0;
     const bob = !calm && moving ? Math.sin(time * 10) * 0.012 : 0;
     // Keep the hammer clear of the centre of the construction site.
-    tool.position.set((hammer ? 0.38 : 0.25) * width, -0.27 + bob, -0.48);
+    tool.position.set((hammer ? 0.36 : 0.25) * width, -0.25 + bob, -0.52);
     reach
       .set((hammer ? 0.12 : 0.16 - swing * 0.1) * width, hammer ? -0.3 + strike() : sweeping ? -0.1 : 0.05, 1)
       .normalize();

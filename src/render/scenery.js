@@ -8,7 +8,7 @@ import { heightAt } from '../world/surface.js';
 import { baseCamp } from './base-camp.js';
 import { ruin, supplyDrop, surveyMarker, weatherStation } from './landmarks.js';
 import { createRocks } from './rocks.js';
-import { toolModel } from './hand-tools.js';
+import { toolModel, viewScale } from './hand-tools.js';
 import { wearing } from './suits.js';
 import { batchModel, BLUE, RUST, YEL } from './models.js';
 import { dimReflections } from './look.js';
@@ -285,15 +285,14 @@ function heldTools(group, suit) {
     for (const model of tools) model.visible = model === tool;
     // The equipment rig owns higher tiers, the hammer and vehicle views.
     if (!tool) return;
-    const long = index >= 2;
     const swing = sweeping && !reducedMotion.matches ? sin(time * 15) : 0;
     const bob = moving && !reducedMotion.matches ? sin(time * 10) * 0.012 : 0;
     const width = Math.min(1, cam.aspect);
     // Pose in helmet coordinates: the glove stays at the grip, even looking
     // straight down, and the broom is foreshortened to clear the ground.
-    const scale = long ? 0.5 : 1;
     const { grip } = tool;
-    hand.set(0.25 * width, -0.26 + bob, -0.43);
+    const scale = viewScale(index, grip);
+    hand.set(0.24 * width, -0.24 + bob, -0.5);
     reach.set((0.22 - swing * 0.18) * width, sweeping ? -0.12 : 0.09, 1).normalize();
     tool.quaternion.setFromUnitVectors(forward, reach);
     tool.scale.setScalar(scale);

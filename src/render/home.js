@@ -3,12 +3,11 @@
 import * as T from 'three';
 import { calm } from '../core/util.js';
 import { LEDGER } from '../data/scenery.js';
-import { regionAt } from '../world/grid.js';
 import { cellPoint } from '../world/lattice.js';
-import { direction, heightAt } from '../world/surface.js';
-import { launchPad, ledgerModel, rocketModel } from './cast.js';
+import { direction } from '../world/surface.js';
+import { launchPad, ledgerModel, rocketModel, WHEELS } from './cast.js';
 import { Form, free, stand } from './form.js';
-import { surfaceFrame } from './scenery.js';
+import { surfaceFrame, walkingHeight } from './scenery.js';
 
 const RANGE = 700; // The rocket is 16 m tall, so it shows from a long way off.
 const LOOK = 9;
@@ -44,7 +43,7 @@ export function createHome(world, root) {
     model.matrixWorldNeedsUpdate = true;
   };
   const home = [LEDGER.x, LEDGER.z];
-  place(dock, ...home, depot + 0.02, LEDGER.turn);
+  place(dock, ...home, walkingHeight(world, pointOf(...home).toArray()), LEDGER.turn);
 
   let at = [...home],
     turn = LEDGER.turn,
@@ -54,10 +53,11 @@ export function createHome(world, root) {
     waving = 0,
     last = performance.now();
   const toDock = from => [...(from ? [from] : []), ...LEDGER.path.toReversed(), home];
-  const ground = (x, z) => {
-    const p = pointOf(x, z).toArray();
-    const inside = hypot(x, z) < 10.6;
-    return inside ? depot + 0.02 : heightAt(world, regionAt(world, ...p), p);
+  // He stands on the floor or on top of the dust, on whichever wheel is highest.
+  const under = (x, z) => walkingHeight(world, pointOf(x, z).toArray());
+  const ground = (x, z, way) => {
+    const [c, s] = [Math.cos(way), sin(way)];
+    return max(...WHEELS.map(([a, b]) => under(x + a * c + b * s, z - a * s + b * c)));
   };
 
   function driveOn(dt) {
@@ -95,7 +95,7 @@ export function createHome(world, root) {
     const [dx, dz] = [px - at[0], pz - at[1]];
     const away = hypot(dx, dz);
     if (!moving) turn = turnTo(turn, away < LOOK ? atan2(dx, dz) : LEDGER.turn, min(1, dt * 4));
-    place(upright, at[0], at[1], ground(at[0], at[1]) + (docked ? 0.2 : 0), turn);
+    place(upright, at[0], at[1], ground(at[0], at[1], turn) + (docked ? 0.2 : 0), turn);
     waving = max(0, waving - dt);
     const t = calm ? 0 : now / 1000;
     const beat = t % 4.1;

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { LANDING } from '../data/landing.js';
 import { DUST } from '../data/scenery.js';
-import { coverOf } from '../world/cover.js';
+import { bankOf, coverOf } from '../world/cover.js';
 import { dustDepth } from '../world/drifts.js';
 import { centre, corners, maskPoints, tiles, cross, unit } from '../world/surface.js';
 import { ren } from './renderer.js';
@@ -106,9 +106,14 @@ export function createDustField(world, palette) {
   function fill(id) {
     const at = slots.get(id) * cells;
     const mask = world.masks.get(id);
-    if (mask) return amounts.array.set(mask, at);
+    const bank = bankOf(world, id);
+    if (mask) {
+      amounts.array.set(mask, at);
+      if (bank) for (let n = 0; n < bank.length; n += 2) amounts.array[at + bank[n]] = mask[bank[n + 1]];
+      return;
+    }
     amounts.array.fill(Math.ceil(world.remaining[id] / 257), at, at + cells);
-    const covered = coverOf(world, id)?.covered;
+    const covered = !bank && coverOf(world, id)?.covered;
     if (covered) for (let i = 0; i < cells; i++) if (covered[i]) amounts.array[at + i] = 0;
   }
   function paint(x, y, w, h) {

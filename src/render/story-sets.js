@@ -812,6 +812,35 @@ export function helmet() {
   return h.done();
 }
 
+// The same helmet from the inside: the edge of the visor, with your eyes at the origin.
+export function helmetInside() {
+  const h = new Form();
+  const n = 14;
+  // Wide at the sides, flat across the brow, a little deeper at the chin.
+  const rim = (wide, tall) =>
+    Array.from({ length: n }, (_, i) => {
+      const a = (2 * Math.PI * (i + 0.5)) / n;
+      const [x, z] = [Math.sin(a), Math.cos(a)];
+      return [x * wide, z * tall * (z < 0 ? 1.08 : 1)];
+    });
+  const rings = [
+    [0.13, rim(0.142, 0.092)],
+    [0.115, rim(0.155, 0.104)],
+    [0.02, rim(0.4, 0.4)],
+  ];
+  const points = rings.flatMap(([y, ring]) => ring.map(([x, z]) => [x, y, z]));
+  const band = k =>
+    Array.from({ length: n }, (_, i) => [
+      k * n + i,
+      k * n + ((i + 1) % n),
+      (k + 1) * n + ((i + 1) % n),
+      (k + 1) * n + i,
+    ]);
+  h.mesh('gray', points, band(0), { both: true });
+  h.mesh('dark', points, band(1), { both: true });
+  return h.done();
+}
+
 /* ---------- The hatch ---------- */
 
 // Standing inside an open hatch, looking down the ramp along +Y.

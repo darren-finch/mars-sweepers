@@ -10,7 +10,7 @@ import { cellPoint } from '../world/lattice.js';
 // Version 9 rebuilt every region and put buildings on a 1 m grid. Nothing from
 // before it can be converted, so older saves are deleted when the game opens.
 // Later versions must convert from here instead.
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 const OLDEST = 9;
 
 export const isRetired = ({ version }) => !(version >= OLDEST);
@@ -145,6 +145,19 @@ function startPosting(state) {
   // Founding Day is gone. A finished planet can still build the rocket and fly home.
   delete colony.founded;
   if (!world.features) return;
+  clearCovered(world);
+  // Nothing built before now may be left standing on dust.
+  state.footings = (colony.buildings ?? []).filter(
+    b => !b.planned && b.kind !== 'hub' && !STILTS.includes(b.kind),
+  );
+  state.changed ??= new Set();
+  state.samples ??= new Map();
+  digFootings(state);
+}
+
+// Take the dust out from under whatever has become solid since the world was saved.
+// Version 17 did that to medium rocks.
+function clearCovered(world) {
   for (const [id, mask] of world.masks) {
     const cover = coverOf(world, id);
     if (!cover) continue;
@@ -157,13 +170,6 @@ function startPosting(state) {
     if (world.remaining[id] && cover.open)
       world.remaining[id] = Math.max(1, Math.round((units * 65535) / (cover.open * 255)));
   }
-  // Nothing built before now may be left standing on dust.
-  state.footings = (colony.buildings ?? []).filter(
-    b => !b.planned && b.kind !== 'hub' && !STILTS.includes(b.kind),
-  );
-  state.changed ??= new Set();
-  state.samples ??= new Map();
-  digFootings(state);
 }
 
 export function upgrade(state) {
@@ -179,6 +185,7 @@ export function upgrade(state) {
   // Version 15 drops unpaid plans. A building now goes down only when the hub can pay.
   if (state.version < 15) clearPlans(state);
   if (state.version < 16) startPosting(state);
+  else if (state.version < 17 && state.world.features) clearCovered(state.world);
   state.version = SAVE_VERSION;
   return state;
 }

@@ -246,7 +246,7 @@ function walk(world, player, input, speed = rules.walk, solid = true, climbs = f
     const angle = (Math.min(1, length) * speed * dt) / world.radius;
     let next = depotWall(p, unit(rotate(p, t, angle)), world.radius);
     next = baseWall(world, p, next);
-    if (solid) next = block(world, p, next, climbs);
+    if (solid) next = block(world, p, next, climbs, player.altitude);
     player.forward = unit(mix(forward, mix(p, next, 1, 1), 1, -dot(forward, next) / (1 + dot(p, next))));
     player.p = next;
   }
@@ -276,7 +276,7 @@ function roll(world, player, input, kit, solid) {
   const { p, forward } = player;
   let next = depotWall(p, unit(rotate(p, heading, angle)), world.radius);
   next = baseWall(world, p, next);
-  if (solid) next = block(world, p, next, kit.climbs);
+  if (solid) next = block(world, p, next, kit.climbs, Infinity);
   const stepped = Math.hypot(next[0] - p[0], next[1] - p[1], next[2] - p[2]) * world.radius;
   if (stepped < Math.abs(player.speed) * dt * 0.2) player.speed = 0;
   player.forward = unit(mix(forward, mix(p, next, 1, 1), 1, -dot(forward, next) / (1 + dot(p, next))));

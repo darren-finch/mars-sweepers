@@ -6,12 +6,12 @@ import { DEPOT, PADS, padAt } from '../src/data/scenery.js';
 import { compress, restoreState, snapshotState } from '../src/save/pack.js';
 import { act, begin } from '../src/sim/commands.js';
 import { brush, drift, touch } from '../src/sim/brush.js';
-import { blocked } from '../src/sim/collide.js';
-import { coverOf } from '../src/world/cover.js';
-import { dustDepth, rockSize } from '../src/world/drifts.js';
+import { block, blocked } from '../src/sim/collide.js';
+import { bankOf, coverOf } from '../src/world/cover.js';
+import { dustDepth, mediumRock, rockSize } from '../src/world/drifts.js';
 import { generate } from '../src/world/generate.js';
 import { neighbours, regionAt } from '../src/world/grid.js';
-import { bareHeight, direction, heightAt, maskPoints, unit } from '../src/world/surface.js';
+import { bareHeight, direction, dot, heightAt, maskPoints, unit } from '../src/world/surface.js';
 
 const world = generate(0);
 const yard = (x, z) => unit([-x / world.radius, z / world.radius, 1]);
@@ -109,4 +109,44 @@ test('an older world keeps the plaza it was given', async () => {
   assert.ok(again.world.sites[0].regions.every(id => !again.world.remaining[id]));
   act(again, { type: 'step', id: 1, ticks: 60, input: {} });
   assert.equal(again.colony.finished, 37);
+});
+
+const medium = world.features.findIndex((f, i) => f === 1 && i > 11 && mediumRock(world, i) > 0.8);
+const beside = (id, metres) => {
+  const o = direction(world, id);
+  const side = unit([o[2], 0, -o[0]]);
+  return unit(o.map((v, k) => v + (side[k] * metres) / world.radius));
+};
+
+test('medium rocks stop people on foot, can be jumped, and vehicles roll over them', () => {
+  const w = { ...world, masks: new Map() };
+  const solid = mediumRock(world, medium);
+  const from = beside(medium, 4);
+  const inside = beside(medium, solid * 0.5);
+  const off = p => Math.hypot(...p.map((v, k) => v - direction(world, medium)[k])) * world.radius;
+  assert.ok(off(block(w, from, inside)) >= solid + LANDING.body - 0.01);
+  assert.equal(block(w, from, inside, false, 2), inside, 'over the top');
+  assert.equal(block(w, from, inside, false, Infinity), inside);
+  assert.equal(depth(w, beside(medium, 0.1)), 0, 'no dust under it');
+  const pebble = world.features.findIndex((f, i) => f === 1 && i > 11 && !mediumRock(world, i));
+  assert.equal(blocked(w, direction(world, pebble)), false, 'small stones are stepped over');
+});
+
+test('the bank against a rock follows the dust in front of it', () => {
+  for (const id of [medium, world.features.findIndex((f, i) => f === 2 && i > 11)]) {
+    const { covered } = coverOf(world, id);
+    const bank = bankOf(world, id);
+    const points = maskPoints(world, id);
+    const o = direction(world, id);
+    const at = i => unit(points.slice(3 * i, 3 * i + 3)).map((v, k) => (v - o[k]) * world.radius);
+    assert.ok(bank.length > 20);
+    for (let n = 0; n < bank.length; n += 2) {
+      assert.ok(covered[bank[n]] && !covered[bank[n + 1]]);
+      const [a, b] = [at(bank[n]), at(bank[n + 1])];
+      // Near the middle every way out is as good as another.
+      if (Math.hypot(...a) < 0.5) continue;
+      assert.ok(dot(a, b) > 0.8 * Math.hypot(...a) * Math.hypot(...b), 'straight out from the rock');
+    }
+  }
+  assert.equal(bankOf(world, world.sites[0].id), null, 'the depot deck has none');
 });

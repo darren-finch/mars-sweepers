@@ -8,6 +8,7 @@ import { calm } from '../core/util.js';
 import { regionAt } from '../world/grid.js';
 import { heightAt } from '../world/surface.js';
 import {
+  WHEELS,
   bossModel,
   broom,
   contractorFigure,
@@ -19,6 +20,7 @@ import {
 } from './cast.js';
 import { axes, Form, free } from './form.js';
 import { cam, present, sun } from './renderer.js';
+import { walkingHeight } from './scenery.js';
 import {
   backdrop,
   BAR,
@@ -26,6 +28,7 @@ import {
   cabinSet,
   hatch,
   helmet,
+  helmetInside,
   launchSmoke,
   launchView,
   nameTag,
@@ -53,6 +56,7 @@ const elbow = (side, right = 0.36, ahead = 0.12, up = -0.52) => [
   ahead,
   up,
 ];
+const turned = (from, to, t) => from + atan2(sin(to - from), cos(to - from)) * t;
 function palm(g, at, fingers, back, wear = 'suit', side = 'right', more = {}) {
   const y = v3(...fingers).normalize();
   const z = v3(...back);
@@ -90,7 +94,7 @@ const onTheBar = wear =>
       [-1, 'left'],
       [1, 'right'],
     ])
-      grip(g, [s * 0.27, ...BAR], [1, 0, 0], [s * 0.42, 0.1, 0.78], [0, -0.2, 1], { wear, side });
+      grip(g, [s * 0.27, ...BAR], [1, 0, 0], [s * 0.42, 0.1, 0.78], [0, -0.2, 1], { wear, side, r: 0.021 });
   });
 
 /* ---------- The boss and Ledger ---------- */
@@ -193,17 +197,22 @@ const ACT_ONE = [
       boss.show();
     },
     frame({ boss, sets }, t) {
-      const open = move(t, 0.7, 1.7);
-      sets.office.doors(max(0.001, open));
-      const at = [5.02, 9];
-      boss.at(...at, 0, facing(at, [3, 6.4]));
+      // One push on the handle, then he steps aside and turns to show it off. His arm
+      // goes from in front of him out to the side, and never behind him.
+      const push = move(t, 0.25, 0.6);
+      const aside = move(t, 0.95, 1.2);
+      sets.office.doors(max(0.001, move(t, 0.7, 1.7)));
+      const at = lerp([4.62, 9.18], [5.2, 8.75], aside);
+      const step = aside > 0 && aside < 1 ? 0.025 * Math.abs(sin(t * 8)) : 0;
+      boss.at(...at, step, turned(facing(at, [4.05, 9.95]), facing(at, [3.1, 6.2]), aside));
       boss.pose({
-        left: [0.3, -0.12, 0.98],
-        right: lerp([-0.3, -0.2, 1], [-0.42, 0.36, 1.32], open),
-        rightHand: 'flat',
-        rightPalm: [0.2, -0.7, 0.4],
+        left: [0.29, -0.12, 0.95],
+        right: lerp(lerp([-0.24, -0.3, 1.05], [-0.16, -0.5, 1.14], push), [-0.62, -0.24, 1.27], aside),
+        rightHand: aside > 0.4 ? 'open' : 'flat',
+        rightPalm: lerp([0.1, 0.5, 1], [-0.1, 0.45, -0.9], aside),
+        rightWay: lerp([0.1, -0.8, 0.55], [-1, -0.12, 0.22], aside),
         mood: 'proud',
-        head: [0, 0, lerp(-0.2, 0.1, open)],
+        head: [0, 0, lerp(0.05, -0.12, aside)],
       });
     },
     lines: [[2.6, 'opening.bigger']],
@@ -235,9 +244,10 @@ const ACT_ONE = [
       boss.at(...at, 0, facing(at, [0.1, 0.9]));
       boss.pose({
         left: [0.1, -0.29, 1.12],
-        right: lerp([-0.3, -0.12, 0.95], [-0.36, -0.27, 1.5], up),
+        right: lerp([-0.29, -0.12, 0.92], [-0.34, -0.36, 1.32], up),
         rightHand: up > 0.4 ? 'open' : 'rest',
-        rightPalm: [0.15, 1, 0.1],
+        rightPalm: lerp([-1, 0, 0.1], [0.05, 1, 0.12], up),
+        rightWay: lerp([0, -0.15, -1], [-0.05, -0.05, 1], up),
         mood: up > 0.4 ? 'sorry' : 'flat',
         head: [0.03, 0.08 * up, 0.1 + 0.05 * up * wave(t, 5)],
       });
@@ -305,9 +315,10 @@ const ACT_ONE = [
       boss.at(...at, 0, facing(at, [4.3, 2.6]));
       boss.pose({
         ...BOSS.mug,
-        left: lerp([0.16, -0.26, 1.42], [0.5, 0.1, 1.33], idea),
+        left: lerp([0.13, -0.29, 1.4], [0.6, -0.16, 1.4], idea),
         leftHand: idea > 0.5 ? 'point' : 'rest',
-        leftPalm: [0, 0.4, 1],
+        leftPalm: lerp([0.5, -1, 0.2], [0, -0.3, 1], idea),
+        leftWay: lerp([-0.35, 0.1, 1], [1, 0.05, 0.3], idea),
         mood: idea > 0.5 ? 'sly' : 'think',
         head: [lerp(-0.12, 0.02, idea), 0.05, lerp(0.35, 0.1, idea)],
       });
@@ -357,6 +368,7 @@ const SUIT_UP = {
   eyes: t => [[0, 0, 1.4], lerp([0, 1.1, 1.1], [0, 1.2, 1.26], move(t, 0.8, 1.2))],
   enter({ carry, add }) {
     add(helmet(), 'helmet');
+    carry('inside', helmetInside());
     carry(
       'hands',
       held(g => {
@@ -372,14 +384,24 @@ const SUIT_UP = {
   },
   // The helmet comes up, over your eyes, and the view goes dark.
   frame({ props, hands, sets }, t) {
-    const up = move(t, 4.1, 1.5);
-    props.helmet.position.set(0, lerp(0.62, 0.1, up), lerp(1.055, 1.52, up));
-    props.helmet.rotation.set(lerp(-0.55, 0.2, up), 0, lerp(0.18, 0, up));
-    props.helmet.scale.setScalar(lerp(0.8, 1.05, up));
-    hands.hands.position.set(0, lerp(0, -0.36, up), lerp(0, 0.34, up));
+    // Turn it round to check the visor, lift it clear over your head, and bring it down.
+    // From inside you only ever see the edge of the visor, so nothing cuts through.
+    const turn = move(t, 1.1, 1.5);
+    const up = move(t, 3.4, 0.9);
+    const down = move(t, 4.25, 0.9);
+    props.helmet.position.set(0, lerp(0.62, 0.5, up), lerp(1.055, 2.35, up));
+    props.helmet.rotation.set(lerp(-0.5, 0.15, up), 0, 0.15 + PI * turn);
+    props.helmet.scale.setScalar(0.8);
+    props.helmet.visible = up < 1;
+    hands.inside.visible = down > 0;
+    hands.inside.position.set(0, 0, lerp(0.42, 0, down));
+    // Hands follow it up out of sight.
+    hands.hands.position.set(0, -0.1 * up, 1.25 * up);
+    hands.hands.rotation.z = 0.05 * sin(PI * turn);
+    hands.hands.visible = up < 1;
     sets.earthView.world.rotation.z += 0.0004;
   },
-  cues: [[4.2, 'suitSeal']],
+  cues: [[5, 'suitSeal']],
 };
 
 const MARS_AHEAD = {
@@ -792,8 +814,9 @@ const PROMOTION = [
       boss.pose({
         left: [0.3, -0.12, 0.95],
         right: lerp([-0.24, -0.2, 1], [-0.12, -0.46, 1.16], give),
-        rightHand: 'open',
-        rightPalm: [0, 0.2, -1],
+        rightHand: give > 0.3 ? 'open' : 'rest',
+        rightPalm: lerp([-1, 0, 0.1], [0, 0.25, -1], give),
+        rightWay: lerp([0, -0.15, -1], [0.1, -1, 0.1], give),
         mood: 'proud',
         head: [0.12 * give, 0, 0],
       });
@@ -820,9 +843,11 @@ const PROMOTION = [
       boss.pose({
         left: [0.27, -0.2, 1.02],
         leftPalm: [0.5, -1, 0],
-        right: lerp([-0.3, -0.1, 0.95], [-0.34, -0.25, 1.56 + 0.012 * wave(t, 8)], up),
-        rightHand: 'point',
-        rightPalm: [0.2, 1, 0.1],
+        // One finger up, for the raise.
+        right: lerp([-0.29, -0.12, 0.92], [-0.33, -0.33, 1.42 + 0.012 * wave(t, 8)], up),
+        rightHand: up > 0.4 ? 'point' : 'rest',
+        rightPalm: lerp([-1, 0, 0.1], [0.1, 1, 0.1], up),
+        rightWay: lerp([0, -0.15, -1], [0.02, -0.02, 1], up),
         mood: 'proud',
         head: [-0.08, 0, 0],
       });
@@ -863,10 +888,11 @@ const PROMOTION = [
       const idea = move(said('home.back'), 1.8, 0.7);
       boss.at(...at, 0, facing(at, [1.35, 1.5]));
       boss.pose({
-        left: lerp([0.2, -0.26, 1.1], [0.58, 0.02, 1.62], idea),
+        left: lerp([0.13, -0.29, 1.4], [0.58, -0.16, 1.52], idea),
         leftHand: idea > 0.5 ? 'point' : 'rest',
-        leftPalm: [0, 0.4, 1],
-        right: [-0.3, -0.12, 1],
+        leftPalm: lerp([0.5, -1, 0.2], [0, -0.3, 1], idea),
+        leftWay: lerp([-0.35, 0.1, 1], [1, 0.05, 0.35], idea),
+        right: [-0.29, -0.12, 0.92],
         mood: idea > 0.5 ? 'sly' : 'think',
         head: [0, 0, lerp(-0.1, 0.12, idea)],
       });
@@ -1036,11 +1062,14 @@ export function createStory({ story, state, view, out, name, frame }) {
   origin.copy(up).multiplyScalar(groundAt(up.toArray()));
   mars.matrix.makeBasis(right, ahead, up).setPosition(origin);
   // How high the ground is at a place, from the flat floor of the story.
-  function height(x, y) {
+  const heightOf = lift => (x, y) => {
     spot.copy(origin).addScaledVector(right, x).addScaledVector(ahead, y);
     const unit = spot.clone().normalize();
-    return unit.clone().multiplyScalar(groundAt(unit.toArray())).sub(origin).dot(up);
-  }
+    return unit.clone().multiplyScalar(lift(unit.toArray())).sub(origin).dot(up);
+  };
+  const height = heightOf(groundAt);
+  // The top of the dust, where things stand.
+  const surface = heightOf(p => world.radius + walkingHeight(world, p));
 
   const rig = new T.Group(); // What your hands hold. It follows your eyes.
   rig.matrixAutoUpdate = false;
@@ -1110,6 +1139,8 @@ export function createStory({ story, state, view, out, name, frame }) {
         ledger.gift.visible = brush;
       },
       at(x, y, z, turn = ledger.rotation.z) {
+        const [c, s] = [cos(turn), sin(turn)];
+        for (const [a, b] of WHEELS) z = max(z, surface(x + a * c - b * s, y + a * s + b * c));
         ledger.position.set(x, y, z);
         ledger.rotation.z = turn;
       },

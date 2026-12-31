@@ -2,7 +2,7 @@
 // and banks up around every rock. Only the height changes: a region still holds the
 // same number of kilograms, and the brush never notices.
 import { LANDING } from '../data/landing.js';
-import { DRIFTS } from '../data/scenery.js';
+import { DRIFTS, PROPS } from '../data/scenery.js';
 import { noise } from './biomes.js';
 import { neighbours } from './grid.js';
 
@@ -13,6 +13,14 @@ export function rockSize(seed, id, large) {
   let h = Math.imul(id + 3, 0x9e3779b1) ^ seed;
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
   return 0.45 + (0.9 * ((h ^ (h >>> 13)) >>> 0)) / 4294967296;
+}
+
+// How far a medium rock keeps people and dust away from its middle, in metres, or 0 for
+// a stone small enough to step over.
+export function mediumRock({ seed, features }, id) {
+  if (features[id] !== 1) return 0;
+  const r = rockSize(seed, id, false);
+  return r < PROPS.mediumLeast ? 0 : r * PROPS.medium;
 }
 
 // The rocks that can reach a region with their banks.

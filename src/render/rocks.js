@@ -12,6 +12,7 @@ import { cyl } from './models.js';
 import { rockGeo } from './renderer.js';
 
 const { PI, cos, sin, max } = Math;
+const FOOT = 1.4; // Metres a large rock reaches down into the ground.
 
 // A slab with an uneven outline, one metre tall and about one in radius.
 function plateGeo(seed, sides, inset) {
@@ -29,6 +30,8 @@ function plateGeo(seed, sides, inset) {
     quad(low[i], low[j], mid[i], mid[j]);
     quad(mid[i], mid[j], top[i], top[j]);
     position.push(0, 0.5, 0, ...top[j], ...top[i]);
+    // The underside shows wherever a slab sticks out over the one below.
+    position.push(0, -0.5, 0, ...low[i], ...low[j]);
   }
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3));
@@ -126,11 +129,12 @@ export function createRocks(group, seed, capacity) {
       const kind = random();
       if (large && kind < 0.45) {
         // A mesa: broad courses of stone, each set back from the one below.
-        let y = -0.2;
+        // Its foot goes well into the ground, which is rarely level.
+        let y = -FOOT;
         const courses = 4 + Math.floor(random() * 3);
         for (let i = 0; i < courses; i++) {
           const t = i / courses;
-          const h = r * (0.26 + random() * 0.2);
+          const h = r * (0.26 + random() * 0.2) + (i ? 0 : FOOT - 0.2);
           const w = r * (1.0 - t * 0.42 - random() * 0.05);
           put(
             plates[i % 2],
@@ -201,6 +205,7 @@ export function createRocks(group, seed, capacity) {
           );
         return rubble(4, r, 0x5f3029, r * 0.13);
       }
+      put(iron, 0x6b4036, 0, -FOOT / 2, 0, r * 0.98, FOOT + 0.3, r * 0.94, angle, 0, vary());
       // Terraces around a pair of chimneys, sometimes joined by an arch.
       for (let j = 0; j < 7; j++) {
         const a = angle + j * 0.9;
@@ -259,7 +264,8 @@ export function createRocks(group, seed, capacity) {
           const h =
             r * (large ? 1.5 : 1.1) * max(0.1, max(0, 1 - away * 0.92) ** 1.35 + (random() - 0.5) * 0.17) +
             lift;
-          put(column, (q + p) % 2 ? 0x4b454a : 0x565056, x, h / 2 - 0.1, z, w, h, w, 0, 0, vary());
+          const foot = large ? FOOT : 0.1;
+          put(column, (q + p) % 2 ? 0x4b454a : 0x565056, x, (h - foot) / 2, z, w, h + foot, w, 0, 0, vary());
         }
       rubble(large ? 6 : 2, r, 0x3f3a3f, r * 0.1);
     },
@@ -285,7 +291,8 @@ export function createRocks(group, seed, capacity) {
         );
       }
       // Fused sand the blades grow out of.
-      put(plates[0], 0xa7ac9a, 0, 0.02, 0, r * 0.7, 0.24 + lift * 0.6, r * 0.62, angle);
+      if (large) put(plates[0], 0xa7ac9a, 0, 0.14 - FOOT / 2, 0, r * 0.94, FOOT, r * 0.9, angle);
+      else put(plates[0], 0xa7ac9a, 0, 0.02, 0, r * 0.7, 0.24 + lift * 0.6, r * 0.62, angle);
       rubble(large ? 6 : 3, r, 0xb7d6d2, r * 0.09);
     },
     5(r, large, lift, angle) {
@@ -329,7 +336,8 @@ export function createRocks(group, seed, capacity) {
           vary(),
         );
       }
-      put(plates[1], 0xc8dce8, 0, 0.05, 0, r * 0.95, 0.3 + lift * 0.6, r * 0.88, angle);
+      if (large) put(plates[1], 0xc8dce8, 0, 0.2 - FOOT / 2, 0, r * 0.97, FOOT, r * 0.93, angle);
+      else put(plates[1], 0xc8dce8, 0, 0.05, 0, r * 0.95, 0.3 + lift * 0.6, r * 0.88, angle);
       if (large)
         for (let j = 0; j < 4; j++)
           put(

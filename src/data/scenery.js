@@ -136,6 +136,11 @@ export const PROPS = {
   // Share of a building's footprint that stops the player.
   building: 0.88,
   large: [0, 4.6, 4.6, 5.3, 4.2, 4.2],
+  // Medium rocks stop anyone on foot. Smaller stones than `mediumLeast` metres are stepped
+  // over. The first number is the solid share of the rock, the last how high it stands.
+  medium: 0.8,
+  mediumLeast: 0.6,
+  mediumTall: 0.9,
   marker: 0.9,
   station: 3.2,
   drop: 4.6,

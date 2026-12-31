@@ -20,6 +20,7 @@ import { isQuestion } from '../src/sim/tally.js';
 import { rideSeconds, stopNear, stopsOf } from '../src/sim/transit.js';
 import { baseFrame, basePoint, baseSpot } from '../src/world/bases.js';
 import { coverOf } from '../src/world/cover.js';
+import { mediumRock } from '../src/world/drifts.js';
 import { generate } from '../src/world/generate.js';
 import { cellAt, cellPoint, regionOf } from '../src/world/lattice.js';
 import { ruinIds } from '../src/world/props.js';
@@ -504,4 +505,17 @@ test('looking for a base is a goal with a distance, a direction and progress', (
   assert.ok(goal.search.metres > 900 && goal.search.way);
   assert.equal(goal.share, 0);
   assert.equal(LANDING.hz, 60);
+});
+
+test('version 16 saves lose the dust under medium rocks, and can still finish those regions', () => {
+  const s = setup();
+  const { world, colony, players } = s;
+  const id = world.features.findIndex((f, i) => f === 1 && i > 11 && mediumRock(world, i) > 0.8);
+  world.masks.set(id, new Uint8Array(72 * 72).fill(100));
+  world.remaining[id] = Math.round((65535 * 100) / 255);
+  const next = upgrade(structuredClone({ version: 16, world, colony, players }));
+  assert.equal(next.version, SAVE_VERSION);
+  const { covered } = coverOf(next.world, id);
+  assert.ok(next.world.masks.get(id).every((v, i) => v === (covered[i] ? 0 : 100)));
+  assert.ok(Math.abs(next.world.remaining[id] - (65535 * 100) / 255) < 2);
 });

@@ -23,10 +23,13 @@ function kitOf(g) {
     rod,
     ring: (r, t, c, z, light) => mk(h, tor(r, t), c, 0, AXIS, z, light),
     // A wrapped grip with a pommel, where the hand goes.
+    // It is no thicker than a glove can close around.
     handle(z, r = 0.032, length = 0.26) {
+      r = Math.min(r, 0.028 / viewScale(null, z));
+      g.thick = r + 0.004;
       rod(r, length, DARK, z - length / 2);
       for (let i = 0; i < 4; i++)
-        along(mk(g, cyl(r + 0.006, r + 0.006, 0.018), 0x4a4448, 0, AXIS, z - length / 2 + 0.05 + i * 0.055));
+        along(mk(g, cyl(r + 0.004, r + 0.004, 0.018), 0x4a4448, 0, AXIS, z - length / 2 + 0.05 + i * 0.055));
       along(mk(g, cyl(r + 0.01, r + 0.004, 0.03), STEEL, 0, AXIS, z + length / 2 + 0.01));
     },
     bristles(w, d, n, y, colors, tall = 0.13) {
@@ -40,20 +43,52 @@ function kitOf(g) {
   };
 }
 
-// The first-person hand: a fist on the handle, and a sleeve running back to the elbow.
-function addHand(g, z, hands, r = 0.03) {
-  g.grip = z;
-  if (!hands) return;
+// Long tools are drawn smaller, or they would fill the view. The hands never are.
+const HAND = 0.92;
+export const viewScale = (id, reach) =>
+  reach > 2 ? 0.5 : id === 21 || id === 25 ? 0.68 : id === 0 || id === 1 ? 1 : 0.83;
+
+// The first-person hands: the right one at the end of the handle with the thumb towards
+// the business end. Anything long gets the left hand too, further up and from below.
+function addHands(g, id, z, r) {
   const f = new Form();
-  // Form axes: -y is ahead of the player's own +z, and z is up.
-  fist(f, [0, -z, AXIS + r * 0.2], [0, 1, 0], [0.26, -z - 0.5, AXIS - 0.3], [0.35, 0.1, 1], {
-    side: 'left',
-    scale: 1.02,
-  });
-  const arm = stand(f);
-  arm.userData.hand = true;
-  g.add(arm);
+  const big = HAND / viewScale(id, z);
+  // Form axes: x is right, y is ahead and z is up. A tool's own +z runs back to the hand.
+  const put = (at, side, elbow, back, { way = 1, ...more }) => {
+    const from = [0, -at, AXIS];
+    fist(
+      f,
+      from,
+      [0, way, 0],
+      from.map((v, k) => v + elbow[k] * big),
+      back,
+      {
+        side,
+        scale: big,
+        exact: true,
+        ...more,
+      },
+    );
+  };
+  put(z, 'right', [0.17, -0.42, -0.17], [0.8, 0, 0.6], { r, lean: 0.72 });
+  // A pole is held from above, with the thumb back towards the player, as anyone sweeps.
+  if (z > 2) put(z - 0.62, 'left', [-0.34, -0.36, -0.3], [-0.5, 0, 0.87], { r: 0.028, lean: 0.2, way: -1 });
+  // A heavy barrel rests in the palm instead.
+  const support = SUPPORT[id];
+  if (support) put(support[0], 'left', [-0.36, -0.34, -0.3], [0.45, 0, -0.9], { r: support[1], lean: 0.25 });
+  const arms = stand(f);
+  arms.userData.hand = true;
+  g.add(arms);
 }
+// Where the left hand holds the heavy ones, and how thick they are there.
+const SUPPORT = {
+  7: [0.62, 0.062],
+  11: [0.62, 0.062],
+  14: [0.62, 0.062],
+  15: [0.95, 0.062],
+  17: [0.42, 0.06],
+  19: [0.62, 0.062],
+};
 
 function vacuum(g, { h, rod, ring, handle }, id) {
   const trim = { 7: RUST, 11: YEL, 14: BLUE, 15: BLUE, 19: 0xff7744 }[id];
@@ -65,7 +100,9 @@ function vacuum(g, { h, rod, ring, handle }, id) {
   along(mk(h, cyl(0.19, 0.21, 0.02), 0x000000, 0, AXIS, -0.085));
   for (let k = 0; k < 6; k++)
     along(mk(h, cyl(0.105, 0.105, 0.034), k % 2 ? WHITE : trim, 0, AXIS, 0.33 + k * 0.045));
-  rod(0.062, length - 0.2, STEEL, 0.5);
+  // The barrel stops short of the grip behind it.
+  rod(0.062, length - 0.64, STEEL, 0.5);
+  along(mk(h, cyl(0.066, 0.045, 0.05), trim, 0, AXIS, length - 0.12));
   // The motor pod rides on top, with a gauge the player can read.
   mk(h, box(0.17, 0.16, 0.34), WHITE, 0, 0.19, 0.42);
   mk(h, box(0.18, 0.05, 0.35), trim, 0, 0.12, 0.42);
@@ -375,6 +412,7 @@ export function toolModel(id, hands = true) {
           : [12, 16, 22].includes(id)
             ? wand(g, parts, id)
             : BUILD[id](g, parts);
-  addHand(g, z, hands, id === 0 ? 0.008 : 0.034);
+  g.grip = z;
+  if (hands) addHands(g, id, z, g.thick ?? 0.012);
   return g;
 }

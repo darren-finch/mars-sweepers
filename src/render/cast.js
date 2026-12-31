@@ -18,7 +18,6 @@ const WEAR = {
 };
 const BULK = { earth: 1.06, suit: 1.22, boss: 1 };
 export const POSES = {
-  grip: [62, 78, 55],
   rest: [24, 30, 20],
   open: [9, 12, 8],
   flat: [2, 4, 3],
@@ -36,7 +35,7 @@ export const POSES = {
 export function hand(
   parent,
   matrix,
-  { wear = 'suit', side = 'right', curl = 'rest', thumb, elbow, scale = 1 } = {},
+  { wear = 'suit', side = 'right', curl = 'rest', thumb, elbow, scale = 1, wrap } = {},
 ) {
   const [glove, cuff, sleeve, stripe] = WEAR[wear]();
   const bulk = BULK[wear] * scale;
@@ -55,7 +54,8 @@ export function hand(
     const reach = [0.96, 1.05, 1, 0.8][finger];
     let angle = 0;
     [0.044, 0.031, 0.024].forEach((size, k) => {
-      angle += (poses[finger][k] * PI) / 180;
+      if (wrap) angle = around(wrap, x * out, at, size * reach, angle, k);
+      else angle += (poses[finger][k] * PI) / 180;
       const way = v3(spread && poses[finger][0] < 20 ? x * 0.6 : 0, cos(angle), -sin(angle));
       const tip = at.clone().addScaledVector(way, size * reach);
       const mid = at.clone().add(tip).multiplyScalar(0.5);
@@ -64,9 +64,13 @@ export function hand(
     });
   }
   const [tx, ty, tz] = thumb ?? (poses[3][0] > 45 ? [0.034, 0.045, -0.045] : [0.052, 0.05, -0.012]);
-  const knuckle = [out * 0.058, 0.055, -0.016];
-  g.tube(glove, [out * 0.036, 0.022, -0.006], knuckle, 0.0155, 0.0135, 6);
-  g.tube(glove, knuckle, [out * tx, 0.055 + ty, tz], 0.0135, 0.0105, 6);
+  let knuckle = [out * 0.058, 0.055, -0.016],
+    nail = [out * tx, 0.055 + ty, tz];
+  if (wrap) [knuckle, nail] = thumbOver(wrap, out);
+  // The ball of the thumb, so it grows out of the palm instead of sticking to it.
+  g.tube(glove, [out * 0.026, 0.012, -0.008], [out * 0.04, 0.04, -0.014], 0.019, 0.017, 6);
+  g.tube(glove, [out * 0.036, 0.026, -0.01], knuckle, 0.0165, 0.0135, 6);
+  g.tube(glove, knuckle, nail, 0.0135, 0.0105, 6);
   if (!elbow) return g;
   const back = v3(...elbow).applyMatrix4(whole.clone().invert());
   const arm = back.length();
@@ -86,22 +90,75 @@ export function hand(
   return g;
 }
 
-// A fist around a handle that passes through a point. The knuckles face `back`.
-export function grip(parent, point, handle, elbow, back, { wear = 'suit', side = 'right', ...more } = {}) {
+/* A grip. The handle crosses the palm at a slant, as it does in a real fist, and every
+   finger closes until it touches. All of it is worked out in the hand's own axes. */
+
+const FINGER = 0.0105; // Half the thickness of a finger.
+const PALM = 0.018;
+
+// The middle of the handle under one finger. `x` counts towards the thumb.
+const middleOf = ({ r, lean }, x) => [0.08 + x * Math.tan(lean), -PALM - r];
+
+// Turn the next piece of a finger so that its end rests on the handle.
+const CLOSED = [0.75, 1.15, 0.75]; // How far each joint bends in a tight fist.
+function around(wrap, x, at, size, before, joint) {
+  const [y, z] = middleOf(wrap, x);
+  const [dy, dz] = [y - at.y, at.z - z];
+  const away = Math.hypot(dy, dz);
+  const reach = wrap.r + FINGER;
+  const cosine = (away ** 2 + size ** 2 - reach ** 2) / (2 * away * size);
+  const angle = Math.atan2(dz, dy) - Math.acos(max(-1, min(1, cosine)));
+  // Knuckles only bend one way, and only so far.
+  // Around something thin, a fist closes all the way.
+  const tight = max(0, min(1, 1.25 - wrap.r / 0.032));
+  return max(before + 0.12 + CLOSED[joint] * tight, min(before + 1.75, angle));
+}
+
+// Across the handle in a fist, or along it when the handle points out past the thumb.
+function thumbOver(wrap, out) {
+  const { r, lean } = wrap;
+  const along = min(1, lean / 0.7);
+  const reach = r + 0.0125;
+  const mix = (a, b) => a + (b - a) * along;
+  const near = middleOf(wrap, 0.05);
+  const far = middleOf(wrap, mix(0.03, 0.072));
+  return [
+    [out * mix(0.052, 0.056), near[0] - reach * mix(0.95, 0.8), near[1] + reach * mix(0.1, 0.62)],
+    [out * mix(0.026, 0.068), far[0] - reach * mix(0.45, 0.55), far[1] + reach * mix(-0.95, 0.84)],
+  ];
+}
+
+// A hand around a handle that passes through a point. The back of the hand faces `back`.
+// `handle` points out past the thumb. Without `exact` it may be turned end for end, so
+// that the fingers lead away from the elbow. `r` is the handle's radius, and `lean` is how
+// far it slants across the palm.
+export function grip(
+  parent,
+  point,
+  handle,
+  elbow,
+  back,
+  { wear = 'suit', side = 'right', r = 0.0145, lean = 0.3, exact = false, scale = 1, ...more } = {},
+) {
   const line = v3(...handle).normalize();
-  const fingers = v3(...point).sub(v3(...elbow));
-  fingers.addScaledVector(line, -fingers.dot(line)).normalize();
-  if (
-    line
-      .clone()
-      .cross(fingers)
-      .dot(v3(...back)) < 0
-  )
+  const top = v3(...back);
+  top.addScaledVector(line, -top.dot(line)).normalize();
+  const out = side === 'right' ? -1 : 1;
+  const across = top.clone().cross(line).multiplyScalar(out);
+  if (!exact && across.dot(v3(...point).sub(v3(...elbow))) < 0) {
     line.negate();
-  const matrix = axes([0, 0, 0], line, fingers, line.clone().cross(fingers));
-  const offset = v3(0, 0.108, -0.034).multiplyScalar(BULK[wear]).applyMatrix4(matrix);
+    across.negate();
+  }
+  const [c, s] = [cos(lean), sin(lean)];
+  const x = line.clone().multiplyScalar(c).addScaledVector(across, -s).multiplyScalar(out);
+  const y = line.clone().multiplyScalar(s).addScaledVector(across, c);
+  const matrix = axes([0, 0, 0], x, y, top);
+  const bulk = BULK[wear] * scale;
+  const wrap = { r: r / bulk, lean };
+  const [my, mz] = middleOf(wrap, 0);
+  const offset = v3(0, my, mz).multiplyScalar(bulk).applyMatrix4(matrix);
   matrix.setPosition(v3(...point).sub(offset));
-  return hand(parent, matrix, { wear, side, curl: 'grip', elbow, ...more });
+  return hand(parent, matrix, { wear, side, elbow, scale, wrap, ...more });
 }
 
 /* ---------- Limbs ---------- */
@@ -360,6 +417,7 @@ const EYES = {
     [-0.014, 0.044],
   ],
 };
+export const WHEELS = [-1, 1].flatMap(x => [-1, 1].map(y => [x * 0.25, y * 0.17])); // Where they touch.
 const SOCKET = 0.33; // Half the width of his body.
 
 // 1.35 m of helpfulness. `pose({...})` moves his eyes, arms and body. Hands are targets
@@ -512,6 +570,8 @@ const MOODS = {
   sly: [-0.14, 0.42, 1],
   blank: [0.02, 0.05, 0],
 };
+
+const WRIST = 1.1; // Radians.
 
 function bossHead(h) {
   h.tube('skin', [0, 0.01, -0.03], [0, 0.005, 0.07], 0.062, 0.058, 9);
@@ -724,14 +784,21 @@ export function bossModel({ mug = false, board = false } = {}) {
     part.quaternion.setFromRotationMatrix(along(way));
     part.scale.set(1, 1, way.length());
   };
-  function arm({ s, upper, sleeve, fore, knob }, target, curl, palm) {
+  // `way` is where the fingers point. A wrist only turns so far from its forearm.
+  function arm({ s, upper, sleeve, fore, knob }, target, curl, palm, way) {
     const shoulder = v3(s * 0.225, 0, 1.375);
-    const { joint, tip } = bend(shoulder.toArray(), target, [0.29, 0.26], [s * 0.9, 0.55, -0.6]);
+    // Elbows hang down and a little out, and never lead behind his back.
+    const { joint, tip } = bend(shoulder.toArray(), target, [0.29, 0.26], [s * 0.6, 0.2, -1]);
     stretch(upper, shoulder, joint);
     stretch(sleeve, shoulder, shoulder.clone().lerp(joint, 0.8));
     stretch(fore, joint, tip);
     knob.position.copy(joint);
     const ahead = tip.clone().sub(joint).normalize();
+    if (way) {
+      const goal = v3(...way).normalize();
+      const angle = ahead.angleTo(goal);
+      if (angle > 0.001) ahead.lerp(goal, min(1, WRIST / angle)).normalize();
+    }
     const up = v3(...palm);
     up.addScaledVector(ahead, -up.dot(ahead)).normalize();
     const matrix = axes(tip, ahead.clone().cross(up), ahead, up);
@@ -750,11 +817,13 @@ export function bossModel({ mug = false, board = false } = {}) {
     rightHand = 'rest',
     leftPalm = [0, 0, 1],
     rightPalm = [0, 0, 1],
+    leftWay,
+    rightWay,
   } = {}) => {
     for (const [name, face] of Object.entries(moods)) face.visible = name === mood;
     head.object.rotation.set(...nod, 'ZYX');
-    const held = arm(parts.left, left, leftHand, leftPalm);
-    const other = arm(parts.right, right, rightHand, rightPalm);
+    const held = arm(parts.left, left, leftHand, leftPalm, leftWay);
+    const other = arm(parts.right, right, rightHand, rightPalm, rightWay);
     if (cup) {
       cup.object.visible = rightHand === 'hold';
       cup.object.position.set(0, 0.12, -0.035).applyMatrix4(other);

@@ -4,6 +4,7 @@ import { VEHICLES } from '../data/kit.js';
 import { DEPOT, PROPS } from '../data/scenery.js';
 import { baseSolids } from '../world/bases.js';
 import { hubDocks } from '../world/depot.js';
+import { mediumRock, rockSize } from '../world/drifts.js';
 import { neighbours, regionAt } from '../world/grid.js';
 import { cellPoint } from '../world/lattice.js';
 import { landmarks } from '../world/props.js';
@@ -60,7 +61,7 @@ export function setParked(world, vehicles) {
   );
 }
 
-function solids(world, p, climbs) {
+function solids(world, p, climbs, above) {
   const found = [];
   const id = regionAt(world, ...p);
   for (const other of [id, ...neighbours(world, id)]) {
@@ -68,6 +69,9 @@ function solids(world, p, climbs) {
     if (built) found.push(...built);
     if (world.features[other] === 2 && !climbs)
       found.push({ centre: direction(world, other), radius: PROPS.large[world.biome[other]] });
+    const medium = climbs || above === Infinity ? 0 : mediumRock(world, other);
+    if (medium && above < rockSize(world.seed, other, false) * PROPS.mediumTall)
+      found.push({ centre: direction(world, other), radius: medium });
   }
   for (const v of parked.get(world) ?? []) if (gap(p, v.centre, world.radius) < v.radius + 8) found.push(v);
   for (const prop of world.solids ?? (world.solids = landmarks(world))) {
@@ -123,13 +127,14 @@ export function climbHeight(world, p) {
 }
 
 // Keep the player outside large rocks and landmarks. Terrain height never blocks.
-// Something that climbs only has to go around what has been built.
-export function block(world, from, next, climbs = false) {
+// Something that climbs only has to go around what has been built. `above` is how high
+// someone has jumped. Vehicles pass Infinity, because they drive over medium rocks.
+export function block(world, from, next, climbs = false, above = 0) {
   let p = next;
   const reach = LANDING.body;
   for (let pass = 0; pass < 3; pass++) {
     let moved = false;
-    for (const { centre, radius } of solids(world, p, climbs)) {
+    for (const { centre, radius } of solids(world, p, climbs, above)) {
       const out = pushOut(p, from, centre, radius + reach, world.radius);
       if (out !== p) {
         p = out;
