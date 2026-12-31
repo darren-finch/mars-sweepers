@@ -1,4 +1,4 @@
-import { BELT_SECTION, buildCost, BUILDINGS, DECKS, ITEMS, RECIPES } from '../data/factory.js';
+import { BELT_SECTION, buildCost, BUILDINGS, DECKS, ITEMS, RECIPES, isFixed } from '../data/factory.js';
 import { BUILD_KEYS } from '../data/interface.js';
 import { LANDING } from '../data/landing.js';
 import { ADVANCEMENTS } from '../data/progression.js';
@@ -68,7 +68,7 @@ const LAYOUT = {
 const tabs = [
   ...new Set(
     Object.keys(BUILDINGS)
-      .filter(kind => kind !== 'hub')
+      .filter(kind => !isFixed(kind))
       .map(kind => BUILDINGS[kind].category),
   ),
   'Layout',
@@ -109,7 +109,7 @@ function inBox(state, start, end, forward, withBelts) {
       [u, v].every((n, i) => n >= Math.min(0, corner[i]) - slack && n <= Math.max(0, corner[i]) + slack)
     );
   }
-  const found = state.colony.buildings.filter(b => b.kind !== 'hub' && b.cells.some(inside));
+  const found = state.colony.buildings.filter(b => !isFixed(b.kind) && b.cells.some(inside));
   if (withBelts) found.push(...state.colony.belts.filter(b => b.path.some(inside)));
   return found;
 }
@@ -118,7 +118,7 @@ function inBox(state, start, end, forward, withBelts) {
 function highlight(objects, shade) {
   return {
     buildings: objects
-      .filter(obj => obj.cells && obj.kind !== 'hub')
+      .filter(obj => obj.cells && !isFixed(obj.kind))
       .map(obj => ({ ...obj, colors: obj.cells.map(() => shade) })),
     belts: objects.filter(obj => obj.path).map(obj => ({ ...obj, shade })),
     colors: [],
@@ -230,7 +230,7 @@ export function createBuilder(hooks) {
   const maxMk = (kind = tool ?? chosen) => topMk(state.colony, kind);
   const byId = id =>
     state.colony.buildings.find(b => b.id === id) ?? state.colony.belts.find(b => b.id === id);
-  const catalogue = () => Object.keys(BUILDINGS).filter(kind => kind !== 'hub');
+  const catalogue = () => Object.keys(BUILDINGS).filter(kind => !isFixed(kind));
   const canUse = kind =>
     kind === 'link'
       ? unlocked(state.colony, 'launcher')
@@ -241,7 +241,7 @@ export function createBuilder(hooks) {
   const canRaise = () => moving === null && (tool === 'belt' || tool === 'ramp' || JUNCTIONS.includes(tool));
   const canRotate = () =>
     !ghost?.splice && (tool === 'paste' || moving !== null || (!!BUILDINGS[tool] && tool !== 'belt'));
-  const canUpgrade = obj => !!obj && obj.kind !== 'hub' && !obj.planned && obj.mk < maxMk(obj.kind);
+  const canUpgrade = obj => !!obj && !isFixed(obj.kind) && !obj.planned && obj.mk < maxMk(obj.kind);
   const isTouch = () => document.body.classList.contains('touch');
   const mouse = () => matchMedia('(pointer: fine)').matches && !isTouch();
   const pick = () =>
@@ -521,7 +521,7 @@ export function createBuilder(hooks) {
     light(source, 'outputs', 0);
     light(hit, 'inputs', -1);
     const buildings = [source, hit, gantryAt(spec.fromCell), gantryAt(spec.toCell)]
-      .filter(obj => obj && !obj.path && obj.kind !== 'hub')
+      .filter(obj => obj && !obj.path && !isFixed(obj.kind))
       .filter((obj, index, list) => list.findIndex(other => other.id === obj.id) === index)
       .map(obj => ({ ...obj, colors: obj.cells.map(() => 'green') }));
     const belts = [source, hit].filter(obj => obj?.path).map(obj => ({ ...obj, shade: 'green' }));
@@ -565,7 +565,7 @@ export function createBuilder(hooks) {
         ghost = previewLayout(state, player().blueprint, id, rotation);
       } else {
         if (!['move', 'copy', 'link'].includes(tool)) hit ??= aimed();
-        if (hit?.kind === 'hub') hit = null;
+        if (hit && isFixed(hit.kind)) hit = null;
         selected =
           press?.start != null && press.start !== id
             ? inBox(state, press.start, id, press.forward, tool === 'remove')
@@ -765,7 +765,7 @@ export function createBuilder(hooks) {
   function moveTool() {
     const obj = building();
     start('move');
-    if (obj && obj.kind !== 'hub') pickUp(obj);
+    if (obj && !isFixed(obj.kind)) pickUp(obj);
   }
 
   function beltTool() {
@@ -785,7 +785,7 @@ export function createBuilder(hooks) {
 
   function copyAimed() {
     const obj = aimed();
-    if (!obj || obj.kind === 'hub') return;
+    if (!obj || isFixed(obj.kind)) return;
     if (!obj.path) return run({ type: 'copy', ids: [obj.id] });
     chosen = 'belt';
     mk = obj.mk;

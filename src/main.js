@@ -1,5 +1,6 @@
 import { calm } from './core/util.js';
 import { PLANETS, BIOMES } from './data/planet.js';
+import { ACHIEVEMENTS } from './data/achievements.js';
 import { LANDING } from './data/landing.js';
 import { HAMMER, MONITOR } from './data/kit.js';
 import {
@@ -36,7 +37,8 @@ let mode = 'title',
   space = false,
   elapsed = 0,
   previous = 0,
-  lastSave = 0;
+  lastSave = 0,
+  frozen = false;
 const ui = createUI({
   choose,
   save,
@@ -45,6 +47,8 @@ const ui = createUI({
   erase,
   command,
   feedback,
+  cue: name => sound.cue(name),
+  onArrival: () => ui.arrive(state),
   view: () => view,
   removeWorld: deleteWorld,
   renameWorld,
@@ -105,10 +109,14 @@ function apply(snapshot) {
       Object.assign(event, { kind: event.type, type: 'achieved' });
   });
   for (const event of events) if (event.type === 'memo' || event.type === 'log') ui.memo(event);
-  if (events.some(event => event.type === 'founding')) ui.founding(state);
+  for (const event of events) {
+    if (event.type === 'flight') ui.flight(state, { ...event, host: !coop || coop.host });
+    // Ledger has a word for every achievement, and everyone who shares it hears him.
+    if (event.type === 'achieved' && event.kind === 'achievement')
+      ui.ledger(event.name, ACHIEVEMENTS.find(row => row.key === event.key).line);
+  }
   const milestone = event => event.type === 'achieved' || event.type === 'assigned';
-  // The ceremony starts its own music.
-  events.filter(event => !milestone(event) && event.type !== 'founding').forEach(feedback);
+  events.filter(event => !milestone(event) && event.type !== 'flight').forEach(feedback);
   ui.milestones(events.filter(milestone));
   if (notice) ui.message(notice);
 }
@@ -256,6 +264,7 @@ async function joinCoop(account, servers, code) {
   ui.update(state, false);
   ui.message('Invite code is on the Co-op page of the pause menu.');
   chat.show(true);
+  ui.arrive(state, { host: session.host });
   voice = createVoice({
     signal: (to, data) => session.signal(to, data),
     volume: () => settings.voice / 100,
@@ -349,10 +358,22 @@ function frame(now) {
   if (settings.fps) countFrame(now);
   const delta = Math.min(0.1, (now - previous) / 1000);
   previous = now;
-  if (!view || mode === 'loading' || document.hidden) return;
+  if (!view || frozen || mode === 'loading' || document.hidden) return;
   if (mode === 'title') {
     sound.update({ playing: false, music: true });
     view.draw(state, true, { yaw: calm ? 0 : delta * 0.045 }, true);
+    return;
+  }
+  // A story scene draws itself. A shared world carries on behind it.
+  if (ui.cinema.playing) {
+    if (coop) {
+      elapsed += delta * LANDING.hz;
+      const ticks = Math.floor(elapsed);
+      elapsed -= ticks;
+      coop.step(ticks, {}, ui.watching);
+    }
+    ui.story();
+    sound.update({ playing: false, music: false, state });
     return;
   }
   // Nobody can stop the clock for everyone else.
@@ -463,6 +484,31 @@ window.marsSweepers = {
   cue: sound.cue,
   announce: events => ui.milestones(events),
   toTitle: quit,
+  // The story, for tests and for photographing the storyboard.
+  arrive: options => ui.arrive(state, options),
+  flight: options => ui.flight(state, options),
+  get cinema() {
+    return ui.cinema;
+  },
+  get view() {
+    return view;
+  },
+  // Stops the game's own drawing while a tool draws by hand.
+  freeze(on) {
+    frozen = on;
+  },
+  // Where the Earth rocket would stand, for photographs of a world without one.
+  async rocketStandIn() {
+    const { placement } = await import('./sim/layout.js');
+    const { HOMEBOUND } = await import('./data/colonies.js');
+    const [x, z] = HOMEBOUND.spots[0];
+    const { radius } = state.world;
+    const at = [-x / radius, z / radius, 1];
+    const long = Math.hypot(...at);
+    const { cellAt } = await import('./world/lattice.js');
+    const place = placement(state, 'earth', cellAt(state.world, at.map(v => v / long)));
+    return { ...state.colony, buildings: [...state.colony.buildings, { ...place, kind: 'earth' }] };
+  },
   get coop() {
     return coop;
   },

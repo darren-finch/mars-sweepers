@@ -17,7 +17,7 @@ import {
   UPGRADE_COST,
 } from '../data/progression.js';
 import { BASES } from '../data/colonies.js';
-import { bringOnline } from './bases.js';
+import { bringOnline, raiseRocket } from './bases.js';
 import { park } from './fleet.js';
 import { hubSite } from './kit.js';
 import { stash } from './slots.js';
@@ -271,6 +271,7 @@ function grant(state, player, row) {
     if (row.command.type === 'advance' && !colony.advancements.includes(row.key))
       colony.advancements.push(row.key);
     if (row.base) bringOnline(state, row.base);
+    if (row.rocket && state.world.radius) raiseRocket(state);
     if (row.tool != null) own(player, row.tool);
     if (row.ability) player.abilities.push(row.ability);
     if (row.vehicle) {

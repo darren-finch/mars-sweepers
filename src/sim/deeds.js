@@ -1,6 +1,7 @@
 // What achievements need to know that nothing else keeps: how clean each sector is, who
 // has stood where, and how long the machines and the lights have kept going.
 // Lasting facts live on the colony or a contractor. Rolling ones start again on load.
+import { isFixed } from '../data/factory.js';
 import { DEEDS } from '../data/achievements.js';
 import { RAW_DUST, TOOLS } from '../data/kit.js';
 import { LANDING } from '../data/landing.js';
@@ -199,7 +200,7 @@ function longestLine(colony, { machines }) {
   };
   let steady = 0;
   for (const b of colony.buildings) {
-    if (b.planned || b.kind === 'hub') continue;
+    if (b.planned || isFixed(b.kind)) continue;
     if (isMachine(b.kind)) {
       if (!isBusy(b.id)) continue;
       steady++;

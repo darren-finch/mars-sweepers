@@ -1,5 +1,6 @@
 // Small windows for the outlying bases and the way between them, and the colony's
 // records: memos, recordings and statistics.
+import { isFixed } from '../data/factory.js';
 import { ACHIEVEMENTS, CATEGORIES, PAINTS, SUITS } from '../data/achievements.js';
 import { BASES } from '../data/colonies.js';
 import { LOGS } from '../data/memos.js';
@@ -134,11 +135,11 @@ const clock = s => {
 
 // Also the last screen of the ceremony, so it only says what a player can check.
 export function figures({ colony, world, players: [player], fleet }) {
-  const built = colony.buildings.filter(b => !b.planned && b.kind !== 'hub').length;
+  const built = colony.buildings.filter(b => !b.planned && !isFixed(b.kind)).length;
   const belts = colony.belts.reduce((n, b) => n + (b.planned ? 0 : b.path.length), 0);
   const robots = Object.values(fleet?.kinds ?? {}).reduce((n, kind) => n + kind.total, 0);
   return [
-    ['Time on the contract', clock(colony.founded?.time ?? colony.time)],
+    ['Time on Mars', clock(colony.promoted?.time ?? colony.time)],
     ['Regions clean', `${num(colony.finished)} of ${num(world.count)}`],
     ['Buildings standing', num(built)],
     ['Belts laid', `${num(belts)} m`],
@@ -231,7 +232,7 @@ export function createRecords({ close, watch, send }) {
     tabs: {
       achievements: 'Achievements',
       memos: 'Memos',
-      recordings: 'Recordings',
+      recordings: 'Survey logs',
       statistics: 'Statistics',
       colours: 'Colours',
     },
@@ -243,8 +244,8 @@ export function createRecords({ close, watch, send }) {
       recordings,
       statistics: ({ state, button }) =>
         `${figureList(state)}${
-          state.colony.founded
-            ? `<p></p>${button('Watch Founding Day again', { type: 'watch' }, { style: 'big' })}`
+          state.colony.promoted
+            ? `<p></p>${button('Watch your promotion again', { type: 'watch' }, { style: 'big' })}`
             : ''
         }`,
     },

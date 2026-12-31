@@ -1,15 +1,16 @@
 import { drawOf, POWER } from '../data/power.js';
 import { DEPOT } from '../data/scenery.js';
-import { clearPlans } from '../sim/construction.js';
-import { costOf, route } from '../sim/layout.js';
+import { clearPlans, digFootings } from '../sim/construction.js';
+import { costOf, route, STILTS } from '../sim/layout.js';
 import { initRobots } from '../sim/robots.js';
 import { depotDocks, dockPair } from '../world/depot.js';
+import { coverOf } from '../world/cover.js';
 import { cellPoint } from '../world/lattice.js';
 
 // Version 9 rebuilt every region and put buildings on a 1 m grid. Nothing from
 // before it can be converted, so older saves are deleted when the game opens.
 // Later versions must convert from here instead.
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 const OLDEST = 9;
 
 export const isRetired = ({ version }) => !(version >= OLDEST);
@@ -136,6 +137,33 @@ function openBases({ colony }) {
     row.total ??= colony.hub[item] || 0;
 }
 
+// Version 16 is the BCI story, and dust that never lies under anything solid. Everyone
+// who was already on Mars has arrived, so nobody is sent back to Earth to start again.
+function startPosting(state) {
+  const { world, colony, players } = state;
+  for (const player of players) player.seen = { ...player.seen, opening: true };
+  // Founding Day is gone. A finished planet can still build the rocket and fly home.
+  delete colony.founded;
+  if (!world.features) return;
+  for (const [id, mask] of world.masks) {
+    const cover = coverOf(world, id);
+    if (!cover) continue;
+    let units = 0;
+    for (let i = 0; i < mask.length; i++) {
+      if (cover.covered[i]) mask[i] = 0;
+      units += mask[i];
+    }
+    // The last speck stays, so that whoever sweeps it is still paid for the region.
+    if (world.remaining[id] && cover.open)
+      world.remaining[id] = Math.max(1, Math.round((units * 65535) / (cover.open * 255)));
+  }
+  // Nothing built before now may be left standing on dust.
+  state.footings = (colony.buildings ?? []).filter(b => !b.planned && b.kind !== 'hub' && !STILTS.includes(b.kind));
+  state.changed ??= new Set();
+  state.samples ??= new Map();
+  digFootings(state);
+}
+
 export function upgrade(state) {
   if (state.version === 9) fitDeposits(state);
   if (state.colony.depotOffsets) state.world.depotOffsets = state.colony.depotOffsets;
@@ -148,6 +176,7 @@ export function upgrade(state) {
   // it has already earned, which needs the finished planet and not just the save.
   // Version 15 drops unpaid plans. A building now goes down only when the hub can pay.
   if (state.version < 15) clearPlans(state);
+  if (state.version < 16) startPosting(state);
   state.version = SAVE_VERSION;
   return state;
 }

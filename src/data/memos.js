@@ -1,4 +1,5 @@
-// Everything Ledger has to say, and the colonists' audio logs.
+// Everything Ledger files as a memo, and the survey logs. His spoken lines are in
+// data/story.js.
 
 export const MEMO = {
   // Seconds between memos, so two good moments never talk over each other.
@@ -9,6 +10,7 @@ export const MEMO = {
 
 // A memo is sent once its question (see sim/tally.js) reaches the number beside it.
 // Its key is saved, so reword freely but never change the question or the number.
+// The key is also the line's permanent id, for whoever records his voice one day.
 const memo = (kind, key, n, title, text) => ({
   key: `${kind}:${key ?? ''}:${n}`,
   ask: [kind, key],
@@ -23,15 +25,15 @@ export const MEMOS = [
     'hours',
     null,
     0,
-    'Welcome aboard',
-    'Your equipment budget has been approved. It is the toothbrush. Please sign for it.',
+    'Welcome to Mars',
+    'Your equipment budget has been approved. It is the toothbrush. Start with the dust outside the door and stop when you run out of planet.',
   ),
   memo(
     'finished',
     null,
     1,
-    'Plot 1: clean',
-    'Blue survey lines mean a plot has passed inspection. I have started a list. It is a long list.',
+    'Plot one is clean',
+    'Only the rest of the planet to go. Scan to see the survey lines around it. I believe in you. On paper.',
   ),
   memo(
     'has',
@@ -45,7 +47,7 @@ export const MEMOS = [
     'scrubber',
     1,
     'Equipment review',
-    'The toothbrush has been reclassified as heritage equipment. Congratulations on the promotion.',
+    'The toothbrush has been reclassified as heritage equipment. It is the only promotion I can authorise.',
   ),
   memo(
     'finished',
@@ -164,7 +166,7 @@ export const MEMOS = [
     'storms',
     1,
     'Weather notice',
-    'A storm is crossing the site. Finished plots will not be affected. Unfinished ones will be smug about it.',
+    'Mars is trying to bury the site again. Finished plots stay clean. Unfinished ones will be smug about it.',
   ),
   memo(
     'finds',
@@ -192,21 +194,21 @@ export const MEMOS = [
     null,
     50,
     'Fifty plots',
-    'I tried to order a cake. The nearest bakery is on another planet and has stopped answering.',
+    'I tried to order a cake. The bakery quoted eleven months for delivery and asked which door to use.',
   ),
   memo(
     'finished',
     null,
     100,
     'One hundred plots',
-    'You could now see your work from orbit, if anybody were up there. I am fairly sure nobody is.',
+    'You could now see your work from orbit, if anybody at head office owned a telescope.',
   ),
   memo(
     'hours',
     null,
     1,
     'Break entitlement',
-    'You have earned a ten-minute break. The coffee is older than the contract but still legally coffee.',
+    'You have earned a ten-minute break. The coffee is older than your contract but still legally coffee.',
   ),
 
   // Foundry.
@@ -338,7 +340,7 @@ export const MEMOS = [
     null,
     250,
     'Regional manager',
-    'Two hundred and fifty plots. I have promoted you to regional manager. The region is all of them.',
+    'Two hundred and fifty plots. I recommended you for regional manager. The regions were in favour. Head office was at lunch.',
   ),
   memo(
     'finds',
@@ -359,7 +361,7 @@ export const MEMOS = [
     null,
     3,
     'Quarterly report',
-    'I have sent Earth our quarterly report. They have not objected.',
+    'I have sent head office our quarterly report. They replied “who is this”.',
   ),
 
   // Quarry.
@@ -368,7 +370,7 @@ export const MEMOS = [
     null,
     2,
     'Quarry open',
-    'The plans show four bases, not one. I am now tracking the other three. They are being tracked very still.',
+    'The blueprints show four depots, not one. I am now tracking the other three. They are being tracked very still.',
   ),
   memo(
     'has',
@@ -411,21 +413,21 @@ export const MEMOS = [
     1,
     1,
     'Westgate located',
-    'I have found Westgate, by which I mean that you did. The door is stuck and somebody left a note.',
+    'I have found Westgate, by which I mean that you did. The survey crew left the door stuck and a note about the door.',
   ),
   memo(
     'online',
     1,
     1,
     'Westgate online',
-    'Westgate answered on the first ring, after eleven years. It asked whether the storm was over. I said nearly.',
+    'Westgate answered on the first ring, after eleven years. It asked for its survey results. I said nearly.',
   ),
   memo(
     'mine',
     'rides',
     1,
     'Transit survey',
-    'Thank you for riding the colony pod. Rate your journey from one to five. I have entered a five.',
+    'Thank you for riding the pod. Rate your journey from one to five. I have entered a five.',
   ),
   memo(
     'mine',
@@ -502,8 +504,8 @@ export const MEMOS = [
     'logs',
     null,
     1,
-    'Found recordings',
-    'You have found an audio log. I have not listened to it. I have listened to it nine times.',
+    'Survey log found',
+    'You have found a survey log. I have not read it. I have read it nine times.',
   ),
   memo(
     'finds',
@@ -563,7 +565,7 @@ export const MEMOS = [
     2,
     1,
     'Eastreach located',
-    'Eastreach is under there. The power plans are intact. So is the seating plan for a dinner in year two.',
+    'Eastreach is under there. The power plans are intact. So is a sign-up sheet for a quiz night.',
   ),
   memo(
     'online',
@@ -577,7 +579,7 @@ export const MEMOS = [
     'tower',
     1,
     'Transmission towers',
-    'It is always day somewhere on Mars. Now we can send it the bill.',
+    'It is always day somewhere on Mars. We have simply never been invited.',
   ),
   memo(
     'has',
@@ -612,8 +614,8 @@ export const MEMOS = [
     'phase',
     null,
     11,
-    'Colony wired',
-    'Every switch in the colony now does something. I have found the one for the doorbell.',
+    'Depot wired',
+    'Every switch in the depot now does something. I have found the one for the doorbell.',
   ),
   memo(
     'share',
@@ -643,8 +645,20 @@ export const MEMOS = [
     'Belongings',
     'Fifteen finds. I have started writing the owners’ names on the labels. It seemed right.',
   ),
-  memo('logs', null, 8, 'Archive', 'Eight recordings filed. They laugh a good deal, in the early ones.'),
-  memo('hours', null, 10, 'Unpaid invoice', 'I have chased Earth again. This time I said “please”.'),
+  memo(
+    'logs',
+    null,
+    8,
+    'Archive',
+    'Eight survey logs filed. They laugh a good deal, in the early ones.',
+  ),
+  memo(
+    'hours',
+    null,
+    10,
+    'Your promotion',
+    'I have asked head office about it again. This time I said “please”.',
+  ),
 
   // Frostline and the end.
   memo(
@@ -652,7 +666,7 @@ export const MEMOS = [
     null,
     4,
     'Frostline crossed',
-    'The frost plant is running. The poles are open. Wrap up warm, and mind the penguins. That was a joke.',
+    'The frost plant is running. The Earth rocket is a Frostline form, so I have started filling it in. Wrap up warm.',
   ),
   memo(
     'has',
@@ -675,21 +689,33 @@ export const MEMOS = [
     'Heat aura',
     'Dust now melts away as you approach. I know somebody in accounts like that.',
   ),
-  memo('has', 'fabricator', 1, 'Fabricator', 'It makes homes. Real ones. I have read the brochure twice.'),
-  memo('made', 'habitat', 1, 'First home', 'One habitat module, two bedrooms. I have put a mat outside.'),
+  memo(
+    'has',
+    'fabricator',
+    1,
+    'Fabricator',
+    'It makes habitat modules. Two bedrooms and a view. I have read the brochure twice.',
+  ),
+  memo(
+    'made',
+    'habitat',
+    1,
+    'First module',
+    'One habitat module. I have put a mat outside.',
+  ),
   memo(
     'found',
     3,
     1,
     'The Vault',
-    'They are all here. Every bunk is green. I must remind you of Clause 14, and I must remind myself.',
+    'Every survey BCI ever filed is down here, in the cold and in order. I may need a moment.',
   ),
   memo(
     'online',
     3,
     1,
     'Vault online',
-    'The uplink works and the sleepers are stable. I counted them. I counted them again, for fun.',
+    'The uplink works. I counted the core samples. I counted them again, for fun.',
   ),
   memo(
     'has',
@@ -745,7 +771,7 @@ export const MEMOS = [
     null,
     75,
     'Three quarters',
-    'I have drafted the occupancy certificate. It is only a draft. I have only framed it once.',
+    'I have drafted your promotion form. It is only a draft. I have only framed it once.',
   ),
   memo(
     'share',
@@ -759,14 +785,14 @@ export const MEMOS = [
     null,
     95,
     'Preparations',
-    'I have ordered breakfast for everyone. I will be making it. I have no arms. Details to follow.',
+    'I have booked time in the boss’s calendar. He accepted, so he has not read it.',
   ),
   memo(
     'share',
     null,
     98,
     'Nearly there',
-    'I have tested the alarm clock. It works. I turned it off very quickly.',
+    'I have been practising the word “congratulations”. It still sounds like a system error, but a warm one.',
   ),
   memo(
     'share',
@@ -779,16 +805,22 @@ export const MEMOS = [
     'finds',
     null,
     20,
-    'Going home',
-    'Twenty finds, all labelled. They will want these back in the morning.',
+    'Finders keepers',
+    'Twenty finds, all labelled. Head office says finders keepers. It also says it keeps the finder.',
   ),
-  memo('logs', null, 16, 'Voices', 'Sixteen recordings. I know all of them by their footsteps now.'),
+  memo(
+    'logs',
+    null,
+    16,
+    'Handwriting',
+    'Sixteen survey logs. I know all of them by their handwriting now.',
+  ),
   memo(
     'logs',
     null,
     24,
     'Complete archive',
-    'That is every recording. Nobody says goodbye in any of them. I checked. They say “see you in the morning”.',
+    'That is every log. None of them says what BCI wants the dust for. I checked under “dust”. I checked under “why”.',
   ),
   memo(
     'research',
@@ -813,22 +845,37 @@ export const MEMOS = [
   ),
   memo('hours', null, 20, 'Long service', 'Long service award: one brush. It has a ribbon on it.'),
   memo(
-    'founded',
+    'has',
+    'earthRocket',
+    1,
+    'Ride home',
+    'The Earth rocket is standing outside Landfall. It flies home, not to Venus. Clean the planet, then we can collect that promotion.',
+  ),
+  memo(
+    'share',
+    null,
+    100,
+    'Spotless',
+    'The whole planet. I looked for a spot you had missed. I looked for quite a while. The Earth rocket is your way home.',
+  ),
+  memo(
+    'promoted',
     null,
     1,
-    'Occupancy certificate',
-    'Site: Mars. Condition: clean. Signed: Ledger. Thank you. You can put the brush down now.',
+    'Super Senior Janitor',
+    'I have updated the name plate on your locker. You do not have a locker. I have updated the paperwork for the locker.',
   ),
 ];
 
-// Six for each base. Landfall's turn up with the lost property. The others are on
-// recorders among the ruins. The place in this list is the permanent save id.
+// Six for each base, by the crew who surveyed Mars for BCI. Landfall's turn up with the
+// lost property. The others are on recorders among the ruins. The place in this list is
+// the permanent save id.
 const log = (base, who, text) => ({ base, who, text });
 export const LOGS = [
   log(
     0,
     'Ines, survey',
-    'Day one. We have a roof, a kettle and a view. Tomas has drawn a line on the floor and called it the kitchen.',
+    'Day one. We have a roof, a kettle and a view. Head office sent the site plan. It is one sheet, and it is round.',
   ),
   log(
     0,
@@ -838,7 +885,7 @@ export const LOGS = [
   log(
     0,
     'Ines, survey',
-    'I pegged out plot one this morning. Forty thousand to go. Ledger says there’s no rush. It’s only a planet.',
+    'I pegged out plot one this morning. Forty thousand to go. I asked where the site ends. They said “where it starts”.',
   ),
   log(
     0,
@@ -869,7 +916,7 @@ export const LOGS = [
   log(
     1,
     'Mara, weather',
-    'The radio is all hiss. I read the children the forecast anyway. “Dust, with a chance of Tuesday.”',
+    'Head office wants the dust weighed as well as measured. I asked what for. They sent a bigger set of scales.',
   ),
   log(
     1,
@@ -879,7 +926,7 @@ export const LOGS = [
   log(
     1,
     'Mara, weather',
-    'The pods still run. We’re all going to the Vault. I’ve left the barometer on the hook. I’ll want it back.',
+    'We’re moving to the next depot along. I’ve left the barometer on the hook. I’ll want it back.',
   ),
   log(
     2,
@@ -889,12 +936,12 @@ export const LOGS = [
   log(
     2,
     'Sanne, power',
-    'I did the sums with Dr Okafor. Awake, we have eleven months. Asleep, we have about as long as we like.',
+    'Quiz night. The last question was “what is BCI actually for”. Nobody got it. Bram works there and he didn’t get it.',
   ),
   log(
     2,
     'Bram, contracts',
-    'Clause fourteen. Nobody is to be woken until the whole site is certified clean. I put it in so nobody would have to breathe this.',
+    'New instruction from head office. The survey is finished when the site is clean. I asked them to read that back to me.',
   ),
   log(
     2,
@@ -904,81 +951,49 @@ export const LOGS = [
   log(
     2,
     'Bram, contracts',
-    'I’ve ordered a contractor. One. It was that or a second kettle. Ledger filled in the form, and it’s very proud.',
+    'I’ve ordered a janitor. One. It was that or a second kettle. The form came with an assistant to help fill in the form.',
   ),
   log(
     2,
     'Sanne, power',
-    'Everything points at the Vault now. One little light, for as long as the ice holds. Night, Eastreach.',
+    'I’ve pointed everything at the Vault. One little light, for as long as the ice holds. Night, Eastreach.',
   ),
   log(
     3,
     'Dr Okafor, medical',
-    'The pods are warm to begin with, like a bath. I’ve told everyone that. I’ve no idea whether it’s true.',
+    'It’s minus ninety outside and we’re filing paper. I’ve prescribed everybody a biscuit.',
   ),
   log(
     3,
     'Jonah, foundry',
-    'My lad asked if we’d dream. I said only of breakfast. He’s written down what he wants, in order.',
+    'A core from every plot on Mars, all in racks. My lad would say it’s a lot of mud. He’d be right.',
   ),
   log(
     3,
     'Mara, weather',
-    'Last look outside. It’s all one colour. I thought I’d be frightened, and I’m mostly just tired. It’s been a long week.',
+    'Last look outside. It’s all one colour. I thought I’d be frightened, and I’m mostly just tired. It’s been a long posting.',
   ),
   log(
     3,
     'Bram, contracts',
-    'To the contractor: we don’t know your name. We’re sorry about the toothbrush. There was a weight limit.',
+    'To the janitor: we don’t know your name. We’re sorry about the toothbrush. There was a weight limit.',
   ),
   log(
     3,
     'Ines, survey',
-    'I left the pegs in. All of them. If you find a blue line, that was me. Follow it round and you’ll get home.',
+    'I left the pegs in. All of them. If you scan and find a blue line, that was me. Follow it round and you’ll get home.',
   ),
   log(
     3,
     'Dr Okafor, medical',
-    'That’s everyone in. I’m the last one up. It’s very quiet. Ledger, would you get the lights? See you in the morning.',
+    'That’s everyone aboard, and I’m the last one out. It’s very quiet. If you find this: the kettle’s in the second drawer.',
   ),
 ];
 
 export const LOG = {
-  // One recording comes with every so many buried objects, until Landfall's six are found.
+  // One log comes with every so many buried objects, until Landfall's six are found.
   everyFind: 3,
   // Metres to walk up to a recorder, and how far it stands from the middle of its dome.
   reach: 2.4,
   stand: 5.2,
-};
-
-// The scene at the end. Seconds for each line, over the colonists walking out.
-export const FOUNDING = {
-  lines: [
-    ['Every region on Mars is clean.', 5],
-    ['Clause 14 is satisfied. Ledger turns on the lights.', 6],
-    ['Good morning.', 5],
-  ],
-  credits: [
-    ['Survey', 'Ines, who left the pegs in'],
-    ['Stores', 'Tomas, reunited with one sock'],
-    ['Weather', 'Mara, cautiously optimistic'],
-    ['Foundry', 'Jonah, and a machine that sticks in second'],
-    ['Power', 'Sanne, already polishing something'],
-    ['Contracts', 'Bram, who is sorry about the toothbrush'],
-    ['Medical', 'Dr Okafor, last to bed, first up'],
-    ['Occupancy certificate', 'Ledger'],
-    ['Cleaning', 'You'],
-    ['Models', 'Space Kit and Factory Kit by Kenney'],
-    ['Recorded sound', 'Sonniss GDC Game Audio Bundle'],
-  ],
-  reply: {
-    title: 'Message from Earth',
-    text: 'We have received your eleven years of reports. Please find our invoice attached.',
-    bill: [
-      ['One toothbrush', 'returned used'],
-      ['One planet, cleaning of', 'not itemised'],
-      ['Late reply fee', 'waived, as it was ours'],
-    ],
-    total: 'Payable in dust. We hear you have some.',
-  },
 };

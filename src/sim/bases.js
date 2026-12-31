@@ -1,11 +1,12 @@
-// The three buried bases, the rocket works, and the day the contract ends.
-import { BASE, BASES, ROCKET } from '../data/colonies.js';
+// The three buried bases, the rocket works, and the rocket that takes you home.
+import { BASE, BASES, HOMEBOUND, ROCKET } from '../data/colonies.js';
 import { BUILDINGS, FACTORY } from '../data/factory.js';
 import { LANDING } from '../data/landing.js';
 import { siteIndex } from '../world/bases.js';
-import { cellOf, footprint } from '../world/lattice.js';
-import { direction, dot, mix, cross } from '../world/surface.js';
-import { settle } from './construction.js';
+import { cellAt, cellOf, cellPoint, footprint } from '../world/lattice.js';
+import { direction, dot, mix, cross, unit } from '../world/surface.js';
+import { digFootings, settle } from './construction.js';
+import { placement, refusal } from './layout.js';
 import { count } from './tally.js';
 
 const metres = (world, p, id) => Math.hypot(...mix(p, direction(world, id), 1, -1)) * world.radius;
@@ -56,9 +57,61 @@ export function initBases(state) {
   const { world, colony } = state;
   colony.basesFound ??= [];
   colony.satellites ??= 0;
-  colony.founded ??= null;
+  colony.promoted ??= null;
   for (let site = 1; site < 4; site++)
     if (!world.remaining[world.sites[site].id]) discover(state, world.sites[site].id, true);
+  if (colony.creative && !colony.advancements.includes('earthRocket')) colony.advancements.push('earthRocket');
+  if (colony.advancements.includes('earthRocket')) raiseRocket(state);
+}
+
+/* The Earth rocket */
+
+export const homebound = colony => colony.buildings.find(b => b.kind === 'earth');
+
+// The first clear ground near Landfall. An older colony may have built all around it.
+function launchSite(state) {
+  const { world } = state;
+  for (let ring = 0; ring < HOMEBOUND.rings; ring++)
+    for (const [x, z] of HOMEBOUND.spots) {
+      const further = 1 + (ring * HOMEBOUND.step) / Math.hypot(x, z);
+      const p = unit([(-x * further) / world.radius, (z * further) / world.radius, 1]);
+      const place = placement(state, 'earth', cellAt(world, p));
+      if (!refusal(place)) return place;
+    }
+  return null;
+}
+
+export function raiseRocket(state) {
+  const { colony } = state;
+  if (homebound(colony)) return;
+  const place = launchSite(state);
+  if (!place) return;
+  const { cell, cells, region, regions } = place;
+  const rocket = { id: colony.nextId++, kind: 'earth', cell, cells, region, regions, rotation: 0, mk: 1 };
+  Object.assign(rocket, { input: [], output: {}, cost: {}, planned: false });
+  colony.buildings.push(rocket);
+  (state.footings ??= []).push(rocket);
+  digFootings(state);
+  colony.layoutVersion++;
+  settle(state);
+}
+
+// Every region clean, and someone at the hatch. The first flight earns the promotion.
+// After that the rocket only tells the story again, to whoever asks.
+export function flyHome(state, player) {
+  const { world, colony } = state;
+  const rocket = homebound(colony);
+  if (!rocket) throw new Error('There is no rocket to fly home in.');
+  const away = Math.hypot(...mix(player.p, cellPoint(world, rocket.cell), 1, -1)) * world.radius;
+  if (player.vehicle != null || away > HOMEBOUND.board) throw new Error('Walk up to the rocket first.');
+  if (!colony.promoted && colony.finished < world.count)
+    throw new Error('It flies when every region on Mars is clean.');
+  const first = !colony.promoted;
+  if (first) {
+    colony.promoted = { time: colony.time, by: player.id };
+    count(colony, 'promoted');
+  }
+  state.events.push({ type: 'flight', first, ...(first ? {} : { player: player.id }) });
 }
 
 // Standing by the controls of a base that has been uncovered but not restored.
@@ -107,10 +160,5 @@ function launchSatellites(state) {
 }
 
 export function tickBases(state) {
-  const { world, colony } = state;
-  if (colony.ticks % (LANDING.hz / FACTORY.hz) === 0) launchSatellites(state);
-  if (colony.founded || colony.finished < world.count || !isOnline(colony, 3)) return;
-  colony.founded = { time: colony.time };
-  count(colony, 'founded');
-  state.events.push({ type: 'founding' });
+  if (state.colony.ticks % (LANDING.hz / FACTORY.hz) === 0) launchSatellites(state);
 }

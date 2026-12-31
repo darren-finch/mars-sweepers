@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDINGS, buildCost, goods, ITEMS, RECIPES } from '../src/data/factory.js';
+import { BUILDINGS, buildCost, goods, ITEMS, RECIPES, isFixed } from '../src/data/factory.js';
 import { TOOLS, VEHICLES } from '../src/data/kit.js';
 import { ACTIONS } from '../src/data/interface.js';
 import { BIOMES, PLANETS } from '../src/data/planet.js';
@@ -61,7 +61,7 @@ test('every recipe is acyclic and uses known goods and buildings', () => {
 
 test('all construction and Mk upgrades have positive resource costs', () => {
   for (const [kind, rule] of Object.entries(BUILDINGS)) {
-    if (kind === 'hub') continue;
+    if (isFixed(kind)) continue;
     for (let mk = rule.tier; mk <= 5; mk++) {
       const cost = Object.entries(buildCost(kind, mk));
       assert.ok(cost.length, kind);

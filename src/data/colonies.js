@@ -1,4 +1,4 @@
-// The outlying bases, the pods between them and the end of the contract.
+// The outlying bases, the pods between them, and the two kinds of rocket.
 
 // Same order as world.sites. `key` is the advancement that brings a base online.
 export const BASES = [
@@ -52,6 +52,25 @@ export const ROCKET = {
   // The rocket works has to stand this close to the Vault's uplink, in metres.
   reach: 130,
   liftoffSeconds: 14,
+};
+
+// The Earth rocket stands on the nearest free ground to Landfall. Metres from the hall to
+// the first places tried, in the depot's own axes (x is west, z is north), then how much
+// further out each later ring is.
+export const HOMEBOUND = {
+  spots: [
+    [-19, -19],
+    [-26, 8],
+    [2, -27],
+    [-8, 30],
+    [27, 24],
+    [24, -24],
+    [31, 2],
+  ],
+  step: 9,
+  rings: 40,
+  // How close to the hatch you must stand to fly home.
+  board: 9,
 };
 
 // The map marks what is left once this much of the planet is clean.

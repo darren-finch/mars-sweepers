@@ -7,6 +7,7 @@ import { BASE, BASE_STATIONS, LANDFALL_POD, LAST_REGIONS, ROCKET } from '../data
 import { baseDocks, baseNear, baseSpot } from '../world/bases.js';
 import { climbHeight } from '../sim/collide.js';
 import { createBases } from './bases.js';
+import { createHome } from './home.js';
 import { createRide } from './ride.js';
 import { createSkyWorks } from './sky-works.js';
 import { depotDocks } from '../world/depot.js';
@@ -16,7 +17,7 @@ import { beltAt, buildingAt } from '../sim/layout.js';
 import { regionAt } from '../world/grid.js';
 import { cellAt, cellGround, cellOf } from '../world/lattice.js';
 import { direction, heightAt, corners, centre, unit } from '../world/surface.js';
-import { scene, present, cam, halo } from './renderer.js';
+import { cam, halo, present, scene, sun, display } from './renderer.js';
 import { createPlanet } from './planet-lod.js';
 import { globePins } from './globe.js';
 import { createScenery, walkingHeight } from './scenery.js';
@@ -61,6 +62,7 @@ const PICK = {
     receiver: 3.1,
     pad: 3.1,
     rocket: 12,
+    earth: 12,
   },
 };
 
@@ -83,7 +85,10 @@ export function createView(world) {
   const robots = createRobots(world, root, planet.relief);
   const bases = createBases(world, root);
   const skyWorks = createSkyWorks(world, root);
+  const home = createHome(world, root);
   const ride = createRide();
+  let staged = null, // A story scene that has borrowed the camera.
+    talking = false;
   let covered = []; // What hung on the helmet before the pod door closed.
   let showRegions = false;
   let scanning = false,
@@ -361,17 +366,26 @@ export function createView(world) {
     mesh.material.map?.dispose();
     mesh.material.dispose();
   }
+  // Put away what hangs in front of the player's eyes, or bring it back.
+  function cover(hide) {
+    if (!hide) {
+      for (const child of covered) child.visible = true;
+      covered = [];
+      return;
+    }
+    const seen = cam.children.filter(c => !c.isLight && c.visible && c !== ride.group);
+    covered = [...new Set([...covered, ...seen])];
+    for (const child of covered) child.visible = false;
+  }
   // Inside a pod there is only the tunnel.
   function rideAlong(player) {
     const inside = !inOrbit && ride.update(player.ride);
     root.visible = !inside;
     if (!inside) {
-      for (const child of covered) child.visible = true;
-      covered = [];
+      cover(false);
       return false;
     }
-    if (!covered.length) covered = cam.children.filter(c => !c.isLight && c.visible && c !== ride.group);
-    for (const child of covered) child.visible = false;
+    cover(true);
     floor = undefined;
     present();
     return true;
@@ -406,6 +420,7 @@ export function createView(world) {
     observer.p = focus?.p ?? player.p;
     crew.update(state, orbit);
     bases.update(state, orbit, observer);
+    home.update(state, orbit, talking, !!staged);
     const share = state.colony.finished / world.count;
     const pulse = calm ? 1 : 0.8 + 0.2 * Math.sin(performance.now() / 500);
     planet.glow(share >= LAST_REGIONS && share < 1 ? pulse : 0);
@@ -446,10 +461,30 @@ export function createView(world) {
         flashes.splice(i, 1);
       }
     }
-    present();
+    if (!staged) return present();
+    cover(true);
+    ring.visible = false;
+    staged({ root, show: present });
   }
   return {
     draw,
+    // Lend the camera to a story scene, or take it back with null.
+    stage(show) {
+      if (!show && staged) {
+        cover(false);
+        cam.position.set(0, 0, 0);
+        cam.fov = display.fov;
+        cam.updateProjectionMatrix();
+        sun.shadow.needsUpdate = true;
+      }
+      staged = show;
+    },
+    greet: home.greet,
+    arrive: home.arrive,
+    talk(on) {
+      if (on && !talking) home.wave();
+      talking = on;
+    },
     pick,
     highlightPorts(id) {
       lookId = id;
@@ -500,6 +535,7 @@ export function createView(world) {
       bases.dispose();
       skyWorks.dispose();
       for (const child of covered) child.visible = true;
+      home.dispose();
       ride.dispose();
       pins.dispose();
       disposeMesh(ring);

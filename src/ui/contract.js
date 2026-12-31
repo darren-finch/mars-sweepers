@@ -4,12 +4,16 @@ import { FACTORY, goods, ITEMS } from '../data/factory.js';
 import { HAMMER, MONITOR, TOOLS, VEHICLES } from '../data/kit.js';
 import { ROBOT } from '../data/robots.js';
 import { STATIONS } from '../data/scenery.js';
+import { BRIEFING, chat, FIRST_GOAL, LINES, WELCOME } from '../data/story.js';
+import { hatchFrame, rampFrame } from '../render/home.js';
+import { HOME } from '../render/story.js';
+import { hourAt } from '../world/clock.js';
 import { equipment } from '../sim/kit.js';
 import { BASE_STATIONS, LANDFALL_POD } from '../data/colonies.js';
 import { stopsOf } from '../sim/transit.js';
 import { createControlsPanel, createRecallPanel, createRecords, createTransitPanel } from './base-panels.js';
-import { createFounding } from './founding.js';
-import { createMemoCards } from './memo-card.js';
+import { createCinema } from './cinema.js';
+import { createDialogue } from './dialogue.js';
 import { createLab } from './lab-panel.js';
 import { createMonitor } from './monitor-panel.js';
 import { createShop } from './shop-panel.js';
@@ -123,8 +127,10 @@ export function createUI({
   command,
   view,
   feedback,
+  cue,
   removeWorld,
   renameWorld,
+  onArrival,
   shared = () => null,
   coop,
   together = () => null,
@@ -166,30 +172,98 @@ export function createUI({
     controls: createControlsPanel({ send: command, close, site: () => controlSite }),
     transit: createTransitPanel({ send: command, close }),
     recall: createRecallPanel({ send: command, close }),
-    records: createRecords({ send: command, close, watch: () => startFounding(latest) }),
+    records: createRecords({ send: command, close, watch: () => startStory('home', latest) }),
   };
   let controlSite = 0; // The dark base whose controls are open.
-  const cards = createMemoCards();
-  const founding = createFounding({
-    view,
-    cue: name => feedback({ type: name }),
-    close: () => {
+  const dialogue = createDialogue({ cue });
+  const cinema = createCinema({
+    dialogue,
+    cue,
+    onEnd() {
       overlay = '';
-      setOrbit(false);
+      if (playing) setOrbit(false);
     },
   });
-  // Everything else makes way for the last day.
-  function startFounding(state) {
-    if (!playing || founding.playing) return;
+  const aloud = (id, more) => ({ ...LINES[id], id, ...more });
+
+  // A story scene. Everything else makes way for it.
+  function startStory(name, state, then) {
+    if (!playing || cinema.playing) return;
     latest = state;
+    const { world, colony } = state;
+    const frame =
+      name === 'opening' ? rampFrame(player(), world.radius, HOME) : hatchFrame(world, colony);
+    if (!frame) return then?.();
     if (inOrbit) orbit();
     menu.forceClose();
     close(false);
-    overlay = 'founding';
+    overlay = 'story';
     controls.setMode('off');
     get('hud').hidden = true;
-    founding.start(state);
+    milestones.hold(true);
+    cinema.start(name, {
+      state,
+      view: view(),
+      frame,
+      then() {
+        milestones.hold(false);
+        then?.();
+      },
+    });
   }
+  const seen = scene => attempt({ type: 'seen', scene });
+
+  // The first minutes on Mars. The host has just been sent here. Everyone else joins a
+  // crew that is already at work, so they only meet Ledger.
+  function arrive(state, { host = true } = {}) {
+    latest = state;
+    const p = player();
+    if (p.seen?.opening) return;
+    if (state.colony.creative) return seen('opening');
+    if (host)
+      return startStory('opening', state, () => {
+        seen('opening');
+        view()?.arrive(p);
+      });
+    seen('opening');
+    view().greet(p);
+    dialogue.now(WELCOME.map(id => aloud(id)));
+  }
+  // Somebody has flown the Earth rocket home.
+  function flight(state, { first, host = true }) {
+    if (host) return startStory('home', state, () => seen('home'));
+    if (first) startStory('crew', state);
+  }
+
+  // Ledger in the hall: a joke, and the whole briefing for whoever wants it.
+  const heard = new Map();
+  function talkToLedger() {
+    if (dialogue.place === 'face') return dialogue.more ? brief() : dialogue.press();
+    const { world, colony, storm } = latest;
+    const line = chat(
+      {
+        hour: hourAt(colony, player().p),
+        share: colony.finished / world.count,
+        storm,
+        robots: latest.fleet?.robots?.length ?? 0,
+        level: colony.level,
+        promoted: !!colony.promoted,
+      },
+      heard,
+    );
+    heard.set(line.id, (heard.get(line.id) ?? 0) + 1);
+    cue('ledgerHello');
+    dialogue.now([
+      { ...line, more: { label: `${isTouch() ? '' : `${cap('interact')} `}Hear the briefing`, run: brief }, hold: 5200 },
+    ]);
+  }
+  const brief = () => dialogue.now(BRIEFING.map(id => aloud(id)));
+  function boardRocket() {
+    const { colony, world } = latest;
+    if (colony.promoted || colony.finished >= world.count) return attempt({ type: 'flyHome' });
+    dialogue.now([aloud('rocket.dusty')]);
+  }
+
   const inventory = createInventory({ send: command, close });
   const site = createSitePanel({ send: command, close, feedback });
   const fresh = []; // Parts of the HUD that just got a new goal.
@@ -233,7 +307,7 @@ export function createUI({
     else if (overlay === 'focus') {
       get('returnView').hidden = true;
       view().focus(null);
-    } else if (overlay === 'founding') return;
+    } else if (overlay === 'story') return;
     else stations[overlay].hide();
     overlay = '';
     setOrbit(inOrbit);
@@ -493,8 +567,8 @@ export function createUI({
     playing = busy = false;
     worlds = saved;
     milestones.clear();
-    cards.clear();
-    founding.stop();
+    cinema.stop();
+    dialogue.clear();
     close(false);
     menu.forceClose();
     setOrbit(false);
@@ -539,6 +613,7 @@ export function createUI({
     loading(world.size);
     try {
       await choose({ world: world.id });
+      onArrival();
     } catch {
       busy = false;
       enableChoices();
@@ -563,6 +638,7 @@ export function createUI({
         creative,
         name: get('worldName').value,
       });
+      onArrival();
     } catch {
       busy = false;
       enableChoices();
@@ -746,6 +822,13 @@ export function createUI({
   // One or two short sentences about what is in front of the player.
   function lookLines(b) {
     const name = b.path ? 'belt' : siteName(b).toLowerCase();
+    if (b.kind === 'earth') {
+      const { colony, world } = latest;
+      if (colony.promoted) return ['{interact} Fly home again.', 'The boss will be thrilled.'];
+      return colony.finished >= world.count
+        ? ['{interact} Fly home.', 'Every region on Mars is clean.']
+        : ['The Earth rocket flies when every region is clean.', `${whole(colony.finished)} of ${whole(world.count)} are.`];
+    }
     if (b.planned) return [`This ${name} is waiting for supplies.`];
     const now = latest.sites?.find(s => s.id === b.id) ?? {};
     const problem = problemOf(now.reason);
@@ -814,6 +897,7 @@ export function createUI({
     if (p.vehicle != null) return { words: 'get out', run: () => attempt({ type: 'drive', vehicle: null }) };
     if (!look) return null;
     if (look.station) {
+      if (look.station === 'ledger') return { words: 'talk to Ledger', run: talkToLedger };
       if (look.station === 'map') return { words: 'open the planet map', run: orbit };
       if (look.station === 'brew') return { words: 'drink a coffee', run: () => attempt({ type: 'brew' }) };
       if (look.station === 'bed')
@@ -835,6 +919,10 @@ export function createUI({
     }
     const obj = siteById(look.id);
     if (!obj || obj.kind === 'hub' || obj.kind === 'hopper') return null;
+    if (obj.kind === 'earth') {
+      const ready = latest.colony.promoted || latest.colony.finished >= latest.world.count;
+      return { words: ready ? 'fly home' : 'ask about the rocket', run: boardRocket };
+    }
     if (obj.kind === 'pad' && !obj.planned)
       return { words: 'choose where to ride', run: () => panel('transit') };
     return { words: `open the ${obj.path ? 'belt' : siteName(obj).toLowerCase()}`, run: () => panel('site') };
@@ -962,7 +1050,7 @@ export function createUI({
     if (latest.progress.goal?.ready) return 'Head to Landfall. There is something waiting for you.';
     return colony.finished > (colony.yard ?? 1)
       ? 'Sweep more dust. Every finished region pays salvage.'
-      : 'Sweep the dust outside Landfall.';
+      : 'Hold {leftClick} to sweep. Keep the ring on orange dust.';
   }
 
   // The three nearest achievements. The rows stay put, so only their words change.
@@ -993,7 +1081,9 @@ export function createUI({
 
   function updateGoals({ progress, colony, world, players: [p] }) {
     const { goal } = progress;
-    const next = goalLine(goal, { used: p.modules.length, slots: colony.level });
+    // The very first job is said the way a person would say it.
+    const newcomer = !colony.advancements.length && colony.finished <= (colony.yard ?? 1) && (goal?.share ?? 0) < 0.25;
+    const next = newcomer ? FIRST_GOAL : goalLine(goal, { used: p.modules.length, slots: colony.level });
     write('nextUnlock', next);
     get('goalBar').hidden = !goal || goal.action !== 'buy';
     get('goalBar').value = goal?.share ?? 0;
@@ -1017,7 +1107,8 @@ export function createUI({
     if (!playing) return;
     if (inOrbit !== orbitMode) setOrbit(orbitMode);
     latest = state;
-    if (founding.playing) return founding.update(state);
+    if (cinema.playing) return;
+    view().talk(dialogue.place === 'face');
     if (menu.isOpen) return;
     const { world, colony, target, storm, inventory: inv } = state;
     const p = player();
@@ -1107,8 +1198,15 @@ export function createUI({
     setInvite,
     message,
     milestones: milestones.add,
-    memo: cards.add,
-    founding: startFounding,
+    memo: dialogue.radio,
+    ledger: (title, text) => dialogue.say({ who: 'ledger', title, text }),
+    arrive,
+    flight,
+    // Draws one frame of a story scene, if one is playing.
+    story: cinema.update,
+    get cinema() {
+      return cinema;
+    },
     read: controls.read,
     afterDraw: builder.frame,
     update,

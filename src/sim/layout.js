@@ -1,5 +1,5 @@
 // Pure queries shared by the hammer's preview and the authoritative worker.
-import { BELT_SECTION, BUILDINGS, buildCost, DECKS, SLOTS } from '../data/factory.js';
+import { BELT_SECTION, BUILDINGS, buildCost, DECKS, isFixed, SLOTS } from '../data/factory.js';
 import { DEPOT, PROPS } from '../data/scenery.js';
 import { LAUNCHER } from '../data/power.js';
 import { BASES } from '../data/colonies.js';
@@ -20,7 +20,7 @@ import { direction, dot, mix, unit } from '../world/surface.js';
 
 export function unlocked(colony, kind) {
   const rule = BUILDINGS[kind];
-  if (!rule || kind === 'hub') return false;
+  if (!rule || isFixed(kind)) return false;
   if (colony.creative) return true;
   return (
     rule.tier <= colony.level + 1 && (!rule.advancement || colony.advancements.includes(rule.advancement))
@@ -248,12 +248,13 @@ const sides = {
   pad: [[], []],
   // Satellites leave upwards.
   rocket: [[3], []],
+  earth: [[], []],
 };
 // Which sides take goods in and which send them out.
 export const mouthsOf = kind => sides[kind] ?? [[3], [0]];
 // A building can drop onto a belt when goods can enter it and leave again.
 export const INSERTABLE = Object.keys(BUILDINGS).filter(kind => {
-  if (kind === 'hub' || kind === 'belt') return false;
+  if (isFixed(kind) || kind === 'belt') return false;
   const [ins, outs] = mouthsOf(kind);
   return ins.length > 0 && outs.length > 0;
 });

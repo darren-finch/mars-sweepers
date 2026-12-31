@@ -1,4 +1,4 @@
-// A whole small planet, from the toothbrush to Founding Day. Every unlock, delivery and
+// A whole small planet, from the toothbrush to the ride home. Every unlock, delivery and
 // pod ride is a real command. Only the sweeping and the factory are shortened: regions
 // are cleared whole with the best tool owned, and goods cost exactly their recipes.
 import assert from 'node:assert/strict';
@@ -10,10 +10,11 @@ import { compress, restoreState, snapshotState } from '../src/save/pack.js';
 import { clearRegions } from '../src/sim/brush.js';
 import { tickColony } from '../src/sim/colony.js';
 import { act, begin } from '../src/sim/commands.js';
-import { isOnline } from '../src/sim/bases.js';
+import { homebound, isOnline } from '../src/sim/bases.js';
 import { progressView } from '../src/sim/progression.js';
 import { basePoint } from '../src/world/bases.js';
 import { generate } from '../src/world/generate.js';
+import { cellPoint } from '../src/world/lattice.js';
 import { direction } from '../src/world/surface.js';
 
 function contractor(world) {
@@ -80,7 +81,7 @@ function contractor(world) {
   return { state, player, events, trips, beds, tick, sweep, stock, command, goTo };
 }
 
-test('a small planet can be played from start to Founding Day', async () => {
+test('a small planet can be played from start to the promotion', async () => {
   const world = generate(0);
   const run = contractor(world);
   const { state, player, events, stock, command, goTo } = run;
@@ -130,7 +131,7 @@ test('a small planet can be played from start to Founding Day', async () => {
   // The unlocks leave most of the planet's dust for the factory.
   const share = colony.finished / world.count;
   assert.ok(share < 0.6, `${Math.round(share * 100)}% of the planet went on unlocks`);
-  assert.equal(colony.founded ?? null, null);
+  assert.equal(colony.promoted, null);
 
   const saved = await restoreState(await compress(snapshotState(state)));
   assert.deepEqual(saved.colony.advancements, colony.advancements);
@@ -139,6 +140,8 @@ test('a small planet can be played from start to Founding Day', async () => {
   run.sweep(Array.from({ length: world.count }, (_, id) => id).filter(id => world.remaining[id]));
   command({ type: 'step', ticks: 10, input: {} });
   assert.equal(colony.finished, world.count);
-  assert.ok(colony.founded);
-  assert.equal(events.filter(event => event.type === 'founding').length, 1);
+  player.p = cellPoint(world, homebound(colony).cell);
+  command({ type: 'flyHome' });
+  assert.ok(colony.promoted);
+  assert.equal(events.filter(event => event.type === 'flight').length, 1);
 });

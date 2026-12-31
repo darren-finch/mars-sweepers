@@ -21,13 +21,13 @@ scene.environment = skyReflection(ren);
 scene.fog = new T.FogExp2(0xd9a37a, 0.0045);
 
 // Set from the pause menu. See SETTINGS in src/data/interface.js.
-const display = { resolution: 100, shadows: 'high', glow: true };
+export const display = { resolution: 100, shadows: 'high', glow: true, fov: 72 };
 const post = createPost(ren);
 // Every picture of the game goes through here.
 export const present = (what = scene, eye = cam) => post.render(what, eye, display.glow);
 
 export function configure({ fov, brightness, resolution, shadows, glow = true }) {
-  Object.assign(display, { resolution, shadows, glow });
+  Object.assign(display, { resolution, shadows, glow, fov });
   cam.fov = fov;
   ren.toneMappingExposure = (EXPOSURE * brightness) / 100;
   sun.castShadow = shadows !== 'off';

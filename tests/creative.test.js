@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BUILDINGS, ITEMS } from '../src/data/factory.js';
+import { BUILDINGS, ITEMS, isFixed } from '../src/data/factory.js';
 import { HAMMER, MONITOR, TOOLS, VEHICLES } from '../src/data/kit.js';
 import { LANDING } from '../src/data/landing.js';
 import { ADVANCEMENTS, RESEARCH } from '../src/data/progression.js';
@@ -32,13 +32,13 @@ test('a creative world unlocks every tool, vehicle, building and research line',
     );
   for (const item of Object.keys(ITEMS)) assert.ok(colony.hub[item] > 0, item);
   for (const kind of Object.keys(BUILDINGS)) {
-    if (kind === 'hub') continue;
+    if (isFixed(kind)) continue;
     assert.equal(unlocked(colony, kind), true, kind);
   }
   player.owned.push(HAMMER);
   act(s, { type: 'equip', id: 1, tool: HAMMER });
   const home = cellOf(world, world.sites[0].id);
-  const cell = walk(world, home, 1, 28).cell;
+  const cell = walk(world, home, 1, 48).cell;
   world.remaining.fill(0);
   act(s, { type: 'build', id: 1, kind: 'rocket', cell, mk: 5 });
   assert.equal(colony.buildings.at(-1).kind, 'rocket');

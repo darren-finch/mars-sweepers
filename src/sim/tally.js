@@ -38,7 +38,7 @@ const QUESTIONS = {
     colony.vehicles.reduce((n, v) => n + (!kind || v.kind === kind ? 1 : 0), 0),
   launched: ({ colony }) => colony.launched || 0,
   hours: ({ colony }) => colony.time / 3600,
-  founded: ({ colony }) => +!!colony.founded,
+  promoted: ({ colony }) => +!!colony.promoted,
   // Counted as they happen: by the colony, or by one contractor.
   tally: ({ colony }, player, key) => tallied(colony, key),
   mine: (state, player, key) => tallied(player, key),

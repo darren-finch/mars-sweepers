@@ -23,12 +23,13 @@ export function createMilestones({ cue, assigned }) {
   node.innerHTML = '<b></b><span></span>';
   document.body.append(node);
   let queue = [],
+    held = false, // A story scene is on. The banners wait for it.
     timer;
 
   function next() {
     clearTimeout(timer);
     timer = undefined;
-    const event = queue.shift();
+    const event = held ? null : queue.shift();
     if (floats && node.matches(':popover-open')) node.hidePopover();
     node.hidden = true;
     if (!event) return;
@@ -49,7 +50,12 @@ export function createMilestones({ cue, assigned }) {
       queue = arrange([...queue, ...events]);
       if (timer === undefined) next();
     },
+    hold(on) {
+      held = on;
+      if (!on && timer === undefined) next();
+    },
     clear() {
+      held = false;
       queue = [];
       next();
     },

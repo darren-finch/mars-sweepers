@@ -1,5 +1,6 @@
 // What one contractor's screen needs to know about the world. The browser worker
 // and the co-op server both use this, so the interface never sees a difference.
+import { isFixed } from '../data/factory.js';
 import { HANDLING } from '../data/inventory.js';
 import { LANDING } from '../data/landing.js';
 import { beltReporter } from '../render/belt-stream.js';
@@ -56,7 +57,7 @@ const BELT_KEYS = [
 // are reported. Belts are not buildings, so an open belt panel asks for its own.
 function nearbySites({ world, colony }, player, watch) {
   const sites = colony.buildings
-    .filter(b => b.kind !== 'hub' && !b.planned)
+    .filter(b => !isFixed(b.kind) && !b.planned)
     .filter(b => {
       if (b.id === watch) return true;
       const p = siteOf(world, b);
@@ -92,7 +93,7 @@ export function createObserver() {
         logs: colony.logs,
         basesFound: colony.basesFound,
         satellites: colony.satellites,
-        founded: colony.founded,
+        promoted: colony.promoted,
         paint: colony.paint,
         finished: colony.finished,
         yard: colony.yard,

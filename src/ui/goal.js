@@ -1,7 +1,6 @@
 // Every goal as a plain sentence. No drawing here, so the wording can be tested.
 import { DUST, goods, ITEMS } from '../data/factory.js';
 import { LEVELS } from '../data/progression.js';
-import { BASES } from '../data/colonies.js';
 import { ACHIEVEMENTS, DEEDS, targetOf } from '../data/achievements.js';
 
 const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
@@ -39,20 +38,23 @@ function searchLine(name, { metres, way, share }) {
   return `Find ${name}. It is buried ${away} to the ${way}.`;
 }
 
+// After the last colony project: clean the planet, then go home.
+function homeLine({ promoted, buildings, finished }, count) {
+  if (promoted) return { title: 'Super Senior Janitor', detail: 'Mars is clean. Keep building.', share: 1 };
+  if (finished < count)
+    return {
+      title: 'Clean the planet',
+      detail: `${num(finished)} of ${num(count)} regions are clean.`,
+      share: finished / count,
+    };
+  return buildings?.some(b => b.kind === 'earth')
+    ? { title: 'The ride home', detail: 'The Earth rocket is ready beside Landfall.', share: 1 }
+    : { title: 'The ride home', detail: 'Mars is clean. Build the Earth rocket at the research lab.', share: 1 };
+}
+
 // The long-term goal, for the bar at the top of the screen.
 export function projectLine({ phase }, colony, count) {
-  const vault = colony.buildings?.some(b => b.kind === 'hub' && b.site === 3);
-  if (colony.founded)
-    return { title: 'The colony is awake', detail: 'Every region on Mars is clean.', share: 1 };
-  if (!phase)
-    return {
-      title: 'Founding Day',
-      detail:
-        colony.finished >= count && !vault
-          ? `Every region is clean, but ${BASES[3].name} is still dark. Turn its power on.`
-          : `${num(colony.finished)} of ${num(count)} regions are clean.`,
-      share: colony.finished / count,
-    };
+  if (!phase) return homeLine(colony, count);
   const rows = Object.entries(phase.cost);
   const share =
     rows.reduce((sum, [item, n]) => sum + Math.min(1, (phase.delivered[item] || 0) / n), 0) / rows.length;
@@ -106,7 +108,7 @@ export function milestoneText(event) {
       };
     const pay = event.salvage ? ` ${num(event.salvage)} salvage is in the hub.` : '';
     const prize = row.suit ? ' You won a suit colour.' : row.paint ? ' You won depot paint.' : '';
-    return { title: `Achievement: ${name}`, text: `${row.line}${pay}${prize}`, cue: 'award' };
+    return { title: `Achievement: ${name}`, text: `${pay}${prize}`.trim() || 'It is on the records screen.', cue: 'award' };
   }
   if (kind === 'level') return { title: `${name} is open!`, text: `${event.reward}.`, cue: 'celebrate' };
   if (type === 'assigned') {

@@ -177,7 +177,7 @@ test('the colony bar names the level, the phase and what is delivered, then coun
   assert.ok(Math.abs(line.share - 0.21) < 1e-9);
   colony.level = 4;
   const last = projectLine(progressView(state, player), colony, world.count);
-  assert.equal(last.title, 'Founding Day');
+  assert.equal(last.title, 'Clean the planet');
   assert.equal(last.detail, '1 of 42,252 regions are clean.');
 });
 

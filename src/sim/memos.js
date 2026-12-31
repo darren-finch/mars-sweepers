@@ -1,4 +1,4 @@
-// Ledger's memos and the colonists' recordings: when each one turns up, and which
+// Ledger's memos and the survey crew's logs: when each one turns up, and which
 // have been read. The words are in data/memos.js.
 import { LANDING } from '../data/landing.js';
 import { LOG, LOGS, MEMO, MEMOS } from '../data/memos.js';

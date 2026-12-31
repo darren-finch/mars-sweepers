@@ -1,4 +1,4 @@
-import { BUILDINGS, DECKS, ITEMS, RECIPES } from '../data/factory.js';
+import { BUILDINGS, DECKS, ITEMS, RECIPES, isFixed } from '../data/factory.js';
 import { ROBOT } from '../data/robots.js';
 import { refund, withinReach } from './inventory.js';
 import { FLAGS } from '../world/generate.js';
@@ -113,7 +113,7 @@ function activate(state, obj) {
 }
 
 // Clear the dust from under whatever has just been put down.
-function digFootings(state) {
+export function digFootings(state) {
   for (const b of state.footings?.splice(0) ?? [])
     digOut(state, cellPoint(state.world, b.cell), BUILDINGS[b.kind].size / 2 + FOOTING);
 }
@@ -282,7 +282,7 @@ function rests(belt, { kind, cells, cell, deck }) {
 function remove(state, ids, stock) {
   const { colony } = state;
   const remove = new Set(ids);
-  for (const b of colony.buildings) if (b.kind === 'hub') remove.delete(b.id);
+  for (const b of colony.buildings) if (isFixed(b.kind)) remove.delete(b.id);
   const footings = [];
   const buildings = new Set();
   colony.buildings = colony.buildings.filter(b => {
@@ -331,7 +331,7 @@ function relay(belt, line) {
 function relocate(state, { target, cell, rotation }) {
   const { colony, world } = state;
   const obj = colony.buildings.find(b => b.id === target);
-  check(obj && obj.kind !== 'hub', 'Choose a building to move.');
+  check(obj && !isFixed(obj.kind), 'Choose a building to move.');
   check(
     !['bridge', 'ramp'].includes(obj.kind) || !colony.belts.some(b => rests(b, obj)),
     'Remove the belts running through this first.',
@@ -410,7 +410,7 @@ function link({ world, colony }, { target, to = null }) {
 }
 
 function copy({ world, colony }, ids) {
-  const group = colony.buildings.filter(b => b.kind !== 'hub' && ids.includes(b.id));
+  const group = colony.buildings.filter(b => !isFixed(b.kind) && ids.includes(b.id));
   check(group.length, 'Select at least one building.');
   const [first] = group;
   const buildings = group.map(
@@ -511,7 +511,7 @@ export function construct(state, player, command) {
       break;
     case 'remove': {
       const stock = {};
-      const gone = colony.buildings.filter(b => b.kind !== 'hub' && ids.includes(b.id)).flatMap(b => b.cells);
+      const gone = colony.buildings.filter(b => !isFixed(b.kind) && ids.includes(b.id)).flatMap(b => b.cells);
       const lines = colony.belts.filter(b => ids.includes(b.id)).flatMap(b => b.path);
       remove(state, ids, stock);
       refund(state, player, stock);
@@ -536,7 +536,7 @@ export function construct(state, player, command) {
     case 'configure':
     case 'upgrade': {
       const obj = colony.buildings.find(b => b.id === target) ?? colony.belts.find(b => b.id === target);
-      check(obj && obj.kind !== 'hub', 'Choose a machine or belt.');
+      check(obj && !isFixed(obj.kind), 'Choose a machine or belt.');
       if (type === 'upgrade') {
         upgrade(colony, obj);
         report('upgrade', obj.cells ?? obj.path);

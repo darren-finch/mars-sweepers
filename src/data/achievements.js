@@ -51,7 +51,7 @@ export const SUITS = {
   basalt: { name: 'Basalt', cloth: 0x4a4651, trim: 0xf2b632 },
   frost: { name: 'Frost', cloth: 0xcfe9f7, trim: 0x2f8fe0 },
   sock: { name: 'Lost sock', cloth: 0xe9a9b8, trim: 0x57c9d3 },
-  gold: { name: 'Founding gold', cloth: 0xe0b04a, trim: 0xf4efe9 },
+  gold: { name: 'Ride home gold', cloth: 0xe0b04a, trim: 0xf4efe9 },
 };
 export const PAINTS = {
   standard: { name: 'Company blue', trim: null, base: null },
@@ -411,7 +411,7 @@ add(
   1,
   60,
   'Clear the middle of the Vault.',
-  'They are all asleep. Walk softly.',
+  'Eleven years of filing. Walk softly.',
   { level: 4 },
 );
 add(
@@ -421,7 +421,7 @@ add(
   1,
   120,
   'Bring the Vault back online.',
-  'Heating restored. Nobody has stirred.',
+  'Heating restored. The paperwork has stopped shivering.',
   { level: 4 },
 );
 add(
@@ -875,7 +875,7 @@ add(
   50000,
   400,
   'Produce {n} kW.',
-  'You could be seen from Earth, if Earth were looking.',
+  'You could be seen from Earth, if head office were looking.',
   { level: 4, unit: ' kW' },
 );
 add(
@@ -951,12 +951,12 @@ add(
 );
 add(
   'founding',
-  'Founding Day',
-  ['founded'],
+  'Ride Home',
+  ['built', 'earth'],
   1,
   500,
-  'Wake the colonists.',
-  'Population: 341. I am including you.',
+  'Build the Earth rocket.',
+  'It has one seat and one direction. I have packed you a sandwich.',
   { level: 4, suit: 'gold' },
 );
 add(
@@ -1024,8 +1024,8 @@ add(
   ['logs'],
   1,
   15,
-  'Find your first recording.',
-  'I did not listen to it. I transcribed it.',
+  'Find your first survey log.',
+  'I did not read it. I filed it. Then I read it.',
 );
 add(
   'fullStory',
@@ -1033,8 +1033,8 @@ add(
   ['logs'],
   24,
   250,
-  'Find all {n} recordings.',
-  'Now you know everything they knew. Sleep well.',
+  'Find all {n} survey logs.',
+  'Now you know everything they knew. They did not know much.',
   { level: 4 },
 );
 add(

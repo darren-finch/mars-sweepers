@@ -16,7 +16,7 @@ const COMMANDS = new Set(
     'brew bed ride recall slot drive store take select equip unequip moveItem pack drop pickUp upgradeBag ' +
     'advance research upgradeKit project pauseItem recallVehicle ' +
     'build route remove move copy paste configure upgrade link ' +
-    'buyRobot upgradeFleet fleetAuto moveCrew wear paint'
+    'buyRobot upgradeFleet fleetAuto moveCrew wear paint flyHome seen'
   ).split(' '),
 );
 

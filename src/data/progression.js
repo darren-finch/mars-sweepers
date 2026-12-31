@@ -423,7 +423,7 @@ export const ADVANCEMENTS = [
     ),
     base(
       3,
-      'The last hub, at the south pole. The colonists are asleep here, and the satellite uplink still works.',
+      'The last hub, at the south pole. BCI’s survey archive is here, and the satellite uplink still works.',
       { concrete: 120, circuit: 80, water: 200 },
       'melter',
     ),
@@ -434,6 +434,17 @@ export const ADVANCEMENTS = [
       { habitat: 6, core: 20, concrete: 200 },
       'vault',
     ),
+    {
+      ...blueprint(
+        'earthRocket',
+        'Earth rocket',
+        'Your ride home, on its own pad beside Landfall. It flies when every region on Mars is clean.',
+        { frame: 240, glass: 300, circuit: 200, hydrogen: 300, habitat: 2 },
+        'fabricator',
+        true,
+      ),
+      rocket: true,
+    },
     vehicle(
       'titan',
       'Titan harvester',

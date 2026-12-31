@@ -40,7 +40,7 @@ test('music has its own quieter setting and every working building has a differe
   const music = fields.find(f => f.id === 'music');
   assert.equal(music.min, 0);
   assert.ok(music.value > 0 && music.value < fields.find(f => f.id === 'effects').value);
-  const kinds = Object.keys(BUILDINGS).filter(k => !['hub', 'bridge', 'belt', 'ramp'].includes(k));
+  const kinds = Object.keys(BUILDINGS).filter(k => !['hub', 'earth', 'bridge', 'belt', 'ramp'].includes(k));
   assert.deepEqual(Object.keys(VOICES).sort(), kinds.sort());
   assert.equal(new Set(kinds.map(k => JSON.stringify(VOICES[k]))).size, kinds.length);
 });

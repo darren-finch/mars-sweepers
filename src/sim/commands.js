@@ -1,3 +1,4 @@
+import { SCENES } from '../data/story.js';
 import { LANDING as rules } from '../data/landing.js';
 import { CREATIVE, JETS, KIT, RAW_DUST, TOOLS, VEHICLES } from '../data/kit.js';
 import { ITEMS } from '../data/factory.js';
@@ -15,7 +16,7 @@ import { carrierOf, equipment, radiusBonus, ready, recharge, slot, tierBonus } f
 import { colonyCommand, deposit, initColony, ship, tickColony } from './colony.js';
 import { handleGoods } from './inventory.js';
 import { block, blocked, openBases } from './collide.js';
-import { initBases, tickBases } from './bases.js';
+import { flyHome, initBases, tickBases } from './bases.js';
 import { initMemos, tickMemos } from './memos.js';
 import { count } from './tally.js';
 import { dressCommand, initAchievements, tickAchievements } from './achievements.js';
@@ -121,6 +122,7 @@ export function begin(world, saved, meta = {}) {
   initAchievements(state);
   for (const player of players) {
     player.charge ??= 0;
+    player.seen ??= {};
     player.vehicleKind = carrierOf(colony, player).kind ?? null;
   }
   return state;
@@ -569,6 +571,13 @@ export function act(state, command) {
       return ride(state, player, command.to);
     case 'recall':
       return recall(state, player, command.to);
+    case 'flyHome':
+      return flyHome(state, player);
+    case 'seen':
+      // Which scenes this contractor has watched or skipped, so none plays twice.
+      if (!SCENES.includes(command.scene)) throw new Error('Unknown scene.');
+      player.seen = { ...player.seen, [command.scene]: true };
+      return;
     case 'brew':
     case 'bed':
       return breakRoom(state, player, command.type);
@@ -692,7 +701,7 @@ export function predict({ world, colony }, player, input, ticks, pressed = true)
 export function enlist(state, player) {
   const { world, colony, players } = state;
   const isNew = !player.p;
-  if (isNew) Object.assign(player, { tool: 0, owned: [0], tank: 0, cargo: {} });
+  if (isNew) Object.assign(player, { tool: 0, owned: [0], tank: 0, cargo: {}, seen: {} });
   players.push(player);
   initColony(state);
   if (isNew) visit(world, player, 'landfall');

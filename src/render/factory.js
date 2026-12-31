@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { BUILDINGS } from '../data/factory.js';
+import { BUILDINGS, isFixed } from '../data/factory.js';
 import { LANDING } from '../data/landing.js';
 import { SCENERY } from '../data/scenery.js';
 import { docksOf, endsOf } from '../sim/layout.js';
@@ -298,7 +298,7 @@ export function createFactory(world, root, relief) {
         for (const dock of inputs) port(b, dock, false, shade, near);
         for (const dock of outputs) port(b, dock, true, shade, near);
       }
-      if (b.kind === 'hub') continue; // The hall itself belongs to base camp.
+      if (isFixed(b.kind)) continue; // The hall and the Earth rocket have models of their own.
       const raised = (b.deck ?? 1) - 1;
       const matrix = stand(b.cell, b.rotation, raised);
       const live = !shade && distance <= SCENERY.beltDetail;

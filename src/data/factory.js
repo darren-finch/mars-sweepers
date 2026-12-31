@@ -121,6 +121,9 @@ function machine(name, tier, advancement, description, power, size) {
   return building(name, tier, advancement, description, size, power, 'Production');
 }
 
+// The depot itself. Nobody can build, move or take these down.
+export const isFixed = kind => kind === 'hub' || kind === 'earth';
+
 export const BUILDINGS = {
   hub: building(
     'Hub',
@@ -128,6 +131,16 @@ export const BUILDINGS = {
     null,
     'Hold E at the hub station to unload every tool and your backpack into shared storage.',
     3,
+    'No',
+    'Colony',
+  ),
+  // Put down beside Landfall by its advancement, never with the hammer.
+  earth: building(
+    'Earth rocket',
+    5,
+    'earthRocket',
+    'Your ride home. It flies when every region on Mars is clean.',
+    9,
     'No',
     'Colony',
   ),
@@ -335,6 +348,7 @@ for (const { machine, inputs } of Object.values(RECIPES))
 // Each blueprint must be buildable without any of its own products.
 const baseCost = {
   hub: {},
+  earth: {},
   belt: { red: 2 },
   hopper: { red: 20 },
   kiln: { red: 30 },

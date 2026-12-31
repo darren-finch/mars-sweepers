@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BASE, BASE_STATIONS, BASES } from '../src/data/colonies.js';
+import { BASE, BASE_STATIONS, BASES, HOMEBOUND } from '../src/data/colonies.js';
 import { HAMMER, VEHICLES } from '../src/data/kit.js';
 import { LANDING } from '../src/data/landing.js';
 import { LOGS, MEMOS } from '../src/data/memos.js';
 import { ADVANCEMENTS } from '../src/data/progression.js';
-import { upgrade } from '../src/save/migrate.js';
+import { SAVE_VERSION, upgrade } from '../src/save/migrate.js';
 import { compress, restoreState, snapshotState } from '../src/save/pack.js';
-import { baseSearch, isOnline } from '../src/sim/bases.js';
+import { baseSearch, homebound, isOnline, raiseRocket } from '../src/sim/bases.js';
 import { clearRegions } from '../src/sim/brush.js';
 import { blocked } from '../src/sim/collide.js';
 import { tickColony } from '../src/sim/colony.js';
@@ -19,10 +19,11 @@ import { progressView } from '../src/sim/progression.js';
 import { isQuestion } from '../src/sim/tally.js';
 import { rideSeconds, stopNear, stopsOf } from '../src/sim/transit.js';
 import { baseFrame, basePoint, baseSpot } from '../src/world/bases.js';
+import { coverOf } from '../src/world/cover.js';
 import { generate } from '../src/world/generate.js';
-import { cellPoint, regionOf } from '../src/world/lattice.js';
+import { cellAt, cellPoint, regionOf } from '../src/world/lattice.js';
 import { ruinIds } from '../src/world/props.js';
-import { direction } from '../src/world/surface.js';
+import { direction, mix, unit } from '../src/world/surface.js';
 
 const worlds = [0, 1, 2].map(size => generate(size));
 const world = worlds[0];
@@ -41,7 +42,7 @@ function setup(level = 4) {
   colony.hub = { ...everything };
   colony.advancements = ADVANCEMENTS.flat()
     .filter(
-      row => !row.base && !['mop', 'tower', 'longRange', 'rocket', 'orbital', 'strike'].includes(row.key),
+      row => !row.base && !['mop', 'tower', 'longRange', 'rocket', 'orbital', 'strike', 'earthRocket'].includes(row.key),
     )
     .map(row => row.key);
   players[0].owned.push(HAMMER);
@@ -178,7 +179,6 @@ test('machines can be built between the domes of a restored base', () => {
   advance(s, 'westgate');
   assert.ok(tryAll() > 10);
 });
-import { cellAt } from '../src/world/lattice.js';
 function place(s, kind, p) {
   try {
     act(s, { type: 'build', id: 1, kind, cell: cellAt(s.world, p), rotation: 0 });
@@ -391,23 +391,77 @@ test('recordings come with lost property and wait beside the domes', () => {
   assert.deepEqual(s.colony.logs, [0, id]);
 });
 
-test('Founding Day needs every region and the Vault, and happens once', async () => {
+test('the Earth rocket stands on clear ground by Landfall and flies once Mars is clean', async () => {
   const s = setup();
-  s.world.remaining.fill(0);
-  s.colony.finished = s.world.count;
-  step(s, 10);
-  assert.equal(s.colony.founded, null, 'the Vault is still dark');
-  s.colony.basesFound = [1, 2, 3];
-  stand(s, basePoint(s.world, 3, 0, 8));
-  advance(s, 'vault');
-  step(s, 10);
-  assert.ok(s.colony.founded);
-  assert.equal(s.events.filter(e => e.type === 'founding').length, 1);
-  step(s, 600);
-  assert.equal(s.events.filter(e => e.type === 'founding').length, 1);
+  const [player] = s.players;
+  const { colony, world } = s;
+  assert.throws(() => act(s, { id: 1, type: 'flyHome' }), /no rocket/);
+  advance(s, 'earthRocket');
+  const rocket = homebound(colony);
+  assert.ok(rocket && !blocked(world, player.p));
+  const metres = Math.hypot(...mix(cellPoint(world, rocket.cell), direction(world, world.sites[0].id), 1, -1));
+  assert.ok(metres * world.radius < 60);
+  assert.ok(!colony.buildings.some(b => b !== rocket && b.cells.some(cell => rocket.cells.includes(cell))));
+  // It is part of the depot: nobody can take it down or move it.
+  act(s, { id: 1, type: 'equip', tool: HAMMER });
+  assert.throws(() => act(s, { id: 1, type: 'move', target: rocket.id, cell: 1, rotation: 0 }), /Choose/);
+  act(s, { id: 1, type: 'remove', ids: [rocket.id] });
+  assert.ok(homebound(colony));
+  assert.throws(() => act(s, { id: 1, type: 'flyHome' }), /Walk up/);
+  player.p = cellPoint(world, rocket.cell);
+  assert.throws(() => act(s, { id: 1, type: 'flyHome' }), /every region/);
+  world.remaining.fill(0);
+  colony.finished = world.count;
+  s.events.length = 0;
+  act(s, { id: 1, type: 'flyHome' });
+  assert.equal(colony.promoted.by, 1);
+  assert.deepEqual(s.events.at(-1), { type: 'flight', first: true });
+  // Asking again only replays the story, and only for whoever asked.
+  const { promoted } = colony;
+  act(s, { id: 1, type: 'flyHome' });
+  assert.equal(colony.promoted, promoted);
+  assert.deepEqual(s.events.at(-1), { type: 'flight', first: false, player: 1 });
   const back = begin(...reopen(await restoreState(await compress(snapshotState(s)))));
-  assert.deepEqual(back.colony.founded, s.colony.founded);
-  assert.ok(isOnline(back.colony, 3));
+  assert.deepEqual(back.colony.promoted, promoted);
+  assert.equal(back.colony.buildings.filter(b => b.kind === 'earth').length, 1);
+});
+
+test('a colony built all around Landfall still finds room for the rocket', () => {
+  const s = setup();
+  act(s, { id: 1, type: 'equip', tool: HAMMER });
+  for (const [x, z] of HOMEBOUND.spots) {
+    const cell = cellAt(s.world, unit([-x / s.world.radius, z / s.world.radius, 1]));
+    act(s, { id: 1, type: 'build', kind: 'kiln', cell, rotation: 0 });
+  }
+  const before = s.colony.buildings.length;
+  raiseRocket(s);
+  assert.equal(s.colony.buildings.length, before + 1);
+  const { cells } = homebound(s.colony);
+  assert.ok(!s.colony.buildings.some(b => b.kind === 'kiln' && b.cells.some(cell => cells.includes(cell))));
+});
+
+test('version 15 saves keep playing: no Earth scene, no dust under rocks, and a rocket to build', () => {
+  const s = setup();
+  const { world, colony, players } = s;
+  const rock = world.features.findIndex((f, id) => f === 2 && id > 11 && world.biome[id] === 1);
+  // As it was: brush marks that never cleared the ground under the rock.
+  world.masks.set(rock, new Uint8Array(72 * 72).fill(200));
+  world.remaining[rock] = 50000;
+  colony.founded = { time: 5 };
+  delete players[0].seen;
+  const old = structuredClone({ version: 15, world, colony, players });
+  const next = upgrade(old);
+  assert.equal(next.version, SAVE_VERSION);
+  assert.deepEqual(next.players[0].seen, { opening: true });
+  assert.equal(next.colony.founded, undefined);
+  const { covered, open } = coverOf(next.world, rock);
+  const mask = next.world.masks.get(rock);
+  assert.ok(mask.every((v, i) => v === (covered[i] ? 0 : 200)));
+  assert.ok(Math.abs(next.world.remaining[rock] - (65535 * 200) / 255) < 2 && open);
+  const back = begin(next.world, next);
+  assert.equal(back.colony.promoted, null);
+  // A new contractor has not seen anything yet.
+  assert.deepEqual(begin(generate(0)).players[0].seen, {});
 });
 
 test('version 12 saves keep their unlocks and find any base they had already dug out', () => {
@@ -415,7 +469,7 @@ test('version 12 saves keep their unlocks and find any base they had already dug
   s.colony.advancements.push('mop', 'tower', 'longRange');
   s.world.remaining[s.world.sites[2].id] = 0;
   s.colony.production = { ticks: 0, items: { brick: { seconds: [], history: [], current: [0, 0] } } };
-  for (const key of ['basesFound', 'satellites', 'founded', 'memos', 'logs', 'tally']) delete s.colony[key];
+  for (const key of ['basesFound', 'satellites', 'promoted', 'memos', 'logs', 'tally']) delete s.colony[key];
   s.colony.ticks = 60 * 7200;
   s.colony.time = 7200;
   const old = structuredClone({ version: 12, world: s.world, colony: s.colony, players: s.players });

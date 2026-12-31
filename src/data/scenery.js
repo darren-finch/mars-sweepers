@@ -15,6 +15,7 @@ export const STATIONS = [
   { id: 'shop', name: 'shop', x: 7.5 * Math.sin(STN[0].a), z: 7.5 * Math.cos(STN[0].a), r: 1.9, h: 3.4 },
   { id: 'monitor', name: 'resources monitor', x: 7.3, z: -2.75, r: 0.95, h: 2.7 },
   { id: 'lab', name: 'research lab', x: 6.8, z: 14.2, r: 2.7, h: 4.2 },
+  { id: 'ledger', name: 'Ledger', x: 2.9, z: 6.75, r: 0.72, h: 1.7 },
   ...STN.slice(1).map(({ id, a }, i) => ({
     id,
     name: ['planet map', 'coffee machine', 'bunk'][i],
@@ -24,6 +25,10 @@ export const STATIONS = [
     h: 3,
   })),
 ];
+// Ledger's dock, just inside the north door. `path` is his way out to the yard, and
+// `speed` is metres a second. He is not built for speed.
+export const LEDGER = { x: 2.9, z: 6.75, turn: -2.4, path: [[0.6, 7.4], [0, 9.6], [0, 12.5]], speed: 2.3 };
+
 // A row of parking pads outside the west door. Vehicles face away from the hall.
 // The row can grow at either end, so there is always a next pad.
 export const PADS = { x: 18, first: 4.6, step: 8.6, radius: 4 };

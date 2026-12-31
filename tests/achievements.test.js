@@ -290,7 +290,7 @@ const HOW = {
   quarry: level(2),
   glassworks: level(3),
   frostline: level(4),
-  founding: ({ colony }) => (colony.founded = { time: 1 }),
+  founding: ({ put }) => put('earth'),
   scholar: rank(10),
   professor: rank(60),
   early: level(1),
@@ -493,7 +493,7 @@ test('suit colours and depot paint have to be earned', () => {
   assert.throws(() => pick('wear', 'gold'), /Earn/);
   assert.throws(() => pick('paint', 'foundry'), /Earn/);
   assert.throws(() => pick('wear', 'toString'), /Choose/);
-  colony.founded = { time: 1 };
+  colony.buildings.push({ kind: 'earth', planned: false, regions: [], cells: [], input: [], output: {} });
   wait(2);
   pick('wear', 'gold');
   assert.equal(player.suit, 'gold');
