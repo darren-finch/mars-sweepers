@@ -6,12 +6,14 @@ Most Mk ranks can stay small. Each colony level, and later each new world, needs
 
 - A tool can sweep any dust at or below its tier. Dust below its tier gets the over-tier bonus: +60% speed per tier of difference.
 - Every tool family has four sizes, bought in order: a small hand tool, a wide tool, a backpack vacuum and one specialist size.
-- **Tank:** sizes are set so that early tools hold about a quarter of a region's dust and late tools hold many regions' worth. Hold E at a hub or a hopper to empty every tool and your backpack. A storage crate takes only the tool in hand. Walking past does not unload. Dust tether remains automatic.
+- **Tank:** the toothbrush holds 2 kg, in the 1 to 3 kg range. The other Mk.1 brushes step up from that: 8 kg, 20 kg, then 45 kg. Later tools hold more, and late tools hold many regions' worth. Each next tool is a clear tank upgrade, without a jump of many times the last tank. Hold E at a hub or a hopper to empty every tool and your backpack. A storage crate takes only the tool in hand. Walking past does not unload. Dust tether remains automatic. Tank research can raise the toothbrush a little, and it stays a tiny tank.
 - **Backpack and hotbar:** Tab opens the backpack, including while building. The shop and research lab open only at the hub. It is a slot grid with the hotbar on the same screen, for moving tools and stacks between the two. A slot holds one tool, or up to 10 capsules or parts of one kind. Start with 10 backpack slots (upgrades to 20, 30 and 40) and two hotbar slots (up to nine), paid with hub resources. A tool cleared from the hotbar goes to the backpack, or to the shop rack if the backpack is full.
 - **Shop:** tools, suit modules, the resource monitor and vehicles are bought at the Landfall shop. A later wardrobe page lets the player change unlocked suits, including Overtime Issue. See plan 26. A carried tool can be put back on the shop rack. A bought vehicle parks outside the shop. Vehicles can be recalled to free pads in front of the shop and never stack on each other.
+- **Wildlife worlds, later:** combat kit is a separate shop line. Weapons sit on the hotbar. Left click fires while a weapon is in hand. Cleaning tools still sweep. Armour is personal kit. Detail is in plan 30.
 - **Tanks:** every cleaning tool keeps its own tank and dust. The tank of the tool in hand shows bottom left, and each tool on the hotbar has a fill ring. The backpack screen never shows tanks.
-- **Capsules:** Q packs the held tool's dust into 1 kg capsules of one dust type. With a stack in hand, Q drops it. F picks up capsules and packages nearby.
-- **Region size:** tool widths are scaled for the new regions. The target is that a new player finishes their first region in about one minute.
+- **Capsules:** Q packs everything from the held tool tank into the backpack at once, as 1 kg capsules of one dust type. The pack action takes a short time, about 0.8 seconds at the start. Packing speed research shortens that delay. With a stack in hand, Q drops it. F picks up capsules and packages nearby.
+- **Region size:** tool widths are scaled for the new regions. The start takes a bit longer, because the toothbrush tank is tiny and each pack has a short delay. The hand scrubber is the first real step back toward a one-minute region. Campaign length stays close to today’s targets.
+- **Hold pose:** each tool is held the way that tool is used. Plan 27 checks every held tool at rest and at work.
 - **Research** improves all tools at once (see 03-progression.md). Mk upgrades are separate purchases.
 
 ## Core tools: 20
@@ -22,10 +24,10 @@ On open ground, Mk.1 brushes clear the ordinary dust layer in one pass. Width an
 
 | Tool | How you get it | Width | Tank | Note |
 |---|---|---|---|---|
-| Toothbrush | Start | 0.6 m | 25 kg | The contract's equipment budget. Looks like a real slim toothbrush |
-| Hand scrubber | Advancement | 0.9 m | 50 kg | |
-| Push broom | Advancement | 1.4 m | 90 kg | |
-| Wide broom | Advancement | 2.2 m | 140 kg | Best red dust stripper on foot |
+| Toothbrush | Start | 0.6 m | 2 kg | The contract's equipment budget. Looks like a real slim toothbrush. Holds 1 to 3 kg; 2 kg is the default |
+| Hand scrubber | Advancement | 0.9 m | 8 kg | First real tank upgrade. About four times the toothbrush |
+| Push broom | Advancement | 1.4 m | 20 kg | Wider path, and a bit more than twice the scrubber tank |
+| Wide broom | Advancement | 2.2 m | 45 kg | Best red dust stripper on foot. About twice the push broom tank |
 
 ### Mk.2 Magnets (iron sand): Foundry
 
@@ -40,7 +42,7 @@ On open ground, Mk.1 brushes clear the ordinary dust layer in one pass. Width an
 
 | Tool | How you get it | Rate | Width | Tank | Note |
 |---|---|---|---|---|---|
-| Grit pick | Given at Quarry | 8 | 1.0 m | 300 kg | Needed to open Westgate |
+| Grit pick | Given at Quarry | 8 | 1.0 m | 300 kg | Needed to open Westgate. Plan 27 holds it like a pick, even if sweeping with it looks odd |
 | Rotary breaker | Advancement | 14 | 1.8 m | 450 kg | |
 | Breaker broom | Research unlock | 20 | 2.8 m | 600 kg | |
 | Crusher vac | Advancement | 26 | 2.4 m, 6 m reach | 900 kg | |
@@ -52,7 +54,7 @@ On open ground, Mk.1 brushes clear the ordinary dust layer in one pass. Width an
 | Sonic wand | Given at Glassworks | 14 | 1.2 m | 700 kg | Needed to open Eastreach |
 | Sonic broom | Advancement | 24 | 3.0 m | 1,000 kg | |
 | Sonic backpack vac | Research unlock | 34 | 2.6 m, 7 m reach | 1,400 kg | |
-| Long-shot sonic vac | Advancement | 30 | 2.2 m, 25 m reach | 1,600 kg | Clears crater walls and far edges |
+| Long-shot sonic vac | Advancement | 27 | 2.2 m, 25 m reach | 1,600 kg | Clears crater walls and far edges |
 
 ### Mk.5 Thermals (deep frost): Frostline
 
@@ -115,5 +117,7 @@ Every vehicle can be upgraded through the Mk tiers once the colony reaches them.
 | Hover skimmer | Frostline advancement | Mk.5 | Floats over everything; the fastest sweeper | 7 m | 16,000 kg | 26 m/s |
 | Titan harvester | Frostline advancement | Mk.5 | A factory on tracks: 12 m intake that can launch capsules to catcher hoppers as it drives | 12 m | 50,000 kg | 12 m/s |
 | Transit pod | Westgate online | — | Not a vehicle you drive: rides between colony transit pads in 20 to 40 seconds | — | — | — |
+
+Plan 30 later adds a small combat line for wildlife worlds: a Foundry scout with a pintle gun, a Quarry escort, and a Frostline yard crawler. Existing sweepers stay sweepers. An escort rack can let a sweeper carry a light turret.
 
 Vehicles drive rather than strafe. W and S, or the stick’s forward and back, are throttle and reverse. A and D, or the stick’s left and right, steer. The mouse still looks around; the vehicle keeps its own heading. Reverse is slower than forward. Small vehicles speed up, turn and stop quickly. Heavy ones take longer and turn wider. A speedometer beside the tank shows speed and the vehicle’s top speed, and says Reverse when backing up. Brushes still slow the vehicle in deep dust so it leaves a clean path, and Shift lifts the brushes to travel fast. On foot, A and D still strafe.

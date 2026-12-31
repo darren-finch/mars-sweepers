@@ -1,6 +1,6 @@
 # 24. Solar system, BCI, and a Steam client
 
-Owner request, 30 December 2026. This file is the later direction for other worlds, freight, and a Steam client. It is not a lore pass. The Mars lore pass is `plan/25-bci-mars.md`. The long climb to CEO and infinite quotas is in `plan/26-long-game.md`. Do not add Venus or another planet until the Mars first release is playable: BCI story, Super Senior Janitor, and the storm postgame.
+Owner request, 30 December 2026. This file is the later direction for other worlds, freight, and a Steam client. It is not a lore pass. The Mars lore pass is `plan/25-bci-mars.md`. The long climb to CEO and infinite quotas is in `plan/future/26-long-game.md`. Do not add Venus or another planet until the Mars first release is playable: BCI story, Super Senior Janitor, and the storm postgame.
 
 The owner wants the game to stand apart from Moon Sweepers, to clean the whole solar system, and later to ship as a Windows desktop game on Steam. The Steam client is a Tauri wrap of the current JavaScript game, using WebView2. Most of today’s systems stay: regions, dust, tools, the hammer, belts, hubs, robots, power, colony levels, co-op rules, and the look.
 
@@ -30,7 +30,7 @@ You have no idea what BCI will do with the resources. That is the joke, and the 
 
 ### Promotions
 
-The first release is Mars: Earth rocket, Super Senior Janitor, **$15 to $20 an hour**, spoken only, then the storm postgame. The true ending is CEO, locked until the full solar-system release. After CEO, export quotas can run forever. Scenes are in `plan/25-bci-mars.md`. Hours and hold rules are in `plan/26-long-game.md`.
+The first release is Mars: Earth rocket, Super Senior Janitor, **$15 to $20 an hour**, spoken only, then the storm postgame. The true ending is CEO, locked until the full solar-system release. After CEO, export quotas can run forever. Scenes are in `plan/25-bci-mars.md`. Hours and hold rules are in `plan/future/26-long-game.md`.
 
 Co-op guests stay crew. Raises and titles are spoken. They are not a currency.
 
@@ -150,7 +150,7 @@ These documents do not exist yet. Write them before the lore or world work start
 | New plan | Contents |
 |---|---|
 | Lore rewrite of `01` and `25` | Done as a plan on 30 December 2026. Build it with plan 25 |
-| Long game | Done as a plan on 30 December 2026. `plan/26-long-game.md` |
+| Long game | Done as a plan on 30 December 2026. `plan/future/26-long-game.md` |
 | World list | Each body’s size, gravity, sky, biomes, dusts, sites, weather |
 | Progression graph | Per-world colony levels, cross-world unlocks, new advancements |
 | Resources | Which goods are local, which travel, freight recipes |
@@ -214,8 +214,8 @@ Mars BCI work starts with plan 25. Other worlds wait until the Mars first releas
 | 5 | Solar-system release: new Venus rocket, later worlds, freight | Each world its own campaign |
 | 6 | CEO hold and CEO ending | True ending, only with that full release |
 | 7 | Infinite export quotas | After CEO. Infinite research and throughput records already exist on Mars |
-| 8 | Enemies, if the owner asks | Later update |
-| 9 | Windows Steam wrap: Tauri with WebView2 | Started early because the owner asked. Steamworks later |
+| 8 | Martian wildlife, world difficulty, and defense | Later update. Plan 30 |
+| 9 | Windows Steam wrap: Tauri with WebView2 | Started early because the owner asked. Steamworks later. Plan 28 makes the wrap use real accounts and reserves a Steam id |
 | 10 | Co-op on more than one world | New snapshot problem |
 
 Parked, still later or unset: Stage 9 balance, Babylon.js, AI models. The Windows wrap has started; Steamworks has not.
@@ -254,7 +254,7 @@ This file is a direction for worlds after Mars. Venus is ready to design when:
 
 - the Mars first release is playable: plan 25, including Super Senior Janitor, and the storm postgame
 - the missing world, freight and resource docs above exist
-- `plan/26-long-game.md` is the long-game source of truth
+- `plan/future/26-long-game.md` is the long-game source of truth
 - `CHANGELOG.md` records the start of that later work
 
 Until then, agents build plan 25, then the remaining first-release passes, not a second planet.

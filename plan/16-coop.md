@@ -7,6 +7,7 @@
 - The world travels as a packed save on joining. After that, twenty times a second, only what changed.
 - Server: `server/`. Browser: `src/net/`, `src/ui/together.js` and `src/render/crew.js`. Numbers: `src/data/coop.js`.
 - Tokens are checked by asking Supabase, so the server needs no secret key.
+- Plan 28 adds a profiles table, a server-only service key, worn skins, and a `[DEV]` tag. A developer account may wear any skin; the server accepts that wear.
 - There is no reconnect token. The account finds its own contractor again, at any time.
 
 Stage 12. Two to four contractors share one colony on one dedicated server. Single player stays as it is: a local worker, local saves, and no account required.
@@ -28,6 +29,7 @@ The co-op rules in `plan/09-technical.md` and the shared and personal groups in 
 - Personal kit is bought per player from the shared hub. Colony costs stay the same as single player.
 - The pause menu does not stop a co-op world. Escape still opens settings.
 - Vehicles still have one driver. Buildings, robots, hub stock and research belong to the colony.
+- Plan 30 later: the host sets wildlife, storms, and unlock mode at world creation. Wildlife, nests, threat, and building health are colony or world state. Health, armour, ammo, and weapons are personal. Shots, repairs, and raids go through `act()`. Raise `PROTOCOL` when an old page could misread the server.
 - Single-player worlds never need the server or an account.
 
 ## What already exists

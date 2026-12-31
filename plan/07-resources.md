@@ -77,3 +77,4 @@ Recipe format: inputs → output, then seconds per craft at Mk.1. Each machine M
 - **Older tiers stay useful.** Bricks feed concrete at the end of the game, and iron feeds everything. Factories built early stay part of the late game instead of being thrown away.
 - **Rarer means more valuable.** Deep frost is the rarest dust, and almost every Frostline product needs it.
 - **Machine efficiency research** cuts inputs by up to 25%, which is the main reward for optimising a line rather than just building more of it.
+- **Wildlife worlds, later:** ammo and armour spend existing plates, grit, glass, circuits, and later frost goods. New recipes live in `src/data/` and stay inside the budget rule. Detail is in plan 30.

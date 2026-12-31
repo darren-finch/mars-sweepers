@@ -8,7 +8,7 @@ I Want A Promotion is a first-person 3D cleaning and factory game. The first pos
 The player cleans an entire round planet of Mars, region by region, across five biomes of dust. They start with a toothbrush and grow to a planet-wide factory with unlimited robots.
 There is no money in play: everything is built from resources.
 The story is BCI: a janitor sent to Mars, with Ledger as an assistant who types his lines.
-The first release is Mars: campaign, Super Senior Janitor, then a long storm postgame and an infinite sandbox. CEO waits for the full solar-system release. Detail is in `plan/26-long-game.md`.
+The first release is Mars: campaign, Super Senior Janitor, then a long storm postgame and an infinite sandbox. CEO waits for the full solar-system release. Detail is in `plan/future/26-long-game.md`.
 
 The full design is in `plan/`. It is the source of truth. If the code and the plan disagree, the plan wins, unless the owner has changed a decision (see section 9).
 
@@ -30,7 +30,12 @@ The full design is in `plan/`. It is the source of truth. If the code and the pl
 | `plan/23-ai-models.md` | Parked, still planned: AI models pass. Do not start unless the owner asks |
 | `plan/24-solar-system-steam.md` | Later worlds, freight, Steam client. Not a lore pass. Mars BCI comes first |
 | `plan/25-bci-mars.md` | Built. The Mars lore and feel pass: opening, Ledger, Earth rocket, Super Senior Janitor. Open the pictures in `plan/style-refs/plan-25/` before changing any model, weather or story scene |
-| `plan/26-long-game.md` | First-release Mars postgame, Overtime Issue, later CEO |
+| `plan/future/26-long-game.md` | Future release: Mars postgame, Overtime Issue, later CEO. Keep updated as the game progresses |
+| `plan/27-terrain-collision.md` | Next: terrain, collision, hands, tools, whirl grit, cinematics, speech sounds, testing skip, power ghost lines, stuck fallback, toothbrush tank and packing |
+| `plan/28-alpha-profile.md` | Exclusive alpha: finished sign-in, live OCI servers, Windows accounts, profile, lifetime stats, account achievements, skins |
+| `plan/29-blueprints-logistics.md` | Planned: Mk.3 logistics docks, crates, builder and logistics robots, blueprint ghosts, master builder drone, robot retirement |
+| `plan/30-wildlife.md` | Later: optional Martian wildlife, world difficulty, defense. Do not start unless the owner asks |
+| `plan/future/` | Later-release plans. Not current work. Keep them updated as the game progresses |
 | `plan/archive/` | Finished stages and old prompts. Read only when a later change needs those notes |
 
 ## 2. Current state of the code
@@ -86,6 +91,8 @@ Both are written to fail safely when missing. In the new build, use IndexedDB sa
 | Catcher hopper | Hopper Mk.3 or above. Catches capsules fired by Mother Mops, Orbital sweepers and launchers |
 | Job | One timed thing a robot is doing: drive, sweep, unload or refit. Near and far robots use the same jobs |
 | Crew | The Crumbs that belong to one robot dock |
+| Logistics dock | Home for builder and logistics robots. Makes a logistics network with a logistics range and a larger builder range. See plan 29 |
+| Logistics crate | Field store on the logistics network. Builder robots take parts from it. Logistics robots restock it |
 | Ledger | Your BCI assistant. After plan 25 he has a body and a type-in dialogue box for memos, goals and the tutorial. Voice waits |
 | Robot dock | Home for Crumb robots: slots, buffer, power, an output. Fleet size is limited by docks, not price |
 | Ability | A level's signature tool or suit module, such as Dust tether or Ground pound |
@@ -99,6 +106,10 @@ Both are written to fail safely when missing. In the new build, use IndexedDB sa
 | Overtime Issue | Mars postgame suit, worn to show the hold in co-op |
 | Throughput record | Infinite achievement for a good’s production rate. Starts in the Mars postgame sandbox |
 | Export quota | Repeating BCI goods order after CEO. Another infinite sink |
+| Wildlife colony | A nest of native Martian fauna under the dust. Optional at world creation. See plan 30 |
+| Habitat disturbance | Cleaning or building near a colony, which can wake wildlife |
+| Industrial resonance | Vibration from machines, vehicles and factories, which can draw wildlife |
+| Janitor preset | World-creation difficulty: Noob, Novice, Professional, or I AM JANITOR |
 
 ## 4. Rules
 
@@ -186,7 +197,7 @@ Keep the current build's look:
 
 - **The owner works on Windows.** Scripts and commands must work in PowerShell. Use Node for scripts, not Bash-only shell tricks.
 - **Playtesting goes through the Tauri window.** Open it with `npm run desktop`. Unit tests still run in Node.
-- **Pacing targets** (from `plan/03-progression.md` and `plan/26-long-game.md`): Mars campaign about 10 h small, 35 h medium, 75 h large. Postgame 50+ h, 100+ h, 200+ h. CEO about 150 h, 300 h and 1,000 h. A very efficient factory should be up to 40% faster.
+- **Pacing targets** (from `plan/03-progression.md` and `plan/future/26-long-game.md`): Mars campaign about 10 h small, 35 h medium, 75 h large. Postgame 50+ h, 100+ h, 200+ h. CEO about 150 h, 300 h and 1,000 h. A very efficient factory should be up to 40% faster.
 - **No-grind rule:** during the Mars campaign the next unlock is never more than 10, 15 or 20 minutes away on small, medium or large. After Mars, see plan 26.
 
 ## 7. Current work notes
@@ -206,7 +217,9 @@ These are pitfalls the live roadmap does not spell out. Notes for finished stage
 - **Plan 25 is built.** Story lines are in `src/data/story.js` and `src/data/memos.js`; never change an id. Scenes are in `src/render/story.js` and their rooms in `story-sets.js`. Ledger and the Earth rocket at Landfall are in `src/render/home.js`. Ground that can never hold dust is decided in `src/world/cover.js`, and dust depth in `src/world/drifts.js`. The hub and the Earth rocket are fixed buildings: check `isFixed` before letting the hammer touch one.
 - **Events for the whole crew** need `all: true`. An event raised by one contractor's command otherwise goes only to them.
 - **Plan 24 is later worlds.** Do not add Venus or another planet until the Mars first release is playable and the owner asks. The owner asked on 30 December 2026 to start the Windows Tauri wrap in parallel. Keep the game in JavaScript. Steamworks is later.
-- **Plan 26 is the long game.** First release later adds the Mars postgame, Still Holding, Overtime Issue, infinite research, and throughput records. Research caps lift and throughput records start in that postgame pass, after Super Senior Janitor. CEO waits for the full solar-system release. That release must not nerf a Mars save. Enemies wait for a later update.
+- **Plan 26 is the long game.** It lives in `plan/future/` and stays updated as the game progresses. First release later adds the Mars postgame, Still Holding, Overtime Issue, infinite research, and throughput records. Research caps lift and throughput records start in that postgame pass, after Super Senior Janitor. CEO waits for the full solar-system release. That release must not nerf a Mars save.
+- **Plan 30 is later wildlife.** Optional Martian wildlife, world-creation difficulty, campaign dormancy, and postgame factory raids. Do not build it during plan 27, plan 28, plan 29, OCI hosting, or the Mars postgame unless the owner asks. Cleaning stays the main loop. Existing saves stay wildlife-free.
+- **Plan 27 is next.** It adds terrain variation, matching collision, power ghost lines, a stuck fallback, a readable boss cup grip, slightly richer contractor hands, correct tool orientation, scattered whirl grit, a livelier cinematic animation pass, gibberish speech for the player and the boss, a short Ledger chirp, and a testing-only campaign skip. It also drops the toothbrush tank to 2 kg. Q still packs the whole tank at once, after a short delay that research can shorten. Regions stay 12 m. After it: plan 28, then plan 29, then plan 30. Do not start those later plans before plan 27 unless the owner asks.
 
 ## 8. Definition of done for any change
 
@@ -288,16 +301,47 @@ When the owner changes a design decision, record it here and update the matching
 | 30 Dec 2026 | Voice chat is removed. Text chat stays. Colony projects share the hub's goods: everything in the hub counts, stays free to build with, and is used only when a whole phase is ready. A belt can start at any input, including Landfall's, and the wheel or R turns a belt that starts on the ground or on another belt. Medium rocks of 0.6 m and up stop people on foot; they can be jumped, and vehicles roll over them. In co-op, everyone and everything a screen cannot predict is drawn a moment behind the server. Robots sweep only patches that still hold dust, and turn back at once when someone else finishes a region | 03, 05, 06, 09, 16, 25, AGENTS |
 | 30 Dec 2026 | The game is named I Want A Promotion. Question 56 is answered. Playtesting and interactive checks go through the Tauri window | 11, 24, AGENTS |
 | 30 Dec 2026 | A new belt may leave only the end of a run and join only the start of a run. Splitters and mergers make branches. Ramp towers change height; belt bridges cross at the same height | 06, AGENTS |
+| 31 Dec 2026 | Optional Martian wildlife planned. World creation gains janitor presets and Advanced knobs for wildlife, storms, and unlock mode. Creatures are original native fauna. Pressure comes from habitat disturbance and industrial resonance. Campaign stays mostly dormant. Postgame raids factories. Cleaning stays the main loop. Detail is in plan 30 | 00, 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 16, 24, 26, 30, AGENTS |
+| 31 Dec 2026 | Exclusive alpha planned. Sign-in required for the locker, lifetime stats, account achievements, full skins and the `[DEV]` tag. Unsigned single player keeps world achievements and simple suit colours. Skins are game-wide, not per map. This pass includes live OCI servers and real accounts in the Windows app. Steam id is reserved; Steamworks stays later. Detail is in plan 28 | 00, 08, 10, 16, 17, 24, 26, 28, AGENTS |
+| 31 Dec 2026 | Mk.3 logistics planned. One Quarry advancement unlocks logistics docks, logistics crates, builder robots, logistics robots, blueprint ghosts, and an optional master builder drone overhead camera. Ghosts are paid from logistics crates. Hand-building still pays from the hub. Logistics robots restock from other logistics crates and ground packages, never from the hub. Any robot can be retired at the shop for half its crafted parts, recipe salvage, and wear salvage. Detail is in plan 29 | 00, 03, 05, 06, 09, 10, 29, AGENTS |
+| 31 Dec 2026 | Plan 28 stays next. After it, plan 27 adds a little more terrain height, grouped rock and ice formations, small terrain details, collision that matches the drawn shapes, power ghost lines, and a stuck-to-spawn fallback. Regions stay 12 m. Plan 26 moved to `plan/future/` and stays updated as the game progresses | 00, 02, 10, 26, 27, AGENTS |
+| 31 Dec 2026 | Plan 27 is next, then plan 28, then plan 29, then plan 30. Plan 27 also fixes the boss cup grip, contractor hands, grit-pick and other tool orientation, and the neat spiral of red-sand whirl grit | 00, 10, 27, 28, 29, 30, AGENTS |
+| 31 Dec 2026 | Plan 27 also gets a second cinematic animation pass, gibberish speech for the player and the boss, and a short Ledger chirp when he starts a line, including over achievements | 01, 10, 25, 27, AGENTS |
+| 31 Dec 2026 | Upcoming plans are renumbered to match build order: plan 27 is terrain, collision, hands, tools, whirl grit and cinematics; plan 28 is the exclusive alpha; plan 29 is logistics; plan 30 is wildlife | 00, 10, 27, 28, 29, 30, AGENTS |
+| 31 Dec 2026 | Plan 27 adds a testing-only campaign skip. The owner can advance through every phase and tool as fast as they want, with no blockers. Creative stays the all-unlocked sandbox | 03, 10, 27, AGENTS |
+| 31 Dec 2026 | Plan 28 ships 25 release skins plus the developer skin, and a 40-achievement account tree with keys, rules, and skin unlocks | 08, 28, AGENTS |
+| 31 Dec 2026 | Percent-clean achievements split by small, medium and large, both per world and on the account. Plan 28 adds the missing 25%, 50% and 75% account rows | 08, 28, AGENTS |
+| 31 Dec 2026 | Percent-clean achievements also include 1% and 10%. Those names are dry and a little bleak | 08, 28, AGENTS |
+| 31 Dec 2026 | Every displayed achievement name, world and account, is rewritten to be funny in a depressing way. Keys stay. Spotless remains the design name for finishing every region | 08, 26, 28, AGENTS |
+| 31 Dec 2026 | Plan 28 lists every old-to-new achievement name, including the size-named percent-clean rows and the account tree | 08, 28, AGENTS |
+| 31 Dec 2026 | Plan 28’s name-change list also says how each achievement is earned, including scaled counts and the postgame hold window | 08, 28, AGENTS |
+| 31 Dec 2026 | Developer accounts can wear every skin without earning the achievements. Trying a skin does not grant the deed or a permanent unlock | 08, 16, 26, 28, AGENTS |
+| 31 Dec 2026 | Plan 28 adds 12 account-wide mystery achievements. Criteria stay hidden until other achievements are earned. Five rare skins unlock only from the hardest mysteries, and the locker shows a grayed hint of those skins until the criteria unlock | 08, 28, AGENTS |
+| 31 Dec 2026 | The toothbrush holds 2 kg, in the 1 to 3 kg range. Packing takes time, and packing speed is research. Each toothbrush skin takes about 5 hours of straight toothbrushing. Mk.1 still sweeps red dust only | 03, 04, 08, 27, 28, AGENTS |
+| 31 Dec 2026 | Q packs the whole tool tank into the backpack at once, after a short delay. Packing is not timed per capsule. The start takes a bit longer. Campaign length stays close to today’s targets | 03, 04, 27, AGENTS |
+| 31 Dec 2026 | Mk.1 tanks step up from the 2 kg toothbrush: hand scrubber 8 kg, push broom 20 kg, wide broom 45 kg. Each next tool is a clear upgrade, without a jump of many times the last tank | 04, 27, AGENTS |
 
 ## 10. Starting prompts
 
 Old stage prompts are in `plan/archive/REVIEW-AND-PROMPTS.md`. The live prompts are below.
 
 **BCI on Mars (built, kept for reference)**
-> Read AGENTS.md, then plan/00-overview.md, plan/01-lore.md, plan/25-bci-mars.md and plan/26-long-game.md. Park Babylon.js, the AI models pass and Stage 9. Rewrite the story, add the opening and Ledger’s type-in dialogue, keep every current Mars system playable, fly the Earth rocket home after Frostline, and play Super Senior Janitor. Keep today’s models as the base. Make the cinematics, animations, and existing art feel as good as possible without a full production model pass, so gameplay can be judged before plan 23. Rebuild storms and whirlwinds; if they still look bad, ask for reference photos. Add emissive lights and better shading. Give vehicles a few more interesting bits. Give each biome more interesting rocks and landmarks. Fix jump jets so they feel good, go pretty high, and hover with H. Include building on dust. A new world has dust immediately outside the Landfall hub. Placing a building clears the dust under it. Dust piles around rocks, including small ones, never sits under a collidable obstacle, and can hide buried finds until the dust above them is cleared. Region survey lines show only while scanning. Scan is a toggle on G. Do not add restaining storms or dust pits in this run. Stop when every "Done when" item in plan 25 passes and report what you tested. Do not add Venus in the same run.
+> Read AGENTS.md, then plan/00-overview.md, plan/01-lore.md, plan/25-bci-mars.md and plan/future/26-long-game.md. Park Babylon.js, the AI models pass and Stage 9. Rewrite the story, add the opening and Ledger’s type-in dialogue, keep every current Mars system playable, fly the Earth rocket home after Frostline, and play Super Senior Janitor. Keep today’s models as the base. Make the cinematics, animations, and existing art feel as good as possible without a full production model pass, so gameplay can be judged before plan 23. Rebuild storms and whirlwinds; if they still look bad, ask for reference photos. Add emissive lights and better shading. Give vehicles a few more interesting bits. Give each biome more interesting rocks and landmarks. Fix jump jets so they feel good, go pretty high, and hover with H. Include building on dust. A new world has dust immediately outside the Landfall hub. Placing a building clears the dust under it. Dust piles around rocks, including small ones, never sits under a collidable obstacle, and can hide buried finds until the dust above them is cleared. Region survey lines show only while scanning. Scan is a toggle on G. Do not add restaining storms or dust pits in this run. Stop when every "Done when" item in plan 25 passes and report what you tested. Do not add Venus in the same run.
 
-**OCI hosting (next)**
+**Terrain, collision, hands, tools, whirl grit, cinematics, and testing skip (next)**
+> Read AGENTS.md, then plan/27-terrain-collision.md, plan/01-lore.md, plan/02-world.md, plan/03-progression.md, plan/04-tools-and-vehicles.md, plan/06-factory.md, plan/09-technical.md, plan/16-coop.md and plan/25-bci-mars.md. Add a little more terrain height, grouped rock and ice formations, and small terrain details without taking much dust away. Make collision match the drawn shapes, including Landfall’s dome roof and the starter solar tables. Draw ghost power lines when looking at a grid. Send a stuck contractor back to Landfall. Fix the boss’s cup grip, give contractor hands a little more shape, hold the grit pick like a pick, check every other tool’s orientation, and scatter the red-sand whirl grit so it no longer looks like a neat spiral. Drop the toothbrush tank to 2 kg. Keep Q packing the whole tank at once, add a short pack delay, and add packing speed research. Give the cinematics a second animation pass so they feel livelier. Add gibberish speech for the player and the boss, and a short robotic chirp when Ledger starts a line, including over achievements. Add a testing-only mode that lets the owner advance through the campaign as quickly as they want and physically playtest every phase and tool without blockers. Keep regions 12 m across. Stop when every "Done when" item in plan 27 passes and report what you tested.
+
+**OCI hosting (with plan 28)**
 > Read AGENTS.md, then plan/16-coop.md and plan/17-global-servers.md. Check question 33 and use the suggested default unless the owner has answered. Move the co-op server and web app to OCI. Stop and report what you tested.
+
+**Exclusive alpha (plan 28, after plan 27)**
+> Read AGENTS.md, then plan/28-alpha-profile.md, plan/16-coop.md, plan/17-global-servers.md and plan/08-achievements.md. After plan 27, finish sign-in, put co-op on OCI, make the Windows app use real accounts, and add the Profile screen with lifetime stats, the account achievements, 25 skins and the developer skin. Add 1% and 10% percent-clean achievements, split them by small, medium and large, both per world and on the account. Ship every displayed achievement name from the plan 28 name-change list, funny in a depressing way. Add the 12 account-wide mystery achievements, hide their criteria until the gate achievements are earned, and lock the five mystery skins behind the hardest of those. Make each toothbrush skin take about 5 hours of straight toothbrushing. Let developer accounts wear every skin without earning the achievements. Unsigned single player keeps world colours. Stop when every "Done when" item in plan 28 passes and report what you tested.
 
 **Balance check (any time, Stage 9 is parked)**
 > Read AGENTS.md and plan/03-progression.md. Run tools/balance-sim.js for all three planets and report total time, time per colony level and the longest gap between unlocks against the targets. Suggest changes to src/data only. Do not start the full Stage 9 pass unless the owner asks.
+
+**Blueprints and logistics (after plan 28)**
+> Read AGENTS.md, then plan/29-blueprints-logistics.md, plan/03-progression.md, plan/05-robots.md, plan/06-factory.md, plan/09-technical.md and plan/16-coop.md. After plan 28, add the Quarry logistics network, blueprint ghosts, the master builder drone overhead camera, and shop retirement for every robot kind. Keep hand-building paying from the hub. Stop when every "Done when" item in plan 29 passes and report what you tested.
+
+**Martian wildlife (after plan 29)**
+> Read AGENTS.md, then plan/30-wildlife.md, plan/future/26-long-game.md and plan/11-open-questions.md. Check questions 70 to 78 and use the suggested defaults unless the owner has answered. After plan 29, build optional wildlife, world-creation difficulty, and defense. Keep cleaning as the main loop. Campaign wildlife stays mostly dormant. Postgame wildlife raids factories. Stop when every "Done when" item in plan 30 passes and report what you tested.

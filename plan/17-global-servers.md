@@ -1,6 +1,6 @@
 # 17. Co-op servers, starting on OCI Always Free
 
-**Built on 29 December 2026, not yet applied to a real account.** Where it differs from the plan below:
+**Built on 29 December 2026, not yet applied to a real account.** Plan 28 is the pass that applies this to a real account and checks two signed-in players. Where it differs from the plan below:
 
 - Files are in `infra/`, with one machine and no module. `npm run infra plan` and `npm run infra apply` read `.env`.
 - The machine serves the website too, at a free sslip.io address or the owner's domain.

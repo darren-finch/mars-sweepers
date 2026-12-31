@@ -1,6 +1,6 @@
 # 01. Lore
 
-This is the story in the game. Build detail is in `plan/25-bci-mars.md`. Later worlds are in `plan/24-solar-system-steam.md`. The long climb to CEO is in `plan/26-long-game.md`.
+This is the story in the game. Build detail is in `plan/25-bci-mars.md`. Later worlds are in `plan/24-solar-system-steam.md`. The long climb to CEO is in `plan/future/26-long-game.md`. Optional Martian wildlife is in `plan/30-wildlife.md`.
 
 ## Premise
 
@@ -26,7 +26,7 @@ The player is a tired human in a work suit. You are never a robot. A lone cleani
 
 **Your boss** works at BCI headquarters on Earth. The boss is polite, budget-minded, and slow to promote anyone. The boss appears in the opening, in the Super Senior Janitor scene, and later in the CEO ending.
 
-**Ledger** is your personal assistant from BCI. He has a body, a type-in dialogue box, and opinions. He follows you off the rocket on Mars, then lives at Landfall. In the field he talks through the suit radio. Voice can come later. He is proud of paperwork. He wants the job done almost as much as you want the promotion. He never explains BCI’s real plan, because he does not know it either.
+**Ledger** is your personal assistant from BCI. He has a body, a type-in dialogue box, and opinions. He follows you off the rocket on Mars, then lives at Landfall. In the field he talks through the suit radio. Plan 27 gives him a short robotic chirp when he starts a line. Full voice acting can still come later. He is proud of paperwork. He wants the job done almost as much as you want the promotion. He never explains BCI’s real plan, because he does not know it either.
 
 ## The four Mars bases
 
@@ -67,6 +67,7 @@ Glassworks, Frostline, Mk.4 tools and Mk.5 tools stay on Mars. A player finishes
 | CEO | The true ending, after the solar system is held clean |
 | Dust pits | Postgame infinite farmable dust. BCI still does not say what the dust is for |
 | Export quotas | After CEO, stakeholders want throughput forever |
+| Martian wildlife | Native fauna under the dust. Ledger files them as a site hazard. Optional at world creation. Detail is in plan 30 |
 
 ## Story beats on Mars
 
@@ -85,12 +86,13 @@ Glassworks, Frostline, Mk.4 tools and Mk.5 tools stay on Mars. A player finishes
 | Rocket built | The ride home stands at Landfall. It flies when Mars is clean |
 | Every region clean | Spotless. The Earth rocket flies home for Super Senior Janitor |
 | Back on Mars | Huge storms. The boss sends mining blueprints. The postgame begins |
+| Wildlife worlds | If the world has wildlife, Ledger notes the first nest. In the postgame he notes that the factory has been noticed |
 
 ## Promotions
 
 When Mars is clean, the host or a single-player contractor flies the Earth rocket home. The boss’s office, the **Super Senior Janitor** name tag, and the raise from $15 to $20 an hour are in `plan/25-bci-mars.md`. The boss sends you back to Mars. Credits roll for the posting. The postgame begins.
 
-The true ending is CEO, after the full solar-system release and the required-world hold. Detail is in `plan/25-bci-mars.md` and `plan/26-long-game.md`. After CEO, stakeholders want export quotas. Play continues.
+The true ending is CEO, after the full solar-system release and the required-world hold. Detail is in `plan/25-bci-mars.md` and `plan/future/26-long-game.md`. After CEO, stakeholders want export quotas. Play continues.
 
 Plan 25 flies the Earth rocket and plays Super Senior Janitor. Huge storms wait for the postgame pass.
 
@@ -101,3 +103,4 @@ Plan 25 flies the Earth rocket and plays Super Senior Janitor. Huge storms wait 
 - Lost property: 12 original objects plus 68 more, with a Ledger line for each. A small world has 20 different objects, medium 40 and large 80.
 - The depot’s coffee grants a brief speed boost. The bunk skips to morning, unless a storm is overhead. Neither advances production.
 - The Earth opening, the Mars landing, the co-op welcome, the Super Senior Janitor scene, the return to Mars, postgame storm and mining lines, a few later promotion lines, and the CEO ending.
+- Wildlife worlds: first nest, first raid, first turret, and the postgame factory notice. Survey logs may mention tracks and cracked ground. Detail is in plan 30.

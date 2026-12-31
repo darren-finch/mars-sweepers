@@ -1,6 +1,6 @@
 # 10. Roadmap
 
-This is the live build order. Finished stages and their prompts are in [`plan/archive/`](archive/README.md).
+This is the live build order. Finished stages and their prompts are in [`plan/archive/`](archive/). Later-release plans are in [`plan/future/`](future/README.md).
 
 Each change still ends with a playable build, tests, and a short changelog. Saves from Stage 1 onward keep working.
 
@@ -8,9 +8,11 @@ Each change still ends with a playable build, tests, and a short changelog. Save
 
 | Order | Work | Plan |
 |---|---|---|
-| 1 | Owner playtest of plan 25, then merge it into `main` | [25-bci-mars.md](25-bci-mars.md) |
-| 2 | Move the co-op server and web app to OCI | [17-global-servers.md](17-global-servers.md) |
-| 3 | Windows Tauri wrap, started because the owner asked | [24-solar-system-steam.md](24-solar-system-steam.md) |
+| 1 | Terrain, collision, hands, tools, whirl grit, cinematics, speech sounds, testing skip, power lines, stuck fallback, toothbrush tank and packing | [27-terrain-collision.md](27-terrain-collision.md). Regions stay 12 m |
+| 2 | Exclusive alpha: sign-in, live OCI servers, Windows accounts, profile, stats, skins | [28-alpha-profile.md](28-alpha-profile.md) |
+| 3 | Mk.3 blueprints, logistics network, robot retirement | [29-blueprints-logistics.md](29-blueprints-logistics.md) |
+| 4 | Martian wildlife, world difficulty, defense | [30-wildlife.md](30-wildlife.md) |
+| 5 | Windows Tauri wrap, started because the owner asked | [24-solar-system-steam.md](24-solar-system-steam.md) |
 
 Do not add Venus or another planet until the Mars first release is playable and the owner asks.
 
@@ -18,10 +20,9 @@ Do not add Venus or another planet until the Mars first release is playable and 
 
 | Work | Plan |
 |---|---|
-| Mars postgame, Overtime Issue, skin shop | [26-long-game.md](26-long-game.md) |
-| Solar-system release, new Venus rocket, later worlds, CEO, infinite quotas | [24-solar-system-steam.md](24-solar-system-steam.md), [26-long-game.md](26-long-game.md) |
+| Mars postgame, Overtime Issue | Future release. [future/26-long-game.md](future/26-long-game.md). Game-wide skins are in plan 28 |
+| Solar-system release, new Venus rocket, later worlds, CEO, infinite quotas | [24-solar-system-steam.md](24-solar-system-steam.md), [future/26-long-game.md](future/26-long-game.md) |
 | Steamworks, after the Windows wrap plays | [24-solar-system-steam.md](24-solar-system-steam.md) |
-| Enemies that attack factories | Later update. [26-long-game.md](26-long-game.md) |
 
 ## Parked
 

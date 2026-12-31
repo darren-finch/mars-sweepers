@@ -22,7 +22,7 @@ Regions are the same size on every planet, so bigger planets simply have more of
 ## The region grid
 
 - The planet is divided into **regions**, the game's name for its hexagonal cells. "Region" is the word used everywhere players can see it.
-- The grid is a Goldberg polyhedron: an icosahedron with each edge cut into F steps, giving 10F² + 2 regions. F is 65, 130 and 260, so each planet has four times the regions of the one before, apart from the 12 pentagons. A region averages 12 m across.
+- The grid is a Goldberg polyhedron: an icosahedron with each edge cut into F steps, giving 10F² + 2 regions. F is 65, 130 and 260, so each planet has four times the regions of the one before, apart from the 12 pentagons. A region averages 12 m across. Plan 27 keeps that size. It adds a little more ground height, grouped rock and ice formations, small terrain details, and collision that matches the drawn shapes.
 - Every region is a hexagon except 12 pentagons. The poles each sit on a pentagon. The other ten are survey markers, each with a small monument, and finding them is an achievement set.
 - Regions are grouped into sectors of about 500 regions: 85, 338 and 1,352 sectors. Sectors drive robot planning, far-away simulation, saving and the sector-clean milestones.
 
@@ -119,11 +119,12 @@ Each biome has its own scenery, generated from a seeded random generator and dra
 
 - **Sol length:** 12 minutes on every planet, adjustable.
 - **Day and night:** the sun lights half the planet, so there is always a day side and a night side, which matters for solar power.
-- **Storms:** every 15 to 25 minutes a storm crosses part of the planet, covering about a quarter of the surface for 2 minutes.
+- **Storms:** every 15 to 25 minutes a storm crosses part of the planet, covering about a quarter of the surface for 2 minutes. Plan 30 later lets world creation pick Gentle, Normal, or Harsh. Normal is this rule.
   - **Solar:** output inside a storm falls by 70%.
   - **Drift:** storms drop up to a third of a layer of the local biome's dust onto unfinished regions.
   - **During the Mars campaign:** finished regions stay clean. Regions with buildings and regions inside a Static fence radius are also safe.
   - **Mars postgame:** huge storms can restain finished regions. Buildings and Static fences stay safe. Detail is in plan 26.
   - **The other exception** is biome regrowth, an emergency safeguard described in 06-factory.md.
-- **Local weather** is separate from crossing storms. Daytime red plains have dust whirls, rust fields iron-sand squalls, basalt flats static grit storms, glass dunes glass-shard winds and frost caps frost-vent squalls. Chase and sweep them with suitable gear for salvage. Plan 25 rebuilds the look of storms and whirlwinds. Campaign storm rules stay.
+- **Local weather** is separate from crossing storms. Daytime red plains have dust whirls, rust fields iron-sand squalls, basalt flats static grit storms, glass dunes glass-shard winds and frost caps frost-vent squalls. Chase and sweep them with suitable gear for salvage. Plan 25 rebuilds the look of storms and whirlwinds. Plan 27 scatters the red-sand whirl grit so it no longer looks like a neat spiral. Campaign storm rules stay.
 - **Planet map:** M and the Landfall station open the same rotatable globe. Toggle Regions to distinguish untouched, partly swept and finished ground. Show named sites and your position, adding robots and other contractors when available.
+- **Wildlife colonies**, later and only in worlds that turn wildlife on: seeded nests under the dust, stored as compact lists. Scan and the orbit map show a nest once it is discovered. Landfall starts with a clear radius. Detail is in plan 30.

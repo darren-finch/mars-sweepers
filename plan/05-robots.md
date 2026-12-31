@@ -2,6 +2,10 @@
 
 Robots are how the planet gets cleaned. Every robot costs the same no matter how many you own. What limits your fleet is logistics: docks, catchers, power and belts. A bigger, better factory supports more robots, so good factories are rewarded far more than they would be with a cap or rising prices.
 
+Plan 29 later splits robots into gatherers, builders, and logistics robots. Gatherers keep these docks. Builders and logistics robots live in logistics docks. Any robot can later be retired at the shop. Detail is in `plan/29-blueprints-logistics.md`.
+
+Plan 30 later adds patrol drones for wildlife worlds. Crumbs still sweep. Patrol drones fight. Mother Mops stay logistics. Patrols use the same timed jobs as Crumbs.
+
 ## The three robots
 
 | | Crumb | Mother Mop | Orbital sweeper |

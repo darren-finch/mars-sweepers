@@ -2,9 +2,11 @@
 
 Owner request, 30 December 2026, revised the same day. The first release is the Mars campaign plus a long Mars postgame. CEO waits until the full solar-system release.
 
+This file lives in `plan/future/` because it is a later release, not current work. Keep it updated as the game progresses. The live build order is in `plan/10-stages.md`.
+
 Read `plan/01-lore.md`, `plan/03-progression.md`, `plan/25-bci-mars.md` and `plan/24-solar-system-steam.md` with this file.
 
-Do not build postgame storms, dust pits, the skin shop, or CEO during plan 25 unless the owner asks. Plan 25 is the BCI story and feel pass, including the Earth flight and Super Senior Janitor. Campaign storm rules stay. The look of storms and whirlwinds is rebuilt in that pass. Enemies stay a later update.
+Do not build postgame storms, dust pits, the skin shop, or CEO during plan 25 unless the owner asks. Plan 25 is the BCI story and feel pass, including the Earth flight and Super Senior Janitor. Campaign storm rules stay. The look of storms and whirlwinds is rebuilt in that pass. Wildlife stays a later update. Detail is in plan 30.
 
 ## What kind of game this is
 
@@ -118,7 +120,7 @@ A player who chases storms by hand can try. The 50-hour climb is there so a dece
 
 Campaign **Spotless** stays: finish every region once.
 
-The postgame achievement is separate. Suggested name: **Still Holding**.
+The postgame achievement is separate. Design name: **Still Holding**. Displayed name: **Holding On, Barely**.
 
 Suggested default, question 67: stay at or above **95%** clean for **10 minutes** on small, **20** on medium, **30** on large, while postgame storms run.
 
@@ -148,13 +150,13 @@ Infinite research multiplies a factory. It does not replace pits, robots, or rec
 
 ### Postgame reward: Overtime Issue
 
-Each map has its own postgame suit. On Mars the suit is **Overtime Issue**.
+On Mars the postgame suit is **Overtime Issue**. Plan 28 makes skins game-wide, not per map.
 
-- Earned by the contractor who completes Still Holding on that map.
-- Personal kit. In co-op, guests see who finished the long hold.
-- Other maps get their own named suit when those worlds ship.
+- Earned by the contractor who completes Still Holding.
+- Personal kit. In co-op, others see who finished the long hold.
+- Later worlds may add more named skins. They still belong to the account, not to one map.
 
-Add a skin shop, or a wardrobe page in the Landfall shop, where the player changes among unlocked suits. Achievement colours stay. Overtime Issue is one of the suits.
+The Profile page in plan 28 is where a signed-in player changes unlocked skins. A developer account can wear every skin, including Overtime Issue, without earning it. Achievement colours stay for unsigned single player. Overtime Issue is one of the account skins.
 
 Suggested look: the usual contractor suit, with a louder BCI overtime stripe and a small “still on shift” mark. Readable in co-op at a glance.
 
@@ -274,14 +276,18 @@ The postgame suit can sit on the HUD. It must never block a player who only want
 
 ## Build order
 
+The live build order is in `plan/10-stages.md`. Plan 27 is next. This postgame pass is a later release.
+
 | Order | Work |
 |---|---|
-| Now | Plan 25 on Mars. BCI story, Ledger, Earth rocket, Super Senior Janitor, return to Mars, building on dust, dusty Landfall |
-| Next | OCI hosting |
+| Now | Plan 27: terrain, collision, hands, tools, whirl grit, cinematics, speech sounds, testing skip, power lines, stuck fallback |
+| After 27 | Plan 28: exclusive alpha. Windows Tauri wrap can continue in parallel |
+| After 28 | Plan 29: blueprints, logistics, robot retirement |
+| After 29 | Plan 30: Martian wildlife, world difficulty, defense |
 | First release, after that | Infinite research, throughput records, huge storms, dust pits, Still Holding, Overtime Issue, skin shop |
 | Later | Solar-system release: new Venus rocket, new Mars resources, later worlds. Mars progress stays |
 | Later | CEO hold and CEO ending, only with that full release |
-| Later still | Enemies, if the owner asks |
+| After plan 29 | Martian wildlife, world difficulty, and defense. [30-wildlife.md](../30-wildlife.md) |
 | After CEO exists | Infinite export quotas |
 
 ## Locked decisions
@@ -302,13 +308,13 @@ The postgame suit can sit on the HUD. It must never block a player who only want
 | Hold tool | Recovery: robots, fences, storm masts. No Mars weather modifiers |
 | Campaign Spotless | Finish every region once |
 | Postgame hold | Still Holding: 95% clean for 10 / 20 / 30 minutes |
-| Postgame suit | Overtime Issue on Mars. One suit per map |
-| Skins | A shop or wardrobe to change unlocked suits |
+| Postgame suit | Overtime Issue on Mars. Game-wide account skin. Plan 28 |
+| Skins | Profile page for unlocked account skins. Plan 28 |
 | After Super Senior Janitor | Infinite research and infinite throughput records for each good. Still Holding is the suit finish |
 | Solar-system carry | Mars progress stays. Later worlds start local. No Mars nerf |
-| Enemies | Later update |
+| Wildlife | Later update. Optional at world creation. Campaign dormant. Postgame raids. Plan 30 |
 | Money | Still not a play currency |
 
 ## Still open
 
-Questions 62 to 69 in `plan/11-open-questions.md`. Question 61 is answered: plan 25 includes building on dust.
+Questions 62 to 69 in `plan/11-open-questions.md`. Question 61 is answered: plan 25 includes building on dust. Wildlife questions 70 to 78 are in plan 30.

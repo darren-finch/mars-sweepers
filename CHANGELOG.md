@@ -1,5 +1,160 @@
 # Changelog
 
+## 31 December 2026: Plan 27 drops the later hex-size notes
+
+**Plan**
+- Removed the “Hex size, left for later” section from plan 27. That section still analysed growing regions to 18 m.
+- Plan 27 keeps regions at 12 m. No gameplay code changed.
+
+**Tested:** plan documents only. The game was not rebuilt for this writing pass.
+
+## 31 December 2026: Stepped Mk.1 tank sizes
+
+**Plan**
+- The other Mk.1 brushes step up from the 2 kg toothbrush: hand scrubber 8 kg, push broom 20 kg, wide broom 45 kg.
+- Today those tanks are 50 kg, 90 kg and 140 kg. Leaving them there would make the scrubber a 25 times jump from the toothbrush.
+- Each next Mk.1 tool stays a clear upgrade, without a jump of many times the last tank. No gameplay code changed.
+
+**Tested:** plan documents only. The game was not rebuilt for this writing pass.
+
+## 31 December 2026: Whole-tank packing, short delay
+
+**Plan**
+- Q packs everything from the tool tank into the backpack at once. The pack action takes about 0.8 seconds at the start. Packing speed research shortens that delay.
+- Packing is not timed per capsule. The start takes a bit longer. Campaign length stays close to today’s targets.
+- Toothbrush skins stay about 5 hours of straight toothbrushing. No gameplay code changed.
+
+**Tested:** plan documents only. The game was not rebuilt for this writing pass.
+
+## 31 December 2026: Tiny toothbrush tank, timed packing, 5-hour toothbrush skins
+
+**Plan**
+- The toothbrush holds 2 kg, in the 1 to 3 kg range. It holds 25 kg today.
+- Q packing takes about 0.6 seconds per capsule at the start. Hold Q to keep packing. Packing speed research shortens that time.
+- Each toothbrush skin takes about 5 hours of straight toothbrushing. By Toothbrush. By Choice is retuned to that grind. The frost toothbrush mystery becomes Heritage Brush, After Hours, because Mk.1 still sweeps red dust only.
+- Plan 27 ships the tank and packing change. Plan 28 ships the toothbrush grind. No gameplay code changed.
+
+**Tested:** plan documents only. The game was not rebuilt for this writing pass.
+
+## 31 December 2026: Mystery achievements and hidden rare skins
+
+**Plan**
+- Plan 28 adds 12 new account-wide mystery achievements. Campaign achievements stay visible. Mystery criteria stay hidden until other achievements are earned.
+- Five rare skins move onto the hardest mysteries: Toothbrush hero, Firehose coat, Belt planet, Halo ring, and Storm slicker.
+- In the locker, a mystery skin starts grayed out with only a little of the look showing. After the criteria unlock, the full skin is visible and still locked. It becomes wearable only after the mystery is earned.
+- The account tree is 67 achievements. No gameplay code changed.
+
+**Tested:** plan documents only. The game was not rebuilt for this writing pass.
+
+## 31 December 2026: Developers can try every skin
+
+**Plan**
+- A developer account can wear every skin on the Profile page, including locked release skins, without earning the achievements.
+- Trying a skin does not grant the deed or a permanent unlock. If the developer flag is later turned off, a worn skin the account has not unlocked falls back to Company white, or to another unlocked skin.
+- Normal signed-in accounts still wear only unlocked skins. No gameplay code changed.
+
+**Tested:** plan documents only. The game was not rebuilt for this writing pass.
+
+## 31 December 2026: Achievement earn rules listed with the name changes
+
+**Plan**
+- Plan 28’s name-change list now says how each world, percent-clean, account, and postgame achievement is earned, including scaled counts and the hold window.
+- Plan 08 tables now show the same scaled counts, the ten-robot floor for They Look Down on Me Now, and the hold window. No gameplay code changed.
+
+**Tested:** plan documents only. The game was not rebuilt for this writing pass.
+
+## 31 December 2026: Achievement name changes listed in plan 28
+
+**Plan**
+- Plan 28 now lists every displayed achievement name change: the 100 live world achievements, the eighteen size-named percent-clean rows, the 55 account achievements, and the postgame hold.
+- Keys stay. No gameplay code changed.
+
+**Tested:** plan documents only. The game was not rebuilt for this writing pass.
+
+## 31 December 2026: Depressing comic achievement names
+
+**Plan**
+- Every displayed achievement name, world and account, is rewritten to be funny in a depressing way.
+- Keys stay. Spotless remains the design name for finishing every region. No gameplay code changed.
+
+**Tested:** plan documents only. The game was not rebuilt for this writing pass.
+
+## 31 December 2026: 1% and 10% clean, bleaker percent names
+
+**Plan**
+- Plan 28 now includes 1% and 10% clean achievements, still split by small, medium and large, both per world and on the account.
+- Percent-clean names are dry and a little bleak, such as Small: Statistically Dirty and Large: Clean Until Further Notice.
+- The account tree is 55 achievements. No gameplay code changed.
+
+**Tested:** plan documents only. The game was not rebuilt for this writing pass.
+
+## 31 December 2026: Percent-clean achievements by world size
+
+**Plan**
+- The live game has Quarter Planet, Halfway There, Three Quarters and Spotless. Those four use the same names on small, medium and large, and the account tree only had Spotless per size.
+- Plan 28 now splits percent-clean into twelve world achievements and twelve matching account achievements: 25%, 50%, 75% and 100% on small, medium and large.
+- The account tree is 49 achievements. No gameplay code changed.
+
+**Tested:** plan documents only. The game was not rebuilt for this writing pass.
+
+## 31 December 2026: Plan 28 skins and account achievements
+
+**Plan**
+- Plan 28 now ships 25 release skins, plus the exclusive developer skin.
+- The account achievement tree is written out: 40 achievements with keys, earn rules, and which skins they unlock. World achievements stay.
+- No gameplay code changed.
+
+**Tested:** plan documents only. The game was not rebuilt for this writing pass.
+
+## 31 December 2026: Testing skip in plan 27
+
+**Plan**
+- Plan 27 now includes a testing-only campaign skip. The owner can advance through every phase and tool as quickly as they want, with no resource or delivery blockers.
+- Creative stays the all-unlocked sandbox. Contract stays the normal campaign. No gameplay code changed.
+
+**Tested:** plan documents only. The game was not rebuilt for this writing pass.
+
+## 31 December 2026: Plan numbers match build order
+
+**Plan**
+- Renumbered the upcoming plans so the numbers follow the live order: plan 27 is terrain, collision, hands, tools, whirl grit and cinematics; plan 28 is the exclusive alpha; plan 29 is logistics; plan 30 is wildlife.
+- Related plan files, the live roadmap, open questions, and `AGENTS.md` now use those numbers. No gameplay code changed.
+
+**Tested:** plan documents only. The game was not rebuilt for this writing pass.
+
+## 31 December 2026: Terrain, collision, hands, tools, whirl-grit, and cinematic plan
+
+**Plan**
+- Wrote `plan/27-terrain-collision.md`: a little more ground height, grouped rock and ice formations, small terrain details, collision that matches the drawn shapes, power ghost lines, and a stuck-to-spawn fallback. Regions stay 12 m.
+- Plan 27 also fixes the boss’s cup grip, gives contractor hands a little more shape, holds the grit pick like a pick, checks every other tool’s orientation, and scatters red-sand whirl grit so it no longer looks like a neat spiral of squares.
+- Plan 27 adds a second cinematic animation pass, gibberish speech for the player and the boss, and a short Ledger chirp when he starts a line, including over achievements.
+- Build order is now plan 27, then plan 28, then plan 29, then plan 30.
+- Moved the long-game brief to `plan/future/26-long-game.md` so later-release plans sit apart from current work. That file stays the long-game source of truth and is kept updated as the game progresses.
+- Related plan files, the live roadmap, and `AGENTS.md` now point at those paths. No gameplay code changed.
+
+**Tested:** plan documents only. The game was not rebuilt for this writing pass.
+
+## 31 December 2026: Blueprints and logistics plan
+
+**Plan**
+- Wrote `plan/29-blueprints-logistics.md`: a Quarry logistics network with logistics docks, logistics crates, builder robots, logistics robots, blueprint ghosts, an optional master builder drone overhead camera, and shop retirement for every robot kind.
+- Plan 30 is wildlife and plan 28 is the alpha profile, so this work is plan 29. No gameplay code changed.
+
+## 31 December 2026: Exclusive alpha profile plan
+
+**Plan**
+- Wrote `plan/28-alpha-profile.md`: finished sign-in, live OCI servers, Windows accounts, a Profile screen, lifetime stats, an account achievement tree, 15 skins, and an exclusive developer skin with a `[DEV]` tag.
+- Skins are game-wide. Unsigned single player keeps world achievements and simple suit colours. No gameplay code changed.
+
+## 31 December 2026: Martian wildlife plan
+
+**Plan**
+- Wrote `plan/30-wildlife.md`: optional native Martian wildlife, world-creation janitor presets, campaign dormancy, postgame factory raids, and defense that keeps cleaning as the main loop.
+- World creation later gains Advanced knobs for wildlife, storms, and unlock mode. Presets: Noob Janitor, Novice Janitor, Professional Janitor, I AM JANITOR.
+- Related plan files, open questions 70 to 78, and `AGENTS.md` now point at that later update. No gameplay code changed.
+
+**Tested:** plan documents only. The game was not rebuilt for this writing pass.
+
 ## 31 December 2026: Press goods, roofs and metal wear
 
 **Factory**

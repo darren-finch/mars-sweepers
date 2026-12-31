@@ -138,7 +138,8 @@ Until Stage 12, co-op is not built, but the code must not rule it out.
 - **Version 12:** power, batteries and launcher links. Older factories receive the solar plans and enough panels, pylons and batteries to keep running.
 - **Version 11:** robots.
 - **Version 10:** migrate version 9 routes to the six exterior hub pairs, preserving goods and paid costs. Package stranded cargo and materials once. A belt endpoint can be an open cell, a building or a tap on another belt. Save found and exposed ids, active local weather, the sky offset and each player's coffee and catch state.
-- **Worlds:** The title screen is Play, New world, Multiplayer, Settings and Quit. Play lists saved worlds. New world chooses Contract or Creative, then small, medium or large. Multiplayer needs a guest name or an account. One save belongs to one world. Autosave every 5 minutes overwrites that save. Saves that used to be keyed by planet size become named worlds. After a co-op world loads, its invite code stays on the HUD.
+- **Worlds:** The title screen is Play, New world, Multiplayer, Settings and Quit. Play lists saved worlds. New world chooses Contract or Creative, then small, medium or large. Plan 30 later adds janitor presets and Advanced knobs for wildlife, storms, and unlock mode. Multiplayer needs a guest name or an account. One save belongs to one world. Autosave every 5 minutes overwrites that save. Saves that used to be keyed by planet size become named worlds. After a co-op world loads, its invite code stays on the HUD.
+- **Wildlife, later:** nests live in compact lists, never one object per region. Far wildlife ticks as nest counts and raid jobs. Live creatures are capped so 2,000 robots still hold. A new save version migrates old worlds to wildlife off, normal storms, deliveries, full building health, and full player health. Detail is in plan 30.
 
 ## Testing
 

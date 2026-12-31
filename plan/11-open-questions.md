@@ -19,6 +19,8 @@ Older answered questions are in [`plan/archive/open-questions-answered.md`](arch
 | 59 | When can the campaign rocket be built on Mars? | Earth rocket after Frostline, Landfall pad. Plan 25 flies it home for Super Senior Janitor |
 | 60 | Does Mars have a campaign ending after the BCI rewrite? | Super Senior Janitor after the Earth flight. CEO waits for the full solar-system release |
 | 61 | Does plan 25 include building on dust and a dusty Landfall? | Yes. Buildings may stand on dust. Placing a building clears the dust under it. A new world has dust immediately outside the Landfall hub. The depot floor stays walkable |
+| 79 | Are skins per map or game-wide? | Game-wide, on the signed-in account. Unsigned single player keeps simple world colours. Detail is in plan 28 |
+| 80 | Who can use the locker and lifetime stats? | Signed-in accounts. Detail is in plan 28 |
 
 ## Still open
 
@@ -44,3 +46,12 @@ Older answered questions are in [`plan/archive/open-questions-answered.md`](arch
 | 67 | What is the Mars postgame hold? | Stay at or above 95% clean for 10 / 20 / 30 minutes. Achievement: Still Holding | Plan 26 |
 | 68 | What is the Mars postgame suit called? | Overtime Issue | Plan 26 |
 | 69 | Does the solar-system release nerf a finished Mars factory? | No. Mars stays as built. Later worlds start local. Freight and local tools stop a skip | Plan 24, 26 |
+| 70 | How many wildlife colonies by planet size and difficulty? | Small / medium / large, scaled so Landfall stays clear and Professional still leaves long quiet stretches | Plan 30 |
+| 71 | How wide is the Landfall clear radius? | About 80 m on every size, so the first hour is still sweeping | Plan 30 |
+| 72 | What are player health and downed rules? | Personal health and armour. A downed contractor wakes at the nearest hub with kit intact. No gore | Plan 30 |
+| 73 | How many wildlife achievements? | A new set after the 100 campaign achievements, plus postgame defense records. Campaign keys stay | Plan 30 |
+| 74 | What is the default new-world preset? | Professional Janitor for a new Contract world | Plan 30 |
+| 75 | How do Gentle and Harsh storms change today’s fronts? | Gentle: rarer and lighter. Harsh: more frequent, longer, heavier. Postgame Harsh restains harder | Plan 30 |
+| 76 | What is the live creature cap? | High enough for a raid, low enough that 2,000 robots still hold. Far wildlife ticks as nest counts | Plan 30 |
+| 77 | How often do campaign raids happen? | Rare and small, and only if the player builds or runs industry on a colony | Plan 30 |
+| 78 | Can world-creation knobs ship before wildlife? | Yes. Storm and unlock knobs do not need combat. Wildlife can stay off in that slice | Plan 30 |

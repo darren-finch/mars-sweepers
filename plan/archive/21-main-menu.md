@@ -12,6 +12,7 @@ Owner decisions after the first plan:
 
 - Keep today’s globe map as the main menu background. On desktop it stays full-screen behind the left panel. On a phone it stays as the short header.
 - Remove Enable large planet. Large is a normal size choice, the same as Small and Medium.
+- Later, plan 30 adds janitor presets and an Advanced panel on Create world. Keep this menu frame, the globe, and 44 px buttons.
 
 ## What is wrong now
 

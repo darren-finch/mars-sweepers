@@ -2,7 +2,7 @@
 
 Owner request, 30 December 2026, consolidated the same day, then revised so the Earth rocket flies. Revised again the same day: plan 25 is also a feel pass, so the owner can judge gameplay before the production model pass. Revised again: plan 25 includes building on dust, and dust starts immediately outside the Landfall hub. This is the next build. It rewrites the story to BCI, adds the opening and Ledger, keeps every current Mars system playable, flies the Earth rocket home, plays Super Senior Janitor, lets buildings stand on dust, and makes the current look, weather, vehicles, biomes and jump jets feel as good as they can without plan 23.
 
-Read `plan/01-lore.md` and `plan/26-long-game.md` with this file. Later worlds and Steam are `plan/24-solar-system-steam.md`. That file is not a second lore pass.
+Read `plan/01-lore.md` and `plan/future/26-long-game.md` with this file. Later worlds and Steam are `plan/24-solar-system-steam.md`. That file is not a second lore pass.
 
 Do not start Babylon.js, the AI models pass, or the full balance pass as part of this work. Those are parked.
 
@@ -30,7 +30,7 @@ Work these feel items in this pass:
 - Dust never sits under a collidable obstacle. It piles around rocks, including small ones, and can sit at differing heights so buried finds stay hidden until the dust above them is cleared.
 - Region survey lines show only while scanning. Scan is a toggle. Keep scan on G: press once to turn it on, press again to turn it off.
 
-Ledger talks through a type-in dialogue box for now. Do not spend this pass on voice acting.
+Ledger talks through a type-in dialogue box for now. Do not spend this pass on voice acting. Plan 27 later adds a second cinematic animation pass, gibberish speech for the player and the boss, and a short Ledger chirp.
 
 Detail is in **Feel pass** below.
 
@@ -190,7 +190,7 @@ In the hall, the box is his. Outside, the same box is the suit radio. Goals, sto
 
 He still writes memos. The records screen still lists them. The dialogue box does not replace the archive.
 
-Voice acting waits. Keep every line id stable, so a later voice pass is a swap. Do not add a Voice slider until that later pass.
+Voice acting waits. Keep every line id stable, so a later voice pass is a swap. Do not add a Voice slider until that later pass. Plan 27 adds gibberish speech for people and a short Ledger chirp. That is not recorded voice acting.
 
 ### Writing rules
 
@@ -222,7 +222,7 @@ Ledger types his lines. The player and the boss do the same in the opening and i
 
 Write the line list first, in `src/data/`, with a stable id for every line. Opening, landing, co-op welcome, first goal, first region, first storm, colony levels, Earth rocket ready, takeoff, Super Senior Janitor, Hear the briefing. Later, add milestone lines in batches. A postgame mining line can be written now, even if that scene ships later.
 
-A later pass may voice Ledger. ElevenLabs was the earlier plan for that. The owner may also record him. Keep the ids stable. Do not generate voice clips in this pass.
+A later pass may voice Ledger. ElevenLabs was the earlier plan for that. The owner may also record him. Keep the ids stable. Do not generate voice clips in this pass. Plan 27 later adds gibberish speech for people and a short Ledger chirp. That still is not recorded voice acting.
 
 The Sonniss bundle must not go through any AI voice or AI audio tool. Its licence forbids that.
 
@@ -284,7 +284,7 @@ The raise is spoken. It is not a currency. There is still no shop price in dolla
 
 ## CEO ending, later
 
-This is the true ending. It waits until the full solar-system release exists and every required world has been held for the hold window in `plan/26-long-game.md`.
+This is the true ending. It waits until the full solar-system release exists and every required world has been held for the hold window in `plan/future/26-long-game.md`.
 
 Reuse the Earth office. The name tag says **CEO**. The boss is pleased. Stakeholders already want more. Credits roll. The save stays open, and export quotas can begin.
 
@@ -364,7 +364,7 @@ Stay inside the current art direction. Add compatible detail. Keep performance b
 
 ### Cinematics and animation
 
-The opening, the guest welcome, the Earth flight, and Super Senior Janitor must feel staged: readable cameras, timed cuts, and motion that matches the beat. Block first, then enrich. Skip, reduced motion, and Creative skip stay required.
+The opening, the guest welcome, the Earth flight, and Super Senior Janitor must feel staged: readable cameras, timed cuts, and motion that matches the beat. Block first, then enrich. Skip, reduced motion, and Creative skip stay required. Plan 27 is the second animation pass: more idle life, talking beats, and follow-through.
 
 ### Storms and whirlwinds
 
@@ -373,7 +373,7 @@ Crossing storms and local weather still look weak. Plan 20 already asked for a r
 Rebuild:
 
 - Crossing storms: a readable Mars storm, not a flat haze. The player should feel the weather arrive, sit in it, and leave it.
-- Red-plains whirlwinds: a twisting dust devil, denser at the ground, thinner at the top, readable from the ground and from a vehicle.
+- Red-plains whirlwinds: a twisting dust devil, denser at the ground, thinner at the top, readable from the ground and from a vehicle. Plan 27 later scatters the square whirl grit so the cloud no longer looks like a neat spiral.
 - The other four local weathers: distinct from each other and from the whirl.
 
 Use `plan/style-refs/plan-25/weather/weather-sheet.jpg` while rebuilding. Real dust-devil photos can help the motion. If the result still looks bad, stop and ask the owner. Do not keep guessing.
@@ -414,7 +414,7 @@ Jump jets stay a Foundry suit module.
 
 ## Building on dust
 
-This ships in plan 25. Detail is also in `plan/26-long-game.md`. Question 61 is answered yes.
+This ships in plan 25. Detail is also in `plan/future/26-long-game.md`. Question 61 is answered yes.
 
 - A new world has dust immediately outside the Landfall hub. The old 37-region clean plaza goes away. The depot floor stays walkable.
 - The build hammer may place a building on dusty regions, if the footprint is clear of blocking props, other buildings, and colony ruins that have not risen.

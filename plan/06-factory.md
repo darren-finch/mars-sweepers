@@ -40,6 +40,7 @@ This should only happen in exceptional cases. If it does, the player is never st
 ## Field storage
 
 - **Storage crate** (Landing): 5,000 kg of up to four items. It works as a drop-off for your tank and vehicle, and outputs to a belt.
+- **Logistics crate** (Quarry, plan 29): a larger crate on the logistics network. Builder robots take construction parts from it. Logistics robots restock it from other logistics crates and from goods on the ground.
 - **Silo** (Quarry): 100,000 kg of one item. It outputs to a belt and can be set to "fill first" or "pass through".
 - **Uses:** buffers between machines, overflow when a belt backs up, and somewhere to empty your tank far from a hub.
 
@@ -51,6 +52,7 @@ This should only happen in exceptional cases. If it does, the player is never st
 - **Belts, gantries, pylons and transmission towers** may stand over unfinished regions. Robots and players clean underneath them, so long routes never wait for the land. Dust under a belt stays until swept. Dust under a building is cleared when the building is placed.
 - **Plenty of room:** red plains cover about 30% of the planet and can be finished from the start (see 02-world.md). Today Landfall begins with 37 clean regions. After plan 25, a new world has dust immediately outside the hub, and the factory can start in that dirt.
 - **Removing** a building returns 100% of its materials, buffered items and connected belt cargo to the contractor’s free slots. Excess stays in a package on the ground. Press F to collect what fits; packages persist across saves until empty. Unpaid plans never issue refunds.
+- **Wildlife worlds, later:** buildings, belts, robots and vehicles gain durability. Raids can damage or wreck a building. Wrecked buildings drop remaining goods as packages. Repair costs goods and time. The Landfall hub and the Earth rocket stay fixed and unbreakable. Demolition still refunds in full. Defense buildings and repair are in plan 30.
 
 ## Belts and logistics
 
@@ -87,6 +89,7 @@ This should only happen in exceptional cases. If it does, the player is never st
 | Robot dock | Landing (with the Crumb robot) | Home for Crumb robots: 8 slots at Mk.1 up to 24 at Mk.5, a dust buffer, needs power and a belt or launcher out. See 05-robots.md |
 | Priority beacon | Landing | Tells robots where to work first |
 | Static fence | Quarry | Stops storm drift in a radius |
+| Seismic watch, turret, deterrent tower, patrol dock, reinforced wall, vibration dampener, escort rack, repair bay | Wildlife worlds, later | Defense and repair. See plan 30 |
 
 ### Long-distance transport: capsule launchers
 

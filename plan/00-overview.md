@@ -39,11 +39,13 @@ Ledger, your BCI assistant, talks you through the job. The first release is Mars
 | Power and transport | Solar with real day and night, batteries, grid links, capsule launchers; transit pads for the player, buildable from Glassworks | 06 |
 | Earth rocket | Buildable after Frostline. Flies home for Super Senior Janitor. The Venus rocket is a later ship | 03, 25, 26 |
 | Long game | First release is Mars campaign, storm postgame, then infinite research and throughput records. CEO later. Solar-system release does not nerf Mars | 26 |
+| Wildlife | Later update. Optional Martian wildlife, world-creation difficulty, campaign dormancy, postgame factory raids | 27 |
 | Technology | JavaScript with the simulation in a Web Worker; WebAssembly only for measured hot spots. Stay on three.js. Babylon.js is parked | 09, 14 |
 | Milestones | 100 achievements, colony projects, advancements, research; no long grind | 03, 08 |
 | Multiplayer | Designed in from the start. Email accounts, co-op for up to 4 players, OCI servers created with Terraform | 03, 09, 16, 17 |
 | Live site | The co-op machine can serve the game. Stage 11 stays parked with Babylon unless the owner asks | 15 |
-| Next build | Plan 25: the Mars lore and feel pass. BCI story, opening, Ledger type-in dialogue, Earth rocket, Super Senior Janitor, current look made to feel good, building on dust, dusty Landfall, Mars only | 25 |
+| Next build | Plan 27: terrain, collision, hands, tools, whirl grit, cinematics, speech sounds, testing skip, power lines, stuck fallback. Regions stay 12 m | 27 |
+| After 27 | Plan 28: exclusive alpha. Finished sign-in, live OCI servers, Windows accounts, profile, lifetime stats, account achievements, skins | 28 |
 | Parked | Stage 9 balance, Stage 10 Babylon.js, plan 23 AI models | 10, 14, 23 |
 
 ## Documents
@@ -68,17 +70,22 @@ Ledger, your BCI assistant, talks you through the job. The first release is Mars
 | 22-story-intro.md | Moved. The Mars lore pass now lives in 25-bci-mars.md |
 | 23-ai-models.md | Parked, still planned: AI models pass |
 | 24-solar-system-steam.md | Later worlds, freight, Steam client. Not a lore pass. Mars comes first |
-| 25-bci-mars.md | Next build and the Mars lore pass: opening, Ledger, Earth rocket, Super Senior Janitor, CEO later. Refs in style-refs/plan-25 |
-| 26-long-game.md | First-release Mars postgame, Overtime Issue, later CEO |
+| 25-bci-mars.md | Built. The Mars lore and feel pass: opening, Ledger, Earth rocket, Super Senior Janitor. Refs in style-refs/plan-25 |
+| future/26-long-game.md | Future release: Mars postgame, Overtime Issue, later CEO. Keep updated as the game progresses |
+| 27-terrain-collision.md | Next: terrain, collision, hands, tools, whirl grit, cinematics, speech sounds, testing skip, power ghost lines, stuck fallback |
+| 28-alpha-profile.md | Exclusive alpha: finished sign-in, live OCI servers, Windows accounts, profile, lifetime stats, account achievements, skins |
+| 29-blueprints-logistics.md | Planned: Mk.3 logistics docks, crates, builder and logistics robots, blueprint ghosts, master builder drone, robot retirement |
+| 30-wildlife.md | Later: optional Martian wildlife, world difficulty, defense. Do not start unless the owner asks |
+| future/ | Later-release plans. Not current work. Keep them updated as the game progresses |
 | archive/ | Finished stage briefs, HUD pictures, menu pictures, and old prompts |
 
 ## Roadmap
 
 | Order | Work |
 |---|---|
-| Now | Plan 25: BCI on Mars. Windows Tauri wrap started because the owner asked |
-| Next | Move co-op and the web app to OCI |
-| Later | Mars postgame, then the solar-system release and CEO |
+| Now | Plan 27: terrain, collision, hands, tools, whirl grit, cinematics, speech sounds, testing skip, power lines, stuck fallback |
+| Next | Plan 28: sign-in, live OCI servers, Windows accounts, profile and skins |
+| Later | Plan 29, then plan 30. Then the Mars postgame, solar-system release and CEO |
 | Parked | Balance, Babylon.js, AI models |
 
 Finished stages 0 to 8 and 12 to 13 are in `plan/archive/`. Saves from Stage 1 onward keep working.

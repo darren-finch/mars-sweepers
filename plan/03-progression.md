@@ -82,6 +82,8 @@ Costs below are small-planet first-pass numbers. Medium multiplies by 4 and larg
 - Advancements are smaller projects that open during a level.
 - Each one costs goods of that level and earlier, and unlocks one thing.
 - Within a level they form a short chain, so there is always one open.
+- Plan 30 later lets world creation pick **Deliveries** (this chain) or **Open kit** (buy any item of the current colony level as soon as the hub holds the goods). Colony projects still raise the level.
+- Plan 27 adds a testing-only skip. The owner can fill the hub, grant the current phase’s tools, and jump to any campaign phase. Contract and Creative stay as they are.
 - The research lab holds colony projects, advancements and research. Tool, vehicle and suit-module unlocks are bought in the shop. Both stations open only with E at the hub. There is no remote upgrade panel. See [`plan/archive/13-finish-panels-belts.md`](archive/13-finish-panels-belts.md).
 - **Bold** entries are the level's abilities (see 04-tools-and-vehicles.md). The Grit pick, the first breaker tool, now comes free with Quarry.
 
@@ -89,7 +91,7 @@ Costs below are small-planet first-pass numbers. Medium multiplies by 4 and larg
 |---|---|
 | Landing | Build hammer · Hand scrubber · Hopper and belts · Kiln · Push broom · Leaf blower · Storage crate · Crumb robot and robot dock · Wide broom · Splitter and merger · Scuttle ride-on |
 | Foundry | Smelter and press · **Dust tether** · Reclaimer and dust trap · Magnet rake · **Jump jets** · Solar power (panels, battery, pylon) · Vacuum bomb · Filter splitter · Dash buggy · Capsule launcher · Magnetic backpack vac · Twin-brush quad |
-| Quarry | Spinner and assembler · **Ground pound** · Belt bridge · Dune roller · Skim plow · Silo · **Westgate online** (after finding it) · Mother Mop · **Tidy drone** · Crusher vac |
+| Quarry | Spinner and assembler · **Ground pound** · Belt bridge · Dune roller · Skim plow · Silo · Logistics network (plan 29) · **Westgate online** (after finding it) · Mother Mop · **Tidy drone** · Crusher vac |
 | Glassworks | Refinery · **Sonic pulse** · Sonic broom · Long-shot sonic vac · Olympus hauler · Crater crab · **Eastreach online** · **Recall** · Transmission tower · Buildable transit pad · Long-range launcher |
 | Frostline | Melter, electrolyzer and mixer · **Heat aura** · Steam lance · Fabricator · Hover skimmer · Titan harvester · **Vault online** · Rocket works · Satellite launch · **Orbital strike** · Orbital sweeper · **Earth rocket** (Landfall pad, ride home) |
 
@@ -104,7 +106,8 @@ Costs below are small-planet first-pass numbers. Medium multiplies by 4 and larg
 |---|---|---|
 | Brush speed (tools) | Mk.1 brushes already clear a pass completely. Later tool families gain +12% sweep rate | 3 |
 | Bristle width (tools) | +6% width | 2 |
-| Tank size (tools and vehicles) | +20% capacity | 3 |
+| Tank size (tools and vehicles) | +20% capacity. The toothbrush stays in the 1 to 3 kg range | 3 |
+| Packing speed | The whole-tank pack action is 20% faster | 3 |
 | Suit servos | +8% walk and run speed | 2 |
 | Jump jets | Climb height, fuel and thrust. Plan 25 also adds hover | 1 (from Foundry) |
 | Ability tuning | −10% cooldowns, +10% radius | 2 (from Quarry) |
@@ -128,8 +131,8 @@ Co-op is built in Stage 12. Every upgrade already belongs to a group, so that st
 | Group | In co-op | What's in it |
 |---|---|---|
 | Colony | Shared by everyone | Hub inventory, colony level, colony projects, advancements, buildings, robots, vehicles (any player can drive any vehicle), finished regions |
-| Colony research | Shared by everyone | Every research line: tools, tanks, vehicles, belts, machines, robots, capsules, solar, batteries, static fence |
-| Personal kit | Each player | Owned tools (the build hammer included), their Mk and tanks, hotbar and backpack slots and what is in them, slot upgrades, suit servos, jetpack, suit colours |
+| Colony research | Shared by everyone | Every research line: tools, tanks, packing, vehicles, belts, machines, robots, capsules, solar, batteries, static fence |
+| Personal kit | Each player | Owned tools (the build hammer included), their Mk and tanks, hotbar and backpack slots and what is in them, slot upgrades, suit servos, jetpack, suit colours. Later, in wildlife worlds: health, armour, weapons and ammo. See plan 30 |
 
 - **Paying:** personal items are still paid for from the shared hub. In co-op each player buys their own tools.
 - **Single player:** nothing changes. One player owns everything.
