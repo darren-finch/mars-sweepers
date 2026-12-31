@@ -19,6 +19,7 @@ export function createCinema({ dialogue, cue, onEnd }) {
   let story = null,
     last = 0,
     after,
+    player = PLAYER_NAME,
     roll = null; // When the credits started.
 
   const out = {
@@ -60,7 +61,7 @@ export function createCinema({ dialogue, cue, onEnd }) {
       const [job, name] = CREDITS[credits.children.length];
       const row = document.createElement('p');
       row.append(Object.assign(document.createElement('small'), { textContent: job }));
-      row.append(Object.assign(document.createElement('b'), { textContent: name }));
+      row.append(Object.assign(document.createElement('b'), { textContent: name ?? player }));
       credits.append(row);
     }
     if (!out.busy && story?.set !== 'cleanView') {
@@ -100,15 +101,17 @@ export function createCinema({ dialogue, cue, onEnd }) {
     get story() {
       return story;
     },
-    // `frame` is where the scene stands on Mars. `then` runs once it is over.
-    start(name, { state, view, frame, then }) {
+    // `frame` is where the scene stands on Mars. `then` runs once it is over. `who` is the
+    // player's name, if they have one.
+    start(name, { state, view, frame, who, then }) {
       if (story) return;
       after = then;
+      player = who || PLAYER_NAME;
       node.hidden = false;
       out.fade(1);
       dialogue.clear();
       last = performance.now();
-      story = createStory({ story: name, state, view, out, frame, name: PLAYER_NAME });
+      story = createStory({ story: name, state, view, out, frame, name: player });
       skip.blur();
     },
     stop: () => story?.stop(),

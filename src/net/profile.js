@@ -214,6 +214,10 @@ export function createProfileStore({ account, servers, session = () => null, onF
     get id() {
       return owner;
     },
+    // The name on the account, until the server has said otherwise.
+    get name() {
+      return owner && (view?.name ?? account.name ?? null);
+    },
     get view() {
       return view;
     },

@@ -136,7 +136,7 @@ export async function renameWorld(id, name) {
   return world;
 }
 
-export async function createWorld({ size, creative = false, name, seed } = {}) {
+export async function createWorld({ size, creative = false, testing = false, name, seed } = {}) {
   if (!PLANETS[size]) throw new Error('Choose a planet size.');
   const worlds = await listWorlds();
   const world = {
@@ -144,6 +144,7 @@ export async function createWorld({ size, creative = false, name, seed } = {}) {
     name: (name ?? '').trim() || `${PLANETS[size].name} world ${worlds.length + 1}`,
     size,
     creative: !!creative,
+    ...(testing && { testing: true }),
     seed: seed ?? newSeed(),
     updated: Date.now(),
   };
@@ -161,6 +162,7 @@ async function touchWorld(id, patch) {
       name: patch.name ?? `${PLANETS[patch.size].name} planet`,
       size: patch.size,
       creative: !!patch.creative,
+      ...(patch.testing && { testing: true }),
       seed: patch.seed ?? PLANETS[patch.size].seed,
       updated: Date.now(),
     });
@@ -185,6 +187,7 @@ export async function saveGame(state) {
     await touchWorld(id, {
       size: world.size,
       creative: !!colony.creative,
+      ...(colony.testing && { testing: true }),
       seed: world.seed,
       name: state.worldName ?? undefined,
     });

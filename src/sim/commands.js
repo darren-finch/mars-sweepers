@@ -117,6 +117,7 @@ export function begin(world, saved, meta = {}) {
   };
   // Tells two worlds apart on an account, even when one was started over in the same place.
   colony.run ??= (saved ? null : meta.run) ?? String(state.worldId);
+  if (!saved && meta.testing) colony.testing = true;
   initColony(state);
   if (!saved && (meta.creative || colony.creative)) applyCreative(state);
   // Kept as a function so the saved state stays plain data.

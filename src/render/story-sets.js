@@ -998,7 +998,8 @@ export function nameTag(name) {
   const g = new Form();
   g.box('white', [0, 0, 0], [0.235, 0.12, 0.008], 0.004);
   g.box('rust', [0, 0.043, 0.002], [0.235, 0.034, 0.008], 0.003);
-  const words = (color, text, x, y, z, size) => g.text(color, text, [x, y, z], size, [0, 0, 0]);
+  const words = (color, text, x, y, z, size) =>
+    g.text(color, text, [x, y, z], size, [0, 0, 0], { most: 0.215 });
   words('white', 'BCI', -0.088, 0.043, 0.0085, 0.03);
   words('ink', name.toUpperCase(), 0, 0.004, 0.0065, 0.044);
   words('ink', 'SUPER SENIOR JANITOR', 0, -0.036, 0.0065, 0.0275);

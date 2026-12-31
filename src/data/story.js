@@ -5,6 +5,7 @@
 // Scenes a contractor watches once. The names are saved.
 export const SCENES = ['opening', 'home'];
 export const SPEAKERS = { you: 'You', boss: 'Your boss', ledger: 'Ledger' };
+// On the name tag and in the credits of anyone who has not signed in.
 export const PLAYER_NAME = 'Player';
 
 const say = (who, text) => ({ who, text });
@@ -86,7 +87,7 @@ export const FIRST_GOAL = 'Sweep the dust outside Landfall.';
 
 // The posting's credits, beside the window on the way back.
 export const CREDITS = [
-  ['Swept by', PLAYER_NAME],
+  ['Swept by', null], // Whoever is playing.
   ['Supervised by', 'Your boss, from Earth'],
   ['Paperwork', 'Ledger'],
   ['Survey', 'Ines, who left the pegs in'],

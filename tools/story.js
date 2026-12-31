@@ -45,8 +45,11 @@ await page.route('https://cdn.jsdelivr.net/**', route =>
 try {
   await page.goto(`http://localhost:${server.address().port}/`);
   await page.waitForFunction(() => !!window.marsSweepers);
-  await page.evaluate(() => window.marsSweepers.choose({ size: 0, name: 'Story', seed: 7 }));
+  await page.evaluate(() => window.marsSweepers.choose({ size: 0, name: 'Story', seed: 7, testing: true }));
   if (options.play) {
+    // The ride home needs the rocket, so jump to where the campaign puts it.
+    if (options.play !== 'opening')
+      await page.evaluate(() => window.marsSweepers.command({ type: 'test', what: 'jump', to: 'rocket' }));
     await page.evaluate(name => {
       const game = window.marsSweepers;
       if (name === 'opening') game.arrive();

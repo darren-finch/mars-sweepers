@@ -326,7 +326,7 @@ export class Form {
   }
 
   // Words on a clear sheet, facing -Y unless turned. Size is the height of the type.
-  text(color, words, at, size, rot = [PI / 2, 0, 0], { bold = true } = {}) {
+  text(color, words, at, size, rot = [PI / 2, 0, 0], { bold = true, most = Infinity } = {}) {
     if (typeof OffscreenCanvas === 'undefined') return this;
     const font = `${bold ? 700 : 500} 96px "Barlow Condensed","Arial Narrow",sans-serif`;
     let canvas = new OffscreenCanvas(8, 8);
@@ -348,7 +348,9 @@ export class Form {
       depthWrite: false,
     });
     if (lamp.r) Object.assign(material, { emissive: lamp, emissiveMap: map });
-    const tall = (size * 120) / 96;
+    // Long words shrink to fit `most` metres across.
+    const fits = Math.min(1, (most * 96) / (size * ctx.measureText(words).width));
+    const tall = (size * fits * 120) / 96;
     const sheet = new T.Mesh(new T.PlaneGeometry((tall * canvas.width) / canvas.height, tall), material);
     this.matrix.clone().multiply(place(at, rot)).decompose(sheet.position, sheet.quaternion, sheet.scale);
     sheet.receiveShadow = true;

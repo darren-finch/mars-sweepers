@@ -26,9 +26,47 @@
 - It packs the small toothbrush tank, and no longer parks vehicles on top of the player.
 - Taking hold of the interact button while the mouse was locked raised an error on small planets. Fixed.
 
-**Tested:** all unit tests, `npm run coop-check` with four windows, and the autopilot on all three sizes, with plan 27’s first two commits merged in. A signed-in solo world was played against a local server.
+**Tested:** all unit tests, `npm run coop-check` with four windows, and the autopilot on all three sizes, with all of plan 27 merged in. A signed-in solo world was played against a local server.
 
-**Left over:** nothing has run against the real Supabase project, Oracle Cloud or an installed Windows app. That needs `infra/supabase/profiles.sql` to be run, `SUPABASE_SERVICE_KEY` in `.env`, and Terraform. The rest of plan 27 is still to be merged.
+**Left over:** nothing has run against the real Supabase project, Oracle Cloud or an installed Windows app. That needs `infra/supabase/profiles.sql` to be run, `SUPABASE_SERVICE_KEY` in `.env`, and Terraform.
+
+## 31 December 2026: Plan 27, terrain, collision, hands, tools, cinematics and testing worlds
+
+**What you bump into**
+- Collision now reads the same shapes the picture is drawn from: Landfall's dome, the restored bases, the solar tables, the yard, every building, and every rock. You can walk over the domes and stand on the panels.
+- Anyone still stuck inside something for about a second is sent back to Landfall and told so. In co-op only they are moved.
+
+**Ground**
+- Hills are higher (5 m to 7.5 m) and ripples stronger. Large rocks stand in groups, each biome in its own way. Loose stones, cracks and chips lie about without blocking anyone. Dust totals stay close to before.
+- Saves are version 18 and the co-op protocol is 9. Older saves load and keep their buildings and finds.
+
+**Tanks, packing and power**
+- Mk.1 tanks are 2, 8, 20 and 45 kg. Q still packs the whole tank, after 0.8 seconds. Packing speed is a new research line.
+- Looking at anything on a power grid draws faint lines from its sources.
+
+**Contractor and tools**
+- Rounder gloves, sleeves and body, so another contractor matches the arms you see on yourself. Goods are carried in a real hand.
+- All 26 tools were rebuilt with ribbed grips, bolts, seams, hoses, gauges and proper bristles. The grit pick swings like a pick.
+- The boss's cup has a handle, and he holds it. Whirl grit looks thrown, not laid out in a spiral.
+
+**Scenes and speech**
+- Everyone breathes, blinks, shifts and reacts. The hands in the opening close around the broom, which sweeps in proper strokes.
+- You and the boss talk nonsense while your lines type. Ledger chirps once as he starts a line.
+- The promotion name tag and the credits use the name on your account, if you are signed in.
+
+**Testing worlds**
+- New world has a Testing world button in the Windows app, or in a browser at `http://localhost:8000/?testing`. It starts like a contract.
+- Pause, then Testing: fill the hub, take everything for this level, finish an advancement, a phase or a level, jump to any phase up to Super Senior Janitor, or play a scene. Going back starts the world over.
+- They earn no achievements, say Testing on the world list, and co-op servers refuse the orders.
+
+**Fixed on the way**
+- On a phone held sideways, the planet list on Create world had no height, so no size could be chosen. The title pages now scroll.
+
+**Tested:** 352 unit tests, including a skip from Landing to every later phase and a reload of each. The autopilot on all three planets: about 240 fps, and the simulation under 0.4 ms. One of three large-planet runs measured 519 MB against the 500 MB budget with 2,000 robots; the last repeat measured 329 MB, because the check counts memory the browser has not collected yet. `coop-check`, `look`, `rocks`, `hands`, `closeup`, `story`, `weather`, `listen` and the balance simulator all ran clean. The opening, the ride home and the crew's view of it were each played through. The testing panel was used on small and large planets, and on a phone-sized screen. Not run in the Windows app itself.
+
+**Left over**
+- `npm run sim` still reports a campaign well over the targets (26.4, 70.6 and 210 hours). Plan 27 added about 0.1 hours or less. Balance is parked in Stage 9.
+- How the nonsense speech and the chirp sound is for the owner to judge.
 
 ## 31 December 2026: Plan 27 drops the later hex-size notes
 

@@ -181,7 +181,9 @@ function achievementRow(row, { now = 0, done, late } = {}, size) {
 
 function achievements({ state, button }, chosen) {
   const { size } = state.world;
-  if (state.colony.creative) return '<p>Creative worlds keep no score. Every colour is open to you.</p>';
+  const { creative, testing } = state.colony;
+  if (creative || testing)
+    return `<p>${testing ? 'Testing' : 'Creative'} worlds keep no score. Every colour is open to you.</p>`;
   const known = new Map((state.achievements ?? []).map(entry => [entry.key, entry]));
   const earned = rows => rows.filter(row => known.get(row.key)?.done).length;
   const chip = (key, name) =>

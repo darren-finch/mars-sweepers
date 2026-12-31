@@ -360,6 +360,22 @@ export function clearCells(state, kind, job, k, detailed) {
   return kg;
 }
 
+// Take all the dust out of a region at once, whoever's it was. For testing worlds.
+export function wipe(state, id) {
+  const { world, colony } = state;
+  if (!world.remaining[id]) return;
+  if (state.supply)
+    state.supply[world.biome[id]] -= Math.min(
+      state.supply[world.biome[id]],
+      (world.remaining[id] * rules.kg) / 65535,
+    );
+  world.remaining[id] = 0;
+  world.masks.delete(id);
+  state.changed.add(id);
+  colony.finished++;
+  (state.tidied ??= []).push(id);
+}
+
 // Count up what is really left once a robot has finished with a region.
 export function settleRegion(state, id) {
   const { world, colony } = state;

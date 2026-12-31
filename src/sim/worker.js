@@ -41,6 +41,7 @@ async function handle(command) {
       name: meta.name,
       creative: meta.creative,
       run: globalThis.crypto?.randomUUID?.() ?? `${id}-${Date.now()}`,
+      testing: meta.testing,
     });
     // Nobody is signed in until the page says so. The save may be somebody else's.
     signIn(state, state.players[0], {});

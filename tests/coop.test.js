@@ -190,7 +190,7 @@ test('browsers cannot run the clock, teleport, act as someone else or move too f
   const place = room();
   const ada = await join(place, 'Ada');
   const bo = await join(place, 'Bo');
-  for (const type of ['step', 'visit', 'save', 'constructor', 'account', 'wear'])
+  for (const type of ['step', 'visit', 'save', 'test', 'constructor', 'account', 'wear'])
     assert.match(ada.ask(type, { ticks: 60, label: 'dust' }), /not something/);
   ada.ask('select', { slot: 2, id: bo.players[0].id });
   assert.equal(place.state.players[1].slot, 0);
