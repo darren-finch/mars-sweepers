@@ -14,7 +14,10 @@ import {
 } from '../src/save/save.js';
 import { HAMMER } from '../src/data/kit.js';
 import { SAVE_VERSION, upgrade } from '../src/save/migrate.js';
+import { compress, restoreState, snapshotState } from '../src/save/pack.js';
+import { fingerprint } from '../src/net/protocol.js';
 import { act, begin } from '../src/sim/commands.js';
+import { coverOf } from '../src/world/cover.js';
 import { generate } from '../src/world/generate.js';
 import { cellOf, walk } from '../src/world/lattice.js';
 
@@ -350,4 +353,55 @@ test('starting over removes one planet; unknown versions are refused', async t =
     slots.set('size-1', { version });
     await assert.rejects(loadGame(1), /version/i);
   }
+});
+
+test('version 17 saves get the new rocks, except where something is built', async () => {
+  const s = begin(generate(0), null, { creative: true });
+  const { world, colony, players } = s;
+  // Two regions with a new rock. One has a kiln on it, the other has been half swept.
+  const rocks = [...world.featureIds].filter(id => world.features[id] === 2 && world.biome[id] === 1);
+  const [built, swept] = rocks.filter(id => coverOf(world, id).open < 4500);
+  const cell = cellOf(world, built);
+  colony.buildings = [
+    ...colony.buildings,
+    {
+      id: 900,
+      kind: 'kiln',
+      mk: 1,
+      cell,
+      region: built,
+      regions: [built],
+      rotation: 0,
+      deck: 1,
+      cells: [cell],
+      buffer: {},
+      input: [{}],
+      output: {},
+    },
+  ];
+  world.masks.set(swept, new Uint8Array(72 * 72).fill(200));
+  world.remaining[swept] = Math.round((65535 * 200) / 255);
+  const old = structuredClone({ version: 17, world, colony, players });
+  // What an older save knew about its rocks.
+  old.world.flags[built] &= ~8;
+  old.world.flags[swept] &= ~8;
+  const dust = old.colony.hub.red;
+  const next = upgrade(old);
+  assert.equal(next.version, SAVE_VERSION);
+  assert.deepEqual(next.world.bare, [built]);
+  assert.equal(next.world.features[built], 0);
+  assert.ok(!next.world.featureIds.includes(built));
+  assert.equal(next.world.features[swept], 2);
+  const under = 72 * 72 - coverOf(next.world, swept).open;
+  const kg = (under * 200 * LANDING.kg) / (72 * 72 * 255);
+  assert.ok(Math.abs(next.colony.hub.red - dust - kg) < 1e-6, 'the dust under the rock went to the hub');
+  assert.ok(Math.abs(next.world.remaining[swept] - (65535 * 200) / 255) < 2);
+  // Saved and opened again, the kiln still stands on open ground.
+  const again = await restoreState(await compress(snapshotState(next)));
+  assert.deepEqual([...again.world.features], [...next.world.features]);
+  assert.deepEqual(
+    [...again.world.flags],
+    [...next.world.flags].map((f, id) => (id === built ? f & ~24 : id === swept ? f | 8 : f)),
+  );
+  assert.equal(fingerprint(again.world), fingerprint(next.world));
 });

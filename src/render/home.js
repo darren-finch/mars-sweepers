@@ -4,10 +4,10 @@ import * as T from 'three';
 import { calm } from '../core/util.js';
 import { LEDGER } from '../data/scenery.js';
 import { cellPoint } from '../world/lattice.js';
-import { direction } from '../world/surface.js';
+import { direction, walkingHeight } from '../world/surface.js';
 import { launchPad, ledgerModel, rocketModel, WHEELS } from './cast.js';
 import { Form, free, stand } from './form.js';
-import { surfaceFrame, walkingHeight } from './scenery.js';
+import { surfaceFrame } from './scenery.js';
 
 const RANGE = 700; // The rocket is 16 m tall, so it shows from a long way off.
 const LOOK = 9;

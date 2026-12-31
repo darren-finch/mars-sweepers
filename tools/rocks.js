@@ -1,5 +1,6 @@
 // Photographs a large rock of every biome from the ground: in untouched dust, with the
-// ground on one side swept, and from close by looking up. The last row is a medium rock.
+// ground on one side swept, from close by looking up, and its whole group from the air.
+// The last row is a medium rock.
 //   npm run rocks
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -31,10 +32,12 @@ const png = await page.evaluate(async () => {
   const { coverOf } = await import('/src/world/cover.js');
   const { mediumRock } = await import('/src/world/drifts.js');
   const game = window.marsSweepers;
+  // A beat may still be on its way back, and it would put a new player in the state.
+  game.freeze(true);
+  await new Promise(done => setTimeout(done, 400));
   const { state } = game;
   const { world } = state;
   const [player] = state.players;
-  game.freeze(true);
   // Noon wherever the rock is.
   const find = suits => world.features.findIndex((f, id) => id > 11 && suits(f, id));
   const rows = [1, 2, 3, 4, 5].map(biome => [
@@ -49,7 +52,7 @@ const png = await page.evaluate(async () => {
   ]);
   const [w, h] = [640, 360];
   const sheet = document.createElement('canvas');
-  sheet.width = w * 3;
+  sheet.width = w * 4;
   sheet.height = h * rows.length;
   const ctx = sheet.getContext('2d');
   for (const [row, [id, metres]] of rows.entries()) {
@@ -85,6 +88,9 @@ const png = await page.evaluate(async () => {
     await shoot(1, -0.22);
     stand(metres * 0.8);
     await shoot(2, 0.35);
+    stand(32);
+    player.altitude = 7;
+    await shoot(3, -0.2);
   }
   return sheet.toDataURL('image/jpeg', 0.92).split(',')[1];
 });

@@ -4,10 +4,12 @@
 // series, so this is a conservative estimate, not a factory tick benchmark.
 import { pathToFileURL } from 'node:url';
 import { BELT_RATES, BUILDINGS, FACTORY, RECIPES, buildCost } from '../src/data/factory.js';
+import { PACKS, STACK } from '../src/data/inventory.js';
 import { KIT } from '../src/data/kit.js';
 import { LANDING } from '../src/data/landing.js';
 import { PLANETS } from '../src/data/planet.js';
 import { DUST, LEVELS, MODEL } from '../src/data/progression.js';
+import { packSeconds } from '../src/sim/inventory.js';
 import { equipment, tierBonus } from '../src/sim/kit.js';
 import { upgradeCost } from '../src/sim/layout.js';
 import { initProgress, progress, progressCommand, progressView } from '../src/sim/progression.js';
@@ -48,6 +50,11 @@ function harvestRate(state, tier) {
     const rate = Math.min(kit.rate * tierBonus(kit.mk, tier), speed * kit.width);
     const trip = player.modules.includes('tether') && !kit.kind ? 0 : MODEL.roundTrip / speed;
     best = Math.max(best, kit.tank / (trip + kit.tank / rate));
+    // A hand tool can also be packed over and over until the backpack is full.
+    if (kit.kind || !trip) return;
+    const load = kit.tank + PACKS[player.packRank ?? 0].slots * STACK;
+    const packing = Math.floor(load / kit.tank) * packSeconds(colony);
+    best = Math.max(best, load / (trip + packing + load / rate));
   }
   for (const tool of player.owned) consider(equipment(colony, { ...player, tool }));
   for (const { id } of colony.vehicles) consider(equipment(colony, { ...player, vehicle: id }));

@@ -1,5 +1,6 @@
-import { neighbours } from './grid.js';
+import { neighbours, regionAt } from './grid.js';
 import { LANDING } from '../data/landing.js';
+import { DEPOT } from '../data/scenery.js';
 import { coverOf } from './cover.js';
 import { dustDepth } from './drifts.js';
 
@@ -138,8 +139,17 @@ export const bareHeight = (world, id, p) => groundUnder(world, id, p).value;
 
 export function heightAt(world, id, p) {
   const { value, cell } = groundUnder(world, id, p);
-  const mask = world.masks.get(id);
+  const mask = world.masks?.get(id);
   let share = mask ? mask[cell] / 255 : world.remaining[id] / 65535;
   if (share && !mask && coverOf(world, id)?.covered[cell]) share = 0;
   return share ? value + share * dustDepth(world, id, unit(p)) : value;
+}
+
+// What feet, wheels and loose cargo stand on: the dust, or Landfall's flat deck, which
+// sits a little above the curved ground.
+export function walkingHeight(world, p, id = regionAt(world, ...p)) {
+  const { radius } = world;
+  if (p[2] > 0.99 && Math.hypot(p[0], p[1]) * radius < DEPOT.floor)
+    return (radius + DEPOT.step) / p[2] - radius;
+  return heightAt(world, id, p);
 }

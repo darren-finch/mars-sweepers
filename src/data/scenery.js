@@ -1,6 +1,7 @@
 // Dimensions of the original depot, in metres.
 export const HALL = 9;
 export const WALL = 4;
+export const DOOR = 3; // Headroom in Landfall's doorways.
 export const STN = [
   { id: 'shop', a: Math.PI * 0.75 },
   { id: 'map', a: -Math.PI * 0.75 },
@@ -47,6 +48,9 @@ export const padAt = n => (n % 2 ? -1 : 1) * (PADS.first + PADS.step * Math.floo
 // Ground the depot stands on, which belts and buildings must go around. Metres
 // from the middle of the hall, in the depot model's own axes: z is north, x is west.
 export const DEPOT = {
+  // The flat deck ends here, a step above the ground.
+  floor: 10.6,
+  step: 0.06,
   // Nothing gathers on the deck, or under the comms plinth and the solar posts.
   deck: 10.75,
   yard: [
@@ -131,26 +135,81 @@ export const MACHINE_LOOK = {
   fastest: 0.8, // Seconds for the quickest press stroke worth watching.
 };
 
-// Solid footprints, in metres from the prop's centre. Index is the biome.
 export const PROPS = {
-  // Share of a building's footprint that stops the player.
-  building: 0.88,
-  large: [0, 4.6, 4.6, 5.3, 4.2, 4.2],
   // Medium rocks stop anyone on foot. Smaller stones than `mediumLeast` metres are stepped
-  // over. The first number is the solid share of the rock, the last how high it stands.
+  // over. The first number is about how much of the rock's size is solid.
   medium: 0.8,
   mediumLeast: 0.6,
-  mediumTall: 0.9,
-  // How high a large rock stands, as a share of its size.
-  largeTall: 0.82,
+  // Ground the survey markers and the weather station keep bare, in metres.
   marker: 0.9,
   station: 3.2,
-  drop: 4.6,
-  ruin: 4.1,
-  markerRoof: 1.3,
-  stationRoof: 3.4,
-  dropRoof: 2.6,
-  ruinRoof: 3.2,
+};
+// How deep a ruin still lies, in metres, before and after half its dust is gone.
+export const RUIN_DEPTHS = [4.2, 2.5];
+
+// How rocks are built. See src/world/rocks.js.
+export const ROCKS = {
+  foot: 1.4, // Metres a large rock reaches down into the ground.
+  least: 0.42, // Loose stones lower than this are stepped over.
+  tall: [0.8, 1.2], // How the heights of large rocks vary.
+  range: 90, // Metres over which neighbouring rocks look alike.
+  mesa: -0.05, // Lower means more mesas and fewer boulders on the red plains.
+  ground: [-0.5, 0.4], // Whatever a rock has between these heights keeps the dust off.
+  bare: 0.06, // And this far around it.
+};
+
+// Small things on the ground that nobody has to walk around, for each biome: a shape from
+// src/world/rocks.js, a paint, and its width and height in metres. A crack is a dark line
+// in the bare ground, so it only shows once the dust is gone. See src/render/litter.js.
+export const LITTER = {
+  range: 46,
+  each: [5, 11], // How many a region has.
+  clear: 26, // None this close to the middle of Landfall.
+  capacity: 1200,
+  kinds: [
+    [],
+    [
+      ['pebble', 0xb2603c, 0.39, 0.34],
+      ['pebble', 0x8f4a30, 0.57, 0.39],
+      ['plate1', 0xa7583a, 0.81, 0.39],
+      ['crack', 0x4d2a22, 1.7, 0.02],
+    ],
+    [
+      ['iron', 0x6d3a2c, 0.72, 0.4],
+      ['pebble', 0x7a4232, 0.42, 0.36],
+      ['pebble', 0x55302a, 0.26, 0.39],
+      ['crack', 0x2f1a18, 1.4, 0.02],
+    ],
+    [
+      ['column', 0x5a4d50, 0.55, 0.4],
+      ['column', 0x443a3e, 0.36, 0.35],
+      ['pebble', 0x51474a, 0.39, 0.35],
+      ['crack', 0x231c20, 2.1, 0.02],
+    ],
+    [
+      ['blade', 0xdfe6cf, 0.18, 0.4],
+      ['blade', 0xb7c6ae, 0.26, 0.4],
+      ['pebble', 0xa9ad98, 0.34, 0.33],
+      ['crack', 0x5c5f50, 1.2, 0.02],
+    ],
+    [
+      ['block', 0xdcecf6, 0.31, 0.4],
+      ['block', 0x9cc4dc, 0.44, 0.35],
+      ['plate1', 0xcfe2ee, 0.91, 0.39],
+      ['crack', 0x3f6f92, 2, 0.02],
+    ],
+  ],
+};
+
+// Glowing lines from the sources of a grid to what they feed, while someone looks at it.
+export const FEEDS = {
+  most: 120, // Lines at once, the nearest first.
+  range: 260, // Metres at which a line has faded away.
+  opacity: 0.62,
+  arch: 0.05, // How high the middle rises, for the length.
+  archMost: 5,
+  radius: 0.035,
+  walk: 4, // Metres before the fade is worked out again.
 };
 
 // Detailed dust around the player. Distances in metres.
@@ -207,6 +266,7 @@ export const ORBIT = {
   rocks: 1100,
   rockMin: 0.007,
   rockMax: 0.034,
+  spread: 0.75, // How far the rocks of one formation stand apart, for their size.
   sites: 0.0042,
   monuments: 0.009,
   sun: [-0.72, 0.42, 0.62],

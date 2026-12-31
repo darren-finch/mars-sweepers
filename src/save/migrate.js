@@ -1,16 +1,21 @@
 import { drawOf, POWER } from '../data/power.js';
+import { RAW_DUST, VEHICLES } from '../data/kit.js';
+import { LANDING } from '../data/landing.js';
 import { DEPOT } from '../data/scenery.js';
 import { clearPlans, digFootings } from '../sim/construction.js';
 import { costOf, route, STILTS } from '../sim/layout.js';
 import { initRobots } from '../sim/robots.js';
 import { depotDocks, dockPair } from '../world/depot.js';
 import { coverOf } from '../world/cover.js';
-import { cellPoint } from '../world/lattice.js';
+import { keepBare } from '../world/generate.js';
+import { regionAt } from '../world/grid.js';
+import { cellPoint, regionOf } from '../world/lattice.js';
+import { rocksWithin } from '../world/rocks.js';
 
 // Version 9 rebuilt every region and put buildings on a 1 m grid. Nothing from
 // before it can be converted, so older saves are deleted when the game opens.
 // Later versions must convert from here instead.
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 18;
 const OLDEST = 9;
 
 export const isRetired = ({ version }) => !(version >= OLDEST);
@@ -145,7 +150,6 @@ function startPosting(state) {
   // Founding Day is gone. A finished planet can still build the rocket and fly home.
   delete colony.founded;
   if (!world.features) return;
-  clearCovered(world);
   // Nothing built before now may be left standing on dust.
   state.footings = (colony.buildings ?? []).filter(
     b => !b.planned && b.kind !== 'hub' && !STILTS.includes(b.kind),
@@ -155,21 +159,50 @@ function startPosting(state) {
   digFootings(state);
 }
 
-// Take the dust out from under whatever has become solid since the world was saved.
-// Version 17 did that to medium rocks.
-function clearCovered(world) {
+// Take the dust out from under whatever has become solid since the world was saved, and
+// send it to the hub. Version 17 did that to medium rocks, version 18 to every rock. Only
+// ground somebody has worked on keeps brush marks, so nothing is paid for the rest.
+function clearCovered({ world, colony }) {
   for (const [id, mask] of world.masks) {
     const cover = coverOf(world, id);
-    if (!cover) continue;
-    let units = 0;
+    const open = cover?.open ?? mask.length;
+    let units = 0,
+      under = 0;
     for (let i = 0; i < mask.length; i++) {
-      if (cover.covered[i]) mask[i] = 0;
+      if (cover?.covered[i]) {
+        under += mask[i];
+        mask[i] = 0;
+      }
       units += mask[i];
     }
+    const kg = (under * LANDING.kg) / (mask.length * 255);
+    const item = RAW_DUST[world.biome[id]];
+    if (kg) colony.hub[item] = (colony.hub[item] || 0) + kg;
     // The last speck stays, so that whoever sweeps it is still paid for the region.
-    if (world.remaining[id] && cover.open)
-      world.remaining[id] = Math.max(1, Math.round((units * 65535) / (cover.open * 255)));
+    if (world.remaining[id] && open)
+      world.remaining[id] = Math.max(1, Math.round((units * 65535) / (open * 255)));
   }
+}
+
+// Version 18 has higher hills, and large rocks that stand in groups. No new rock may come
+// up through something the colony has built, or trap a parked vehicle.
+function moveRocks(state) {
+  const { world, colony } = state;
+  const bare = new Set();
+  function keepClear(cell, building) {
+    const region = regionOf(world, cell);
+    if (building && world.features[region] === 2) bare.add(region);
+    for (const id of rocksWithin(world, region, cellPoint(world, cell), 0.6)) bare.add(id);
+  }
+  for (const b of colony.buildings ?? []) for (const cell of b.cells ?? []) keepClear(cell, true);
+  for (const belt of colony.belts ?? []) for (const cell of belt.path ?? []) keepClear(cell, false);
+  if (bare.size) keepBare(world, bare);
+  for (const v of colony.vehicles ?? [])
+    if (v.p && v.driver == null) {
+      const region = regionAt(world, ...v.p);
+      if (rocksWithin(world, region, v.p, VEHICLES[v.kind].size).length) delete v.p;
+    }
+  clearCovered(state);
 }
 
 export function upgrade(state) {
@@ -184,8 +217,8 @@ export function upgrade(state) {
   // it has already earned, which needs the finished planet and not just the save.
   // Version 15 drops unpaid plans. A building now goes down only when the hub can pay.
   if (state.version < 15) clearPlans(state);
+  if (state.version < 18 && state.world.features) moveRocks(state);
   if (state.version < 16) startPosting(state);
-  else if (state.version < 17 && state.world.features) clearCovered(state.world);
   state.version = SAVE_VERSION;
   return state;
 }

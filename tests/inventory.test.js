@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, begin } from '../src/sim/commands.js';
-import { inventoryView } from '../src/sim/inventory.js';
+import { inventoryView, packSeconds } from '../src/sim/inventory.js';
 import { carried, rackOf } from '../src/sim/slots.js';
 import { generate } from '../src/world/generate.js';
 import { cellOf, cellPoint, walk } from '../src/world/lattice.js';
@@ -128,10 +128,15 @@ test('every tool keeps its own tank, wherever it is stored', () => {
 });
 
 test('packing makes whole 1 kg capsules, keeps dust types apart and leaves the rest in the tool', () => {
-  const { state, p, send, load } = setup();
+  const { state, p, send, step, load } = setup();
+  // Q starts it, and a second later the capsules are there.
+  const pack = () => {
+    send('pack');
+    step();
+  };
   assert.throws(() => send('pack'));
   load({ red: 12.4, iron: 3.7, basalt: 0.6 });
-  send('pack');
+  pack();
   assert.deepEqual(p.backpack.slice(0, 4), [
     { item: 'red', n: STACK },
     { item: 'red', n: 2 },
@@ -145,7 +150,7 @@ test('packing makes whole 1 kg capsules, keeps dust types apart and leaves the r
   p.backpack.fill({ item: 'gear', n: STACK });
   p.hotbar[1] = { item: 'red', n: 8 };
   load({ red: 5 });
-  send('pack');
+  pack();
   assert.equal(p.hotbar[1].n, STACK);
   near(p.tank, 3);
   assert.throws(() => send('pack'), /room/);
@@ -158,7 +163,42 @@ test('a brush filled by sweeping packs its full weight', () => {
   for (let i = 0; i < 200 && p.tank < TOOLS[0].tank - 0.001; i++) step({ sweep: true, move: 0.3 }, 10);
   assert.ok(p.tank > TOOLS[0].tank - 0.001, `only ${p.tank} kg`);
   send('pack');
+  step();
   assert.equal(total(carried(p)), TOOLS[0].tank);
+});
+
+test('packing takes the whole tank after a short delay, and research shortens it', () => {
+  const { state, colony, p, send, step, load } = setup();
+  assert.deepEqual(
+    TOOLS.slice(0, 4).map(tool => tool.tank),
+    [2, 8, 20, 45],
+  );
+  assert.equal(packSeconds(colony), 0.8);
+  // An older save can hold more than fits now. It keeps that dust, and packs it in one go.
+  load({ red: 25 });
+  assert.equal(step({ sweep: true }), 0);
+  assert.equal(p.tank, 25);
+  send('pack');
+  step({}, 47);
+  assert.equal(p.tank, 25);
+  assert.ok(inventoryView(state, p).packing > 0.9);
+  step({}, 1);
+  assert.equal(p.tank, 0);
+  assert.equal(carried(p).red, 25);
+
+  // Another tool in hand gives up on it.
+  p.owned.push(1);
+  load({ red: 2 });
+  send('pack');
+  send('equip', { tool: 1 });
+  step();
+  assert.equal(p.packing, null);
+  assert.equal(p.tanks[0].tank, 2);
+
+  colony.research.packing = 5;
+  assert.ok(packSeconds(colony) < 0.4);
+  colony.research.packing = 99;
+  assert.ok(packSeconds(colony) > 0.1);
 });
 
 test('stacks move, merge, split and swap without gaining or losing anything', () => {

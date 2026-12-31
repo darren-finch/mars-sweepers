@@ -204,8 +204,6 @@ export const JETS = {
   refill: 2.6, // Seconds on the ground to fill up again.
   glide: 5.5, // Falling is never faster than this while there is fuel.
   brake: 14, // How quickly a hover stops rising or falling (m/s²).
-  clear: 8, // Above this many metres they pass over rocks and buildings.
-  slide: 9, // Coming down on something solid, how fast they are eased off it (m/s).
 };
 
 // Creative worlds start at Frostline with a full warehouse so every machine can run.

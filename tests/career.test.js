@@ -117,11 +117,13 @@ test('real sweeping counts only while signed in, to the kilogram', () => {
   g.step(40, { sweep: true, move: 1 });
   const before = g.colony.tally.swept;
   assert.ok(before > 0);
+  g.player.tank = 0; // The toothbrush is soon full.
   g.sign('ann');
   assert.equal(g.report().kg, 0);
   g.step(50, { sweep: true, move: 1 });
   const during = g.colony.tally.swept - before;
   g.sign(null);
+  g.player.tank = 0;
   g.step(50, { sweep: true, move: 1 });
   assert.ok(g.colony.tally.swept > before + during);
   const ann = g.report('ann');

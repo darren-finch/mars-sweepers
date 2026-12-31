@@ -1,6 +1,7 @@
 // Landfall: the hall, its stations, the lab, the parking pads and the yard.
 // Metres in the depot's own axes: z is north, x is west, y is up.
 import * as T from 'three';
+import { DOMES } from '../data/domes.js';
 import { BIOMES } from '../data/planet.js';
 import { HALL, padAt, PADS, STATIONS, STN, WALL } from '../data/scenery.js';
 import { regionAt } from '../world/grid.js';
@@ -180,14 +181,7 @@ function hall(g) {
 
 // A shallow dome of flat plates over a ring of ribs, with a round skylight.
 function roof(g) {
-  const rings = [
-    [HALL + 0.42, WALL + 0.02],
-    [HALL * 0.95, WALL + 0.92],
-    [HALL * 0.78, WALL + 1.9],
-    [HALL * 0.56, WALL + 2.7],
-    [3.3, WALL + 3.16],
-  ];
-  const n = 24;
+  const { rings, glass, sides: n } = DOMES.landfall;
   const position = [];
   const at = ([r, y], i) => [sin((i * PI) / 12) * r, y, cos((i * PI) / 12) * r];
   for (let k = 0; k + 1 < rings.length; k++)
@@ -213,7 +207,8 @@ function roof(g) {
     }
   mk(g, tor(3.3, 0.17), DEPOT_PAINT.base, 0, WALL + 3.2, 0).rotation.x = PI / 2;
   mk(g, tor(HALL * 0.78, 0.07), DEPOT_PAINT.trim, 0, WALL + 1.96, 0).rotation.x = PI / 2;
-  const eye = still(mk(g, cyl(0.6, 3.2, 0.46, 24), clear(0x9fd4ff, 0.2), 0, WALL + 3.4, 0));
+  const pane = cyl(glass[1][0], glass[0][0], glass[1][1] - glass[0][1], n);
+  const eye = still(mk(g, pane, clear(0x9fd4ff, 0.2), 0, (glass[0][1] + glass[1][1]) / 2, 0));
   eye.receiveShadow = false;
   // Roof kit: a dish, an air unit and a mast.
   kit(g, 'dishLarge', 4.4, WALL + 2.42, 3.0, 2.3, 0.5);

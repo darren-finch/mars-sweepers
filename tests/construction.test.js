@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { generate } from '../src/world/generate.js';
 import { neighbours } from '../src/world/grid.js';
 import { cellOf, cellPoint, regionOf, walk } from '../src/world/lattice.js';
-import { bareHeight, direction, heightAt } from '../src/world/surface.js';
+import { bareHeight, direction, heightAt, unit } from '../src/world/surface.js';
+import { forgetRocks } from '../src/world/rocks.js';
 import { begin, act } from '../src/sim/commands.js';
 import { blocked, standHeight } from '../src/sim/collide.js';
 import { buildCost, DECKS, ROOFS } from '../src/data/factory.js';
@@ -73,7 +74,7 @@ test('a building stands on dust, clears what is under it, and needs its supplies
   assert.equal(machine.cells.length, 13);
   assert.throws(() => build('kiln', edge), /taken/);
   assert.equal(machine.planned, false);
-  assert.equal(blocked(w, direction(w, home)), false);
+  assert.equal(blocked(w, cellPoint(w, out(0, 4))), false, 'the hall is open inside');
   for (const id of machine.regions) assert.equal(w.flags[id] & 1, 1);
   send('remove', { ids: [machine.id] });
   for (const [item, n] of Object.entries(buildCost('kiln', 1))) assert.equal(carried(s.players[0])[item], n);
@@ -245,6 +246,8 @@ test('a belt preview reaches bare ground, crosses dust and goes around rocks', (
   assert.ok(path.some(id => w.remaining[regionOf(w, id)]));
   const crossed = path.map(id => regionOf(w, id)).find(id => id !== home && id !== target);
   w.flags[crossed] |= 8;
+  w.features[crossed] = 2;
+  forgetRocks(w);
   const around = route(s, { from: 1, cell }).path;
   const o = direction(w, crossed);
   for (const id of around) {
@@ -420,8 +423,9 @@ test('a contractor can land on a machine or a ramp tower and walk off the edge',
   const kiln = build('kiln', out(1, 18), { rotation: facing(1, 18, 4) });
   const ramp = build('ramp', out(2, 16), { deck: 1 });
   const player = s.players[0];
-  const roof = ROOFS.kiln;
   player.p = cellPoint(w, kiln.cell);
+  const roof = standHeight(w, player.p);
+  assert.ok(roof > 1);
   player.altitude = roof + 1.2;
   player.velocity = -3;
   send('step', { ticks: 40, input: {} });
@@ -456,8 +460,8 @@ test('a contractor can land on a splitter, a merger and every other building exc
     ['splitter', splitter],
     ['merger', merger],
   ]) {
-    const roof = ROOFS[kind];
     player.p = cellPoint(w, piece.cell);
+    const roof = standHeight(w, player.p);
     player.altitude = roof + 1.2;
     player.velocity = -3;
     const start = player.p;
@@ -470,15 +474,16 @@ test('a contractor can land on a splitter, a merger and every other building exc
     );
     // Jump from beside it, then drift over the top and come down.
     player.p = cellPoint(w, piece.cell);
-    player.altitude = player.velocity = 0;
     const away = player.forward;
     for (let i = 0; i < 40; i++) send('step', { ticks: 1, input: { move: -1 } });
+    send('step', { ticks: 60, input: {} });
+    assert.equal(player.altitude, 0, 'back on the ground');
     send('step', { ticks: 1, input: { jump: true, move: 1 } });
     for (let i = 0; i < 50; i++) send('step', { ticks: 1, input: { move: 1 } });
     send('step', { ticks: 80, input: {} });
     assert.ok(
-      Math.abs(player.altitude - roof) < 0.08,
-      `${kind} jump landing at ${player.altitude} m, not ${roof} m`,
+      player.altitude > 1.2 && Math.abs(player.altitude - standHeight(w, player.p)) < 0.08,
+      `${kind} jump landing at ${player.altitude} m, not ${standHeight(w, player.p)} m`,
     );
     player.forward = away;
   }
@@ -502,12 +507,13 @@ test('landing on the rim of a splitter or merger stays on the roof', () => {
     ['merger', merger],
   ]) {
     const centre = cellPoint(w, piece.cell);
-    const roof = ROOFS[kind];
-    // 1.5 m is past the old stand disk and still inside the solid rim.
-    player.p = centre.slice();
-    player.p[0] += 1.5 / w.radius;
-    const n = Math.hypot(...player.p);
-    player.p = player.p.map(v => v / n);
+    // Just short of where the solid top ends.
+    const top = standHeight(w, centre);
+    let rim = 0;
+    const beside = metres => unit([centre[0] + metres / w.radius, centre[1], centre[2]]);
+    while (standHeight(w, beside(rim + 0.02)) > top - 0.3) rim += 0.02;
+    player.p = beside(rim);
+    const roof = standHeight(w, player.p);
     player.altitude = roof + 1.2;
     player.velocity = -3;
     const start = player.p.slice();

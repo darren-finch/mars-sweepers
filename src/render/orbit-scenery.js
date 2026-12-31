@@ -2,7 +2,8 @@ import * as T from 'three';
 import { calm } from '../core/util.js';
 import { ORBIT } from '../data/scenery.js';
 import { hash } from '../world/biomes.js';
-import { direction } from '../world/surface.js';
+import { neighbours } from '../world/grid.js';
+import { direction, unit } from '../world/surface.js';
 import { baseCamp } from './base-camp.js';
 import { BLUE, GLOW, RUST, WHITE, YEL, batchModel, cyl, mk, sph, tor } from './models.js';
 import { cargoGeometry, factoryPaint } from './factory-art.js';
@@ -33,22 +34,36 @@ export function createOrbitScenery(world, root, relief) {
   const frame = new T.Matrix4();
   const size = new T.Vector3();
   function stand(id, scale, sink = 0) {
-    up.fromArray(world.centres, 3 * id).normalize();
-    surfaceFrame(frame, up, radius * (1 + relief(direction(world, id)) - sink));
+    return standAt(direction(world, id), scale, sink);
+  }
+  function standAt(p, scale, sink) {
+    surfaceFrame(frame, up.fromArray(p).normalize(), radius * (1 + relief(p) - sink));
     return frame.scale(size.setScalar(scale));
   }
 
   const homes = world.sites.map(site => direction(world, site.id));
-  const kit = createRocks(group, seed, ORBIT.rocks * 5);
+  const kit = createRocks(group, world, ORBIT.rocks * 5);
   const large = world.featureIds.filter(id => world.features[id] === 2);
   const chance = ORBIT.rocks / large.length;
-  for (const id of large) {
-    if (hash(seed, id, 5, 0) > chance) continue;
-    const p = direction(world, id);
+  const known = new Set();
+  for (const first of large) {
+    if (known.has(first)) continue;
+    const formation = new Set([first]);
+    for (const id of formation)
+      for (const next of neighbours(world, id)) if (world.features[next] === 2) formation.add(next);
+    for (const id of formation) known.add(id);
+    if (hash(seed, first, 5, 0) > chance) continue;
+    const p = direction(world, first);
     // Leave room around the colony sites.
     if (homes.some(h => h[0] * p[0] + h[1] * p[1] + h[2] * p[2] > Math.cos(ORBIT.clearance * 0.8))) continue;
-    const share = ORBIT.rockMin + (ORBIT.rockMax - ORBIT.rockMin) * hash(seed, id, 6, 0) ** 3;
-    kit.dress(id, world.biome[id], true, stand(id, (share * radius) / ROCK_SIZE, share * 0.12));
+    const share = ORBIT.rockMin + (ORBIT.rockMax - ORBIT.rockMin) * hash(seed, first, 6, 0) ** 3;
+    // The rest of the formation, spread out as far as the rocks themselves are blown up.
+    const spread = Math.max(1, (share * radius * ORBIT.spread) / ROCK_SIZE);
+    for (const id of formation) {
+      const at = unit(direction(world, id).map((v, i) => p[i] + (v - p[i]) * spread));
+      const size = share * (id === first ? 1 : 0.55 + 0.4 * hash(seed, id, 6, 0));
+      kit.dress(id, standAt(at, (size * radius) / ROCK_SIZE, size * 0.12));
+    }
   }
   kit.finish();
 

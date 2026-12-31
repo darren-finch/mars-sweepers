@@ -1,6 +1,6 @@
 // Pure queries shared by the hammer's preview and the authoritative worker.
 import { BELT_SECTION, BUILDINGS, buildCost, DECKS, isFixed, SLOTS } from '../data/factory.js';
-import { DEPOT, PROPS } from '../data/scenery.js';
+import { DEPOT } from '../data/scenery.js';
 import { LAUNCHER } from '../data/power.js';
 import { BASES } from '../data/colonies.js';
 import { baseGround, baseNear } from '../world/bases.js';
@@ -16,7 +16,8 @@ import {
   spacing,
   walk,
 } from '../world/lattice.js';
-import { direction, dot, mix, unit } from '../world/surface.js';
+import { rockGap } from '../world/rocks.js';
+import { dot, mix, unit } from '../world/surface.js';
 
 export function unlocked(colony, kind) {
   const rule = BUILDINGS[kind];
@@ -153,11 +154,8 @@ function rough(world, colony, cell, building, placing = false) {
     if (!hub || baseGround(world, site, cell)) return true;
     if (placing && hubDocks(world, hub).mouths.has(cell)) return true;
   }
-  if (flags & FLAGS.large) {
-    if (building) return true;
-    const gap = Math.hypot(...mix(p, direction(world, region), 1, -1)) * world.radius;
-    if (gap < PROPS.large[world.biome[region]] + 0.6) return true;
-  }
+  if (flags & FLAGS.large && building) return true;
+  if (rockGap(world, region, p) < 0.6) return true;
   if (p[2] < 0.99) return false;
   // The depot model faces north, which puts its own x axis to the west.
   const x = -p[0] * world.radius,

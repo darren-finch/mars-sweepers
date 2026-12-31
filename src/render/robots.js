@@ -7,10 +7,9 @@ import { ROBOT, ROBOTS } from '../data/robots.js';
 import { robotSpot } from '../sim/robot-motion.js';
 import { siteOf } from '../world/lattice.js';
 import { regionAt } from '../world/grid.js';
-import { direction, slerp } from '../world/surface.js';
+import { direction, slerp, walkingHeight } from '../world/surface.js';
 import { cargoGeometry, factoryPaint } from './factory-art.js';
 import { robotBrush, robotGeometry } from './robot-art.js';
-import { walkingHeight } from './scenery.js';
 
 const EASE = 12; // The path is already continuous. This only rounds off its corners.
 const JUMP = 45; // Metres. Further than this is a new arrival, not a movement.

@@ -121,6 +121,20 @@ export function gridsOf(world, colony) {
   return result;
 }
 
+// What feeds what on the grid of one building: every pair of a source and a machine it can
+// reach. A machine only shows its own sources. Anything else shows the whole grid.
+const makesPower = b => b.kind === 'hub' || b.kind === 'battery' || SOLAR.includes(b.kind);
+export function feedsOf(world, colony, id) {
+  const { grids, of } = gridsOf(world, colony);
+  const grid = grids.find(grid => grid.id === of.get(id));
+  if (!grid) return [];
+  const sources = grid.members.filter(({ b }) => makesPower(b));
+  let machines = grid.members.filter(({ b }) => !makesPower(b) && !isConnector(b.kind));
+  const looked = machines.filter(({ b }) => b.id === id);
+  if (looked.length) machines = looked;
+  return machines.flatMap(to => sources.map(from => ({ from, to })));
+}
+
 // The connector a new building here would join, or null.
 export function connectorAt(world, colony, kind, p) {
   let best = null,

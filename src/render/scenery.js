@@ -1,12 +1,10 @@
 import * as T from 'three';
 import { LANDING } from '../data/landing.js';
-import { PLANETS } from '../data/planet.js';
 import { ORBIT, SCENERY, STORM } from '../data/scenery.js';
-import { regionAt } from '../world/grid.js';
-import { ruinIds } from '../world/props.js';
-import { heightAt } from '../world/surface.js';
+import { buriedBy, ruinIds } from '../world/props.js';
 import { baseCamp } from './base-camp.js';
 import { ruin, supplyDrop, surveyMarker, weatherStation } from './landmarks.js';
+import { createLitter } from './litter.js';
 import { createRocks } from './rocks.js';
 import { toolModel, viewScale } from './hand-tools.js';
 import { polishHands, wearing } from './suits.js';
@@ -20,13 +18,6 @@ const north = new T.Vector3(0, 1, 0);
 const meridian = new T.Vector3(0, 0, 1);
 const xAxis = new T.Vector3();
 const zAxis = new T.Vector3();
-
-// The flat deck sits above the curved ground. Feet and loose cargo share it.
-export function walkingHeight(world, p, id = regionAt(world, ...p)) {
-  const { radius } = world;
-  if (p[2] > 0.99 && Math.hypot(p[0], p[1]) * radius < 10.6) return (radius + 0.06) / p[2] - radius;
-  return heightAt(world, id, p);
-}
 
 // Local Y is up, local Z points north. At a pole the prime meridian fixes the bearing.
 export function surfaceFrame(matrix, up, radius) {
@@ -78,11 +69,9 @@ function landmarks(world, group) {
         !(site && restored.includes(site)) &&
         up.distanceToSquared(playerUp) * world.radius ** 2 < SCENERY.landmarkRange ** 2;
       if (!buried || !model.visible) continue;
-      const cleared = 1 - world.remaining[id] / 65535;
-      model.visible = cleared > 0;
+      const depth = buriedBy(world, id);
+      model.visible = depth < Infinity;
       if (!model.visible) continue;
-      // Expose roof, then walls; only a finished centre shows the whole control room.
-      const depth = cleared === 1 ? 0 : cleared < 0.5 ? 4.2 : 2.5;
       model.matrix.setPosition(up.multiplyScalar(world.radius + world.height[id] - depth));
       model.matrixWorldNeedsUpdate = true;
     }
@@ -127,7 +116,7 @@ function biomeFeatures(world, group) {
   const up = new T.Vector3();
   const frame = new T.Matrix4();
   const vents = [];
-  const kit = createRocks(group, world.seed ?? PLANETS[world.size].seed, 2048);
+  const kit = createRocks(group, world, 2048);
   const puffs = kit.batch(new T.IcosahedronGeometry(1, 1), 1);
   puffs.castShadow = puffs.receiveShadow = false;
   puffs.material.transparent = true;
@@ -140,7 +129,7 @@ function biomeFeatures(world, group) {
     const range = large ? SCENERY.largeRange : SCENERY.smallRange;
     if (last.distanceToSquared(up) * world.radius ** 2 > range ** 2) return;
     surfaceFrame(frame, up, world.radius + world.height[id]);
-    if (kit.dress(id, world.biome[id], large, frame)) vents.push(frame.clone());
+    if (kit.dress(id, frame)) vents.push(frame.clone());
   }
   return (playerUp, time) => {
     if (last.distanceToSquared(playerUp) * world.radius ** 2 > SCENERY.rebuildDistance ** 2) {
@@ -309,6 +298,7 @@ export function createScenery(world, root) {
   const light = lighting(world, root);
   const sites = landmarks(world, surface);
   const features = biomeFeatures(world, surface);
+  const litter = createLitter(world, surface);
   let tools = heldTools(held);
   return {
     dress(suit) {
@@ -318,13 +308,14 @@ export function createScenery(world, root) {
       }
       tools = heldTools(held, suit);
     },
-    update(player, time, orbit, storm, sweeping, moving, { skyOffset = 0, restored = [] } = {}) {
+    update(player, time, orbit, storm, sweeping, moving, { skyOffset = 0, restored = [], built } = {}) {
       up.fromArray(player.p).normalize();
       light(up, time + skyOffset, orbit, storm);
       surface.visible = held.visible = !orbit;
       if (orbit) return;
       sites(up, restored);
       features(up, time);
+      litter(up, built);
       tools(player, time, sweeping, moving);
     },
     dispose() {

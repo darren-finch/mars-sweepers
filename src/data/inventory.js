@@ -5,6 +5,9 @@ export const CAPSULE = {
   // A full tank stops a few grams short of its limit. Count that as whole.
   slack: 0.001,
 };
+// Packing takes a moment, however much is in the tank. Each rank of Packing speed takes a
+// share off that.
+export const PACKING = { seconds: 0.8, rank: 0.12, least: 0.15 };
 export const PACKS = [
   { slots: 10 },
   { slots: 20, cost: { red: 80 } },

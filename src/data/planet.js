@@ -42,16 +42,18 @@ export const LANDSCAPE = {
   plateau: 40,
   plateauBlend: 52,
   hillWidth: 160,
-  hillHeight: 5,
+  hillHeight: 7.5,
   rippleWidth: 46,
-  rippleHeight: 0.8,
+  rippleHeight: 1.2,
   craterSpacing: 208,
   craterRadius: 79,
   craterDepth: 3.6,
   craterRim: 0.25,
-  largeChance: 0.035,
-  // Ground under a region-sized rock, in metres from its centre. Nobody has to sweep it.
-  largeCover: 4.4,
+  // The share of regions with a large rock. They stand in groups: every biome has its own
+  // chance that a rock spreads to the region next door.
+  largeShare: 0.035,
+  spread: [0, 0.42, 0.36, 0.55, 0.32, 0.6],
+  spreadLeft: 0.65, // How much of that still finds free ground.
   smallChance: 0.19,
   hiddenChance: 1 / 60,
 };

@@ -1,8 +1,8 @@
 export const BRUSHES = [
-  { name: 'Toothbrush', width: 0.6, tank: 25 },
-  { name: 'Hand scrubber', width: 0.9, tank: 50 },
-  { name: 'Push broom', width: 1.4, tank: 90 },
-  { name: 'Wide broom', width: 2.2, tank: 140 },
+  { name: 'Toothbrush', width: 0.6, tank: 2 },
+  { name: 'Hand scrubber', width: 0.9, tank: 8 },
+  { name: 'Push broom', width: 1.4, tank: 20 },
+  { name: 'Wide broom', width: 2.2, tank: 45 },
 ];
 
 export const LANDING = {
@@ -41,10 +41,20 @@ export const LANDING = {
   stormDot: 0.5,
   stormTravel: 0.42,
   wallClearance: 0.48,
-  // How close the player's feet may come to a solid prop, in metres.
+  // How close the player may come to anything solid, in metres. Also the highest edge
+  // that can be stepped onto without jumping.
   body: 0.42,
+  // Room a contractor needs to stand up, and the drop that still counts as a step down.
+  head: 1.8,
+  stepDown: 0.3,
+  // Wheels roll over anything lower than this.
+  wheels: 1.2,
+  // Someone caught inside something is eased out to the nearest of these distances, or
+  // after this many seconds sent back to Landfall.
+  easeOut: [0.4, 0.8, 1.2, 1.6, 2.2],
+  stuckSeconds: 1,
+  liftOut: 7, // Metres a rising ruin can carry someone standing over it.
   doorway: 1.8,
-  chuteClearance: 2,
   sol: 720,
   morningAngle: -1.18,
   initialSunAngle: 0.65,

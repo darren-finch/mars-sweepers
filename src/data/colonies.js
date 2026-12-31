@@ -14,6 +14,7 @@ export const BASE = {
   hall: 5.4,
   height: 3.4,
   door: 1.3,
+  lintel: 2.5,
   wall: 0.75,
   // Ground nothing can be built on, and the same around each of the outer domes.
   clear: 7.2,

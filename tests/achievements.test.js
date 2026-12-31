@@ -507,12 +507,13 @@ test('real sweeping, a real brush and a real finish are what is counted', () => 
   const { state, colony, player } = setup();
   act(state, { type: 'visit', id: player.id, label: 'dust' });
   const step = (ticks, input = {}) => act(state, { type: 'step', id: player.id, ticks, input });
-  step(120, { sweep: true, move: 1 });
+  step(40, { sweep: true, move: 1 });
   assert.ok(Math.abs(colony.tally.swept - player.tank) < 1e-6 && player.tank > 1);
   assert.equal(colony.tally['swept red'], colony.tally.swept);
   assert.ok(player.been.dust1 >= 0);
   // A trace of dust everywhere nearby, so the next touch of the brush finishes a region.
   for (const region of [...state.world.masks.keys()]) touch(state, region).fill(1);
+  Object.assign(player, { tank: 0, cargo: {} });
   step(30, { sweep: true, move: 1 });
   step(70);
   assert.ok(player.tally.toothbrush >= 1);

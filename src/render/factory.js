@@ -435,7 +435,7 @@ export function createFactory(world, root, relief) {
     }
   }
 
-  function update(colony, p, orbit, title, hammer = false, lookId = null, sites = []) {
+  function update(colony, p, orbit, title, hammer = false, lookId = null, sites = [], gridId = null) {
     site.visible = !orbit;
     map.update(colony, orbit && !title);
     if (orbit) return;
@@ -482,6 +482,7 @@ export function createFactory(world, root, relief) {
       focus = nextFocus;
       dirty = false;
     }
+    lines.showFeeds(world, colony, gridId, p);
     conveyor.update(colony);
     motion.update(sites, colony.time);
   }

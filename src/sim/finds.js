@@ -1,9 +1,9 @@
 import { FINDS, LOST_PROPERTY } from '../data/finds.js';
 import { LANDING } from '../data/landing.js';
-import { PROPS } from '../data/scenery.js';
 import { hash } from '../world/biomes.js';
 import { FLAGS } from '../world/generate.js';
 import { regionAt } from '../world/grid.js';
+import { rockGap } from '../world/rocks.js';
 import { centre, cols, corners, maskIndex, rows, tilePoint, tiles, unit } from '../world/surface.js';
 
 const distanceSq = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
@@ -11,20 +11,13 @@ const distanceSq = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b
 // The rock covers the centre. Pick a real brush sample just inside a corner,
 // favouring the widest gap between this rock and any neighbouring ones.
 function hidingPlace(world, region) {
-  const { centres, features, biome, radius } = world;
   const x = cols - 2,
     y = rows - 3;
-  let best = LANDING.body;
+  let best = 2 * LANDING.body;
   let site;
   tiles(centre(world, region), corners(world, region), (o, a, b, c, tile) => {
     const p = unit(tilePoint(o, a, b, c, (x + 0.5) / cols, (y + 0.5) / rows));
-    let clearance = Infinity;
-    // Each corner records its three owners after the position.
-    for (const id of b.slice(3)) {
-      if (features[id] !== 2) continue;
-      const d = Math.sqrt(distanceSq(p, centres.subarray(id * 3, id * 3 + 3))) * radius;
-      clearance = Math.min(clearance, d - PROPS.large[biome[id]]);
-    }
+    const clearance = rockGap(world, region, p);
     if (clearance <= best || regionAt(world, ...p) !== region) return;
     best = clearance;
     site = { region, p, cell: maskIndex(tile, x, y) };

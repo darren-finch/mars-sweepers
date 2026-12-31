@@ -2,6 +2,7 @@ import * as T from 'three';
 import { calm } from '../core/util.js';
 import { HAMMER, VEHICLES } from '../data/kit.js';
 import { climbHeight } from '../sim/collide.js';
+import { walkingHeight } from '../world/surface.js';
 import { cargoGeometry, factoryPaint } from './factory-art.js';
 import { batchModel, mk, tor, sph, cyl, box, WHITE, RUST, BLUE, GLOW } from './models.js';
 import { contractorFigure } from './cast.js';
@@ -11,7 +12,6 @@ import { paintedMaterial } from './kit.js';
 import { robotGeometry } from './robot-art.js';
 import { vehicleModel } from './vehicles.js';
 import { cam } from './renderer.js';
-import { walkingHeight } from './scenery.js';
 import { dye, polishHands, trim, wearing } from './suits.js';
 
 // The Scuttle and the Dash have an open seat. The contractor in it wears

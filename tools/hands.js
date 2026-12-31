@@ -35,6 +35,7 @@ const png = await page.evaluate(async only => {
   const game = window.marsSweepers;
   await game.visit('dust');
   game.freeze(true);
+  await new Promise(done => setTimeout(done, 400));
   const { state, view } = game;
   const [player] = state.players;
   const picks = TOOLS.map((tool, id) => ({ tool, id })).filter(

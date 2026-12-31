@@ -18,6 +18,7 @@
     "hands": "node tools/hands.js",
     "skins": "node tools/skins.js",
     "rocks": "node tools/rocks.js",
+    "shapes": "node tools/shapes.js",
     "weather": "node tools/weather.js",
     "coop-check": "node tools/coop-check.js",
     "infra": "node tools/infra.js",

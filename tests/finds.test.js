@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { coverOf } from '../src/world/cover.js';
 import { test } from 'node:test';
 import { FINDS } from '../src/data/finds.js';
 import { LANDSCAPE } from '../src/data/planet.js';
@@ -8,7 +9,7 @@ import { act, begin } from '../src/sim/commands.js';
 import { initFinds, updateFinds } from '../src/sim/finds.js';
 import { FLAGS, generate } from '../src/world/generate.js';
 import { regionAt } from '../src/world/grid.js';
-import { centre, corners, dot, maskPoints, mix, unit } from '../src/world/surface.js';
+import { centre, corners, dot, mix, unit } from '../src/world/surface.js';
 
 test('lost property has 80 different names and lines, including the original twelve', () => {
   assert.equal(FINDS.length, 80);
@@ -48,9 +49,7 @@ for (const [size, count] of [20, 40, 80].entries()) {
       assert.equal(start.has(region), false);
       assert.ok(world.flags[region] & FLAGS.hidden);
       assert.equal(blocked(world, p), false);
-      const point = maskPoints(world, region).subarray(3 * cell, 3 * cell + 3);
-      const origin = centre(world, region);
-      assert.ok(Math.hypot(...point.map((x, i) => x - origin[i])) > LANDSCAPE.largeCover);
+      assert.ok(!coverOf(world, region).covered[cell], 'the brush can reach it');
     }
   });
 }

@@ -4,9 +4,9 @@ import * as T from 'three';
 import { calm } from '../core/util.js';
 import { HAMMER, MONITOR, VEHICLES } from '../data/kit.js';
 import { climbHeight } from '../sim/collide.js';
+import { walkingHeight } from '../world/surface.js';
 import { drive, held, vehicle } from './equipment.js';
 import { contractorFigure, jetFlames } from './cast.js';
-import { walkingHeight } from './scenery.js';
 import { outfitOf, wearing } from './suits.js';
 
 const NAME_COLOUR = '#ffd9a0';

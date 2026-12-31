@@ -16,11 +16,11 @@ import { BUILDINGS, DECKS } from '../data/factory.js';
 import { beltAt, buildingAt } from '../sim/layout.js';
 import { regionAt } from '../world/grid.js';
 import { cellAt, cellGround, cellOf } from '../world/lattice.js';
-import { direction, heightAt, corners, centre, unit } from '../world/surface.js';
+import { direction, heightAt, corners, centre, unit, walkingHeight } from '../world/surface.js';
 import { cam, halo, present, scene, sun, display } from './renderer.js';
 import { createPlanet } from './planet-lod.js';
 import { globePins } from './globe.js';
-import { createScenery, walkingHeight } from './scenery.js';
+import { createScenery } from './scenery.js';
 import { outfitOf, paintDepot } from './suits.js';
 import { createParcels } from './parcels.js';
 import { createOrbitScenery } from './orbit-scenery.js';
@@ -77,7 +77,7 @@ export function createView(world) {
   const models = createOrbitScenery(world, root, planet.relief);
   const factory = createFactory(world, root, planet.relief);
   const { cabinets } = depotDocks(world);
-  let lookId;
+  let lookId, gridId;
   const equipment = createEquipment(root, world);
   const effects = createEffects(world, root);
   const localWeather = createLocalWeather(world, root);
@@ -133,6 +133,8 @@ export function createView(world) {
     latitude = 0.32,
     zoom = 1;
   let floor, floorTime, lastPlayer;
+  let perch = 0,
+    lag = 0;
 
   function orbitAt(player) {
     longitude = Math.atan2(player.p[0], player.p[2]);
@@ -156,14 +158,15 @@ export function createView(world) {
   }
   function groundCamera(player, kit) {
     const p = player.p;
+    // Ease over the step between dust and bare ground, or up onto a roof or a rock, but
+    // jump when travelling. A jump or a fall is smooth already.
     const next = walkingHeight(world, p);
-    // Ease over the step between dust and bare ground, but jump when travelling.
     const now = performance.now();
-    if (floor === undefined || Math.abs(next - floor) > 1.5) floor = next;
-    else floor += (next - floor) * (1 - Math.exp((floorTime - now) / DUST.stepMs));
-    floorTime = now;
+    const step = player.velocity ? next - floor : next + player.altitude - floor - perch;
+    lag = Math.abs(lag - step) < 1.5 ? (lag - step) * Math.exp((floorTime - now) / DUST.stepMs) : 0;
+    [floor, perch, floorTime] = [next, player.altitude, now];
     up.fromArray(p);
-    feet.copy(up).multiplyScalar(radius + floor + player.altitude);
+    feet.copy(up).multiplyScalar(radius + floor + player.altitude + lag);
     cam.up.copy(up);
     forward.fromArray(player.forward);
     if (player.glance) forward.applyAxisAngle(up, player.glance);
@@ -447,7 +450,7 @@ export function createView(world) {
       storm.update(state, orbit),
       !!input.sweep,
       !!(input.move || input.strafe),
-      { skyOffset: state.colony.skyOffset, restored: bases.online },
+      { skyOffset: state.colony.skyOffset, restored: bases.online, built: state.colony.buildings },
     );
     equipment.update(state, input, orbit || !!focus, building, feet);
     if (!orbit && !title) {
@@ -461,7 +464,7 @@ export function createView(world) {
     parcels.update(orbit ? null : state.colony.packages, observer.p, cam);
     const hammer = player.tool === HAMMER && player.vehicle == null;
     // The factory icons and enlarged landmarks would cover entire regions.
-    factory.update(state.colony, observer.p, orbit, title || regions, hammer, lookId, state.sites);
+    factory.update(state.colony, observer.p, orbit, title || regions, hammer, lookId, state.sites, gridId);
     models.update(orbit && !regions, state, bases.online);
     halo.position.copy(root.position);
     for (let i = flashes.length - 1; i >= 0; i--) {
@@ -501,6 +504,10 @@ export function createView(world) {
     pick,
     highlightPorts(id) {
       lookId = id;
+    },
+    // Draw what feeds this building, or what it feeds. Null puts the lines away.
+    showGrid(id) {
+      gridId = id ?? null;
     },
     preview: factory.preview,
     focus(id) {

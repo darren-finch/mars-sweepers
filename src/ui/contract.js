@@ -994,6 +994,9 @@ export function createUI({
   }
   const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
 
+  // The camera hangs back behind a vehicle, so the look has further to go.
+  const chase = vehicle => 9 * VEHICLES[vehicle.kind].camera + 2 * LOOK_METRES;
+
   function updateLook(vehicle) {
     const node = get('look');
     const found =
@@ -1001,6 +1004,9 @@ export function createUI({
     look = found && (found.id != null || found.station || found.vehicle != null) ? found : null;
     const obj = look?.id == null ? null : siteById(look.id);
     view().highlightPorts(obj?.id);
+    // The hammer and a vehicle have no look-at line, but their grid still lights up.
+    const driving = vehicle && !overlay && !inOrbit ? view().pick(latest.colony, chase(vehicle))?.id : null;
+    view().showGrid(obj?.id ?? builder.looking ?? driving);
     const lines = obj && obj.kind !== 'hub' ? lookLines(obj) : [];
     if (obj?.kind === 'hub' && look.cell !== obj.cell)
       lines.push('The orange port takes goods in. The blue port sends them out.');
@@ -1059,6 +1065,7 @@ export function createUI({
           : [['jump'], 'Hold to fly'],
       );
     if (!vehicle && stack) rows.push([['pack'], 'Drop']);
+    else if (!vehicle && inv.packing) rows.push([['pack'], 'Packing']);
     else if (!vehicle && inv.packable)
       rows.push([['pack'], `Pack ${inv.packable} ${inv.packable === 1 ? 'capsule' : 'capsules'}`]);
     if (inv.parcel) rows.push([['pickup'], inv.blocked ? 'No room to pick up' : 'Pick up']);
@@ -1072,7 +1079,7 @@ export function createUI({
     paint('prompts', rows.map(([keys, text]) => `<span>${keys.map(cap).join('')}${text}</span>`).join(''));
   }
 
-  function updateTank({ kit, full }, load) {
+  function updateTank({ kit, full, inventory }, load) {
     const tank = get('tank');
     tank.classList.toggle('full', full);
     tank.classList.toggle('tankless', !kit.tank);
@@ -1080,7 +1087,9 @@ export function createUI({
     write('tool', stack ? describeSlot(held()).name : kit.name);
     write('kg', kit.tank ? load.toFixed(1) : '');
     write('capacity', kit.tank ? `/ ${Math.round(kit.tank)} kg` : '');
-    get('tbar').style.height = `${Math.min(100, (load * 100) / (kit.tank || 1))}%`;
+    // The bar runs down while the dust goes into capsules.
+    const left = kit.kind ? 1 : 1 - inventory.packing;
+    get('tbar').style.height = `${left * Math.min(100, (load * 100) / (kit.tank || 1))}%`;
   }
 
   function updateToolState(state) {

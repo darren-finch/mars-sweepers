@@ -1,5 +1,5 @@
 import { BUILDINGS, DUST } from '../data/factory.js';
-import { CAPSULE, HANDLING, PACKS, TOOL_BELTS } from '../data/inventory.js';
+import { CAPSULE, HANDLING, PACKING, PACKS, TOOL_BELTS } from '../data/inventory.js';
 import { LANDING } from '../data/landing.js';
 import { TOOLS } from '../data/kit.js';
 import { pathPoints, siteOf } from '../world/lattice.js';
@@ -120,6 +120,7 @@ export function inventoryView(state, p) {
     action: target(state, p, station),
     hold: (p.handling?.ticks || 0) / wholeHold,
     packable: capsulesIn(p.cargo),
+    packing: p.packing ? p.packing.ticks / packTicks(state.colony) : 0,
   };
 }
 
@@ -140,8 +141,34 @@ export function refund(state, p, stock) {
   state.notice = 'Your backpack is full. The rest is in the package beside you.';
 }
 
-function pack(state, p) {
+// Seconds between pressing Q and having the capsules.
+export const packSeconds = colony =>
+  Math.max(PACKING.least, PACKING.seconds * (1 - PACKING.rank * (colony.research?.packing || 0)));
+const packTicks = colony => Math.round(packSeconds(colony) * LANDING.hz);
+
+// Start packing the tool in hand. The brush rests until it is done.
+function startPacking(state, p) {
+  if (p.packing) return;
   if (p.tool == null || !TOOLS[p.tool].tank) throw new Error('Hold a cleaning tool to pack its dust.');
+  if (!capsulesIn(p.cargo))
+    throw new Error(`Sweep up ${CAPSULE.kg} kg of one kind of dust to fill a capsule.`);
+  if (!DUST.some(item => p.cargo[item] >= CAPSULE.kg - CAPSULE.slack && roomFor(p, item) >= 1))
+    throw new Error('No room. Deposit or drop some capsules first.');
+  p.packing = { tool: p.tool, ticks: 0 };
+  state.events.push({ type: 'packing', seconds: packSeconds(state.colony) });
+}
+
+// One tick of packing. Putting the tool away gives up on it, and so does emptying it.
+export function keepPacking(state, p) {
+  if (!p.packing) return;
+  if (p.packing.tool !== p.tool || p.vehicle != null || !capsulesIn(p.cargo)) p.packing = null;
+  else if (++p.packing.ticks >= packTicks(state.colony)) {
+    p.packing = null;
+    pack(state, p);
+  }
+}
+
+function pack(state, p) {
   let packed = 0,
     whole = 0;
   for (const item of DUST) {
@@ -156,8 +183,12 @@ function pack(state, p) {
     packed += n;
   }
   p.tank = mass(p.cargo);
-  if (!whole) throw new Error(`Sweep up ${CAPSULE.kg} kg of one kind of dust to fill a capsule.`);
-  if (!packed) throw new Error('No room. Deposit or drop some capsules first.');
+  // Something else took the last of the room in the meantime.
+  if (!packed) {
+    state.notice = 'No room. Deposit or drop some capsules first.';
+    return;
+  }
+  state.stockChanged = true;
   state.events.push({ type: 'pack', n: packed });
   const rest = packed < whole ? ' Your slots are full.' : '';
   state.notice = `Packed ${packed} ${packed === 1 ? 'capsule' : 'capsules'}.${rest}`;
@@ -270,7 +301,7 @@ const commands = {
     atRack(state, p, command.from?.place === 'rack' || command.to?.place === 'rack');
     moveItem(p, command);
   },
-  pack,
+  pack: startPacking,
   drop,
   pickUp,
   upgradeBag,

@@ -503,6 +503,18 @@ try {
     await page.evaluate(() => new Promise(done => setTimeout(done, 2500)));
     await shoot('power');
     await photo('power-high', [-24, 15, 2], [-2, 2, 24], 58);
+    // What the game draws while someone looks at the smelter, and then at a pylon.
+    for (const kind of ['smelter', 'pylon']) {
+      await page.evaluate(async kind => {
+        const { state, view, freeze } = window.marsSweepers;
+        freeze(true);
+        await new Promise(done => setTimeout(done, 300));
+        view.showGrid(state.colony.buildings.find(b => b.kind === kind).id);
+        view.draw(state, false, {});
+      }, kind);
+      await photo(`power-feeds-${kind}`, [-24, 15, 2], [-2, 2, 24], 58);
+    }
+    await page.evaluate(() => window.marsSweepers.freeze(false));
     await photo('launcher-close', [11, 3.4, 17], [6, 1.8, 24], 48);
     await page.evaluate(() => window.marsSweepers.orbit());
     await page.evaluate(() => new Promise(done => setTimeout(done, 5000)));

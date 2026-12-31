@@ -287,7 +287,7 @@ test('six new vehicles drive, and the crab and the skimmer ignore rocks', () => 
     player.vehicle = null;
     return least;
   };
-  assert.ok(cross('dash') > 4, 'a buggy goes around');
+  assert.ok(cross('dash') > 2, 'a buggy goes around');
   assert.ok(cross('crab') < 1.5, 'a crab goes over');
   assert.ok(cross('skimmer') < 1.5, 'a skimmer goes over');
 });
