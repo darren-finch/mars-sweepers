@@ -56,6 +56,7 @@ const ui = createUI({
   together: () => together,
   shared: () => coop && `This world saves itself.`,
   coop: () => coopPage(),
+  testing: more => (coop || !state?.colony.testing ? null : { ...testingTools, ...more }),
 });
 const sound = createSound();
 const chat = createChat({ send: text => coop?.talk(text) });
@@ -264,6 +265,12 @@ async function joinCoop(account, servers, code) {
   chat.show(true);
   ui.arrive(state, { host: session.host });
 }
+// What the Testing page of the pause menu works with.
+const testingTools = {
+  state: () => state,
+  order: (what, more) => command({ type: 'test', what, ...more }),
+  restart: () => erase(),
+};
 function coopPage() {
   if (!coop || !state) return null;
   const self = state.players[0];

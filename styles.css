@@ -657,6 +657,16 @@ input.switch:checked::after {
   background: var(--blue);
   color: #fff;
 }
+.set .key:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.options.jumps {
+  flex-wrap: wrap;
+}
+.options.jumps button {
+  padding: 6px 12px;
+}
 .reset {
   margin-top: 16px;
 }
@@ -715,6 +725,20 @@ input.switch:checked::after {
   }
 }
 @media (max-height: 500px) {
+  /* On a phone held sideways the whole title page scrolls, or its lists shrink to nothing. */
+  .titlePanel {
+    padding-block: 18px;
+    overflow-y: auto;
+  }
+  .titleScreen {
+    flex: 1 0 auto;
+  }
+  #worlds,
+  .titleList,
+  #planets {
+    flex: none;
+    overflow: visible;
+  }
   .card header {
     padding: 6px 16px;
   }

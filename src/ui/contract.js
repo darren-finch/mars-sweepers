@@ -31,6 +31,7 @@ import { createControls } from './controls.js';
 import { describeSlot, useKitPictures } from './icons.js';
 import { blockReason, rechargeLines } from './tool-status.js';
 import { createPauseMenu } from './pause.js';
+import { mayTest } from './testing-panel.js';
 import { onSettings } from './settings.js';
 import { createTitleSettings } from './title-settings.js';
 import { createSurvey, dustPercent } from './survey.js';
@@ -136,6 +137,7 @@ export function createUI({
   onArrival,
   shared = () => null,
   coop,
+  testing,
   together = () => null,
 }) {
   const options = [...document.querySelectorAll('#planets button')];
@@ -143,6 +145,7 @@ export function createUI({
   let picked = 0;
   let selected = null;
   let creative = false;
+  let skippable = false;
   let coopCreate = false;
   let newFrom = 'home';
   let titlePage = 'home';
@@ -213,6 +216,10 @@ export function createUI({
         then?.();
       },
     });
+  }
+  // From the Testing page: any scene, at any time.
+  function watchScene(name) {
+    startStory(name, latest, name === 'crew' ? undefined : () => seen(name));
   }
   const seen = scene => attempt({ type: 'seen', scene });
 
@@ -411,6 +418,7 @@ export function createUI({
     quit,
     erase,
     coop,
+    testing: () => testing?.({ watch: watchScene }),
   });
   const controls = createControls({
     orbit,
@@ -496,9 +504,11 @@ export function createUI({
     options.forEach((button, i) => button.setAttribute('aria-pressed', String(i === picked)));
     get('createKind').textContent = coopCreate
       ? 'Co-op · Invite friends with a code. Change'
-      : creative
-        ? 'Creative · No achievements. Change'
-        : 'Contract · Achievements count. Change';
+      : skippable
+        ? 'Testing · Skip ahead whenever you like. No achievements. Change'
+        : creative
+          ? 'Creative · No achievements. Change'
+          : 'Contract · Achievements count. Change';
     get('planetReadout').hidden = titlePage !== 'create';
     get('planetReadout').querySelector('b').textContent = facts.name;
     get('planetReadout').querySelector('span').textContent =
@@ -536,7 +546,7 @@ export function createUI({
         const title = document.createElement('b');
         title.textContent = world.name;
         const detail = document.createElement('small');
-        detail.textContent = `${facts.name} · ${facts.regions} regions · ${facts.minutes} min lap${world.creative ? ' · Creative' : ''}${world.updated ? ` · ${lastPlayed(world.updated)}` : ''}`;
+        detail.textContent = `${facts.name} · ${facts.regions} regions · ${facts.minutes} min lap${world.testing ? ' · Testing' : world.creative ? ' · Creative' : ''}${world.updated ? ` · ${lastPlayed(world.updated)}` : ''}`;
         button.append(title, detail);
         button.onclick = () => {
           selected = world.id;
@@ -606,6 +616,7 @@ export function createUI({
   }
   function showCreate({ coop = false } = {}) {
     coopCreate = coop;
+    skippable = false;
     showScreen('create');
   }
 
@@ -656,6 +667,7 @@ export function createUI({
       await choose({
         size: picked,
         creative,
+        testing: skippable,
         name: get('worldName').value,
       });
       onArrival();
@@ -724,16 +736,16 @@ export function createUI({
     get('bBackMulti').onclick =
     get('bBackSettings').onclick =
       goBack;
-  get('modeContract').onclick = () => {
-    creative = false;
+  function choseMode(mode) {
+    creative = mode === 'creative';
+    skippable = mode === 'testing';
     coopCreate = false;
     showScreen('create');
-  };
-  get('modeCreative').onclick = () => {
-    creative = true;
-    coopCreate = false;
-    showScreen('create');
-  };
+  }
+  get('modeContract').onclick = () => choseMode('contract');
+  get('modeCreative').onclick = () => choseMode('creative');
+  get('modeTesting').onclick = () => choseMode('testing');
+  get('modeTesting').hidden = !mayTest();
   get('createKind').onclick = () => showScreen(coopCreate ? 'multi' : 'new');
   get('bContinue').onclick = () => {
     const world = worlds.find(entry => entry.id === selected);

@@ -39,6 +39,7 @@ async function handle(command) {
       worldId: id,
       name: meta.name,
       creative: meta.creative,
+      testing: meta.testing,
     });
     if (!saved) state.colony.creative = !!meta.creative;
   }

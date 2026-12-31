@@ -103,6 +103,7 @@ export function createObserver() {
         vehicles: colony.vehicles,
         layoutVersion: colony.layoutVersion,
         creative: !!colony.creative,
+        testing: !!colony.testing,
       },
       target: regionAt(world, ...aim(world, player)),
       storm: !!colony.weather?.axis && dot(player.p, colony.weather.axis) > LANDING.stormDot,

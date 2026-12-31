@@ -111,36 +111,42 @@ export function required(state) {
   return needs;
 }
 
-export function progress(state) {
+// Give what the current phase gives, and move on to the next one or the next level.
+export function finishPhase(state) {
   const { colony, players } = state;
+  const { name, reward, effect, paused } = currentPhase(state);
+  if (typeof effect === 'number') colony.markedBiomes.push(effect);
+  else if (effect) colony[effect] = true;
+  if (++colony.project.index === PROJECTS[colony.level].length) {
+    const starter = STARTERS[++colony.level];
+    // A gift from the colony. It hangs on the shop's rack until someone takes it.
+    for (const p of players)
+      if (!p.owned.includes(starter)) {
+        p.owned.push(starter);
+        (p.gifts ??= []).push(starter);
+      }
+    colony.project = freshProject();
+    announce(state, { type: 'achieved', kind: 'level', name: LEVELS[colony.level], reward });
+  } else {
+    colony.project.delivered = {};
+    const next = currentPhase(state);
+    colony.project.paused = paused.filter(item => Object.hasOwn(next.cost, item));
+    announce(state, { type: 'achieved', kind: 'phase', name, reward });
+  }
+}
+
+export function progress(state) {
+  const { colony } = state;
   if (!colony.project.active) return;
   // A full hub can finish several phases, but cannot start a new project.
   while (colony.project.active) {
     const phase = currentPhase(state);
     if (!phase) return;
-    const { paused, effect } = phase;
+    const { paused } = phase;
     const bill = Object.entries(owed(phase));
     if (bill.some(([item, n]) => paused.includes(item) || (colony.hub[item] || 0) < n)) return;
     for (const [item, n] of bill) colony.hub[item] -= n;
-    const { name, reward } = phase;
-    if (typeof effect === 'number') colony.markedBiomes.push(effect);
-    else if (effect) colony[effect] = true;
-    if (++colony.project.index === PROJECTS[colony.level].length) {
-      const starter = STARTERS[++colony.level];
-      // A gift from the colony. It hangs on the shop's rack until someone takes it.
-      for (const p of players)
-        if (!p.owned.includes(starter)) {
-          p.owned.push(starter);
-          (p.gifts ??= []).push(starter);
-        }
-      colony.project = freshProject();
-      announce(state, { type: 'achieved', kind: 'level', name: LEVELS[colony.level], reward });
-    } else {
-      colony.project.delivered = {};
-      const next = currentPhase(state);
-      colony.project.paused = paused.filter(item => Object.hasOwn(next.cost, item));
-      announce(state, { type: 'achieved', kind: 'phase', name, reward });
-    }
+    finishPhase(state);
   }
 }
 
@@ -262,7 +268,7 @@ export function progressView(state, player) {
   };
 }
 
-function grant(state, player, row) {
+export function grant(state, player, row) {
   const { colony } = state;
   if (row.ranks) colony.research[row.key]++;
   else if (row.command.type === 'upgradeKit') {

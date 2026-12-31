@@ -47,13 +47,16 @@ function check(state, rows, quiet = false) {
   return n;
 }
 
+// Creative and testing worlds keep no score.
+const unscored = colony => !!(colony.creative || colony.testing);
+
 export function initAchievements(state) {
   const { colony, players } = state;
   initDeeds(state);
   for (const player of players) player.earned ??= {};
   if (colony.earned) return;
   colony.earned = {};
-  if (!colony.ticks || colony.creative) return;
+  if (!colony.ticks || unscored(colony)) return;
   // An older colony has done plenty already. Pay it all at once, without a parade.
   const n = check(state, ACHIEVEMENTS, true);
   if (n)
@@ -117,7 +120,7 @@ const quarters = Array.from({ length: DEEDS.hz }, (_, i) =>
 export function tickAchievements(state) {
   const { colony, players } = state;
   tickDeeds(state);
-  if (colony.creative || colony.ticks % (hz / DEEDS.hz)) return;
+  if (unscored(colony) || colony.ticks % (hz / DEEDS.hz)) return;
   const turn = (colony.ticks / (hz / DEEDS.hz)) % DEEDS.hz;
   check(state, quarters[turn]);
   if (turn === 0) for (const player of players) feature(state, player);
@@ -128,7 +131,7 @@ export function tickAchievements(state) {
 const view = (state, player) => row => ({ key: row.key, now: measure(state, player, row.ask) });
 
 export const featuredView = (state, player) =>
-  state.colony.creative ? [] : (player.feature?.keys ?? []).map(key => view(state, player)(byKey.get(key)));
+  unscored(state.colony) ? [] : (player.feature?.keys ?? []).map(key => view(state, player)(byKey.get(key)));
 
 export const achievementsView = (state, player) =>
   ACHIEVEMENTS.map(row => ({
@@ -141,7 +144,7 @@ export const achievementsView = (state, player) =>
 
 export const canUse = (state, player, field, key) =>
   key === 'standard' ||
-  !!state.colony.creative ||
+  unscored(state.colony) ||
   ACHIEVEMENTS.some(row => row[field] === key && isEarned(state, player, row));
 
 export function dressCommand(state, player, { type, key }) {

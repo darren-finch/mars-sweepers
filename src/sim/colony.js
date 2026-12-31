@@ -15,6 +15,7 @@ import { checkSupply } from './recovery.js';
 import { initInventory, inventoryCommand } from './inventory.js';
 import { tickLaunchers } from './launchers.js';
 import { tickPower } from './power.js';
+import { testingCommand } from './testing.js';
 import { initRobots, robotCommand, tickRobots } from './robots.js';
 
 export function initColony(state) {
@@ -108,10 +109,21 @@ const atStation = [
   'upgradeFleet',
 ];
 
+// A skip can pass a dozen milestones and goals. The world says where it is now in one
+// line, instead of a dozen banners.
+function skip(state, player, command) {
+  const before = state.events.length;
+  testingCommand(state, player, command);
+  creditTidied(state);
+  distribute(state);
+  state.events.length = before;
+}
+
 export function colonyCommand(state, player, command) {
   const byHand = command.type === 'advance' && atControls(state, player, command.key);
   if (atStation.includes(command.type) && !atHub(state, player) && !byHand)
     throw new Error('Go back to Landfall or another base. Upgrades happen at the shop and the research lab.');
+  if (command.type === 'test') return skip(state, player, command);
   if (command.type === 'recallVehicle') recallVehicle(state, command.vehicle, player);
   else if (inventoryCommand(state, player, command)) state.stockChanged = true;
   else if (progressCommand(state, player, command)) {
@@ -132,6 +144,11 @@ function credit(state, id) {
   colony.layoutVersion++;
 }
 
+// Robots finish regions too, without the fanfare a contractor gets.
+function creditTidied(state) {
+  for (const id of state.tidied?.splice(0) ?? []) credit(state, id);
+}
+
 export function tickColony(state) {
   const { completed, colony, world } = state;
   tickRobots(state);
@@ -140,8 +157,7 @@ export function tickColony(state) {
     if (state.supply) state.supply[world.biome[id]] -= LANDING.kg;
     credit(state, id);
   }
-  // Robots finish regions too, without the fanfare a contractor gets.
-  for (const id of state.tidied?.splice(0) ?? []) credit(state, id);
+  creditTidied(state);
   if (colony.ticks % (LANDING.hz / POWER.hz) === 0 && tickPower(state)) settle(state);
   // A belt can carry cargo between open ends with no machines built yet.
   if (

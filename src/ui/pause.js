@@ -1,5 +1,6 @@
 import { ACTIONS, SETTINGS } from '../data/interface.js';
 import { cap } from './keycap.js';
+import { testingPage } from './testing-panel.js';
 import { bind, change, keyName, onSettings, restore, settings } from './settings.js';
 
 const get = id => document.getElementById(id);
@@ -62,7 +63,7 @@ function settingRow(field) {
   ];
 }
 
-export function createPauseMenu({ onOpen, onClose, save, quit, erase, coop }) {
+export function createPauseMenu({ onOpen, onClose, save, quit, erase, coop, testing }) {
   const dialog = get('menu');
   let inGame = false;
   let busy = false;
@@ -161,6 +162,7 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase, coop }) {
     }
     if (name === GUIDE) return guide(body);
     if (name === 'Co-op') return coopPage(body);
+    if (name === 'Testing') return testingPage(body, { ...testing(), say });
     for (const field of SETTINGS.find(p => p.page === name).fields) {
       if (field.id === 'fullscreen' && !document.fullscreenEnabled) continue;
       const [row, show] = settingRow(field);
@@ -236,7 +238,9 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase, coop }) {
     }
   }
 
-  for (const name of [...SETTINGS.map(p => p.page), 'Co-op', GUIDE]) {
+  // Pages that only some worlds have, and how to tell.
+  const sometimes = { Testing: () => testing?.(), 'Co-op': () => coop?.() };
+  for (const name of ['Testing', ...SETTINGS.map(p => p.page), 'Co-op', GUIDE]) {
     const tab = element('button', { textContent: name, onclick: () => showPage(name) });
     tab.setAttribute('role', 'tab');
     get('tabs').append(tab);
@@ -279,13 +283,18 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase, coop }) {
     get('resume').textContent = playing ? 'Resume' : 'Done';
     dialog.querySelector('footer').hidden = !playing;
     get('saved').textContent = shared ?? '';
-    const coopTab = [...get('tabs').children].find(tab => tab.textContent === 'Co-op');
-    if (coopTab) coopTab.hidden = !coop?.();
-    if (page === 'Co-op' && !coop?.()) page = SETTINGS[0].page;
+    for (const tab of get('tabs').children) {
+      const has = sometimes[tab.textContent];
+      if (has) tab.hidden = !playing || !has();
+      if (tab.hidden && page === tab.textContent) page = SETTINGS[0].page;
+    }
     showPage(page);
     dialog.showModal();
     get('resume').focus();
     onOpen();
+  }
+  function say(text) {
+    get('saved').textContent = text;
   }
   function close() {
     if (!busy && dialog.open) dialog.close();
@@ -329,8 +338,6 @@ export function createPauseMenu({ onOpen, onClose, save, quit, erase, coop }) {
     get isOpen() {
       return dialog.open;
     },
-    say(text) {
-      get('saved').textContent = text;
-    },
+    say,
   };
 }

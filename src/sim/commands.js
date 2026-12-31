@@ -114,6 +114,7 @@ export function begin(world, saved, meta = {}) {
     worldId: saved?.worldId ?? meta.worldId ?? meta.id ?? `size-${world.size}`,
     worldName: saved?.worldName ?? meta.name ?? meta.worldName ?? null,
   };
+  if (!saved && meta.testing) colony.testing = true;
   initColony(state);
   if (!saved && (meta.creative || colony.creative)) applyCreative(state);
   // Kept as a function so the saved state stays plain data.
