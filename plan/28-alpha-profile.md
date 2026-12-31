@@ -20,7 +20,21 @@ Do not add Venus, Steamworks, postgame storms, wildlife, or the old per-map skin
 | Developer skins | A developer account can wear every skin on the Profile page, including locked release skins, without earning the achievements. Trying a skin does not grant the deed or a permanent unlock |
 | Question 33 | Still the suggested default: a co-op world stays on the server that created it |
 
-## What already exists
+## How it was built
+
+Built on 31 December 2026, except the live OCI step, which needs the owner’s keys. Details settled while building:
+
+- **Signed in means present.** An account counts only what happens while the player is there and signed in. Dust and regions are the whole colony’s, robots included. An older world counts from the moment its player signs in, not for what it did before.
+- **Every write goes through a co-op server.** The browser cannot write to the table. Solo progress is queued on the computer and sent when a server answers.
+- **Night at the north pole.** The sun never sets there on this Mars, so dusk and dawn are Landfall’s. Sleeping through it does not count.
+- **A quiet day.** Any memo, achievement line, or talk with Ledger starts the sol again.
+- **Coffee** needs the storm to be over Landfall. **The Wall Held** counts any storm on the planet, as The Storm Left a Complaint does.
+- **A lap the other way** has to leave Landfall within 60 degrees of exactly opposite the first.
+- **Sunset** is the sun going down, from about 20 degrees above the horizon to just below it, where the contractor stands.
+- **Co-op worlds** use account skins only. The six simple colours stay for unsigned single player.
+- **Windows app.** A packaged app asks the live site for its settings when it starts, and falls back to its own copy. An app older than the server is told to install the new version.
+
+## What already existed
 
 - Email sign-in, signup, password reset, session refresh, and sign-out in `src/net/account.js` and `src/ui/together.js`. Missing: resend confirmation, change display name.
 - Co-op identity is the Supabase user id plus `display_name`. There is no profiles table yet.

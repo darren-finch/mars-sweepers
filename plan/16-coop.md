@@ -6,8 +6,11 @@
 - The snapshot lists the local contractor first, so `players[0]` in the interface means "me" and needed no rewrite. The others carry only what can be seen of them.
 - The world travels as a packed save on joining. After that, twenty times a second, only what changed.
 - Server: `server/`. Browser: `src/net/`, `src/ui/together.js` and `src/render/crew.js`. Numbers: `src/data/coop.js`.
-- Tokens are checked by asking Supabase, so the server needs no secret key.
-- Plan 28 adds a profiles table, a server-only service key, worn skins, and a `[DEV]` tag. A developer account may wear any skin; the server accepts that wear.
+- Tokens are checked by asking Supabase, which needs no secret key. Profiles do need one: `SUPABASE_SERVICE_KEY`, which only the server holds. Without it co-op still runs, everyone wears plain white, and the Profile page says so.
+- **Profiles (plan 28).** One row per account in the `profiles` table (`infra/supabase/profiles.sql`). A player can read their own row and write nothing. Every change goes through a co-op server: `GET /profile`, `POST /profile` with a skin or a name, and `POST /profile/report` for single player. The rules are in `server/progress.js` and the storage in `server/profiles.js`.
+- **World records.** An account keeps one record for each world, and every number in it only grows. A report sent twice or late changes nothing, and lifetime figures are the sum of the records. Rows carry a version, so two servers never undo each other.
+- **What counts.** `src/sim/career.js` counts only what happens while a contractor is present and signed in. Co-op worlds are reported by the server, so nobody can grant themselves a co-op deed. Single player is taken at its word, within limits a planet could really produce.
+- **Skins.** `skin` and `rename` are socket commands inside a world. `skin` and `dev` travel with each contractor, and are never saved with the world. A developer account may wear any skin.
 - There is no reconnect token. The account finds its own contractor again, at any time.
 
 Stage 12. Two to four contractors share one colony on one dedicated server. Single player stays as it is: a local worker, local saves, and no account required.

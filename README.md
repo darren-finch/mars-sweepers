@@ -22,7 +22,7 @@ npm install
 npm run desktop
 ```
 
-`npm run desktop-build` writes an installer. Single-player saves stay in that app. Co-op still uses the dedicated server. The browser game is unchanged. If a terminal still cannot see `cargo`, the desktop scripts look in the usual Cargo folder.
+`npm run desktop` uses the co-op server on this computer. Add `-- --live` to use the live one. `npm run desktop-build` writes an installer that signs in to the live game, so set `LIVE_SITE` in `.env` to its address first. Add `-- --local` to build one for this computer only. Single-player saves stay in that app. The browser game is unchanged. If a terminal still cannot see `cargo`, the desktop scripts look in the usual Cargo folder.
 
 ## Surveying Mars and building a factory
 
@@ -85,6 +85,16 @@ They open `http://localhost:8000/?server=http://PLAYIT_ADDRESS`, using the addre
 
 If friends should open one public page instead of running the game themselves, tunnel port **8000** as well, set `COOP_URL` to the 8101 tunnel address, and restart `npm start`.
 
+## Accounts and profiles
+
+A signed-in player has a profile: a crew name, lifetime figures, account achievements and skins, the same in every world. Playing alone without an account still works, with the simple suit colours.
+
+1. In Supabase, open the SQL Editor, paste `infra/supabase/profiles.sql` and run it. It is safe to run again.
+2. Put the secret key in `.env` as `SUPABASE_SERVICE_KEY`. Only the co-op servers read it. A local `npm run server` then writes to the same profiles as the live game.
+3. To make somebody a developer, let them sign in and open Profile once. Then set `is_developer` to true on their row in the Table Editor. They get the `[DEV]` tag and can try every skin.
+
+With `npm run server -- --guests`, profiles live in memory and are forgotten when the server stops.
+
 ## Putting it online
 
 One free Oracle Cloud machine serves the game and runs the co-op servers.
@@ -93,7 +103,7 @@ One free Oracle Cloud machine serves the game and runs the co-op servers.
 2. Copy `.env.example` to `.env` and fill it in. The file says where each value comes from.
 3. Push your work: `git push`. The machine downloads the game from GitHub, so it only sees what is pushed.
 4. Run `npm run infra plan` to see what will be made, then `npm run infra apply`.
-5. In Supabase, under Authentication, URL Configuration, set the Site URL to the address Terraform prints.
+5. In Supabase, under Authentication, URL Configuration, set the Site URL to the address Terraform prints. Add that address and `http://localhost:8000` to the Redirect URLs.
 
 After that, every push to `main` is live about a minute later. Worlds are saved first and players reconnect by themselves. A version that does not start is rolled back.
 
@@ -114,6 +124,7 @@ After that, every push to `main` is live about a minute later. Worlds are saved 
 | `npm run coop-check` | Plays co-op in Chrome windows with a slow network and a server restart. Options: `-- --players=2`, `-- --planet=2`, `-- --lag=100`, `-- --headed` |
 | `npm run look` | Photographs every building and the main places from fixed spots. Options: `-- --tag=name`, `-- --only=gallery,factory`. Pictures go to `tools/autopilot/out/look/` |
 | `npm run hands` | Photographs every tool in the player's hands |
+| `npm run skins` | Photographs every skin, front and back, the locker’s hidden ones and the name tags |
 | `npm run rocks` | Photographs a rock of every biome, in dust and half swept |
 | `npm run story` | Photographs every shot of the story scenes. Options: `-- --only=opening:3`, `-- --play=opening` |
 | `npm run weather` | Photographs a crossing storm and the five local weathers |
@@ -144,8 +155,8 @@ npx playwright install chromium
 | `media/` | Recorded sounds that the game loads |
 | `src/save/` | Packing worlds, versioned IndexedDB storage and migration checks |
 | `src/net/` | Accounts, the co-op connection and its message format |
-| `server/` | The co-op server: rooms, saved worlds and sign-in checks |
-| `infra/` | Terraform for the live machine, and the scripts that run on it |
+| `server/` | The co-op server: rooms, saved worlds, sign-in checks and player profiles |
+| `infra/` | Terraform for the live machine, the scripts that run on it, and the profiles table |
 | `tests/` | Node unit tests |
 | `src-tauri/` | Windows Tauri shell. The game itself stays in `src/` |
 | `tools/` | Static server, balance simulator, autopilot, desktop wrap |

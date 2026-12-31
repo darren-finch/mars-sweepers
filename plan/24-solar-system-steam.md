@@ -215,7 +215,7 @@ Mars BCI work starts with plan 25. Other worlds wait until the Mars first releas
 | 6 | CEO hold and CEO ending | True ending, only with that full release |
 | 7 | Infinite export quotas | After CEO. Infinite research and throughput records already exist on Mars |
 | 8 | Martian wildlife, world difficulty, and defense | Later update. Plan 30 |
-| 9 | Windows Steam wrap: Tauri with WebView2 | Started early because the owner asked. Steamworks later. Plan 28 makes the wrap use real accounts and reserves a Steam id |
+| 9 | Windows Steam wrap: Tauri with WebView2 | Started early because the owner asked. Steamworks later. Plan 28 made the wrap use the live site’s accounts and reserved a `steam_id` on the profile |
 | 10 | Co-op on more than one world | New snapshot problem |
 
 Parked, still later or unset: Stage 9 balance, Babylon.js, AI models. The Windows wrap has started; Steamworks has not.

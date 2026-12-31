@@ -2,7 +2,7 @@
 
 Campaign achievements, spread so new ones keep arriving from the first minute to the last. The Mars postgame adds a hold achievement, separate from finishing every region. After Super Senior Janitor, infinite throughput records track each good. The hold is the suit finish. See plan 26. Plan 30 later adds a wildlife set after the campaign list, plus postgame defense records. Campaign keys stay. Plan 28 adds a second, account-wide tree for signed-in players. World achievements stay.
 
-Today the game has four percent-clean world achievements: Quarter Planet, Halfway There, Three Quarters, and Spotless. They use the same names on small, medium and large. Plan 28 adds 1% and 10%, splits every percent-clean row by size, and adds the matching account achievements.
+The list holds 114 world achievements: 96 for every planet, and six percent-clean ones for each of the three sizes. One world can earn 102 of them. The four percentages that every size once shared were split by plan 28. An older save keeps what it earned under its own size’s key, and is not paid twice.
 
 **Names.** Plan 28 rewrites every displayed achievement name so it is funny in a depressing way, in Ledger’s dry tone. Keys never change. How-to-earn text can stay plain. Spotless remains the design name for finishing every region once. The hold remains the design name for the postgame exam. The names the player sees are the bleak comic ones below. The full old-to-new list, with how each one is earned, is in plan 28.
 
@@ -21,7 +21,7 @@ Today the game has four percent-clean world achievements: Quarter Planet, Halfwa
 
 ## Cleaning and regions
 
-The live game still uses the four shared percent names. Plan 28 adds 1% and 10%, then replaces the set with eighteen size-named world achievements. A small world only offers the small set, a medium world the medium set, and a large world the large set.
+The percent-clean rows, 7 to 10 below, are eighteen size-named world achievements in the game. A small world only offers the small set, a medium world the medium set, and a large world the large set.
 
 | # | Name | How to earn it |
 |---|---|---|
