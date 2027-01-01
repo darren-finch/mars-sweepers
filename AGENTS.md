@@ -205,6 +205,7 @@ Keep the current build's look:
 | `npm run import-voices` | Puts the finished voices from `media/dialogue/finished` into `media/voice/`. `node tools/voice-dialogue.js` makes them from `media/dialogue/exported`, and `node tools/ledger-voice.js --style=droid` makes Ledger's | Run it after changing a voice or a recording. Run `node tools/export-dialogue.js` first if an Audacity project changed. Use `--auditions` to compare strengths |
 | `npm run icon` | Photographs the globe and makes every app icon, the browser tab icon and the picture in the emails | Run it after changing the globe’s look |
 | `npm run emails` | Writes the account emails to `infra/supabase/emails/`. `-- --apply` sends them to Supabase | Words are in `tools/emails.js`. Never put a player’s chosen name in one |
+| `npm run playtesters` | Counts the bug reports labelled `confirmed` on GitHub for each person, and shows who has earned a DEV skin | Needs the GitHub CLI. The rules are in `tools/bug-reports.js`, and the form is in `.github/ISSUE_TEMPLATE/` |
 | `npm run desktop` | Opens the game in a Windows Tauri window | Needs Rust, MSVC and WebView2. `npm run desktop-build` makes the installer. Playtesting and interactive checks go through this window |
 | Local server | Run the game from files | Any static server, for example `npx serve .` or `python -m http.server 8000`, then open `http://localhost:8000` |
 

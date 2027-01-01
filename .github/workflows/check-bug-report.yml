@@ -1,0 +1,27 @@
+# A form cannot say "an image, or tick Not applicable", so this checks it afterwards.
+name: Check bug report
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: bug-report-${{ github.event.issue.number }}
+
+jobs:
+  image:
+    if: contains(github.event.issue.labels.*.name, 'bug')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: node tools/check-report.js
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

@@ -1,0 +1,30 @@
+name: Bug report
+description: Something in the game is broken, looks wrong or got you stuck.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing. Put a short heading in the **title** box above, such as "The push broom floats after a ground pound".
+        Please report one bug at a time. Everything here is public, so leave out anything private.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A few sentences are enough. What were you doing, and what went wrong?
+    validations:
+      required: true
+  - type: upload
+    id: images
+    attributes:
+      label: Images
+      description: Add at least one screenshot, or tick Not applicable below.
+    validations:
+      required: false
+      accept: ".png,.jpg,.jpeg,.gif,.webp"
+  - type: checkboxes
+    id: no-image
+    attributes:
+      label: No image?
+      options:
+        - label: Not applicable. A picture would not show this bug.

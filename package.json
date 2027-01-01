@@ -30,6 +30,7 @@
     "icon": "node tools/icon.js",
     "emails": "node tools/emails.js",
     "infra": "node tools/infra.js",
+    "playtesters": "node tools/playtesters.js",
     "desktop": "node tools/desktop-run.js dev",
     "desktop-build": "node tools/desktop-run.js build"
   },

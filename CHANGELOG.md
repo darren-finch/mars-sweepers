@@ -1,5 +1,13 @@
 # Changelog
 
+## 1 January 2027: Bug reports from playtesters
+
+- A bug report form on GitHub asks for a heading, a short description, and an image or a ticked Not applicable.
+- A form cannot require one or the other, so a GitHub Action checks each new report. If both are missing, it asks for an image and adds the `needs image` label until the report is edited.
+- `npm run playtesters` counts the issues labelled `confirmed` for each person, and marks anyone with more than 25.
+- Nothing in the game changed.
+- Tested with unit tests, and the counter against GitHub. The form and the Action can only be tried once they are on GitHub.
+
 ## 31 December 2026: Emotes
 
 - 30 emotes. Hold T for a wheel of eight, and move the mouse or press a number to choose. Tap T to play the last one again. Walking, sweeping, jumping or opening a window stops it at once.
