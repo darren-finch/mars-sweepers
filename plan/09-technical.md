@@ -80,6 +80,8 @@ Mars Sweepers/
 - **Regions toggle:** use the orbit mesh and a compact status texture updated from remaining dust. The depot map opens this same globe.
 - **Sound:** synthesize the belt start, nearby working machines and a quiet score in the browser. Stage 4B adds recorded layers and keeps these as the fallback. The main menu loops its own track. In a world, ten space tracks of about two to three minutes play one at a time, at random, with silence between them. Limit simultaneous machine voices, fade with distance and pause, and keep music volume independent of effects and wind.
 
+**Movement** is worked out for every picture, never played back. `src/render/pose.js` moves a whole contractor with springs: the feet follow the ground, the tool is carried, and the arms bend to reach it. `strokes.js` holds how each kind of tool works, and `handling.js` does the same for the tool in first person. The numbers are in `src/data/motion.js`. Posing one contractor costs about 0.01 ms, or 0.08 ms with a backpack vac's hose.
+
 ## Threads and WebAssembly
 
 - **Plain JavaScript:** the game is written in JavaScript, not WebAssembly. Most of the work is drawing, which runs on the graphics card whatever language drives it, and typed arrays make the simulation fast in JavaScript.

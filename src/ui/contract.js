@@ -509,6 +509,7 @@ export function createUI({
       return true;
     },
     driving: () => player().vehicle != null,
+    aloft: () => !!player().velocity,
     pause: () => menu.open(true, shared()),
     lockFailed: () => message('Click to look around.'),
   });

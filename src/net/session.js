@@ -15,7 +15,7 @@ import { createPlayback, createReports, createTrack } from './playback.js';
 import { decodeChanges, fingerprint, PROTOCOL, unframe } from './protocol.js';
 
 const FLUSH_MS = 30;
-const HELD = ['jump', 'holdJump', 'hover', 'pound', 'grapple', 'interact', 'sweep', 'run'];
+const HELD = ['jump', 'holdJump', 'hover', 'pound', 'grapple', 'interact', 'sweep', 'run', 'crouch'];
 const short = n => Math.round((n || 0) * 1e5) / 1e5;
 
 // Both sides must work from exactly the same numbers.

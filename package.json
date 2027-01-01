@@ -17,6 +17,7 @@
     "listen": "node tools/listen.js",
     "story": "node tools/story.js",
     "hands": "node tools/hands.js",
+    "motion": "node tools/motion.js",
     "menus": "node tools/menus.js",
     "skins": "node tools/skins.js",
     "closeup": "node tools/closeup.js",

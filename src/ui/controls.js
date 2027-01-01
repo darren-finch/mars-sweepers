@@ -18,6 +18,7 @@ export function createControls({
   tap,
   rightClick,
   driving = () => false,
+  aloft = () => false,
 }) {
   const view = byId('view');
   const stick = byId('stick');
@@ -35,7 +36,8 @@ export function createControls({
   let dragX = 0,
     dragY = 0;
   let sweeping = false,
-    running = false;
+    running = false,
+    crouched = false;
   let wasLocked = false;
   let jumpUntil = 0;
   let lastRead = performance.now();
@@ -70,7 +72,7 @@ export function createControls({
     jumpUntil = 0;
     jets = pound = hover = grapple = false;
     yaw = pitch = zoom = dragX = dragY = 0;
-    sweeping = running = false;
+    sweeping = running = crouched = false;
     byId('tRun').setAttribute('aria-pressed', 'false');
     byId('tSweep').setAttribute('aria-pressed', 'false');
   }
@@ -113,16 +115,26 @@ export function createControls({
   const runDown = () =>
     down('run') || (settings.keys.run === 'ShiftLeft' && held.has('ShiftRight') && !uses('ShiftRight'));
   const uses = code => Object.values(settings.keys).includes(code);
-  // Either Ctrl key pounds unless Right Ctrl has been given another job.
+  // Either Ctrl key works unless Right Ctrl has been given another job.
   const poundCode = code =>
     code === settings.keys.pound ||
     (settings.keys.pound === 'ControlLeft' && code === 'ControlRight' && !uses('ControlRight'));
+
+  // One key does both: it crouches on the ground, and pounds in midair.
+  const crouchDown = () => [...held].some(poundCode);
+  function press(code) {
+    if (code === settings.keys.jump) crouched = false;
+    if (poundCode(code) && settings.crouchMode === 'toggle' && !aloft()) crouched = !crouched;
+  }
+  // A browser closes the page on Ctrl+W, which is also crouching forward. Ask first.
+  window.addEventListener('beforeunload', event => crouchDown() && event.preventDefault());
 
   window.addEventListener('keydown', event => {
     if (event.metaKey || mode === 'off' || event.defaultPrevented) return;
     const { code } = event;
     const { keys } = settings;
-    if (event.ctrlKey && !code.startsWith('Control')) return;
+    // Ctrl with another key is a shortcut, unless Ctrl is being held to crouch.
+    if (event.ctrlKey && !code.startsWith('Control') && !crouchDown()) return;
     if (event.target.matches?.('input, select, textarea')) return;
     if (event.target.tagName === 'BUTTON' && (code === 'Space' || code === 'Enter')) return;
     if (mode === 'build') {
@@ -131,7 +143,10 @@ export function createControls({
       if (code === keys.jump && !event.repeat) jump();
       if (code === keys.run && settings.runMode === 'toggle' && !event.repeat) running = !running;
       if (code.startsWith('Arrow') || uses(code) || poundCode(code)) event.preventDefault();
-      if (!event.repeat) held.add(code);
+      if (!event.repeat) {
+        press(code);
+        held.add(code);
+      }
       return;
     }
     if (uses(code) || poundCode(code) || code.startsWith('Arrow')) event.preventDefault();
@@ -158,6 +173,7 @@ export function createControls({
       if (code === keys.pack) return pack();
       if (code === keys.pickup) return pickUp();
       if (poundCode(code)) pound = true;
+      press(code);
       if (code === keys.hover) hover = true;
       if (code === keys.grapple) grapple = true;
       if (/^Digit[1-9]$/.test(code)) {
@@ -370,6 +386,7 @@ export function createControls({
       jump: walking && lastRead < jumpUntil,
       holdJump: walking && (jets || down('jump')),
       pound: ground && pound,
+      crouch: walking && (crouched || (settings.crouchMode === 'hold' && crouchDown())),
       hover: walking && hover,
       grapple: ground && grapple,
       interact,

@@ -22,7 +22,7 @@ const COMMANDS = new Set(
 );
 
 const number = (value, limit) => (Number.isFinite(value) ? Math.max(-limit, Math.min(limit, value)) : 0);
-const HELD = ['jump', 'holdJump', 'hover', 'pound', 'grapple', 'interact', 'sweep', 'run'];
+const HELD = ['jump', 'holdJump', 'hover', 'pound', 'grapple', 'interact', 'sweep', 'run', 'crouch'];
 
 // Nothing from a browser reaches the simulation without passing through here.
 function cleanInput(raw) {
@@ -48,6 +48,7 @@ function seen(client, owner) {
     pitch: player.pitch,
     altitude: player.altitude,
     burning: !!player.burning,
+    crouching: !!player.crouching,
     jets: !!player.modules?.includes('jets'),
     reel: player.reel,
     shadow: !!player.modules?.includes('shadow'),

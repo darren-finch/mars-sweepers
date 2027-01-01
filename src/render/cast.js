@@ -133,6 +133,7 @@ export function hand(
   const back = v3(...elbow).applyMatrix4(whole.clone().invert());
   const arm = back.length();
   back.normalize();
+  // Moving skins measure a sleeve from here. See skins/hands.js.
   let f = g;
   if (bends) {
     const part = g.joint(g.matrix.clone());
@@ -731,6 +732,7 @@ const PIECES = {
     limb(f, suit, down, [0.11, 0.07], [0.19, 0.056], [0.21, 0.049], [0.232, 0.042]);
     limb(f, stripe, down, [0.022, 0.076], [0.028, 0.0795], [0.054, 0.0785], [0.06, 0.0745]);
     limb(f, cuff, down, [0.1, 0.0765], [0.107, 0.081], [0.156, 0.078], [0.164, 0.071]);
+    const from = f.store.painted.length / 12;
     hand(
       f,
       axes([0, -0.005, -0.215], [0, side === 'L' ? -1 : 1, 0], [0, 0, -1], [side === 'L' ? 1 : -1, 0, 0]),
@@ -741,6 +743,7 @@ const PIECES = {
         glove,
       },
     );
+    f.store.glove = [from, f.store.painted.length / 12];
   },
 };
 
@@ -769,11 +772,29 @@ export function jetFlames() {
   return stand(f);
 }
 
+// A hand that is holding something is drawn as a fist on that thing instead. Its own corners
+// are gathered up inside the cuff, so that an arm stays a single mesh.
+const INSIDE = [0, 0, -0.2]; // The cuff, in the axes of the forearm.
+function foldable({ geometry }, [from, to]) {
+  let open = true;
+  let spread;
+  return show => {
+    if (show === open) return;
+    open = show;
+    const { position } = geometry.attributes;
+    spread ??= position.array.slice(from * 3, to * 3);
+    if (show) position.array.set(spread, from * 3);
+    else for (let i = from; i < to; i++) position.array.set(INSIDE, i * 3);
+    position.needsUpdate = true;
+  };
+}
+
 // Wears whatever `wearing` in suits.js says. Skins that move get a `tick(time)`.
 export function contractorFigure({ jets = false, secret = false } = {}) {
   const outfit = dressing({ jets, secret });
   const figure = new T.Group();
   figure.joints = {};
+  figure.hands = {};
   for (const [name, parent, at] of JOINTS) {
     const joint = new T.Group();
     joint.position.set(...at);
@@ -782,7 +803,13 @@ export function contractorFigure({ jets = false, secret = false } = {}) {
     const form = outfit.form(name, paints);
     outfit.draw(name, () => PIECES[kind](form, { ...paints, side: name.at(-1) }));
     outfit.add(form, name);
+    const { glove } = form.store;
     const piece = form.done();
+    if (glove)
+      figure.hands[name.at(-1)] = foldable(
+        piece.children.find(part => part.isMesh),
+        glove,
+      );
     piece.rotation.x = -PI / 2;
     joint.add(piece);
     (figure.joints[parent] ?? figure).add(joint);

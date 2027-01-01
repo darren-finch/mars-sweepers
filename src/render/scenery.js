@@ -268,22 +268,22 @@ function heldTools(group, suit) {
   const hand = new T.Vector3();
   const reach = new T.Vector3();
   const forward = new T.Vector3(0, 0, 1);
-  return (player, time, sweeping, moving) => {
+  return (player, handling, sweeping) => {
     const index = player.tool;
     const tool = index == null ? null : tools[index];
     for (const model of tools) model.visible = model === tool;
     // The equipment rig owns higher tiers, the hammer and vehicle views.
     if (!tool) return;
-    const swing = sweeping && !reducedMotion.matches ? sin(time * 15) : 0;
-    const bob = moving && !reducedMotion.matches ? sin(time * 10) * 0.012 : 0;
     const width = Math.min(1, cam.aspect);
     // Pose in helmet coordinates: the glove stays at the grip, even looking
     // straight down, and the broom is foreshortened to clear the ground.
     const { grip } = tool;
     const scale = viewScale(index, grip);
-    hand.set(0.24 * width, -0.24 + bob, -0.5);
-    reach.set((0.22 - swing * 0.18) * width, sweeping ? -0.12 : 0.09, 1).normalize();
+    const now = handling.hold(index, sweeping);
+    hand.set(0.24 * width + now.x, -0.24 + now.y, -0.5 + now.z);
+    reach.set((0.22 + now.tx) * width, 0.09 - 0.21 * now.work + now.ty, 1).normalize();
     tool.quaternion.setFromUnitVectors(forward, reach);
+    tool.rotateZ(now.roll);
     tool.scale.setScalar(scale);
     tool.position.copy(hand).addScaledVector(reach, -grip * scale);
   };
@@ -308,7 +308,7 @@ export function createScenery(world, root) {
       }
       tools = heldTools(held, suit);
     },
-    update(player, time, orbit, storm, sweeping, moving, { skyOffset = 0, restored = [], built } = {}) {
+    update(player, time, orbit, storm, sweeping, handling, { skyOffset = 0, restored = [], built } = {}) {
       up.fromArray(player.p).normalize();
       light(up, time + skyOffset, orbit, storm);
       surface.visible = held.visible = !orbit;
@@ -316,7 +316,7 @@ export function createScenery(world, root) {
       sites(up, restored);
       features(up, time);
       litter(up, built);
-      tools(player, time, sweeping, moving);
+      tools(player, handling, sweeping);
     },
     dispose() {
       const resources = new Set();

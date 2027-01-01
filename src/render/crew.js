@@ -7,7 +7,7 @@ import { climbHeight } from '../sim/collide.js';
 import { walkingHeight } from '../world/surface.js';
 import { drive, vehicle } from './equipment.js';
 import { contractorFigure, jetFlames } from './cast.js';
-import { choose, pose } from './pose.js';
+import { choose, hookHand, pose, travel } from './pose.js';
 import { createHologram, createLine } from './suit-art.js';
 import { outfitOf, wearing } from './suits.js';
 
@@ -119,7 +119,6 @@ export function createCrew(world, root, pins) {
       p: new T.Vector3().fromArray(player.p),
       forward: new T.Vector3().fromArray(player.forward),
       altitude: player.altitude,
-      walked: 0,
       speed: 0,
     };
     crew.set(id, member);
@@ -165,9 +164,11 @@ export function createCrew(world, root, pins) {
       const share = player.shown || gap > JUMP ? 1 : 1 - Math.exp(-dt * EASE);
       p.lerp(goal, share).normalize();
       forward.lerp(goal.fromArray(seen.forward), share);
-      member.altitude += (seen.altitude - member.altitude) * share;
+      const climb = (seen.altitude - member.altitude) * share;
+      member.altitude += climb;
+      if (dt)
+        member.rising = (member.rising ?? 0) + (climb / dt - (member.rising ?? 0)) * Math.min(1, dt * 20);
       const step = gap > JUMP ? 0 : gap * share;
-      member.walked += step;
       member.speed += ((dt ? step / dt : 0) - member.speed) * 0.2;
       // Someone watching a story scene isn't really here.
       whole.visible = !player.away;
@@ -178,6 +179,7 @@ export function createCrew(world, root, pins) {
       up.copy(p);
       ahead.copy(forward).addScaledVector(up, -forward.dot(up)).normalize();
       side.crossVectors(up, ahead);
+      travel(member, { up, ahead, left: side, radius: world.radius, dt, leap: JUMP });
       const kind = player.vehicle != null ? player.vehicleKind : null;
       const lift = kind && VEHICLES[kind].climbs ? climbHeight(world, p.toArray()) : 0;
       whole.position
@@ -211,7 +213,7 @@ export function createCrew(world, root, pins) {
       if (shadow) member.shadow ??= createHologram(whole);
       member.shadow?.update(shadow ? player : null, member, state.colony.time, -1);
       if (player.reel && !driving)
-        member.line.show(goal.copy(whole.position).addScaledVector(up, 1.2), player.reel, world);
+        member.line.show(hookHand(goal.copy(whole.position), up, ahead, side), player.reel, world);
       const height = 0.24;
       tag.position.set(0, driving ? 2.6 + VEHICLES[kind].size : 2.25, 0);
       // Stay readable a long way off without filling the screen up close.

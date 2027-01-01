@@ -54,14 +54,20 @@ const png = await page.evaluate(async only => {
   sheet.width = w * columns;
   sheet.height = h * Math.ceil((picks.length * poses.length) / columns);
   const ctx = sheet.getContext('2d');
+  let clock = performance.now();
+  performance.now = () => clock;
   let n = 0;
   for (const { tool, id, item } of picks)
     for (const { sweep, pitch } of poses) {
       const slot = item ? { item, n: 1 } : { tool: id };
       Object.assign(player, { tool: item ? null : id, pitch, slot: 0, hotbar: [slot] });
       state.kit = { ...tool, width: tool.width ?? 0 };
-      // Twice, so anything made on first use is there for the picture.
-      for (let k = 0; k < 2; k++) view.draw(state, false, { sweep });
+      // A tool takes a moment to come up into view. Time is made by hand, so that no picture
+      // depends on how fast this computer draws.
+      for (let k = 0; k < 18; k++) {
+        clock += 60;
+        view.draw(state, false, { sweep });
+      }
       const [x, y] = [(n % columns) * w, Math.floor(n / columns) * h];
       ctx.drawImage(ren.domElement, x, y, w, h);
       ctx.fillStyle = '#fff';

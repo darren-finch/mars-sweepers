@@ -135,7 +135,7 @@ export function createPauseMenu({
       [cap('lower') + cap('higher'), 'while laying belts: go lower or higher, from 1 to 4 m'],
       ['Middle click', 'while building: copy what you’re aiming at'],
       [cap('rightClick'), 'while placing: cancel, or go back to the blueprints'],
-      [cap('pound'), 'ground pound in midair with the module fitted'],
+      [cap('pound'), 'crouch. In midair, with the module fitted: ground pound'],
       [cap('grapple'), 'fire the grapple line at a rock, a ruin or a building, with the module fitted'],
       [cap('records'), 'read memos, recordings and statistics'],
       [cap('scan'), 'scan for dust'],

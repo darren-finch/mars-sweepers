@@ -2,15 +2,14 @@
 // so the model is only built the first time the camera steps out of the helmet.
 import * as T from 'three';
 import { jetFlames, contractorFigure } from './cast.js';
-import { pose } from './pose.js';
+import { pose, travel } from './pose.js';
 import { outfitOf, wearing } from './suits.js';
 
 const LEAP = 4; // Metres. Further than this in one picture is travel, not walking.
 
 export function createSelf(root, world) {
   const basis = new T.Matrix4(),
-    side = new T.Vector3(),
-    last = new T.Vector3();
+    side = new T.Vector3();
   let member = null,
     dress = '',
     before = 0;
@@ -29,7 +28,7 @@ export function createSelf(root, world) {
     const whole = new T.Group();
     whole.add(figure, hand);
     root.add(whole);
-    return { outfit, whole, figure, hand, flames, tools: new Map(), walked: 0, speed: 0, altitude: 0 };
+    return { outfit, whole, figure, hand, flames, tools: new Map(), altitude: 0 };
   }
 
   return {
@@ -42,18 +41,14 @@ export function createSelf(root, world) {
       member ??= build(player, jets);
       const now = performance.now();
       const dt = Math.min(0.1, (now - before) / 1000);
-      const step = last.distanceTo(up) * world.radius;
-      if (member.whole.visible && step < LEAP) {
-        member.walked += step;
-        member.speed += ((dt ? step / dt : 0) - member.speed) * 0.2;
-      } else member.speed = 0;
-      last.copy(up);
       before = now;
+      side.crossVectors(up, ahead);
+      travel(member, { up, ahead, left: side, radius: world.radius, dt, leap: LEAP });
+      member.rising = player.velocity || 0;
       // Standing on a roof is also some way up, but the legs only trail in the air.
       member.altitude = player.velocity || player.hovering || player.reel ? player.altitude : 0;
       member.whole.visible = true;
       member.whole.position.copy(feet);
-      side.crossVectors(up, ahead);
       member.whole.quaternion.setFromRotationMatrix(basis.makeBasis(side, up, ahead));
       pose(member, { ...player, sweeping }, time);
     },

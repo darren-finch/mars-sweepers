@@ -212,7 +212,9 @@ function seat(g, x, y, z) {
   );
   mk(g, box(0.36, 0.03, 0.36), TYRE, x, y + 0.13, z - 0.14);
 }
+// The middle of the wheel is kept for the driver, whose hands go on its rim.
 function steering(g, y, z) {
+  g.helm = [y + 0.44, z + 0.05];
   const post = mk(g, cyl(0.035, 0.045, 0.62), STEEL, 0, y + 0.18, z - 0.12);
   post.rotation.x = 0.6;
   const rim = mk(g, tor(0.19, 0.032), DARK, 0, y + 0.44, z + 0.05);

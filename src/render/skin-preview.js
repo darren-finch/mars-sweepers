@@ -4,6 +4,8 @@ import * as T from 'three';
 import { calm } from '../core/util.js';
 import { contractorFigure } from './cast.js';
 import { skyReflection } from './look.js';
+import { pose } from './pose.js';
+import { smooth } from './springs.js';
 import { wearing } from './suits.js';
 
 const WIDE = 240,
@@ -126,11 +128,14 @@ const TURN = 0.45; // Radians a second, while nobody is holding it.
 const TILT = 0.7;
 const LIVELY = 5;
 const FACING = -0.35;
+const HELLO = [0.5, 2.6]; // Seconds after a skin is chosen, while it waves.
 
 // One skin, large. It turns slowly by itself, and by dragging or the arrow keys.
 export function createSkinStage() {
   let set = null,
     figure = null,
+    member = null, // Who pose.js moves. Nobody, for a secret or with reduced motion.
+    since = 0,
     shown = '',
     frame = 0,
     last = 0,
@@ -191,7 +196,12 @@ export function createSkinStage() {
       camera.updateProjectionMatrix();
     }
     pivot.rotation.set(pitch, yaw, 0);
-    if (!calm) figure?.tick?.(now / 1000);
+    if (member) {
+      const t = (now - since) / 1000;
+      const [from, to] = HELLO;
+      const wave = smooth(from, from + 0.35, t) * (1 - smooth(to - 0.4, to, t));
+      pose(member, { id: 0, tool: null, pitch: 0, modules: [], wave }, now / 1000);
+    }
     renderer.render(scene, camera);
   }
   function clear() {
@@ -199,7 +209,7 @@ export function createSkinStage() {
       pivot.remove(figure);
       discard(figure);
     }
-    figure = null;
+    figure = member = null;
     shown = '';
   }
 
@@ -212,6 +222,9 @@ export function createSkinStage() {
       set.key.color.set(tint(hidden));
       figure = wearing(key, () => contractorFigure({ secret: hidden }));
       stance(figure);
+      // A secret keeps still, so that it gives nothing else away.
+      if (!calm && !hidden) member = { figure, hand: new T.Group(), tools: new Map(), speed: 0, altitude: 0 };
+      since = performance.now();
       // Tilt about the middle, not the boots.
       figure.position.y = -0.98;
       pivot.position.y = 0.98;

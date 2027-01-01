@@ -1,5 +1,16 @@
 # Changelog
 
+## 31 December 2026: Lively movement, real grips and crouching
+
+- Everyone moves with weight. Steps bound and land, the body leans into speed and turns, and it breathes, looks about and settles when it stands still. This is the same for you in third person, the crew, the Shadow shift hologram and the large skin on the Profile page, who also waves.
+- Every tool has its own way of working: brushes scrub, brooms push, the pick chops and vacs sway. In first person tools swing behind your view, dip when you land and kick when they work.
+- From outside, gloves close around the real handle of every tool, and the arms follow the tool. Elbows bend only the way elbows do. The pick stays clear of the helmet, and the Rotary breaker stays level with the ground.
+- The hose of a backpack vac runs to the backpack and swings as you move.
+- A driver in an open seat leans into turns, sinks back when the vehicle pulls away, is bumped about by the ground, and keeps both hands on the wheel.
+- Hold Ctrl on the ground to crouch. It is slower and lower, and the crew can see it. In midair the same key is still Ground pound. Settings, Controls can change it to press once.
+- With reduced motion, everyone keeps still poses.
+- Tested: all 478 unit tests, two of them new and about crouching, the co-op check, and photo checks of the hands, skins, menus, close-ups and every grip. The owner approved the film. Posing one person takes about 0.01 ms a frame, or 0.08 ms with a hose. Not yet played in the Windows app.
+
 ## 31 December 2026: Opens in full screen
 
 - The Windows app opens in full screen. Turn it off under Settings, Display, and the app remembers.

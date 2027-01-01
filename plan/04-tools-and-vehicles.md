@@ -14,7 +14,8 @@ Most Mk ranks can stay small. Each colony level, and later each new world, needs
 - **Tanks:** every cleaning tool keeps its own tank and dust. The tank of the tool in hand shows bottom left, and each tool on the hotbar has a fill ring. The backpack screen never shows tanks.
 - **Capsules:** Q packs everything from the held tool tank into the backpack at once, as 1 kg capsules of one dust type. The pack action takes a short time, about 0.8 seconds at the start. Packing speed research shortens that delay. With a stack in hand, Q drops it. F picks up capsules and packages nearby.
 - **Region size:** tool widths are scaled for the new regions. The start takes a bit longer, because the toothbrush tank is tiny and each pack has a short delay. The hand scrubber is the first real step back toward a one-minute region. Campaign length stays close to today’s targets.
-- **Hold pose:** each tool is held the way that tool is used. Plan 27 checks every held tool at rest and at work.
+- **Crouching:** hold Ctrl on the ground to crouch. It is slower, and the eyes are lower. In midair the same key is Ground pound. A setting changes holding to pressing once.
+- **Hold pose:** each tool is held the way that tool is used. From outside, closed gloves grip the real handle, the arms follow the tool, and elbows bend only one way. Floor tools stay flat on the ground. A backpack vac's hose joins the backpack. Plan 27 checks every held tool at rest and at work.
 - **Research** improves all tools at once (see 03-progression.md). Mk upgrades are separate purchases.
 
 ## Core tools: 20

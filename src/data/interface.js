@@ -38,7 +38,7 @@ export const ACTIONS = [
   { id: 'build', label: 'Build, with the hammer in hand', key: 'KeyB' },
   { id: 'scan', label: 'Scan for dust', key: 'KeyG' },
   { id: 'map', label: 'Map', key: 'KeyM' },
-  { id: 'pound', label: 'Ground pound', key: 'ControlLeft' },
+  { id: 'pound', label: 'Crouch, or Ground pound in midair', key: 'ControlLeft' },
   { id: 'hover', label: 'Hover, with jump jets', key: 'KeyH' },
   { id: 'grapple', label: 'Grapple line', key: 'KeyR' },
   { id: 'records', label: 'Colony records', key: 'KeyJ' },
@@ -52,6 +52,7 @@ export const VIEWS = ['own', 'behind', 'front'];
 export const OUTSIDE = {
   behind: { from: 1.62, away: -3.1, side: 0.6, up: 0.3 },
   front: { from: 1.15, away: 2.9, side: 0, up: 0.1 },
+  duck: 0.6, // How far it follows them down into a crouch.
   lowest: -0.08, // Looking further down than this does not sink the camera in front.
   // With a wall in front of them, the camera tries further round, in radians.
   turns: [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1],
@@ -184,6 +185,7 @@ export const SETTINGS = [
       { id: 'invertDriving', label: 'Invert left and right in vehicles', value: false },
       { id: 'sweepMode', label: 'Sweep button', value: 'hold', options: holdOrPress },
       { id: 'runMode', label: 'Run button', value: 'hold', options: holdOrPress },
+      { id: 'crouchMode', label: 'Crouch button', value: 'hold', options: holdOrPress },
     ],
   },
 ];

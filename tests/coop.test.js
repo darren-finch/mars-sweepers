@@ -273,6 +273,20 @@ test('a browser that predicts its own steps lands where the server puts it', asy
   assert.ok(off < 0.001, `${off} m apart`);
 });
 
+test('the crew see who is crouching, and who has stood up again', async () => {
+  const place = room();
+  const ada = await join(place, 'Ada');
+  const bo = await join(place, 'Bo');
+  const seenByBo = () => JSON.stringify(bo.players.concat(bo.crew ?? [])).includes('"crouching":true');
+  assert.equal(seenByBo(), false);
+  ada.hold(6, { crouch: true });
+  run(place, 12);
+  assert.equal(seenByBo(), true);
+  ada.hold(6, {});
+  run(place, 12);
+  assert.equal(seenByBo(), false);
+});
+
 test('worlds and everyone’s kit survive the disk, and a lost disk', async t => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'mars-'));
   const copies = new Map();

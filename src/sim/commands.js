@@ -345,12 +345,14 @@ export function walkLap(world) {
   throw new Error('Lap timed out');
 }
 
+export const eyeOf = player => (player.crouching ? rules.crouchEye : rules.eye);
+
 export function aim(world, player, kit = VEHICLES[player.vehicleKind] ?? TOOLS[player.tool]) {
   const reach = kit?.reach ?? rules.reach;
   const distance =
     player.pitch >= 0 || player.vehicle != null
       ? reach
-      : Math.min(reach, (rules.eye + player.altitude) / -Math.tan(player.pitch));
+      : Math.min(reach, (eyeOf(player) + player.altitude) / -Math.tan(player.pitch));
   return rotate(player.p, player.forward, distance / world.radius);
 }
 
@@ -386,6 +388,7 @@ function throwLine(state, player) {
 
 function move(state, player, input, kit, pressed) {
   const { world, colony } = state;
+  player.crouching = false;
   if (player.ride || kit.kind) player.reel = null;
   if (player.ride) return rideOn(player);
   if (kit.kind) {
@@ -410,6 +413,7 @@ function move(state, player, input, kit, pressed) {
   const onRoof = floor > 0 && player.altitude >= floor - 0.05 && player.altitude <= floor + 0.05;
   const grounded = (onRoof || player.altitude <= 0.02) && player.velocity <= 0.05;
   if (pressed && input.jump && grounded) player.velocity = rules.jump;
+  player.crouching = !!input.crouch && grounded && player.velocity <= 0.05;
   if (
     pressed &&
     input.pound &&
@@ -423,7 +427,8 @@ function move(state, player, input, kit, pressed) {
   }
   const airborne =
     jets && !player.pounding && ((onRoof ? false : player.altitude > 0.02) || player.velocity > 0);
-  let speed = (input.run ? rules.run : rules.walk) * (1 + KIT.servos * (colony.research.servos || 0));
+  const pace = player.crouching ? rules.crouch : input.run ? rules.run : rules.walk;
+  let speed = pace * (1 + KIT.servos * (colony.research.servos || 0));
   if (player.coffeeUntil > colony.time) speed *= 1 + rules.coffeeBoost;
   if (airborne) speed = Math.max(speed, input.run ? JETS.airRun : JETS.air);
   if (player.glide || modules.includes('skates')) speed *= skate(world, player, input, grounded);

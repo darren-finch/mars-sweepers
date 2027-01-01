@@ -35,10 +35,12 @@ export function createHologram(parent) {
   own(whole);
   let models = 0;
   return {
-    update(player, { walked, speed, altitude }, time, side) {
+    // `motion` is how its owner moves, from travel() in pose.js.
+    update(player, motion, time, side) {
       whole.visible = !!player;
       if (!player) return;
-      Object.assign(member, { walked, speed, altitude });
+      const { going, turning, rising, altitude } = motion;
+      Object.assign(member, { going, turning, rising, altitude });
       pose(member, player, time);
       if (member.tools.size !== models) {
         models = member.tools.size;

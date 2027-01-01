@@ -1,9 +1,12 @@
 // Every tool a contractor can hold. The business end is at the origin and the handle
 // runs along +Z to the hand. `grip` is where the hand is, in metres.
 import * as T from 'three';
+import { HOLDS, STYLES } from '../data/motion.js';
 import { grip as fist, toothbrush } from './cast.js';
 import { Form, stand } from './form.js';
 import { BLUE, box, DARK, GLOW, mk, RUST, STEEL, WHITE, YEL } from './models.js';
+import { createHose } from './hose.js';
+import { dye } from './suits.js';
 import { alongCable, ball, bar, block, bolt, cable, drum, loop, tufts, turned } from './tool-shapes.js';
 
 const { PI, cos, max, min, sin } = Math;
@@ -20,7 +23,7 @@ const HEAT = { emissive: 0xff5717, emissiveIntensity: 2 };
 const AMBER = { emissive: 0xffa02e, emissiveIntensity: 1.6 };
 const GREEN = { emissive: 0x5effac, emissiveIntensity: 1.1 };
 const RED = { emissive: 0xff3a1c, emissiveIntensity: 2.2 };
-const AXIS = 0.05; // Height of the handle.
+export const AXIS = 0.05; // Height of the handle.
 const SIDES = [-1, 1];
 const times = (n, make) => Array.from({ length: n }, (_, i) => make(i));
 
@@ -174,6 +177,158 @@ function addHands(g, id, z, r) {
   arms.userData.hand = true;
   g.add(arms);
 }
+// How a tool of this length is held when the whole contractor can be seen. See HOLDS.
+export const holdOf = (id, long) => {
+  if (id === 'hammer' || SWUNG.has(id)) return 'swung';
+  if (long > 1.9) return 'long';
+  if (STYLES[id] === 'vac') return 'aimed';
+  return long > 0.6 ? 'mid' : 'short';
+};
+const UP = new T.Vector3(0, 1, 0);
+const spun = new T.Quaternion();
+const axisX = new T.Vector3(1, 0, 0);
+// The turn of a held tool, in the contractor's axes. It never flips, even straight up.
+export function aimTool(q, yaw, down, tilt = 0) {
+  q.setFromAxisAngle(UP, yaw).multiply(spun.setFromAxisAngle(axisX, down));
+  q.multiply(spun.setFromAxisAngle(UP, PI));
+  return tilt ? q.premultiply(spun.setFromAxisAngle(TO_BACK, tilt)) : q;
+}
+const TO_BACK = new T.Vector3(0, 0, 1);
+
+// Fists for the crew and the outside camera: only the gloves, closed around the handle. They
+// belong to the tool, so they can never slip or turn on it, and pose.js brings each arm to
+// its wrist. `holds` says where that is, in the tool's axes.
+const GLOVE = 0.98; // The size of the figure's own hands.
+const NEAR = { 15: 1.05, 17: 0.56 }; // Where the left fist goes, where first person is too far.
+function addFists(g, id, z, r, down) {
+  const hold = HOLDS[holdOf(id, z)];
+  const nominal = aimTool(new T.Quaternion(), hold.work.yaw, down ?? hold.work.down ?? 0.5).invert();
+  g.gloves = {};
+  g.holds = {};
+  const put = (side, at, r) => {
+    const out = side === 'R' ? -1 : 1;
+    const way = hold.thumb[side];
+    const arm = new T.Vector3(...hold.arms[side]).normalize().applyQuaternion(nominal);
+    // From the tool's axes to those of a Form.
+    arm.set(arm.x, -arm.z, arm.y);
+    const line = new T.Vector3(0, way, 0);
+    const lean = max(-0.1, min(r > 0.02 ? 0.7 : 0.9, Math.asin(-arm.dot(line))));
+    const across = arm.addScaledVector(line, -arm.dot(line)).normalize().negate();
+    const back = line.clone().cross(across).multiplyScalar(out);
+    const f = new Form();
+    const { matrix } = fist(f, [0, -at, AXIS], [0, way, 0], null, back.toArray(), {
+      side: side === 'R' ? 'right' : 'left',
+      scale: GLOVE,
+      exact: true,
+      r,
+      lean,
+    });
+    const [thumb, fingers] = [0, 1].map(k => new T.Vector3().setFromMatrixColumn(matrix, k).normalize());
+    const wrist = new T.Vector3().setFromMatrixPosition(matrix);
+    // The joint, so a bent wrist has no gap in it.
+    f.blob(dye('glove', 'white'), wrist.toArray(), 0.041, 0, 0, 2);
+    const own = v => new T.Vector3(v.x, v.z, -v.y);
+    g.holds[side] = { wrist: own(wrist), arm: own(fingers).negate(), thumb: own(thumb).multiplyScalar(out) };
+    const glove = (g.gloves[side] = stand(f));
+    glove.userData.hand = true;
+    g.add(glove);
+  };
+  put('R', z, r);
+  if (hold.second) put('L', z - hold.second, 0.028);
+  else if (SUPPORT[id]) put('L', NEAR[id] ?? SUPPORT[id][0], SUPPORT[id][1]);
+}
+
+// Floor tools are made flat, for looking along. Held by a pole the neck has to bend, or the
+// head would stand on its edge. `low` is the lowest corner. Returns how the pole must lie for
+// the head to be flat on the ground, and how high the fist is then.
+const FIST = 1; // Metres above the ground.
+const SUNK = 0.03;
+const NECK = { brush: [0.15, 0.5], wide: [0.3, 0.66] };
+const fallOff = t => 1 - t * t * (3 - 2 * t);
+function bendNeck(g, [from, to], long) {
+  let low = 0;
+  const meshes = [];
+  g.updateMatrixWorld(true);
+  g.traverse(part => part.isMesh && meshes.push(part));
+  for (const part of meshes) {
+    // A part that had nothing to be joined to still has a place of its own.
+    part.geometry = part.geometry.clone().applyMatrix4(part.matrixWorld);
+    part.position.set(0, 0, 0);
+    part.quaternion.identity();
+    part.scale.set(1, 1, 1);
+    g.add(part);
+    part.geometry.computeBoundingBox();
+    low = min(low, part.geometry.boundingBox.min.y);
+  }
+  const STEPS = 24;
+  const step = (to - from) / STEPS;
+  const base = AXIS - low - SUNK;
+  const height = angle => {
+    let y = base + (long - to) * sin(angle);
+    for (let i = 0; i < STEPS; i++) y += step * sin(angle * (1 - fallOff((i + 0.5) / STEPS)));
+    return y;
+  };
+  let [a, b] = [0, 1.2];
+  for (let i = 0; i < 30; i++) height((a + b) / 2) < FIST ? (a = (a + b) / 2) : (b = (a + b) / 2);
+  // The middle line of the neck, from the pole back to the head.
+  const line = [[AXIS, to]];
+  for (let i = STEPS - 1; i >= 0; i--) {
+    const turn = a * fallOff((i + 0.5) / STEPS);
+    const [y, z] = line[0];
+    line.unshift([y + step * sin(turn), z - step * cos(turn)]);
+  }
+  const at = new T.Vector3(),
+    normal = new T.Vector3();
+  for (const { geometry } of meshes) {
+    const { position, normal: normals } = geometry.attributes;
+    for (let i = 0; i < position.count; i++) {
+      at.fromBufferAttribute(position, i);
+      if (at.z >= to) continue;
+      const share = max(0, (at.z - from) / (to - from));
+      const k = min(STEPS - 1, Math.floor(share * STEPS));
+      const part = share * STEPS - k;
+      const [y, z] = [0, 1].map(n => line[k][n] + (line[k + 1][n] - line[k][n]) * part);
+      const turn = a * fallOff(share);
+      const along = at.z < from ? at.z - from : 0;
+      const up = at.y - AXIS;
+      position.setXYZ(
+        i,
+        at.x,
+        y + up * cos(turn) - along * sin(turn),
+        z + up * sin(turn) + along * cos(turn),
+      );
+      normal.fromBufferAttribute(normals, i).applyAxisAngle(axisX, turn);
+      normals.setXYZ(i, normal.x, normal.y, normal.z);
+    }
+    geometry.computeBoundingSphere();
+    geometry.computeBoundingBox();
+  }
+  return { down: a, height: height(a), long: long - (from + to) / 2 };
+}
+const HOSED = new Set([7, 11, 14, 15, 19]);
+// Once the parts have been joined into one mesh.
+export function finishCrewTool(g, id) {
+  const neck = id === 2 || id === 3 ? NECK.brush : [5, 6, 10, 13, 18].includes(id) ? NECK.wide : null;
+  if (neck) g.floor = bendNeck(g, neck, g.grip);
+  // The breaker hangs in a joint instead, so that it is always level.
+  else if (g.level) g.floor = { down: 0, height: JOINT[1] - SUNK, long: g.grip - JOINT[2] - 0.05 };
+  if (HOSED.has(id)) {
+    g.hose = createHose();
+    g.add(g.hose.model);
+  }
+  addFists(
+    g,
+    id,
+    g.grip,
+    g.thick ?? 0.012,
+    g.floor && Math.asin(sin(g.floor.down) + (FIST - g.floor.height) / g.floor.long),
+  );
+}
+// Where the hose leaves a vac, and which way.
+export const SOCKET = { at: [0.07, 0.2, 0.57], way: [0.68, 0, 0.73] };
+// The middle of the breaker's joint, from the middle of its disc.
+const JOINT = [0, 0.47, 0.25];
+
 // Where the left hand holds the heavy ones, and how thick they are there.
 const SUPPORT = {
   7: [0.62, 0.062],
@@ -802,7 +957,8 @@ function vacuum(g, kit, id) {
   ).visible = id !== 15;
   readout(h, 0.213, 0.602, 0.118, 0.07, light, id === 7 || id === 14 ? 0.55 : 0.85);
   for (const x of SIDES) mk(h, bolt(0.007, 'z'), STEEL, x * 0.066, 0.166, 0.598);
-  // The hose to the backpack, ribbed like the neck.
+  // The hose to the backpack, ribbed like the neck. A whole contractor has a pack for it to
+  // reach, so theirs is made in hose.js.
   const hose = [
     [0.07, 0.2, 0.57],
     [0.17, 0.2, 0.68],
@@ -810,8 +966,8 @@ function vacuum(g, kit, id) {
     [0.15, -0.06, 1.08],
     [0.1, -0.12, length + 0.55],
   ];
-  mk(g, cable(hose, 0.031, 26, 10), DARK);
-  for (const [at, way] of alongCable(hose, id === 15 ? 30 : 22)) {
+  if (!kit.crew) mk(g, cable(hose, 0.031, 26, 10), DARK);
+  for (const [at, way] of kit.crew ? [] : alongCable(hose, id === 15 ? 30 : 22)) {
     const rib = mk(g, loop(0.032, 0.0055, 12), RUBBER, ...at.toArray());
     rib.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), way);
   }
@@ -1196,7 +1352,8 @@ const BUILD = {
   },
   // The rotary breaker: a guard over a ring of cutters that turn.
   9(g, kit) {
-    const { h, clamp, handle } = kit;
+    const { clamp, handle } = kit;
+    const h = kit.crew ? (g.level = new T.Group()) : kit.h;
     const upright = (profile, sides) => turned(profile, sides, 'y');
     mk(
       h,
@@ -1354,6 +1511,16 @@ const BUILD = {
         ),
         BRIGHT,
       );
+    }
+    if (kit.crew) {
+      // Seen from outside, the pole stands on a joint over the motor.
+      for (const s of SIDES) mk(h, block(0.03, 0.2, 0.12), STEEL, s * 0.07, 0.42, JOINT[2]);
+      mk(h, drum(0.026, 0.026, 0.2, { sides: 12, axis: 'x' }), DARK, -0.1, JOINT[1], JOINT[2]);
+      for (const part of h.children) part.position.sub(new T.Vector3(...JOINT));
+      h.position.set(0, AXIS, JOINT[2] + 0.05);
+      steelPole(g, kit, h.position.z, 2.14, RUST, 0.034);
+      handle(2.25, 0.036, 0.34);
+      return 2.25;
     }
     // The pole joins through a yoke, with a cable to the motor.
     mk(
@@ -2418,9 +2585,12 @@ export function chop(time) {
   return t < 0.76 ? 1 - ((t - 0.6) / 0.16) ** 2 : 0;
 }
 
+// `hands` is true for your own arms, 'crew' for a tool in the hands of a whole contractor,
+// which needs `finishCrewTool` once its parts are joined, or false for the tool alone.
 export function toolModel(id, hands = true) {
   const g = new T.Group();
   const parts = kitOf(g);
+  parts.crew = hands === 'crew';
   const z =
     typeof id === 'number' && id < 4
       ? brushOf(g, parts, id)
@@ -2432,6 +2602,6 @@ export function toolModel(id, hands = true) {
             ? wand(g, parts, id)
             : (id === 23 ? BUILD.hammer : BUILD[id])(g, parts);
   g.grip = z;
-  if (hands) addHands(g, id, z, g.thick ?? 0.012);
+  if (hands === true) addHands(g, id, z, g.thick ?? 0.012);
   return g;
 }

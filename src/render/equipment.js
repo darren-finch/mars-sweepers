@@ -5,9 +5,10 @@ import { climbHeight } from '../sim/collide.js';
 import { walkingHeight } from '../world/surface.js';
 import { cargoGeometry, factoryPaint } from './factory-art.js';
 import { batchModel, mk, tor, sph, cyl, box, WHITE, RUST, BLUE, GLOW } from './models.js';
-import { contractorFigure, hand } from './cast.js';
+import { hand } from './cast.js';
+import { createDriver } from './driver.js';
 import { axes, Form, stand } from './form.js';
-import { chop, SWUNG, toolModel, viewScale } from './hand-tools.js';
+import { finishCrewTool, SWUNG, toolModel, viewScale } from './hand-tools.js';
 import { weatherModel } from './look.js';
 import { paintedMaterial } from './kit.js';
 import { robotGeometry } from './robot-art.js';
@@ -15,40 +16,13 @@ import { vehicleModel } from './vehicles.js';
 import { cam } from './renderer.js';
 import { polishHands, wearing } from './suits.js';
 import { createHologram, createLine } from './suit-art.js';
-
-// The Scuttle and the Dash have an open seat. The contractor in it wears
-// the same suit as the hands on the tools.
-function rider(model) {
-  const figure = contractorFigure();
-  {
-    const turn = (joint, x, y = 0, z = 0) => figure.joints[joint].rotation.set(x, y, z);
-    turn('torso', 0.1);
-    turn('head', -0.06);
-    for (const [side, s] of [
-      ['L', 1],
-      ['R', -1],
-    ]) {
-      turn('thigh' + side, -1.42, 0, s * 0.12);
-      turn('shin' + side, 1.15);
-      turn('upperArm' + side, -0.78, 0, -s * 0.2);
-      turn('foreArm' + side, -0.72);
-    }
-    // The kit faces +Z and vehicles face -Z.
-    figure.rotation.y = Math.PI;
-    figure.position.set(0, 0.52, -0.02);
-    model.add(figure);
-  }
-  return figure;
-}
+import { hookHand, travel } from './pose.js';
 
 export function vehicle(kind, driven = true) {
   const model = vehicleModel(kind);
-  const driver = (kind === 'scuttle' || kind === 'dash') && driven ? rider(model) : null;
-  // A skin that moves keeps its own meshes. Any other is baked into the vehicle.
-  if (driver?.tick) {
-    driver.removeFromParent();
-    model.driver = driver;
-  }
+  // The Scuttle and the Dash have an open seat. The contractor in it wears the same suit as
+  // the hands on the tools, and keeps their own joints.
+  if (driven && (kind === 'scuttle' || kind === 'dash')) model.driver = createDriver(model.helm);
   const legs = model.legs ?? [];
   const turning = [...legs, ...model.wheels];
   for (const leg of turning) {
@@ -74,7 +48,7 @@ export function vehicle(kind, driven = true) {
   for (const leg of legs) weatherModel(leg, 0.15);
   for (const part of [...model.wheels, ...model.tracks]) weatherModel(part, 0.4);
   for (const part of [...model.spin, ...turning, ...model.tracks]) model.add(part);
-  if (model.driver) model.add(model.driver);
+  if (model.driver) model.add(model.driver.figure);
   return model;
 }
 
@@ -83,7 +57,7 @@ export function vehicle(kind, driven = true) {
 const LEAP = 4; // Further than this in one picture is travel by some other means.
 const moved = new T.Vector3();
 const across = new T.Vector3();
-function roll(model, p, ahead, radius) {
+function roll(model, p, ahead, radius, time) {
   const last = (model.userData.last ??= { p: p.clone(), ahead: ahead.clone() });
   moved.subVectors(p, last.p).multiplyScalar(radius);
   across.crossVectors(last.ahead, last.p);
@@ -92,6 +66,7 @@ function roll(model, p, ahead, radius) {
   const leapt = moved.length() > LEAP;
   last.p.copy(p);
   last.ahead.copy(ahead);
+  model.driver?.drive(leapt ? 0 : forward, leapt ? 0 : turn, time);
   if (leapt || (!forward && !turn)) return;
   const under = x => forward - turn * x;
   for (const wheel of model.wheels) wheel.rotation.x -= under(wheel.position.x) / wheel.r;
@@ -102,14 +77,13 @@ function roll(model, p, ahead, radius) {
 // The wheels, the brushes, the crab's legs and the skimmer's float, for any vehicle being
 // driven. `p` and `ahead` are directions from the middle of the planet.
 export function drive(model, { lifted, time, moving, hovers, p, ahead, radius }) {
-  if (!calm) roll(model, p, ahead, radius);
+  if (!calm) roll(model, p, ahead, radius, time);
   for (const brush of model.spin) {
     brush.position.y = brush.userData.height + (lifted && !hovers ? 0.45 : 0);
     if (!calm && !lifted && !brush.rolls) brush.rotation.y = time * (brush.roll ? 3 : 8);
   }
   if (calm) return;
   if (hovers) model.position.y = 0.12 * Math.sin(time * 2.4);
-  model.driver?.tick(time, performance.now() / 1000);
   // Three feet down, three in the air.
   model.legs?.forEach((leg, i) => {
     const phase = time * 9 + (i % 2) * Math.PI;
@@ -140,15 +114,29 @@ export function tidyDrone() {
 }
 
 export function held(id, hands = true) {
-  const tool = polishHands(toolModel(id, hands));
-  if (tool.disc) {
-    tool.disc.removeFromParent();
-    batchModel(tool.disc);
+  const crew = hands === 'crew';
+  const tool = toolModel(id, hands);
+  const { disc, level } = tool;
+  // Parts that move by themselves are not joined to the rest.
+  for (const part of [disc, level]) {
+    if (!part) continue;
+    part.userData.at = part.position.clone();
+    part.removeFromParent();
+    part.position.set(0, 0, 0);
+    batchModel(part);
+    part.position.copy(part.userData.at);
   }
+  if (!crew) polishHands(tool);
   batchModel(tool);
-  if (tool.disc) tool.add(tool.disc);
+  if (level) tool.add(level);
+  if (disc) (level ?? tool).add(disc);
+  if (crew) {
+    finishCrewTool(tool, id);
+    polishHands(tool);
+  }
   tool.traverse(part => {
-    part.castShadow = part.receiveShadow = false;
+    part.castShadow = crew && part.isMesh;
+    part.receiveShadow = false;
   });
   return tool;
 }
@@ -192,15 +180,18 @@ export function createEquipment(root, world) {
     cars = new Map();
   const axis = new T.Vector3(0, 0, 1),
     reach = new T.Vector3();
-  const right = new T.Vector3(),
+  const up = new T.Vector3(),
+    right = new T.Vector3(),
     rear = new T.Vector3();
   const frame = new T.Matrix4();
   const paint = paintedMaterial(0);
   let tool, car, drone, shadow;
   const line = createLine(root);
   const glove = new T.Vector3();
-  const stroll = { walked: 0, speed: 0, altitude: 0 };
-  const last = new T.Vector3();
+  const stroll = { going: [0, 0], turning: 0, rising: 0, altitude: 0 };
+  const ahead = new T.Vector3();
+  const aside = new T.Vector3();
+  let strolled = 0;
   let suit;
   let struck = -Infinity;
 
@@ -211,7 +202,7 @@ export function createEquipment(root, world) {
     return t < 0.25 ? -1.3 * t : t < 0.5 ? -0.325 + 3.7 * (t - 0.25) : 0.6 * (2 - 2 * t);
   }
 
-  function carry(item, moving, time) {
+  function carry(item, handling) {
     const key = `goods:${item}`;
     if (!tools.has(key)) {
       const model = wearing(suit, () => polishHands(carriedGoods(item, paint)));
@@ -221,13 +212,13 @@ export function createEquipment(root, world) {
     if (tool) tool.visible = false;
     tool = tools.get(key);
     tool.visible = true;
-    const bob = !calm && moving ? Math.sin(time * 10) * 0.012 : 0;
-    tool.position.set(0.27 * Math.min(1, cam.aspect), -0.37 + bob, -0.72);
-    tool.rotation.set(0.2, -0.35, 0);
+    const now = handling.hold(key, false);
+    tool.position.set(0.27 * Math.min(1, cam.aspect) + now.x, -0.37 + now.y, -0.72 + now.z);
+    tool.rotation.set(0.2 + now.ty * 0.6, -0.35 + now.tx * 0.8, now.roll);
     tool.scale.setScalar(0.36);
   }
 
-  function pose(id, sweeping, moving, time) {
+  function pose(id, sweeping, handling) {
     if (!tools.has(id)) {
       const model = wearing(suit, () => held(id));
       tools.set(id, model);
@@ -239,25 +230,31 @@ export function createEquipment(root, world) {
     const hammer = id === 'hammer';
     const width = Math.min(1, cam.aspect);
     const scale = viewScale(id, tool.grip) * (hammer ? width : 1);
-    const swing = !calm && sweeping ? Math.sin(time * 15) : 0;
-    const bob = !calm && moving ? Math.sin(time * 10) * 0.012 : 0;
+    const now = handling.hold(id, sweeping);
     // Keep the hammer clear of the centre of the construction site.
-    tool.position.set((hammer ? 0.36 : 0.25) * width, -0.25 + bob, -0.52);
-    reach
-      .set((hammer ? 0.12 : 0.16 - swing * 0.1) * width, hammer ? -0.3 + strike() : sweeping ? -0.1 : 0.05, 1)
-      .normalize();
-    tool.quaternion.setFromUnitVectors(axis, reach);
-    if (SWUNG.has(id)) {
+    if (hammer) {
+      tool.position.set(0.36 * width, -0.25, -0.52);
+      reach.set(0.12 * width, -0.3 + strike(), 1);
+    } else if (SWUNG.has(id)) {
       // Upright like the hammer, and brought down on the dust again and again.
-      const lift = sweeping ? (calm ? 0.35 : chop(time)) : 0.62;
-      tool.position.set(0.31 * width, -0.27 + bob, -0.5);
-      reach.set(0.15 * width, 0.12 - 0.62 * lift, 1).normalize();
-      tool.quaternion.setFromUnitVectors(axis, reach);
+      const lift = 0.62 + ((calm ? 0.35 : now.raise) - 0.62) * now.work;
+      tool.position.set(0.31 * width, -0.27, -0.5);
+      reach.set(0.15 * width, 0.12 - 0.62 * lift, 1);
+    } else {
+      tool.position.set(0.25 * width, -0.25, -0.52);
+      reach.set(0.16 * width, 0.05 - 0.15 * now.work, 1);
     }
-    if (hammer || SWUNG.has(id)) tool.rotateZ(-0.1);
+    tool.position.x += now.x;
+    tool.position.y += now.y;
+    tool.position.z += now.z;
+    reach.x += now.tx * width;
+    reach.y += now.ty;
+    reach.normalize();
+    tool.quaternion.setFromUnitVectors(axis, reach);
+    tool.rotateZ((hammer || SWUNG.has(id) ? -0.1 : 0) + now.roll * (tool.disc ? 0.12 : 1));
     tool.scale.setScalar(scale);
     tool.position.addScaledVector(reach, -tool.grip * scale);
-    if (tool.disc && !calm) tool.disc.rotation.y = time * 8;
+    if (tool.disc && !calm) tool.disc.rotation.y += now.turn;
   }
 
   // Vehicles nobody is driving stand where they were left, brushes raised.
@@ -290,7 +287,7 @@ export function createEquipment(root, world) {
   }
 
   // `outside` means the camera has left the helmet, so the hands are on the whole contractor.
-  function update(state, input, hidden, building, feet, outside = false) {
+  function update(state, input, hidden, building, feet, handling, outside = false) {
     updateParked(state.colony.vehicles, hidden);
     const { colony, kit } = state,
       player = state.players[0];
@@ -299,8 +296,8 @@ export function createEquipment(root, world) {
     const stack = kind ? null : player.hotbar[player.slot]?.item;
     const moving = input.move || input.strafe;
     hand.visible = !hidden && !outside && !kind && (!!stack || id === 'hammer' || id >= 4);
-    if (hand.visible && stack) carry(stack, moving, colony.time);
-    else if (hand.visible) pose(id, input.sweep, moving, colony.time);
+    if (hand.visible && stack) carry(stack, handling);
+    else if (hand.visible) pose(id, input.sweep, handling);
     const active = player.modules.includes('drone');
     const lit =
       player.modules.includes('shadow') &&
@@ -312,15 +309,18 @@ export function createEquipment(root, world) {
     line.show(null);
     convoy.visible = !hidden && !!(kind || active || lit);
     if (!hidden && player.reel) {
-      if (outside) glove.fromArray(player.p).multiplyScalar(1.2).add(feet);
-      else {
+      if (outside) {
+        up.fromArray(player.p);
+        ahead.fromArray(player.forward);
+        hookHand(glove.copy(feet), up, ahead, aside.crossVectors(up, ahead));
+      } else {
         glove.set(0.3 * Math.min(1, cam.aspect), -0.35, -0.6).applyQuaternion(cam.quaternion);
         glove.sub(root.position);
       }
       line.show(glove, player.reel, world);
     }
     if (!convoy.visible) return;
-    const up = reach.fromArray(player.p);
+    up.fromArray(player.p);
     rear.fromArray(player.forward).negate();
     right.crossVectors(up, rear).normalize();
     convoy.position.copy(feet);
@@ -347,11 +347,19 @@ export function createEquipment(root, world) {
       });
     }
     // The hologram walks in step, and only takes up its tool when the real one is at work.
-    const step = last.distanceTo(up) * world.radius;
-    last.copy(up);
-    stroll.walked += step > 4 ? 0 : step;
-    stroll.speed += ((moving ? 3 : 0) - stroll.speed) * 0.2;
+    const clock = performance.now();
+    ahead.copy(rear).negate();
+    travel(stroll, {
+      up,
+      ahead,
+      left: aside.crossVectors(up, ahead),
+      radius: world.radius,
+      dt: Math.min(0.1, (clock - strolled) / 1000),
+      leap: LEAP,
+    });
+    strolled = clock;
     stroll.altitude = player.altitude;
+    stroll.rising = player.velocity || 0;
     if (lit) shadow ??= createHologram(convoy);
     shadow?.update(
       lit ? { ...player, sweeping: !!input.sweep, width: kit.width } : null,

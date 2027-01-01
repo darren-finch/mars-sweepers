@@ -4,7 +4,7 @@ import { generate } from '../src/world/generate.js';
 import { neighbours, regionAt } from '../src/world/grid.js';
 import { corners, maskPoints, heightAt, unit, direction, dot } from '../src/world/surface.js';
 import { dustDepth } from '../src/world/drifts.js';
-import { begin, act, walkLap } from '../src/sim/commands.js';
+import { aim, begin, act, eyeOf, walkLap } from '../src/sim/commands.js';
 import { brush, drift, touch } from '../src/sim/brush.js';
 import { blocked } from '../src/sim/collide.js';
 import { LANDING, BRUSHES } from '../src/data/landing.js';
@@ -36,6 +36,33 @@ test('one foot lap crosses both poles; jump uses 3.71 m/s²', () => {
   const v = player.velocity;
   act(state, { type: 'step', id: player.id, input: {}, ticks: LANDING.hz });
   assert.ok(Math.abs(v - player.velocity - 3.71) < 1e-6);
+});
+
+test('crouching is slow, looks from lower down, and waits for the ground', () => {
+  const crouched = begin(generate(0));
+  const [someone] = crouched.players;
+  const go = (input, ticks) => {
+    const from = someone.p.slice();
+    act(crouched, { type: 'step', id: someone.id, input, ticks });
+    return Math.acos(Math.min(1, dot(from, someone.p))) * crouched.world.radius;
+  };
+  const walked = go({ move: 1 }, LANDING.hz);
+  assert.equal(someone.crouching, false);
+  someone.pitch = -0.6;
+  const far = dot(aim(crouched.world, someone), someone.p);
+  // Running makes no difference to somebody who is crouching.
+  const crept = go({ move: 1, run: true, crouch: true }, LANDING.hz);
+  assert.equal(someone.crouching, true);
+  assert.ok(Math.abs(crept / walked - LANDING.crouch / LANDING.walk) < 0.02, `${crept} and ${walked}`);
+  assert.equal(eyeOf(someone), LANDING.crouchEye);
+  assert.ok(dot(aim(crouched.world, someone), someone.p) > far, 'the same look lands closer');
+  go({ jump: true, crouch: true }, 1);
+  go({ crouch: true }, 5);
+  assert.equal(someone.crouching, false, 'nobody crouches in the air');
+  go({ crouch: true }, 4 * LANDING.hz);
+  assert.equal(someone.crouching, true, 'and they do once they land');
+  go({}, 1);
+  assert.equal(someone.crouching, false);
 });
 
 test('brush, storm, tier protection, automatic finish and mask eviction', () => {

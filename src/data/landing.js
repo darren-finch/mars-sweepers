@@ -12,6 +12,9 @@ export const LANDING = {
   gravity: 3.71,
   jump: 4.2,
   eye: 1.68,
+  // Crouched: slower, and close enough to read the dust.
+  crouch: 2.2,
+  crouchEye: 1.02,
   reach: 3.6,
   spawn: 21,
   deposit: 12,

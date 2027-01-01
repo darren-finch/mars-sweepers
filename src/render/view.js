@@ -33,10 +33,12 @@ import { createStorm } from './storm.js';
 import { createWake } from './wake.js';
 import { createFinds } from './finds.js';
 import { createCrew } from './crew.js';
+import { createHandling } from './handling.js';
 import { createSelf } from './self.js';
 import { createRobots } from './robots.js';
 
 // How far apart to look along the line of sight, and how tall things are.
+const CROUCH = 13; // How quickly the eyes go down into a crouch.
 const PICK = {
   step: 0.3,
   detail: 48,
@@ -139,6 +141,9 @@ export function createView(world) {
   let floor, floorTime, lastPlayer;
   let perch = 0,
     lag = 0;
+  const handling = createHandling(radius);
+  let ducked = 0, // Metres the eyes are down in a crouch.
+    crouchTime = 0;
   let angle = 'own', // One of VIEWS: where the player wants the camera.
     boom = null, // How far out it is, or null while it is in the helmet.
     boomTime = 0,
@@ -196,7 +201,12 @@ export function createView(world) {
           .addScaledVector(up, 1 - lift),
       );
     } else {
-      eye.copy(feet).addScaledVector(up, LANDING.eye);
+      // Down into a crouch and up again, without a jolt.
+      const low = player.crouching ? LANDING.eye - LANDING.crouchEye : 0;
+      const share = calm ? 1 : 1 - Math.exp((-CROUCH * Math.min(100, now - crouchTime)) / 1000);
+      crouchTime = now;
+      ducked += (low - ducked) * share;
+      eye.copy(feet).addScaledVector(up, LANDING.eye - ducked);
       ahead.copy(forward);
       forward.multiplyScalar(Math.cos(player.pitch));
       cam.lookAt(forward.addScaledVector(up, Math.sin(player.pitch)));
@@ -214,7 +224,7 @@ export function createView(world) {
     arm.crossVectors(ahead, up).multiplyScalar(side).addScaledVector(gaze, away).addScaledVector(up, lift);
     const far = arm.length();
     arm.divideScalar(far);
-    eye.copy(feet).addScaledVector(up, from);
+    eye.copy(feet).addScaledVector(up, from - ducked * OUTSIDE.duck);
     const reach = turn =>
       clearAhead(
         world,
@@ -512,16 +522,22 @@ export function createView(world) {
     planet.scan(lines);
     planet.update(observer.p, orbit, regions);
     pins.update(orbit && !title ? state : null, eye, regions);
+    // Hands first: both the brushes and everything else are held by them.
+    handling.update(player, {
+      up: up.fromArray(player.p),
+      ahead: ahead.fromArray(player.forward),
+      time: state.colony.time,
+    });
     scenery.update(
       building || focus || outside || state.kit.kind ? observer : player,
       state.colony.time,
       orbit,
       storm.update(state, orbit),
       !!input.sweep,
-      !!(input.move || input.strafe),
+      handling,
       { skyOffset: state.colony.skyOffset, restored: bases.online, built: state.colony.buildings },
     );
-    equipment.update(state, input, orbit || !!focus, building, feet, outside);
+    equipment.update(state, input, orbit || !!focus, building, feet, handling, outside);
     if (!orbit && !title) {
       effects.update(state, feet);
       wake.update(state);
@@ -616,7 +632,10 @@ export function createView(world) {
         skyWorks.liftoff(cell);
         return factory.launched(id, ROCKET.liftoffSeconds);
       }
-      if (['place', 'demolish', 'upgrade'].includes(type)) equipment.strike();
+      if (['place', 'demolish', 'upgrade'].includes(type)) {
+        equipment.strike();
+        handling.knock(0.3);
+      }
       effects.burst(type, cells);
     },
     changed(id) {
