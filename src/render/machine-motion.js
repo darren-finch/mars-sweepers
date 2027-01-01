@@ -10,7 +10,7 @@ import { kitFigure } from './kit.js';
 import { MOVING, VENTS } from './machine-parts.js';
 
 // One batch per piece, however many machines share it.
-function pieceBatch(site, paint, geometry) {
+export function pieceBatch(site, paint, geometry) {
   let mesh;
   let count = 0;
   function resize(size) {

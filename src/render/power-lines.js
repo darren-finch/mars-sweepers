@@ -1,7 +1,7 @@
 // What joins far-apart buildings: power cables, and the arcs capsules fly along.
 import * as T from 'three';
 import { FEEDS, SCENERY } from '../data/scenery.js';
-import { arcHeight } from '../sim/launchers.js';
+import { arcHeight, catches } from '../sim/launchers.js';
 import { feedsOf, gridsOf, groundMetres } from '../sim/power.js';
 import { cellGround, cellPoint } from '../world/lattice.js';
 import { slerp } from '../world/surface.js';
@@ -9,6 +9,8 @@ import { surface } from './look.js';
 import { cable, tieHeight } from './power-art.js';
 
 const ARC_STEPS = 56;
+const sky = new T.Color(0x7cc8ff); // Joined to something that makes power.
+const amber = new T.Color(0xffb03a); // Joined, but nothing there makes any.
 
 export const linksOf = colony => {
   const byId = new Map(colony.buildings.map(b => [b.id, b]));
@@ -32,13 +34,11 @@ export function powerLines(site) {
   const group = new T.Group();
   site.add(group);
   const wire = surface(new T.MeshStandardMaterial({ color: 0x33272e, roughness: 0.94, metalness: 0 }));
-  const arc = new T.LineBasicMaterial({
-    color: 0x7cc8ff,
-    transparent: true,
-    opacity: 0.4,
-    depthWrite: false,
-    toneMapped: false,
-  });
+  const arcPaint = (color, opacity) =>
+    new T.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false, toneMapped: false });
+  // The flights of the building being looked at stand out from all the others.
+  const arc = arcPaint(0x7cc8ff, 0.4),
+    ownArc = arcPaint(0xffda61, 0.95);
   // A colour with four parts lets each end of a line fade by itself.
   const glow = new T.MeshBasicMaterial({
     vertexColors: true,
@@ -48,7 +48,10 @@ export function powerLines(site) {
   });
   const feeds = new T.Group();
   site.add(feeds);
-  let shown, version, seenFrom;
+  const arcs = new T.Group();
+  site.add(arcs);
+  let shown, version, seenFrom, planned;
+  let arcsOf, arcsVersion;
   function clear(lines = group) {
     for (const child of lines.children) child.geometry.dispose();
     lines.clear();
@@ -77,36 +80,77 @@ export function powerLines(site) {
     cable(out, points, arch ? FEEDS.radius : high ? 0.05 : 0.028);
   }
 
+  // Every flight on the network, but only while looking at one end of one. They would be
+  // in the way the rest of the time.
+  function showArcs(world, colony, id) {
+    if (id === arcsOf && arcsVersion === colony.layoutVersion) return;
+    arcsOf = id;
+    arcsVersion = colony.layoutVersion;
+    clear(arcs);
+    const looked = id == null ? null : colony.buildings.find(b => b.id === id);
+    if (!looked || !(looked.kind === 'launcher' || catches(looked))) return;
+    const lines = { own: [], other: [] };
+    for (const [a, b] of linksOf(colony)) {
+      const list = lines[a.id === id || b.id === id ? 'own' : 'other'];
+      let last;
+      for (const [p, up] of arcPoints(world, a, b)) {
+        const r = world.radius + cellGround(world, a.cell) + up;
+        const next = [p[0] * r, p[1] * r, p[2] * r];
+        if (last) list.push(...last, ...next);
+        last = next;
+      }
+    }
+    for (const [name, list] of Object.entries(lines)) {
+      if (!list.length) continue;
+      const geometry = new T.BufferGeometry();
+      geometry.setAttribute('position', new T.Float32BufferAttribute(list, 3));
+      const mesh = new T.LineSegments(geometry, name === 'own' ? ownArc : arc);
+      mesh.name = 'arcs';
+      mesh.frustumCulled = false;
+      arcs.add(mesh);
+    }
+  }
+
   // The lines for one building, or none. They only change when the eye or the layout does.
-  function showFeeds(world, colony, id, p) {
-    const known = id === shown && version === colony.layoutVersion;
-    if (known && (id == null || groundMetres(world, seenFrom, p) < FEEDS.walk)) return;
+  // `plan` is what the building under the hammer would be joined to.
+  function showFeeds(world, colony, id, p, plan = null) {
+    showArcs(world, colony, id);
+    const known = id === shown && plan === planned && version === colony.layoutVersion;
+    if (known && ((id == null && !plan) || groundMetres(world, seenFrom, p) < FEEDS.walk)) return;
     shown = id;
+    planned = plan;
     version = colony.layoutVersion;
     seenFrom = [...p];
     clear(feeds);
-    if (id == null) return;
-    const nearest = feedsOf(world, colony, id)
-      .map(({ from, to }) => ({
-        a: from.b,
-        b: to.b,
-        metres: Math.max(1, groundMetres(world, from.p, to.p)),
-        away: Math.min(groundMetres(world, from.p, p), groundMetres(world, to.p, p)),
+    if (id == null && !plan) return;
+    const nearest = (plan ?? feedsOf(world, colony, id))
+      .map(line => ({
+        ...line,
+        metres: Math.max(1, line.metres),
+        away: Math.min(
+          groundMetres(world, cellPoint(world, line.a.cell), p),
+          groundMetres(world, cellPoint(world, line.b.cell), p),
+        ),
       }))
       .filter(line => line.away < FEEDS.range)
       .sort((x, y) => x.away - y.away || x.metres - y.metres)
       .slice(0, FEEDS.most);
     if (!nearest.length) return;
     const out = { position: [], normal: [], index: [] };
-    for (const line of nearest)
+    const ends = [];
+    for (const line of nearest) {
       hang(world, line, out, Math.min(FEEDS.archMost, 0.4 + line.metres * FEEDS.arch));
-    const sky = new T.Color(0x7cc8ff);
+      ends.push({ until: out.position.length, paint: line.live === false ? amber : sky });
+    }
     const here = new T.Vector3(...p).multiplyScalar(world.radius);
     const at = new T.Vector3();
     const colors = [];
+    let line = 0;
     for (let i = 0; i < out.position.length; i += 3) {
+      while (i >= ends[line].until) line++;
+      const { paint } = ends[line];
       const far = at.fromArray(out.position, i).distanceTo(here) / FEEDS.range;
-      colors.push(sky.r, sky.g, sky.b, FEEDS.opacity * Math.max(0, 1 - far) ** 1.5);
+      colors.push(paint.r, paint.g, paint.b, FEEDS.opacity * Math.max(0, 1 - far) ** 1.5);
     }
     const geometry = new T.BufferGeometry();
     geometry.setAttribute('position', new T.Float32BufferAttribute(out.position, 3));
@@ -141,30 +185,12 @@ export function powerLines(site) {
         mesh.frustumCulled = false;
         group.add(mesh);
       }
-      const arcs = [];
-      for (const [a, b] of linksOf(colony)) {
-        let last;
-        for (const [p, up] of arcPoints(world, a, b)) {
-          const r = world.radius + cellGround(world, a.cell) + up;
-          const next = [p[0] * r, p[1] * r, p[2] * r];
-          if (last) arcs.push(...last, ...next);
-          last = next;
-        }
-      }
-      if (!arcs.length) return;
-      const geometry = new T.BufferGeometry();
-      geometry.setAttribute('position', new T.Float32BufferAttribute(arcs, 3));
-      const lines = new T.LineSegments(geometry, arc);
-      lines.name = 'arcs';
-      lines.frustumCulled = false;
-      group.add(lines);
     },
     dispose() {
       clear();
       clear(feeds);
-      glow.dispose();
-      wire.dispose();
-      arc.dispose();
+      clear(arcs);
+      for (const paint of [glow, wire, arc, ownArc]) paint.dispose();
     },
   };
 }

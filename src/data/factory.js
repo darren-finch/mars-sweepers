@@ -164,14 +164,14 @@ export const BUILDINGS = {
     'Filter splitter',
     2,
     'filter',
-    'Pick one item for the first belt. The rest go on the second.',
+    'Pick one item and the output it leaves by. Everything else takes the other two.',
     3,
   ),
   priority: building(
     'Priority splitter',
     2,
     'filter',
-    'Fill the first belt, then send any extra down the others.',
+    'Pick the output to fill first. Any extra goes down the other two.',
     3,
   ),
   bridge: building(

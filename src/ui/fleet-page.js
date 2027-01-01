@@ -2,6 +2,7 @@
 import { LEVELS } from '../data/progression.js';
 import { ROBOT, ROBOTS } from '../data/robots.js';
 import { icon, kitIcon } from './icons.js';
+import { pace } from './numbers.js';
 import { covers, needs, num } from './station.js';
 
 const one = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
@@ -20,7 +21,7 @@ const times = (cost, n) => Object.fromEntries(Object.entries(cost).map(([item, v
 function facts(kind) {
   const { rate, tank, shot, range, speed } = ROBOTS[kind];
   const rows = [
-    ['Sweeps', `${one.format(rate)} kg/s`],
+    ['Sweeps', `${pace(rate)} kg/s`],
     tank ? ['Tank', `${num(tank)} kg`] : ['Capsule', `${num(shot)} kg`],
     range ? ['Fires up to', `${num(range)} m`] : ['Works within', `${ROBOT.radius[1]} m of its dock`],
     ['Top speed', `${one.format(speed)} m/s`],

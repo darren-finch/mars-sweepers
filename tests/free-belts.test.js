@@ -4,8 +4,8 @@ import { HAMMER } from '../src/data/kit.js';
 import { generate } from '../src/world/generate.js';
 import { cellOf, cellPoint, cellRing, walk } from '../src/world/lattice.js';
 import { begin, act } from '../src/sim/commands.js';
-import { beltView, flow } from '../src/sim/flow.js';
-import { beltClick, docksOf, endsOf, mouthAt, nearestMouth, placement, route } from '../src/sim/layout.js';
+import { beltView, flow, receive } from '../src/sim/flow.js';
+import { beltClick, aimedMouth, docksOf, endsOf, mouthNear, placement, route } from '../src/sim/layout.js';
 import { carried } from '../src/sim/slots.js';
 
 const world = generate(0);
@@ -369,9 +369,13 @@ test('looking at the back of a machine starts a belt at its input', () => {
       world,
       kiln.cells.reduce((a, b) => (apart(b, dock.cell) < apart(a, dock.cell) ? b : a)),
     );
-  assert.equal(nearestMouth(world, kiln, wall(input)).which, 'inputs');
-  assert.equal(nearestMouth(world, kiln, wall(output)).which, 'outputs');
-  assert.equal(mouthAt(s, input.cell), kiln, 'so does the ground in front of it');
+  assert.equal(aimedMouth(s, kiln, wall(input)).which, 'inputs');
+  assert.equal(aimedMouth(s, kiln, wall(output)).which, 'outputs');
+  assert.equal(
+    mouthNear(s, cellPoint(world, input.cell), null, 1).b,
+    kiln,
+    'so does the ground in front of it',
+  );
 
   // Out to open ground: the far end stays open, and goods run towards the kiln.
   const click = beltClick(s, { from: kiln.id, fromCell: input.cell, start: 1 });
@@ -404,4 +408,32 @@ test('a turned belt leaves the way it was pointed', () => {
     assert.equal(cellRing(world, path[0]).indexOf(path[1]), heading);
     assert.equal(path.at(-1), at(44));
   }
+});
+
+test('a slot never holds two ingredients, and what is left over goes in a package beside the machine', () => {
+  const { s, colony, build, send, run } = setup();
+  colony.advancements.push('smelter');
+  Object.assign(colony.hub, { iron: 500, brick: 500 });
+  const press = build('press', 30, 0, { mk: 2 });
+  // Half an ingot is not enough for a batch, so plates are turned away until it is cleared out.
+  receive(s, press, { ingot: 0.5 }, 0);
+  const plates = { plate: 4 };
+  receive(s, press, plates, 0);
+  assert.deepEqual([press.input[0], plates], [{ ingot: 0.5 }, { plate: 4 }]);
+  run(1);
+  assert.deepEqual(press.input[0], {});
+  assert.deepEqual(colony.packages.at(-1).contents, { ingot: 0.5 });
+  receive(s, press, plates, 0);
+  assert.deepEqual(press.input[0], { plate: 4 });
+
+  // Making gears now: the plates have to go, and share the package.
+  const packages = colony.packages.length;
+  send('configure', { target: press.id, recipe: 'gear' });
+  assert.deepEqual(press.input[0], {});
+  assert.equal(colony.packages.length, packages);
+  assert.deepEqual(colony.packages.at(-1).contents, { ingot: 0.5, plate: 4 });
+  // The same goods stay when the new recipe takes them too.
+  receive(s, press, { ingot: 5 }, 0);
+  send('configure', { target: press.id, recipe: 'wire' });
+  assert.deepEqual(press.input[0], { ingot: 5 });
 });

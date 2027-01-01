@@ -202,6 +202,14 @@ export const LITTER = {
 };
 
 // Glowing lines from the sources of a grid to what they feed, while someone looks at it.
+// The sample of goods by each port, in metres from the middle of its mouth.
+export const PORT_SIGNS = {
+  size: 0.64,
+  above: { x: 0, y: 0.98, z: -0.16, lean: 0.35 },
+  beside: { x: -1, y: 0.12, z: 0.3, lean: 0.75 },
+  marker: { x: 0.44, y: 1.18, z: 0.1 },
+};
+
 export const FEEDS = {
   most: 120, // Lines at once, the nearest first.
   range: 260, // Metres at which a line has faded away.

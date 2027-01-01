@@ -1,10 +1,20 @@
-import { BELT_SECTION, buildCost, BUILDINGS, DECKS, ITEMS, RECIPES, isFixed } from '../data/factory.js';
-import { BUILD_KEYS } from '../data/interface.js';
+import {
+  BELT_SECTION,
+  buildCost,
+  BUILDINGS,
+  DECKS,
+  goods,
+  ITEMS,
+  RECIPES,
+  isFixed,
+} from '../data/factory.js';
+import { BUILD_KEYS, PORT_SNAP } from '../data/interface.js';
 import { LANDING } from '../data/landing.js';
 import { ADVANCEMENTS } from '../data/progression.js';
 import { buildingPicture } from '../render/factory.js';
 import {
   affordable,
+  aimedMouth,
   beltAt,
   beltClick,
   beltStart,
@@ -13,8 +23,7 @@ import {
   docksOf,
   INSERTABLE,
   JUNCTIONS,
-  mouthAt,
-  nearestMouth,
+  mouthNear,
   pasted,
   placement,
   route,
@@ -23,7 +32,8 @@ import {
   upgradeCost,
 } from '../sim/layout.js';
 import { catches, linkMetres, linkProblem } from '../sim/launchers.js';
-import { connectorAt, usesPower } from '../sim/power.js';
+import { isMachine, neededIn } from '../sim/flow.js';
+import { linksAt, makesPower, usesPower } from '../sim/power.js';
 import { cellPoint, cellRing, sameHeading } from '../world/lattice.js';
 import { cross, dot, mix, unit } from '../world/surface.js';
 import { icon } from './icons.js';
@@ -31,6 +41,7 @@ import { moveFocus } from './inventory.js';
 import { cap } from './keycap.js';
 import { controlText, settings } from './settings.js';
 import { powerText, siteName } from './site-panel.js';
+import { laneName } from './machine-slots.js';
 
 // Tools for what is already on the ground. They share the window with the blueprints.
 const LAYOUT = {
@@ -47,6 +58,13 @@ const LAYOUT = {
     description:
       'Click a launcher, then click the receiver or catcher hopper it should fire at. You can walk between the two.',
     art: '<path d="M8 50C16 12 48 12 56 50M46 42l10 8 4-12"/>',
+  },
+  upgrade: {
+    name: 'Upgrade',
+    verb: 'Upgrade',
+    description:
+      'Click anything you have built to raise it one Mk, and keep clicking. Hold and sweep the view to upgrade a group.',
+    art: '<path d="M14 34l18-18 18 18M14 52l18-18 18 18"/>',
   },
   copy: {
     name: 'Copy',
@@ -76,6 +94,8 @@ const tabs = [
   'Layout',
 ];
 const unlocks = new Map(ADVANCEMENTS.flat().map(row => [row.key, row.name]));
+// How what is aimed at lights up, for the tools that change it.
+const SHADES = { remove: 'red', upgrade: 'green' };
 const WALKING = ['forward', 'back', 'left', 'right', 'run', 'jump'];
 
 const drawing = id =>
@@ -217,11 +237,13 @@ export function createBuilder(hooks) {
   let tab = tabs[0],
     chosen = 'belt';
   let tool = null,
-    previous = null;
-  let mk = 1,
-    rotation = 0,
+    held = null; // What to go back to when Demolish or Upgrade is switched off.
+  let mk = 1;
+  const graded = new Map(); // The Mk the player chose for a blueprint, and the best there was then.
+  let rotation = 0,
     deck = 1; // The height belts are laid at, in metres.
   let cursor, look, hit, ghost, press, sheet, problem;
+  let mouth = null; // The port a belt would use, going by where the player is looking.
   let bearing = null; // Which way a belt from open ground leaves, once the player has turned it.
   let anchor = null, // The first click fixes a cell, an optional sender and a deck.
     moving = null, // The building being carried to a new spot.
@@ -251,10 +273,25 @@ export function createBuilder(hooks) {
       ? canTurnBelt()
       : !ghost?.splice && (tool === 'paste' || moving !== null || !!BUILDINGS[tool]);
   const canUpgrade = obj => !!obj && !isFixed(obj.kind) && !obj.planned && obj.mk < maxMk(obj.kind);
+  // Belts start at the best Mk the hub can pay for. Everything else starts at its first.
+  function firstMk(kind) {
+    const { tier = 1 } = BUILDINGS[kind] ?? {};
+    const top = maxMk(kind);
+    const own = graded.get(kind);
+    if (own && own.top === top) return own.mk;
+    if (kind !== 'belt') return tier;
+    for (let best = top; best > tier; best--)
+      if (affordable(state.colony.hub, costOf(kind, best, BELT_SECTION))) return best;
+    return tier;
+  }
+  function setMk(kind, next) {
+    mk = Math.max(BUILDINGS[kind].tier, Math.min(maxMk(kind), next));
+    graded.set(kind, { mk, top: maxMk(kind) });
+  }
   const isTouch = () => document.body.classList.contains('touch');
   const mouse = () => matchMedia('(pointer: fine)').matches && !isTouch();
   const pick = () =>
-    view().pick(state.colony, LANDING.near, {
+    view().pick(state.colony, LANDING.hammer, {
       throughGantries:
         tool === 'belt' || moving !== null || tool === 'paste' || (!!BUILDINGS[tool] && tool !== 'belt'),
     });
@@ -335,7 +372,7 @@ export function createBuilder(hooks) {
   }
 
   function choose(kind) {
-    if (kind !== chosen) mk = BUILDINGS[kind]?.tier ?? 1;
+    if (kind !== chosen) mk = firstMk(kind);
     chosen = kind;
     renderMenu();
   }
@@ -356,6 +393,7 @@ export function createBuilder(hooks) {
   function openMenu() {
     drop();
     view().preview(null);
+    if (!tool && BUILDINGS[chosen]) mk = firstMk(chosen);
     show('menu');
     find('[data-action=toggle] [data-key]').innerHTML = cap('build');
     find('[data-action=toggle] span').textContent = tool ? 'Back to placing' : 'Close';
@@ -374,10 +412,11 @@ export function createBuilder(hooks) {
 
   function start(kind = chosen) {
     if (!canUse(kind)) return;
-    if (tool !== kind) previous = tool;
+    if (tool && tool !== kind && !MODES.includes(tool)) held = tool;
     drop();
     if (kind !== tool) rotation = 0;
     tool = kind;
+    if (BUILDINGS[kind]) mk = firstMk(kind);
     aim();
   }
 
@@ -450,34 +489,37 @@ export function createBuilder(hooks) {
     return {
       ...anchor,
       to: hit?.id ?? null,
-      toCell: cursor,
+      toCell: mouth?.dock.cell ?? cursor,
       end: hit?.path ? beltDeck() : deck,
     };
   }
 
   const sender = () => ({
     from: hit?.id ?? null,
-    fromCell: inputAimed(look)?.cell ?? cursor,
+    fromCell: mouth?.dock.cell ?? cursor,
     start: hit?.path ? beltDeck() : deck,
     ...(canTurnBelt() && { heading: bearing }),
   });
 
-  // The input the player is looking at, when they look at the side of a machine that has one.
-  function inputAimed(at) {
-    const obj = at?.id == null ? null : byId(at.id);
-    if (!obj || obj.path || obj.kind === 'hub' || through(obj) || !at.p) return null;
-    const mouth = nearestMouth(state.world, obj, at.p);
-    return mouth?.which === 'inputs' ? mouth.dock : null;
+  // The port the player means: the nearest one to where they look on a building, or the
+  // one they are looking at the ground in front of.
+  function mouthAimed(at) {
+    if (!at?.p) return null;
+    const which = anchor ? (anchor.sink ? 'outputs' : 'inputs') : null;
+    const obj = at.id == null ? beltAt(state.colony, at.cell, at.deck ?? deck) : byId(at.id);
+    if (!obj) {
+      const near = mouthNear(state, at.p, which, PORT_SNAP);
+      return near && near.b.id !== anchor?.from ? near : null;
+    }
+    // Landfall's ports have cabinets of their own, which say exactly which one is meant.
+    if (obj.path || obj.kind === 'hub' || through(obj) || obj.id === anchor?.from) return null;
+    return aimedMouth(state, obj, at.p, which);
   }
 
   function beltHit() {
     const obj = aimed();
     if (through(obj)) return beltAt(state.colony, cursor, deck);
-    const line = obj ?? beltAt(state.colony, cursor, look?.deck ?? deck);
-    if (line) return line;
-    // The ground right in front of a port counts as the port.
-    const port = mouthAt(state, cursor, anchor ? (anchor.sink ? 'outputs' : 'inputs') : null);
-    return port && port.id !== anchor?.from ? port : null;
+    return obj ?? beltAt(state.colony, cursor, look?.deck ?? deck) ?? mouth?.b ?? null;
   }
 
   // One metre of ghost belt, before the second click draws the whole route.
@@ -485,10 +527,10 @@ export function createBuilder(hooks) {
     if (cursor == null) return {};
     const ring = cellRing(state.world, cursor);
     const docks = hit && !hit.path ? docksOf(state.world, hit) : null;
-    const mouth = into ?? docks?.outputs[0];
-    if (mouth) {
+    const port = into ?? (mouth?.which === 'outputs' ? mouth.dock : docks?.outputs[0]);
+    if (port) {
       // One metre standing in the port itself, so it is plain which port is meant.
-      const { cell, outward } = mouth;
+      const { cell, outward } = port;
       const outside = cellRing(state.world, cell)[outward];
       if (outside == null) return {};
       const path = into ? [outside, cell] : [cell, outside];
@@ -501,6 +543,7 @@ export function createBuilder(hooks) {
   }
 
   function aimBelt() {
+    mouth = mouthAimed(look);
     hit = beltHit();
     if (anchor === null) {
       const click = beltClick(state, sender());
@@ -533,7 +576,7 @@ export function createBuilder(hooks) {
         belts: hit?.path ? [{ ...hit, shade: 'green' }] : [],
         colors: [],
         docks,
-        marks: cursor == null ? [] : [{ cell: cursor, deck: sender().start, role: 'from' }],
+        marks: cursor == null ? [] : [{ cell: sender().fromCell, deck: sender().start, role: 'from' }],
         ...metreGhost(),
       };
       return;
@@ -589,7 +632,7 @@ export function createBuilder(hooks) {
       if (bearing !== null) bearing = sameHeading(state.world, cursor, next.cell, bearing);
     }
     const id = (cursor = next?.cell ?? null);
-    ghost = hit = problem = null;
+    ghost = hit = problem = mouth = null;
     if (id != null) {
       hit = building();
       if (tool === 'belt') aimBelt();
@@ -614,16 +657,29 @@ export function createBuilder(hooks) {
         if (hit && isFixed(hit.kind)) hit = null;
         selected =
           press?.start != null && press.start !== id
-            ? inBox(state, press.start, id, press.forward, tool === 'remove')
+            ? inBox(state, press.start, id, press.forward, tool === 'remove' || tool === 'upgrade')
             : hit
               ? [hit]
               : [];
-        if (selected.length) ghost = highlight(selected, tool === 'remove' ? 'red' : 'planned');
+        if (tool === 'upgrade') selected = selected.filter(canUpgrade);
+        if (selected.length) ghost = highlight(selected, SHADES[tool] ?? 'planned');
       }
     }
+    if (ghost) ghost.links = plannedLinks();
     view().preview(ghost);
     describe();
     renderPrompts();
+  }
+
+  // The cables this building would have, to draw before it is paid for.
+  function plannedLinks() {
+    const kind = moving === null ? tool : byId(moving).kind;
+    if (!BUILDINGS[kind] || cursor == null || ghost.colors.includes('red')) return null;
+    const grade = moving === null ? mk : byId(moving).mk;
+    const at = cellPoint(state.world, cursor);
+    const links = linksAt(state.world, state.colony, kind, at, { mk: grade, moving });
+    const here = { id: -1, kind, cell: cursor };
+    return links.length ? links.map(({ b, metres, live }) => ({ a: here, b, metres, live })) : null;
   }
 
   // preview() schedules a mesh rebuild, so never resend an unchanged footprint.
@@ -631,9 +687,8 @@ export function createBuilder(hooks) {
     if (panel.hidden || page !== 'aim') return;
     const next = pick();
     const moved = next?.cell !== look?.cell || next?.id !== look?.id || next?.deck !== look?.deck;
-    // A one metre junction has several ports on the same cell.
-    const mouth = at => (tool === 'belt' && anchor === null ? inputAimed(at)?.cell : null);
-    if (moved || mouth(next) !== mouth(look)) refresh(next);
+    // A building has several ports, and the eye can move between them on one cell.
+    if (moved || (tool === 'belt' && mouthAimed(next)?.dock !== mouth?.dock)) refresh(next);
   }
 
   function status(text, color = '', cost = '') {
@@ -655,7 +710,8 @@ export function createBuilder(hooks) {
     const heading = find('.b-note h3');
     if (heading.textContent !== title) heading.textContent = title;
     paint(find('.b-note i'), picture(kind));
-    if (cursor == null) return status('Look down to aim at the ground.');
+    if (cursor == null) return status('The hammer does not reach that far. Look closer.');
+    if (tool === 'upgrade') return describeUpgrade();
     if (tool === 'belt') return describeBelt();
     if (ghost && (rule || tool === 'paste')) {
       if (kind === 'trap' && state.world.biome[ghost.region] > (carried?.mk ?? mk))
@@ -698,14 +754,45 @@ export function createBuilder(hooks) {
   // Whether the ghost would be on a grid, said before it is paid for.
   function powerNote(kind, grade) {
     if (!usesPower({ kind, mk: grade })) return '';
-    const near = connectorAt(state.world, state.colony, kind, cellPoint(state.world, cursor));
-    if (!near)
-      return unlocked(state.colony, 'solar')
-        ? 'No power reaches here yet. Add a pylon within 40 m.'
-        : 'No power reaches here. Build within 60 m of Landfall, or unlock Solar power.';
-    return near.kind === 'hub'
-      ? `${nameOf(near)} powers this spot.`
-      : `Joins the ${nameOf(near).toLowerCase()}’s grid.`;
+    const links = ghost.links ?? [];
+    const joins = kind === 'pylon' || kind === 'tower';
+    if (!links.length)
+      return joins
+        ? 'Nothing is close enough to connect to.'
+        : unlocked(state.colony, 'solar')
+          ? 'No power reaches here yet. Add a pylon within 40 m.'
+          : 'No power reaches here. Build within 60 m of Landfall, or unlock Solar power.';
+    const nameIt = ({ b }) => (b.kind === 'hub' ? nameOf(b) : `the ${nameOf(b).toLowerCase()}`);
+    const live = links.find(link => link.live);
+    if (!live)
+      return `Connects to ${nameIt(links[0])}${makesPower({ kind }) ? '.' : ', but nothing there makes power yet.'}`;
+    if (!joins)
+      return live.b.kind === 'hub' ? `${nameIt(live)} powers this spot.` : `Connects to ${nameIt(live)}.`;
+    const more = links.length - 1;
+    return `Connects to ${nameIt(live)}${more ? ` and ${more} more ${more === 1 ? 'grid' : 'grids'}` : ''}.`;
+  }
+
+  function describeUpgrade() {
+    const many = press?.start != null && press.start !== cursor;
+    if (!selected.length) {
+      const obj = many ? null : aimed();
+      if (!obj || isFixed(obj.kind)) return status('Aim at anything you have built.');
+      return status(
+        obj.mk >= (BUILDINGS[obj.kind].max ?? 5)
+          ? `This ${nameOf(obj).toLowerCase()} is as good as it gets.`
+          : `This ${nameOf(obj).toLowerCase()} is the best you can build for now.`,
+      );
+    }
+    const cost = {};
+    for (const obj of selected)
+      for (const [item, n] of Object.entries(upgradeCost(obj))) cost[item] = (cost[item] || 0) + n;
+    const [one] = selected;
+    const ready = affordable(state.colony.hub, cost);
+    const words =
+      selected.length > 1
+        ? `${selected.length} selected. Let go to upgrade them.`
+        : `Upgrade this ${nameOf(one).toLowerCase()} from Mk.${one.mk} to Mk.${one.mk + 1}.`;
+    status(ready ? words : 'More supplies needed at the hub.', ready ? 'green' : 'red', amounts(cost));
   }
 
   function describeLink() {
@@ -724,9 +811,26 @@ export function createBuilder(hooks) {
     );
   }
 
+  // "splitter’s left output", for a building where it matters which.
+  function portName(b, dock) {
+    const { outputs } = docksOf(state.world, b);
+    const index = outputs.indexOf(dock);
+    const name = nameOf(b).toLowerCase();
+    return b.kind !== 'hub' && outputs.length > 1 && index >= 0
+      ? `${name}’s ${laneName(index).toLowerCase()} output`
+      : name;
+  }
+  // "press, slot at 2 m, for photocells", for a machine that is particular.
+  function inputName(b, height) {
+    const { inputs } = docksOf(state.world, b);
+    const name = nameOf(b).toLowerCase();
+    const wanted = neededIn(b, height - 1);
+    return `${name}${inputs.length > 1 && isMachine(b.kind) ? `, slot at ${height} m` : ''}${wanted ? `, for ${goods(wanted)}` : ''}`;
+  }
+
   function describeBelt() {
     if (problem) return status(problem, 'red');
-    const fromName = hit ? nameOf(hit).toLowerCase() : 'the ground';
+    const fromName = hit ? portName(hit, mouth?.dock) : 'the ground';
     if (anchor === null) {
       const click = beltClick(state, sender());
       if (click.sink)
@@ -761,7 +865,7 @@ export function createBuilder(hooks) {
         : 'to an open end'
       : hit.path
         ? 'to the belt'
-        : `to the ${nameOf(hit).toLowerCase()}, slot at ${ghost.decks.at(-1)} m`;
+        : `to the ${inputName(hit, ghost.decks.at(-1))}`;
     const ready = affordable(state.colony.hub, cost);
     const other = !hit
       ? endGantry
@@ -791,9 +895,10 @@ export function createBuilder(hooks) {
     else if (canRotate()) rows.push([cap('scroll'), 'Rotate', 'rotate']);
     if (canRaise()) rows.push([cap('lower') + cap('higher'), `Height ${deck} m`, 'raise']);
     if (tool !== 'belt' && moving === null && canUse('belt')) rows.push([cap('belt'), 'Belt', 'belt']);
-    if (upgradeTarget()) rows.push([cap('grade'), 'Upgrade', 'grade']);
-    else if (BUILDINGS[tool] && maxMk() > BUILDINGS[tool].tier)
-      rows.push([cap('grade'), `Mk.${mk}`, 'grade']);
+    if (BUILDINGS[tool] && maxMk() > BUILDINGS[tool].tier)
+      rows.push([cap('gradeDown') + cap('gradeUp'), `Mk.${mk}`, 'grade']);
+    if (moving === null)
+      rows.push([cap('upgrade'), tool === 'upgrade' ? 'Stop upgrading' : 'Upgrade', 'upgrade']);
     if (moving === null && !turnsBelt) rows.push([cap('move'), 'Move/Rotate', 'move']);
     rows.push([cap('demolish'), tool === 'remove' ? 'Stop demolishing' : 'Demolish', 'remove']);
     if (anchor !== null || moving !== null || linking !== null)
@@ -803,18 +908,10 @@ export function createBuilder(hooks) {
     find('.b-place').textContent = verb;
   }
 
-  // T upgrades what is under the reticle, unless a blueprint is about to be placed there.
-  function upgradeTarget() {
-    if (moving !== null || tool === 'paste' || (BUILDINGS[tool] && tool !== 'belt')) return null;
-    const obj = tool === 'belt' && (anchor !== null || (hit && !hit.path)) ? null : aimed();
-    return canUpgrade(obj) ? obj : null;
-  }
-
-  function grade() {
-    const target = upgradeTarget();
-    if (target) return run({ type: 'upgrade', target: target.id });
+  // The button goes round and round. The keys stop at each end.
+  function grade(by = 0) {
     if (!BUILDINGS[tool]) return;
-    mk = mk >= maxMk() ? BUILDINGS[tool].tier : mk + 1;
+    setMk(tool, by ? mk + by : mk >= maxMk() ? BUILDINGS[tool].tier : mk + 1);
     feedback({ type: 'rotate' });
     refresh();
   }
@@ -834,16 +931,17 @@ export function createBuilder(hooks) {
   function beltTool() {
     if (!canUse('belt')) return message('Unlock hopper and belts first.');
     if (tool === 'belt') return;
-    if (chosen !== 'belt') mk = BUILDINGS.belt.tier;
     chosen = 'belt';
     start('belt');
   }
 
-  function demolishTool() {
-    if (tool !== 'remove') return start('remove');
-    const back = previous && previous !== 'remove' && canUse(previous) ? previous : null;
-    if (!back) return openMenu();
-    start(back);
+  // Demolish and Upgrade are switched on and off, and give back what was in hand before.
+  const MODES = ['remove', 'upgrade'];
+  function toggleMode(mode) {
+    if (tool !== mode) return start(mode);
+    if (!held) return close();
+    if (!canUse(held)) return openMenu();
+    start(held);
   }
 
   function copyAimed() {
@@ -851,13 +949,13 @@ export function createBuilder(hooks) {
     if (!obj || isFixed(obj.kind)) return;
     if (!obj.path) return run({ type: 'copy', ids: [obj.id] });
     chosen = 'belt';
-    mk = obj.mk;
+    setMk('belt', obj.mk);
     start('belt');
   }
 
   // Press and release are separate so a belt can be drawn, or a group swept, in one hold.
   function begin(sweep) {
-    if (busy || page !== 'aim') return;
+    if ((busy && tool !== 'upgrade') || page !== 'aim') return;
     frame();
     press = { ...press };
     if (tool === 'belt' && anchor === null && cursor != null) {
@@ -872,7 +970,7 @@ export function createBuilder(hooks) {
       press.sender = true;
       feedback({ type: 'beltStart' });
       refresh();
-    } else if (sweep && (tool === 'remove' || tool === 'copy')) {
+    } else if (sweep && ['remove', 'copy', 'upgrade'].includes(tool)) {
       press.start = cursor;
       press.forward = [...player().forward];
     }
@@ -884,6 +982,7 @@ export function createBuilder(hooks) {
     const { sender, start } = press;
     const group = start != null && start !== cursor && selected.length > 1;
     press = undefined;
+    if (tool === 'upgrade') return upgradeAll([...selected]);
     if (busy || page !== 'aim' || cursor == null) return;
     if (sender && !ghost?.path) return;
     if (tool === 'belt') return connect();
@@ -895,6 +994,21 @@ export function createBuilder(hooks) {
     if (tool === 'copy') return run({ type: 'copy', ids });
     if (group) return openSheet({ kind: 'confirm', cmd: { type: 'remove', ids } });
     run({ type: 'remove', ids });
+  }
+
+  // Nothing waits for the last click to be answered, so a row of machines goes as fast as
+  // it can be clicked. The simulation still checks and charges for every one.
+  function upgradeAll(list) {
+    if (page !== 'aim' || cursor == null) return;
+    if (!list.length || panel.dataset.color !== 'green') {
+      feedback({ type: 'deny' });
+      return message(note.textContent);
+    }
+    Promise.all(list.map(obj => send({ type: 'upgrade', target: obj.id }))).catch(error => {
+      feedback({ type: 'deny' });
+      message(error.message);
+    });
+    refresh();
   }
 
   function connect() {
@@ -1010,9 +1124,10 @@ export function createBuilder(hooks) {
     lower: () => changeMk(-1),
     higher: () => changeMk(1),
     rotate: () => turn(1),
-    grade,
+    grade: () => grade(),
     move: moveTool,
-    remove: demolishTool,
+    remove: () => toggleMode('remove'),
+    upgrade: () => toggleMode('upgrade'),
     belt: beltTool,
     raise: () => (deck >= (tool === 'ramp' ? DECKS - 1 : DECKS) ? raise(1 - deck) : raise(1)),
     confirm() {
@@ -1022,7 +1137,7 @@ export function createBuilder(hooks) {
     },
   };
   function changeMk(by) {
-    mk = Math.max(BUILDINGS[chosen].tier, Math.min(maxMk(chosen), mk + by));
+    setMk(chosen, mk + by);
     renderAbout();
   }
 
@@ -1095,12 +1210,14 @@ export function createBuilder(hooks) {
 
   function aimKey(code) {
     if (WALKING.some(action => settings.keys[action] === code)) return false;
-    if (code === BUILD_KEYS.demolish) demolishTool();
+    if (code === BUILD_KEYS.demolish) toggleMode('remove');
+    else if (code === BUILD_KEYS.upgrade) toggleMode('upgrade');
     else if (code === BUILD_KEYS.move) {
       // R turns a belt being laid. Looking at a building, it still picks that up.
       if (canTurnBelt()) turnBelt(1);
       else moveTool();
-    } else if (code === BUILD_KEYS.grade) grade();
+    } else if (code === BUILD_KEYS.gradeDown) grade(-1);
+    else if (code === BUILD_KEYS.gradeUp) grade(1);
     else if (code === BUILD_KEYS.belt) beltTool();
     else if (code === BUILD_KEYS.lower) raise(-1);
     else if (code === BUILD_KEYS.higher) raise(1);
@@ -1159,7 +1276,8 @@ export function createBuilder(hooks) {
   return {
     // The building under the hammer, while it is aiming.
     get looking() {
-      return panel.hidden || page !== 'aim' ? null : look?.id;
+      if (panel.hidden || page !== 'aim') return null;
+      return look?.id ?? linking ?? moving;
     },
     show(next, job) {
       state = next;
@@ -1169,11 +1287,11 @@ export function createBuilder(hooks) {
         return false;
       }
       panel.hidden = false;
-      tool = previous = null;
+      tool = held = null;
       if (!canUse(chosen)) choose(canUse('belt') ? 'belt' : 'hopper');
       view().hammer(true);
       if (job === 'belt') beltTool();
-      else if (job === 'remove') start('remove');
+      else if (job === 'remove' || job === 'upgrade') start(job);
       else if (job === 'move') moveTool();
       else openMenu();
       return true;

@@ -7,6 +7,7 @@ import { neighbours, regionAt } from '../world/grid.js';
 import { cross, dustShare, mix, unit } from '../world/surface.js';
 import { collect, rings, samples, touch, update } from './brush.js';
 import { caveArea, skillOn, skillRank } from './kit.js';
+import { leave } from './packages.js';
 import { put } from './slots.js';
 import { count } from './tally.js';
 
@@ -229,8 +230,7 @@ function stow(state, player, kit, item, kg, p) {
   fill(rest);
   const stock = { [item]: whole };
   if (!whole || put(player, stock)) return 0;
-  state.colony.packages.push({ id: state.colony.nextPackage++, p, contents: stock });
-  state.packagesChanged = true;
+  leave(state, p, stock);
   return stock[item];
 }
 

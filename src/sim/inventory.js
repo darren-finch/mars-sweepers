@@ -6,6 +6,7 @@ import { pathPoints, siteOf } from '../world/lattice.js';
 import { mix, unit } from '../world/surface.js';
 import { atHub, carrierOf } from './kit.js';
 import { receive, room } from './flow.js';
+import { leave } from './packages.js';
 import { carried, equip, isStack, rackOf, moveItem, put, roomFor, select, takeAll } from './slots.js';
 
 const mass = bag => Object.values(bag).reduce((n, v) => n + v, 0);
@@ -125,10 +126,7 @@ export function inventoryView(state, p) {
 }
 
 function parcel(state, p, contents) {
-  const { colony, world } = state;
-  const at = unit(mix(p.p, p.forward, 1, HANDLING.dropDistance / world.radius));
-  colony.packages.push({ id: colony.nextPackage++, p: at, contents });
-  state.packagesChanged = true;
+  leave(state, unit(mix(p.p, p.forward, 1, HANDLING.dropDistance / state.world.radius)), contents);
 }
 
 export function refund(state, p, stock) {

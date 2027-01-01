@@ -5,6 +5,7 @@ import { drawOf, LAUNCHER } from '../data/power.js';
 import { ROBOT } from '../data/robots.js';
 import { siteOf } from '../world/lattice.js';
 import { dot } from '../world/surface.js';
+import { dropBeside } from './packages.js';
 import { count } from './tally.js';
 
 const epsilon = 1e-9;
@@ -81,9 +82,31 @@ export function crateSlots(stock) {
   return slots;
 }
 
+// What a slot is for, or null while that is still open. The signs by the ports show it.
+export function neededIn(b, slot = 0, now = b) {
+  if (!machines[b.kind]) return null;
+  const item = recipeOf(b, now);
+  return (item && b.kind !== 'reclaimer' && Object.keys(RECIPES[item].inputs)[slot]) || null;
+}
+// The recipe a machine is set to or is running, or the only one it has.
+export function recipeOf(b, now = b) {
+  if (b.recipe && b.recipe !== 'auto') return b.recipe;
+  const last = now.item ?? b.working ?? b.lastRecipe;
+  if (last) return last;
+  const rules = (machines[b.kind] ?? []).filter(rule => rule.tier <= b.mk);
+  return rules.length === 1 ? rules[0].item : null;
+}
+
+// Each slot of a machine that takes several ingredients holds one kind of goods. A machine
+// with a single slot may be fed from a mixed belt, so on Auto it sorts out what it gets.
+const sorts = b => (SLOTS[b.kind] ?? 1) <= 1 && (!b.recipe || b.recipe === 'auto');
+const strangers = (b, item, slot) =>
+  !sorts(b) &&
+  Object.keys(b.input[slot] ?? {}).some(other => other !== item && b.input[slot][other] > epsilon);
+
 export function room(b, item, slot = 0) {
   if (b.kind === 'hub') return Infinity;
-  if (machines[b.kind]) return F.inputPerItem - (b.input[slot]?.[item] || 0);
+  if (machines[b.kind]) return strangers(b, item, slot) ? 0 : F.inputPerItem - (b.input[slot]?.[item] || 0);
   const stock = b.output;
   switch (b.kind) {
     case 'crate': {
@@ -114,9 +137,23 @@ export function receive({ colony }, b, cargo, slot = 0) {
   const picky = b.kind === 'crate' || b.kind === 'silo' || !!machines[b.kind];
   for (const item in cargo) {
     if (picky && !accepts(b, item, slot)) continue;
+    if (machines[b.kind] && cargo[item] > epsilon && strangers(b, item, slot)) b.turnedAway = true;
     const n = Math.min(cargo[item], room(b, item, slot));
     if (n > 0) move(cargo, dest, item, n);
   }
+}
+
+// Take out whatever the machine's recipe has no use for, slot by slot. `all` takes the rest
+// as well. Returns what came out, or null.
+export function clearSlots(b, all = false) {
+  if (!machines[b.kind]) return null;
+  const out = {};
+  b.input.forEach((held, slot) => {
+    const kinds = Object.keys(held).filter(item => held[item] > 0);
+    const mixed = kinds.length > 1 && !sorts(b);
+    for (const item of kinds) if (all || mixed || !accepts(b, item, slot)) move(held, out, item, held[item]);
+  });
+  return Object.keys(out).length ? out : null;
 }
 
 // Cache only derived connections, never simulation state. Reconstruction on
@@ -242,8 +279,7 @@ function advance(state, route, speed) {
 
 function wantedLeft(line, stock) {
   if (!line.gate) return false;
-  for (const item in stock)
-    if (stock[item] > 0 && accepts(line.gate.dest, item, line.gate.slot)) return true;
+  for (const item in stock) if (stock[item] > 0 && accepts(line.gate.dest, item, line.gate.slot)) return true;
   return false;
 }
 
@@ -255,7 +291,8 @@ function fillAnyway(dest) {
 
 function available(b, line, item, stock) {
   if (line.free <= epsilon || line.conflict || (line.filter && line.filter !== item)) return 0;
-  if (b.kind === 'filter' && line.port !== (item === b.filter ? 0 : 1)) return 0;
+  // The picked goods have one output to themselves. Everything else shares the other two.
+  if (b.kind === 'filter' && (line.port === laneOf(b)) !== (item === b.filter)) return 0;
   if (line.gate && !accepts(line.gate.dest, item, line.gate.slot)) {
     // Junctions and belt joins keep carrying whatever is already on the run.
     // A store holds a wrong ingredient back from a multi-slot machine, and
@@ -266,8 +303,13 @@ function available(b, line, item, stock) {
   return line.free;
 }
 
+// The output a filter sends its pick to, or the one a priority splitter fills first.
+export const laneOf = b => b.lane ?? 0;
+
 function dispatch(colony, b, lines) {
   if (!lines.length) return;
+  if (b.kind === 'priority' && laneOf(b) && lines.length > 1)
+    lines = [...lines].sort((x, y) => (y.port === laneOf(b)) - (x.port === laneOf(b)) || x.port - y.port);
   const stock = b.kind === 'hub' ? colony.hub : b.output;
   if (b.kind === 'silo' && b.mode === 'fill' && mass(stock) < F.siloCapacity) return;
   for (const item in stock) {
@@ -362,8 +404,12 @@ function craft(b, colony, stats) {
       break;
     }
   }
+  const refused = b.turnedAway;
+  delete b.turnedAway;
   if (!chosen) {
     b.reason = 'Starved of input';
+    // New goods are waiting behind the last of the old ones, which cannot make a batch.
+    if (refused && automatic) return clearSlots(b, true);
     return;
   }
   if (mass(b.output) + chosen.amount > F.outputCapacity) {
@@ -425,7 +471,7 @@ export function siteView(colony, b) {
   if (b.made !== undefined) view.made = b.made;
   if (b.charge !== undefined) view.charge = b.charge;
   if (!isMachine(b.kind)) return view;
-  const item = b.recipe && b.recipe !== 'auto' ? b.recipe : b.working || b.lastRecipe || null;
+  const item = recipeOf(b);
   const rule = machines[b.kind].find(r => r.item === item);
   const speed = speedOf(colony, b);
   return {
@@ -461,7 +507,8 @@ export function flow(state) {
   for (const { b, lines } of nodes) {
     b.reason = '';
     if (machines[b.kind]) {
-      craft(b, colony, stats);
+      const spare = craft(b, colony, stats);
+      if (spare) dropBeside(state, b, spare);
       if (!b.reason) b.ran = (b.ran || 0) + 1;
     } else if (b.kind === 'trap') collect(state, b, stats);
     else if (b.kind === 'hopper' && mass(b.output) >= F.hopperCapacity) {

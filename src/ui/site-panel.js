@@ -3,7 +3,7 @@ import { BASES } from '../data/colonies.js';
 import { STACK } from '../data/inventory.js';
 import { drawOf, LAUNCHER, SOLAR } from '../data/power.js';
 import { ROBOT } from '../data/robots.js';
-import { crateSlots, isMachine } from '../sim/flow.js';
+import { crateSlots, isMachine, laneOf } from '../sim/flow.js';
 import { rateOf, targetsFor } from '../sim/launchers.js';
 import { affordable, topMk, upgradeCost } from '../sim/layout.js';
 import { capacityOf, gridsOf, isConnector, peakOf, sunlight } from '../sim/power.js';
@@ -11,20 +11,20 @@ import { siteOf } from '../world/lattice.js';
 import { describeSlot, icon } from './icons.js';
 import { moveFocus } from './inventory.js';
 import { cap } from './keycap.js';
-import { heldIn, slotLine, slotMismatch, slotTitle } from './machine-slots.js';
+import { heldIn, laneName, slotLine, slotMismatch, slotTitle } from './machine-slots.js';
+import { pace, whole } from './numbers.js';
 import { controlText, settings } from './settings.js';
 
 export { slotLine, slotMismatch, slotTitle };
 
 const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
-const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const num = n => format.format(n || 0);
 const total = stock => Object.values(stock).reduce((n, v) => n + v, 0);
 const unitOf = item => (DUST.includes(item) ? ' kg' : '');
 const batchAmount = (item, n) =>
   DUST.includes(item)
-    ? `${num(n)} kg ${goods(item)}`
-    : `${num(n)} ${n === 1 ? ITEMS[item].toLowerCase() : goods(item)}`;
+    ? `${whole(n)} kg ${goods(item)}`
+    : `${whole(n)} ${n === 1 ? ITEMS[item].toLowerCase() : goods(item)}`;
 const recipeLine = (item, rule) => {
   const takes = Object.entries(rule.inputs)
     .map(([key, n]) => batchAmount(key, n))
@@ -113,7 +113,7 @@ export function createSitePanel({ send, close, feedback }) {
     Object.entries(cost)
       .map(([item, n]) => {
         const have = Math.floor(state.colony.hub[item] || 0);
-        return `<span class="${have >= n ? 'met' : ''}">${icon(item)}${ITEMS[item]}: ${whole.format(Math.min(have, n))} of ${whole.format(n)}</span>`;
+        return `<span class="${have >= n ? 'met' : ''}">${icon(item)}${ITEMS[item]}: ${whole(Math.min(have, n))} of ${whole(n)}</span>`;
       })
       .join('');
 
@@ -233,7 +233,7 @@ export function createSitePanel({ send, close, feedback }) {
     body.querySelector('.s-status')?.classList.toggle('bad', !!now.reason || !!mismatch);
     fill('work', undefined, now.progress || 0);
     fill('power', powerText(b.kind, b.mk, now.power));
-    fill('rate', now.perMinute ? `${num(now.perMinute)}${unit} a minute` : 'Not running');
+    fill('rate', now.perMinute ? `${pace(now.perMinute)}${unit} a minute` : 'Not running');
     fill('batch', now.seconds ? `${num(now.seconds)} s` : 'Not chosen');
     (now.input ?? []).forEach((slot, k) => {
       const held = heldIn(slot);
@@ -248,11 +248,11 @@ export function createSitePanel({ send, close, feedback }) {
         mark.dataset.item = picture;
         mark.innerHTML = icon(picture);
       }
-      fill(`in${k}`, `${num(most)} of ${FACTORY.inputPerItem}${unitOf(held[0]?.[0])}`);
+      fill(`in${k}`, `${whole(most)} of ${FACTORY.inputPerItem}${unitOf(held[0]?.[0])}`);
       fill(`in${k}-bar`, undefined, most / FACTORY.inputPerItem);
     });
     const made = total(now.output);
-    fill('out', `${num(made)} of ${whole.format(FACTORY.outputCapacity)}${unit}`);
+    fill('out', `${whole(made)} of ${whole(FACTORY.outputCapacity)}${unit}`);
     fill('out-bar', undefined, made / FACTORY.outputCapacity);
   }
 
@@ -291,7 +291,7 @@ export function createSitePanel({ send, close, feedback }) {
     const held = total(output);
     const sends = state.colony.belts.some(line => line.from === id && !line.planned);
     const tail = reason ? problemOf(reason) : sends ? '' : 'Connect a belt to the output to send goods on.';
-    fill('status', `Holds ${whole.format(held)} of ${whole.format(limit)} kg. ${tail}`.trim());
+    fill('status', `Holds ${whole(held)} of ${whole(limit)} kg. ${tail}`.trim());
     fill('full', undefined, held / limit);
   }
 
@@ -326,11 +326,11 @@ export function createSitePanel({ send, close, feedback }) {
         ? ''
         : 'Connect a belt to the blue output to send the dust home.';
     body.querySelector('.s-status')?.classList.toggle('bad', !!reason);
-    fill('status', `Holds ${whole.format(dock.held)} of ${whole.format(dock.buffer)} kg. ${tail}`.trim());
+    fill('status', `Holds ${whole(dock.held)} of ${whole(dock.buffer)} kg. ${tail}`.trim());
     fill('full', undefined, dock.held / dock.buffer);
     fill('crew', `${dock.crew} of ${dock.slots}`);
     fill('idle', String(dock.idle));
-    fill('open', whole.format(dock.open));
+    fill('open', whole(dock.open));
     fill('power', powerText(b.kind, b.mk, live().power));
   }
 
@@ -406,7 +406,7 @@ export function createSitePanel({ send, close, feedback }) {
   /* Launchers and receivers */
 
   const siteId = row => `${row.name} ${row.id}`;
-  const farText = metres => (metres < 1000 ? `${whole.format(metres)} m` : `${num(metres / 1000)} km`);
+  const farText = metres => (metres < 1000 ? `${whole(metres)} m` : `${num(metres / 1000)} km`);
 
   function launcherHtml(b) {
     const targets = targetsFor(state.world, state.colony, b);
@@ -447,7 +447,7 @@ export function createSitePanel({ send, close, feedback }) {
         ? bad
           ? problemOf(reason)
           : 'Waiting for goods. Connect a belt to the orange input.'
-        : `Holds ${whole.format(held)} kg.`,
+        : `Holds ${whole(held)} kg.`,
     );
   }
 
@@ -463,9 +463,21 @@ export function createSitePanel({ send, close, feedback }) {
     body.querySelector('.s-status')?.classList.toggle('bad', !!reason);
     fill(
       'status',
-      `Holds ${whole.format(held)} of ${whole.format(FACTORY.receiverCapacity)} kg. ${problemOf(reason)}`.trim(),
+      `Holds ${whole(held)} of ${whole(FACTORY.receiverCapacity)} kg. ${problemOf(reason)}`.trim(),
     );
     fill('full', undefined, held / FACTORY.receiverCapacity);
+  }
+
+  // Which of three outputs is the special one. It has a yellow arrow outside.
+  function laneHtml(b, label) {
+    const { belts, buildings } = state.colony;
+    const ways = [0, 1, 2].map(lane => {
+      const belt = belts.find(line => line.from === b.id && line.port === lane);
+      const end = belt && buildings.find(other => other.id === belt.to);
+      const where = !belt ? 'No belt' : end ? `To the ${siteName(end).toLowerCase()}` : 'Has a belt';
+      return `<button data-field="lane" data-value="${lane}" aria-pressed="${laneOf(b) === lane}">${laneName(lane)}<small>${where}</small></button>`;
+    });
+    return `<h3>${label}</h3><div class="s-recipes s-links" role="group" aria-label="${label}">${ways.join('')}</div>`;
   }
 
   function smallHtml(b) {
@@ -473,6 +485,8 @@ export function createSitePanel({ send, close, feedback }) {
     if (b.path) html += `<div class="s-status"><p data-live="status"></p></div>`;
     else if (b.reason) html += `<div class="s-status bad"><p>${problemOf(b.reason)}</p></div>`;
     if (b.path) html += choices('filter', b.filter, 'Carries');
+    if (b.kind === 'filter') html += laneHtml(b, `${ITEMS[b.filter] ?? 'Your pick'} goes out at the`);
+    if (b.kind === 'priority') html += laneHtml(b, 'Fill this output first');
     if (b.kind === 'filter' || b.kind === 'unloader') html += choices('filter', b.filter, 'Picks out');
     return html;
   }
@@ -486,7 +500,7 @@ export function createSitePanel({ send, close, feedback }) {
     if (!held.length) return fill('status', 'This belt is empty.');
     const cargo = held
       .map(([item, n]) =>
-        DUST.includes(item) ? `${num(n)} kg of ${goods(item)}` : `${num(n)} ${goods(item)}`,
+        DUST.includes(item) ? `${whole(n)} kg of ${goods(item)}` : `${whole(n)} ${goods(item)}`,
       )
       .join(' and ');
     const full = now.reason === 'Belt at capacity' ? ' It is carrying all it can.' : '';
@@ -585,6 +599,7 @@ export function createSitePanel({ send, close, feedback }) {
     // Choosing the current target again breaks the link.
     if (link)
       return run({ type: 'link', target: id, to: byId(id).link === Number(link) ? null : Number(link) });
+    if (field === 'lane') return run({ type: 'configure', target: id, lane: Number(value) });
     if (field) return run({ type: 'configure', target: id, [field]: value || null });
     if (store) return run({ type: 'store', target: id, item: store });
     if (take) return run({ type: 'take', target: id, item: take, amount: STACK });

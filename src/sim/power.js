@@ -85,8 +85,14 @@ const known = new WeakMap();
 export function gridsOf(world, colony) {
   const old = known.get(world);
   if (old?.version === colony.layoutVersion && old.buildings === colony.buildings) return old;
-  const places = colony.buildings
-    .filter(b => !b.planned && usesPower(b))
+  const result = { version: colony.layoutVersion, buildings: colony.buildings, ...join(world, colony) };
+  known.set(world, result);
+  return result;
+}
+
+function join(world, { buildings }, without = null) {
+  const places = buildings
+    .filter(b => !b.planned && b.id !== without && usesPower(b))
     .map(b => ({ b, p: siteOf(world, b) }));
   const parent = new Map(places.map(({ b }) => [b.id, b.id]));
   function root(id) {
@@ -110,49 +116,49 @@ export function gridsOf(world, colony) {
     if (!grids.has(id)) grids.set(id, { id, members: [] });
     grids.get(id).members.push({ b, p });
   }
-  const result = {
-    version: colony.layoutVersion,
-    buildings: colony.buildings,
-    cables,
-    grids: [...grids.values()],
-    of: new Map(places.map(({ b }) => [b.id, root(b.id)])),
-  };
-  known.set(world, result);
-  return result;
+  return { cables, grids: [...grids.values()], of: new Map(places.map(({ b }) => [b.id, root(b.id)])) };
 }
 
-// What feeds what on the grid of one building: every pair of a source and a machine it can
-// reach. A machine only shows its own sources. Anything else shows the whole grid.
-const makesPower = b => b.kind === 'hub' || b.kind === 'battery' || SOLAR.includes(b.kind);
+// The cables to light up for one building. A machine shows what joins it to its grid,
+// and not where the power was made. A pylon, a panel or a battery shows the whole grid.
+export const makesPower = b => b.kind === 'hub' || b.kind === 'battery' || SOLAR.includes(b.kind);
 export function feedsOf(world, colony, id) {
-  const { grids, of } = gridsOf(world, colony);
-  const grid = grids.find(grid => grid.id === of.get(id));
-  if (!grid) return [];
-  const sources = grid.members.filter(({ b }) => makesPower(b));
-  let machines = grid.members.filter(({ b }) => !makesPower(b) && !isConnector(b.kind));
-  const looked = machines.filter(({ b }) => b.id === id);
-  if (looked.length) machines = looked;
-  return machines.flatMap(to => sources.map(from => ({ from, to })));
+  const { cables, of } = gridsOf(world, colony);
+  const grid = of.get(id);
+  if (grid === undefined) return [];
+  const own = cables.filter(({ a, b }) => a.id === id || b.id === id);
+  const looked = own[0] && (own[0].a.id === id ? own[0].a : own[0].b);
+  if (looked && !makesPower(looked) && !isConnector(looked.kind)) return own;
+  return cables.filter(({ a }) => of.get(a.id) === grid);
 }
 
-// The connector a new building here would join, or null.
-export function connectorAt(world, colony, kind, p) {
-  let best = null,
-    least = Infinity;
-  for (const b of colony.buildings) {
-    if (b.planned) continue;
-    const reach = Math.max(
-      POWER.reach[b.kind] ?? 0,
-      usesPower(b) ? (POWER.reach[kind] ?? 0) : 0,
-      b.kind === 'tower' && kind === 'tower' ? POWER.tower : 0,
-    );
-    if (!reach) continue;
-    const metres = groundMetres(world, siteOf(world, b), p);
-    if (metres > reach || metres >= least) continue;
-    best = b;
-    least = metres;
+// The cables a building would have if it stood here, nearest first: one to each grid it
+// can reach. `moving` is the building being carried, which no longer joins anything.
+const carried = new WeakMap();
+export function linksAt(world, colony, kind, p, { mk = 1, moving = null } = {}) {
+  if (!usesPower({ kind, mk })) return [];
+  let plan = gridsOf(world, colony);
+  if (moving !== null) {
+    plan = carried.get(world);
+    if (plan?.version !== colony.layoutVersion || plan.moving !== moving) {
+      plan = { version: colony.layoutVersion, moving, ...join(world, colony, moving) };
+      carried.set(world, plan);
+    }
   }
-  return best;
+  const near = [];
+  for (const { members, id } of plan.grids)
+    for (const { b, p: at } of members) {
+      const reach = Math.max(
+        POWER.reach[b.kind] ?? 0,
+        POWER.reach[kind] ?? 0,
+        b.kind === 'tower' && kind === 'tower' ? POWER.tower : 0,
+      );
+      const metres = groundMetres(world, at, p);
+      if (metres <= reach) near.push({ b, grid: id, metres, live: members.some(m => makesPower(m.b)) });
+    }
+  near.sort((a, b) => a.metres - b.metres || a.b.id - b.b.id);
+  const joined = new Set();
+  return near.filter(({ grid }) => !joined.has(grid) && joined.add(grid));
 }
 
 /* Sharing it out */

@@ -36,6 +36,7 @@ export const LANDING = {
   dregs: 0.14,
   maskLimit: 4096,
   near: 250,
+  hammer: 140, // Metres the build hammer reaches.
   autosave: 300,
   stormMin: 900,
   stormMax: 1500,

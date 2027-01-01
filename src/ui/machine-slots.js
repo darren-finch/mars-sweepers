@@ -1,8 +1,11 @@
 import { goods, ITEMS } from '../data/factory.js';
+import { whole } from './numbers.js';
 
-const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 const heldIn = slot => Object.entries(slot ?? {}).filter(([, n]) => n > 0);
-const batchAmount = (item, n) => `${format.format(n)} ${n === 1 ? ITEMS[item].toLowerCase() : goods(item)}`;
+const batchAmount = (item, n) => `${whole(n)} ${n === 1 ? ITEMS[item].toLowerCase() : goods(item)}`;
+
+// The outputs of a splitter, as seen by the goods going in.
+export const laneName = index => ['Front', 'Left', 'Right'][index];
 
 // The panel names whatever is in the slot. A leftover from the last recipe
 // must not be labelled as the ingredient the new recipe wants.

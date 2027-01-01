@@ -2,6 +2,7 @@ import * as T from 'three';
 import { BUILDINGS, isFixed } from '../data/factory.js';
 import { LANDING } from '../data/landing.js';
 import { BUMPS, SCENERY } from '../data/scenery.js';
+import { laneOf } from '../sim/flow.js';
 import { docksOf, endsOf, STILTS } from '../sim/layout.js';
 import { cellGround, cellPoint, cellRing, facing, pathPoints, regionOf, spacing } from '../world/lattice.js';
 import {
@@ -18,6 +19,7 @@ import {
 import { beltView } from './belt-view.js';
 import { createFactoryMap } from './factory-map.js';
 import { machineMotion } from './machine-motion.js';
+import { portSigns } from './port-signs.js';
 import { powerLines } from './power-lines.js';
 import { slerp } from '../world/surface.js';
 import { ren } from './renderer.js';
@@ -84,7 +86,9 @@ export function buildingPicture(kind) {
 const tint = { green: 0x5effac, yellow: 0xffcf44, red: 0xff483e, planned: 0x7cc8ff };
 const frameIn = new T.Color(0xff9258),
   frameOut = new T.Color(0x67caff),
-  frameLit = new T.Color(tint.green);
+  frameLit = new T.Color(tint.green),
+  framePick = new T.Color(0xffda61); // The output a filter or priority splitter favours.
+const LIT = new T.Vector3(1.22, 1.22, 1.6);
 const LANE = Math.sin(BEND) / 2; // How far a corner's exit is to the side.
 const HOP = 0.78; // A belt on a bridge climbs this far over the one below.
 const POSTS = 3; // Metres between gantry legs.
@@ -158,6 +162,8 @@ export function createFactory(world, root, relief) {
   const conveyor = beltView(site);
   const motion = machineMotion(site, paint);
   const lines = powerLines(site);
+  const signs = portSigns(site, paint);
+  const lit = new T.Matrix4();
   const last = new T.Vector3(),
     point = new T.Vector3();
   let version,
@@ -285,7 +291,13 @@ export function createFactory(world, root, relief) {
       }
       matrix.setPosition(edge(cell, behind, deck));
       put(output ? 'output' : 'input', 1, shade ? 'port' : null, matrix);
-      if (near) ports.push({ id: b.id, dock, matrix, color: output ? frameOut : frameIn });
+      if (!near) return;
+      const { inputs, outputs } = docksOf(world, b);
+      const slot = output ? outputs.indexOf(dock) : dock.slot;
+      const favoured = output && (b.kind === 'filter' || b.kind === 'priority') && slot === laneOf(b);
+      const color = favoured ? framePick : output ? frameOut : frameIn;
+      const stacked = !output && inputs.length > 1 && inputs[0].cell === inputs.at(-1).cell;
+      ports.push({ id: b.id, b, dock, matrix, color, output, slot, stacked });
     }
     // A finished building never uses the placement ghost, even if a stale flag arrives.
     const shadeOf = (obj, fallback) => (preview ? fallback : obj.planned === true ? 'planned' : null);
@@ -367,7 +379,10 @@ export function createFactory(world, root, relief) {
       matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
       group.add(mesh);
     }
-    if (!preview) motion.rebuild(nearby);
+    if (!preview) {
+      motion.rebuild(nearby);
+      signs.rebuild([...builtPorts]);
+    }
   }
 
   // Focus and aiming change much more often than the layout. Only rewrite the
@@ -431,7 +446,8 @@ export function createFactory(world, root, relief) {
             d.lit && d.cell === dock.cell && d.deck === dock.deck && (d.heading ?? d.inward) === dock.inward,
         );
         if (!hammer && ports === builtPorts && id !== lookId && !selected) continue;
-        frames.setMatrixAt(count, matrix);
+        // The port a belt would use stands out from its neighbours.
+        frames.setMatrixAt(count, selected ? lit.copy(matrix).scale(LIT) : matrix);
         frames.setColorAt(count++, selected ? frameLit : color);
       }
     }
@@ -490,9 +506,10 @@ export function createFactory(world, root, relief) {
       focus = nextFocus;
       dirty = false;
     }
-    lines.showFeeds(world, colony, gridId, p);
+    lines.showFeeds(world, colony, gridId, p, ghost?.links);
     conveyor.update(colony);
     motion.update(sites, colony.time);
+    signs.update(sites);
   }
   return {
     update,
@@ -514,6 +531,7 @@ export function createFactory(world, root, relief) {
       map.dispose();
       conveyor.dispose();
       motion.dispose();
+      signs.dispose();
       lines.dispose();
       for (const resource of [paint, ...Object.values(ghosts), overlay, ...cache.values()])
         resource.dispose();

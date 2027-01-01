@@ -1,6 +1,7 @@
 import { ITEMS } from '../data/factory.js';
 import { MONITOR, RAW_DUST, TOOLS, VEHICLES } from '../data/kit.js';
 import { ROBOTS } from '../data/robots.js';
+import { whole } from './numbers.js';
 
 // Enamel illustrations: silhouette, then the seams and fittings on the front.
 const slab = 'M3 17l21-9 13 6v10l-21 9-13-6Zm0 0 13 6 21-9m-21 9v10';
@@ -182,7 +183,6 @@ export const kitIcon = key =>
     return `<svg viewBox="0 0 42 42" aria-hidden="true" stroke="#2b1216" stroke-width="1.4" stroke-linejoin="round">${kitArt[key]}</svg>`;
   });
 
-const amount = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 export const isDust = item => RAW_DUST.includes(item);
 
 // What a hotbar or backpack slot shows: its picture, its count and its full name.
@@ -194,5 +194,5 @@ export function describeSlot(entry) {
   }
   const { item, n } = entry;
   const name = isDust(item) ? `${ITEMS[item]} capsule` : ITEMS[item];
-  return { name, picture: icon(item), count: n < 0.1 ? '<0.1' : amount.format(n), help: '' };
+  return { name, picture: icon(item), count: n < 1 ? '<1' : whole(n), help: '' };
 }

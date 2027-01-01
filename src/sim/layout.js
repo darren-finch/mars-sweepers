@@ -227,7 +227,7 @@ export function pasted(world, cell, rotation, { offset, rotation: own }) {
 const sides = {
   splitter: [[3], [0, 1, 5]],
   merger: [[3, 2, 4], [0]],
-  filter: [[3], [0, 1]],
+  filter: [[3], [0, 1, 5]],
   priority: [[3], [0, 1, 5]],
   trap: [[], [0]],
   dock: [[], [0]],
@@ -472,14 +472,35 @@ export function nearestMouth(world, b, p) {
   return best;
 }
 
-// The free port standing on a cell, for a click on the ground right in front of it.
-export function mouthAt({ world, colony }, cell, which) {
+// The port a belt would use at this building, going by where the player is looking. A free
+// one wins over a nearer one that already has a belt. Ports stacked on one cell count once.
+export function aimedMouth({ world, colony }, b, p, which = null) {
+  const docks = docksOf(world, b);
+  let best = null,
+    least = Infinity;
+  for (const list of which ? [which] : ['outputs', 'inputs'])
+    for (const dock of docks[list]) {
+      const metres = Math.hypot(...mix(cellPoint(world, dock.cell), p, 1, -1)) * world.radius;
+      const score = metres + (isTaken(colony, dock) ? 1000 : 0);
+      if (score >= least - 1e-6) continue;
+      least = score;
+      best = { b, which: list, dock, metres };
+    }
+  return best;
+}
+
+// The free port near a spot on the ground, so a belt snaps to it from a step away.
+export function mouthNear(state, p, which, metres) {
+  const { world, colony } = state;
+  let best = null;
   for (const b of colony.buildings) {
-    const docks = docksOf(world, b);
-    for (const list of which ? [which] : ['outputs', 'inputs'])
-      if (docks[list].some(dock => dock.cell === cell && !isTaken(colony, dock))) return b;
+    const reach = (BUILDINGS[b.kind].size / 2 + 3 + metres) / world.radius;
+    if (b.kind !== 'hub' && Math.hypot(...mix(cellPoint(world, b.cell), p, 1, -1)) > reach) continue;
+    const mouth = aimedMouth(state, b, p, which);
+    if (!mouth || mouth.metres > metres || isTaken(colony, mouth.dock)) continue;
+    if (!best || mouth.metres < best.metres) best = mouth;
   }
-  return null;
+  return best;
 }
 
 // The first click may be an input. Goods still flow from an output, so the

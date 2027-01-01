@@ -441,6 +441,128 @@ try {
     await page.keyboard.press('Escape');
   }
 
+  if (wanted('hammer')) {
+    // What the player sees with the hammer out: port signs, belts snapping to a port, power
+    // lines to a planned pylon, and upgrade mode.
+    await page.addStyleTag({ content: 'body.ui > *:not(#none) { visibility: visible !important; }' });
+    const say = async (command, value) => {
+      const problem = await page.evaluate(
+        ([command, value]) =>
+          window.marsSweepers.command({ type: command, ...value }).then(
+            () => null,
+            e => e.message,
+          ),
+        [command, value],
+      );
+      if (problem) console.log(command, problem);
+    };
+    await setup(({ saved, lattice, surface: { unit, dot } }) => {
+      const { world, colony, players } = saved;
+      const centre = id => unit(Array.from(world.centres.subarray(3 * id, 3 * id + 3)));
+      const far = (a, b) => world.radius * Math.acos(Math.min(1, dot(a, b)));
+      const home = centre(world.sites[0].id);
+      const large = [];
+      for (let id = 0; id < world.count; id++) if (world.features[id]) large.push(centre(id));
+      let best,
+        score = 0;
+      for (let id = 12; id < world.count; id++) {
+        const away = far(centre(id), home);
+        if (away < 90 || away > 200 || world.biome[id] !== 1) continue;
+        const clear = Math.min(...large.map(q => far(centre(id), q)));
+        if (clear > score) (score = clear), (best = id);
+      }
+      for (let id = 0; id < world.count; id++)
+        if (world.remaining[id] && far(centre(id), centre(best)) < 40)
+          (world.remaining[id] = 0), colony.finished++;
+      const cell = lattice.cellOf(world, best);
+      Object.assign(players[0], { owned: [0, 23], hotbar: [23, 0], slot: 0, tool: 23 });
+      players[0].p = centre(best);
+      players[0].forward = lattice.facing(world, cell, 0);
+      colony.time = colony.skyOffset = 0;
+      sessionStorage.showroom = cell;
+    });
+    // Look from one spot at another, in metres ahead of and beside the middle.
+    const aim = async (from, to, height = 0) => {
+      await setup(
+        ({ saved, lattice, surface: { unit, mix, dot, cross }, value: [from, to, height] }) => {
+          const { world, players } = saved;
+          const cell = Number(sessionStorage.showroom);
+          const middle = lattice.cellPoint(world, cell);
+          const front = lattice.facing(world, cell, 0);
+          const side = cross(front, middle);
+          const at = ([ahead, across]) => unit(mix(mix(middle, front, world.radius, ahead), side, 1, across));
+          const [p, q] = [at(from), at(to)];
+          const metres = Math.hypot(from[0] - to[0], from[1] - to[1]);
+          players[0].p = p;
+          players[0].forward = unit(mix(q, p, 1, -dot(q, p)));
+          players[0].pitch = Math.atan2(height - 1.7 - metres ** 2 / (2 * world.radius), metres);
+          players[0].altitude = players[0].velocity = 0;
+        },
+        [from, to, height],
+      );
+      await page.waitForTimeout(500);
+    };
+    const cellAt = spot =>
+      page.evaluate(async ([ahead, across]) => {
+        const { cellAt, cellPoint, facing } = await import('/src/world/lattice.js');
+        const { cross, mix, unit } = await import('/src/world/surface.js');
+        const { world } = window.marsSweepers.state;
+        const cell = Number(sessionStorage.showroom);
+        const middle = cellPoint(world, cell);
+        const front = facing(world, cell, 0);
+        return cellAt(
+          world,
+          unit(mix(mix(middle, front, world.radius, ahead), cross(front, middle), 1, across)),
+        );
+      }, spot);
+    const ids = {};
+    for (const [name, kind, spot, options] of [
+      ['filter', 'filter', [0, 0], { filter: 'iron' }],
+      ['priority', 'priority', [0, 6], {}],
+      ['press', 'press', [8, -7], { recipe: 'panel2' }],
+      ['assembler', 'assembler', [10, 4], {}],
+      ['pylon', 'pylon', [-4, -12], {}],
+      ['solar', 'solar', [-4, -16], {}],
+      ['receiver', 'receiver', [18, -14], {}],
+      ['launcher', 'launcher', [18, 12], {}],
+    ]) {
+      await say('build', {
+        kind,
+        mk: kind === 'assembler' ? 3 : 2,
+        cell: await cellAt(spot),
+        rotation: 0,
+        ...options,
+      });
+      ids[name] = await page.evaluate(() => window.marsSweepers.state.colony.buildings.at(-1).id);
+    }
+    await say('configure', { target: ids.filter, filter: 'iron', lane: 1 });
+    await say('configure', { target: ids.priority, lane: 2 });
+    await say('configure', { target: ids.press, recipe: 'panel2' });
+    await say('link', { target: ids.launcher, to: ids.receiver });
+    const ui = on => page.evaluate(on => document.body.classList.toggle('ui', on), on);
+    await ui(true);
+    const scenes = [
+      ['ports', [-6, 2], [3, 1], 0.6],
+      ['press-slots', [3.5, -9], [8, -7], 1.8],
+      ['assembler-slots', [4, 2], [10, 4], 2.2],
+      ['filter-look', [3.5, -3], [0, 0], 1.2],
+      ['priority-look', [3.5, 9], [0, 6], 1.2],
+      ['launcher-look', [11, 9], [18, 12], 1.2],
+      ['belt-left', [-3, -3], [0.4, -0.5], 0.5, ['v']],
+      ['belt-right', [-3, 3], [0.4, 0.5], 0.5, ['v']],
+      ['upgrade', [1, -7], [8, -7], 1.4, ['t']],
+    ];
+    const few = options.kinds?.split(',');
+    for (const [name, from, to, height, keys = []] of scenes) {
+      if (few && !few.includes(name)) continue;
+      await aim(from, to, height);
+      for (const key of keys) await page.keyboard.press(key);
+      await page.waitForTimeout(400);
+      await shoot(`hammer-${name}`);
+    }
+    await ui(false);
+  }
+
   if (wanted('power')) {
     // A small powered works: panels, a battery, masts, and a launcher pair at work.
     await setup(async ({ saved, lattice, surface: { unit, mix, dot } }) => {

@@ -1,4 +1,4 @@
-import { BUILDINGS, DECKS, ITEMS, RECIPES, isFixed } from '../data/factory.js';
+import { BUILDINGS, DECKS, goods, ITEMS, RECIPES, isFixed } from '../data/factory.js';
 import { ROBOT } from '../data/robots.js';
 import { refund, withinReach } from './inventory.js';
 import { FLAGS } from '../world/generate.js';
@@ -8,7 +8,8 @@ import { direction, dot } from '../world/surface.js';
 import { nearVault } from './bases.js';
 import { digOut } from './brush.js';
 import { setSolids } from './collide.js';
-import { emptySlots, isMachine } from './flow.js';
+import { clearSlots, emptySlots, isMachine } from './flow.js';
+import { dropBeside } from './packages.js';
 import {
   affordable,
   anchors,
@@ -210,6 +211,7 @@ function insertJunction(colony, obj, { touched, replacements, edits, nextId }) {
 }
 
 const picky = ['filter', 'unloader'];
+const laned = ['filter', 'priority']; // One of their outputs is special.
 function build(state, { kind, cell, rotation, deck = 1, mk = BUILDINGS[kind]?.tier }, insert = true) {
   const { colony, world } = state;
   validate(colony, kind, mk);
@@ -235,6 +237,7 @@ function build(state, { kind, cell, rotation, deck = 1, mk = BUILDINGS[kind]?.ti
     filterIn: null,
     filterOut: null,
     mode: 'pass',
+    ...(laned.includes(kind) && { lane: 0 }),
     cost,
     planned: true,
   };
@@ -378,7 +381,7 @@ function upgrade(colony, obj) {
   obj.mk = mk;
 }
 
-function configure(obj, { recipe, filter, filterIn, filterOut, mode }) {
+function configure(state, obj, { recipe, filter, filterIn, filterOut, mode, lane }) {
   if (recipe !== undefined) {
     const rule = RECIPES[recipe];
     check(
@@ -390,7 +393,19 @@ function configure(obj, { recipe, filter, filterIn, filterOut, mode }) {
   for (const item of [filter, filterIn, filterOut])
     if (item != null) check(Object.hasOwn(ITEMS, item), 'Unknown item.');
   if (mode !== undefined) check(['fill', 'pass'].includes(mode), 'Unknown storage mode.');
-  if (recipe !== undefined) obj.recipe = recipe;
+  if (lane != null)
+    check(laned.includes(obj.kind) && [0, 1, 2].includes(lane), 'Choose one of its three outputs.');
+  if (lane != null) obj.lane = lane;
+  if (recipe !== undefined && recipe !== obj.recipe) {
+    obj.recipe = recipe;
+    // What the last recipe was made from has no place in this one.
+    const spare = clearSlots(obj);
+    if (spare) {
+      dropBeside(state, obj, spare);
+      const names = Object.keys(spare).map(goods);
+      state.notice = `The ${names.join(' and ')} left inside are in a package beside the ${BUILDINGS[obj.kind].name.toLowerCase()}.`;
+    }
+  }
   if (filter !== undefined) obj.filter = filter;
   if (filterIn !== undefined) obj.filterIn = filterIn;
   if (filterOut !== undefined) obj.filterOut = filterOut;
@@ -412,7 +427,7 @@ function copy({ world, colony }, ids) {
   check(group.length, 'Select at least one building.');
   const [first] = group;
   const buildings = group.map(
-    ({ id, kind, mk, rotation, cell, deck, recipe, filter, filterIn, filterOut, mode, link }) => {
+    ({ id, kind, mk, rotation, cell, deck, recipe, filter, filterIn, filterOut, mode, lane, link }) => {
       const offset = offsetTo(world, first.cell, cell);
       check(offset, 'That group is too spread out to copy.');
       // Store which way it faces as seen from the first building.
@@ -429,6 +444,7 @@ function copy({ world, colony }, ids) {
         filterIn,
         filterOut,
         mode,
+        lane,
         link,
       };
     },
@@ -464,7 +480,7 @@ function paste(state, player, { cell, rotation = 0 }) {
       check(place.cell !== null, 'That space is taken.');
       const obj = build(state, { ...b, ...place }, false);
       ids.set(b.id, obj.id);
-      configure(obj, b);
+      configure(state, obj, b);
     }
     // A pair copied together stays a pair. Otherwise both launchers share the target,
     // if the new one can reach it.
@@ -538,7 +554,7 @@ export function construct(state, player, command) {
       if (type === 'upgrade') {
         upgrade(colony, obj);
         report('upgrade', obj.cells ?? obj.path);
-      } else configure(obj, command);
+      } else configure(state, obj, command);
       break;
     }
     default:

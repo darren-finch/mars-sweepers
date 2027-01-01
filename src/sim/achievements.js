@@ -42,6 +42,7 @@ function earn(state, player, row, quiet) {
     kind: 'achievement',
     key: row.key,
     name: row.name,
+    size: state.world.size,
     salvage: first ? row.salvage : 0,
     ...(row.mine ? { player: player.id } : {}),
   });

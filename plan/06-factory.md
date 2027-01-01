@@ -81,8 +81,8 @@ This should only happen in exceptional cases. If it does, the player is never st
 | Hopper | Landing | Drop-off point. Hold E to empty every tool and your backpack. A belt carries the goods away. Mk.3 and up catch capsules |
 | Splitter | Landing | One input, up to three outputs. Each arriving load goes to the next open belt, which stays even over time. Each free output can take its own belt |
 | Merger | Landing | Up to three inputs, one output |
-| Filter splitter | Foundry | Sends chosen items one way and everything else another |
-| Priority splitter | Foundry | Fills one output first, overflow to the others |
+| Filter splitter | Foundry | Three outputs. The player picks an item and which output it leaves by. Everything else shares the other two |
+| Priority splitter | Foundry | Three outputs. The player picks the one to fill first. Overflow goes to the others |
 | Ramp tower | Landing | Lifts or lowers one belt by 1 m. The belt runs straight through it |
 | Belt bridge | Quarry | Lets one belt hop over another at the same height. It does not change height |
 | Unloader | Quarry | Takes items out of a crate, silo or hub onto a belt, so goods stored in a hub can feed a factory |
@@ -137,7 +137,7 @@ Recipes are in 07-resources.md.
 Every machine has visible input slots stacked on a feed column, one slot per ingredient, at the matching belt deck. The rocket works has four slots. Details are in archive/13-finish-panels-belts.md.
 
 - **Mk upgrades:** every machine can be upgraded to the current Mk. Each Mk adds 50% crafting speed and unlocks that tier's recipes in multi-tier machines (the Kiln makes bricks at Mk.1 and basalt tiles from Mk.3, for example).
-- **Recipe choice:** a machine runs the recipe you pick, or "auto": whatever its inputs allow, preferring higher value.
+- **Recipe choice:** a machine runs the recipe you pick, or "auto": whatever its inputs allow, preferring higher value. Changing the recipe drops what the new one cannot use in a package beside the machine, and a slot never holds two ingredients. Each slot shows a sample of what belongs in it.
 
 ## Power
 

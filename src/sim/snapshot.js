@@ -33,6 +33,7 @@ const BUILDING_KEYS = [
   'filterIn',
   'filterOut',
   'mode',
+  'lane',
   'link',
   'site',
   'planned',

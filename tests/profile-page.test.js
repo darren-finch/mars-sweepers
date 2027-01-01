@@ -169,12 +169,15 @@ test('an account achievement has its own banner, and names the skin it opens', (
   const event = { type: 'achieved', kind: 'account', key: 'lifetimeKilo', name: 'One Kilo on the Record' };
   assert.deepEqual(milestoneText(event), {
     title: 'Account achievement: One Kilo on the Record',
-    text: 'The First broom skin is yours. It is on your Profile page.',
+    text: 'Done: sweep 1 kg of dust while signed in. The First broom skin is yours. It is on your Profile page.',
     cue: 'award',
   });
   assert.equal(
     milestoneText({ ...event, key: 'tenTonnes' }).text,
-    'The Broom Waltz emote is yours. It is on your Profile page.',
+    'Done: sweep 10,000 kg in your lifetime. The Broom Waltz emote is yours. It is on your Profile page.',
   );
-  assert.equal(milestoneText({ ...event, key: 'namedBadge' }).text, 'It is on your Profile page.');
+  assert.equal(
+    milestoneText({ ...event, key: 'namedBadge' }).text,
+    'Done: change your crew name once. It is on your Profile page.',
+  );
 });

@@ -1,5 +1,20 @@
 # Changelog
 
+## 1 January 2027: Building, belts and machines from the improvements list
+
+- **Hammer:** it reaches 140 m instead of 250 m. T switches upgrade mode on and off, and it works on machines as well as belts, as fast as you can click.
+- **Belts** start at the best Mk. the hub can pay for. − and = change it, and the choice is kept until a better belt is unlocked.
+- **Ports:** a belt goes to the port nearest to where you look, and snaps to one from 1.4 m away. The port it will use is drawn larger, and the card names it, such as the splitter’s left output.
+- **Filter and priority splitters** have three outputs. Their panel picks which one gets the chosen goods, or fills first. A yellow arrow marks it on the building.
+- **Samples by the slots:** a machine with a recipe shows each ingredient on a small shelf by the slot it belongs in. A filter shows what it picks out.
+- **Leftovers:** changing a recipe drops anything the new one cannot use in a package beside the machine. A slot no longer takes two ingredients, and older saves are sorted out at the next change of recipe.
+- **Power lines:** a pylon shows what it will join before it is placed, in amber when nothing there makes power. Looking at a machine shows its own cables to the grid, not the distant source.
+- **Launcher paths** show only while you look at a launcher or a receiver, and then all of them show.
+- An achievement banner says what you did to earn it.
+- Weights and counts are whole numbers everywhere.
+- Saves are unchanged. An older filter keeps sending its pick out of the same side.
+- Tested with the unit tests, three of them new, and by looking at each of these in Chrome with `npm run look -- --only=hammer`.
+
 ## 1 January 2027: Better sweeping, and tools that come to life
 
 - **Flow:** sweep without stopping and the tool gets faster and a little wider. The dust rolls ahead of the brush, the ring warms and the brush sings higher. There is no meter.

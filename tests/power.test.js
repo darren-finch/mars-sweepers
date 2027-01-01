@@ -12,8 +12,8 @@ import { topMk } from '../src/sim/layout.js';
 import { linkProblem, targetsFor } from '../src/sim/launchers.js';
 import {
   capacityOf,
-  connectorAt,
   feedsOf,
+  linksAt,
   gridsOf,
   groundMetres,
   powerView,
@@ -21,7 +21,7 @@ import {
 } from '../src/sim/power.js';
 import { FLAGS, generate } from '../src/world/generate.js';
 import { regionAt } from '../src/world/grid.js';
-import { cellAt, cellOf, cellPoint, regionOf, walk } from '../src/world/lattice.js';
+import { cellAt, cellOf, cellPoint, regionOf, siteOf, walk } from '../src/world/lattice.js';
 import { direction, unit } from '../src/world/surface.js';
 
 const world = generate(0);
@@ -199,8 +199,8 @@ test('grids are the same however the list is ordered, and split when a pylon goe
   noon(s, p);
   run(s, 1);
   assert.equal(user.power, 1);
-  assert.equal(connectorAt(s.world, s.colony, 'press', away(p, 40)).id, middle.id);
-  assert.equal(connectorAt(s.world, s.colony, 'press', away(p, 300)), null);
+  assert.equal(linksAt(s.world, s.colony, 'press', away(p, 40))[0].b.id, middle.id);
+  assert.deepEqual(linksAt(s.world, s.colony, 'press', away(p, 300)), []);
   s.colony.buildings = s.colony.buildings.filter(b => b !== middle);
   s.colony.layoutVersion++;
   run(s, 1);
@@ -358,7 +358,7 @@ test('the same colony gives the same power twice', () => {
   assert.equal(totals[0], totals[1]);
 });
 
-test('looking at a machine shows its sources, and looking at a source shows what its grid feeds', () => {
+test('looking at a machine shows what joins it to the grid, and looking at a pylon shows the whole grid', () => {
   const b = (id, kind, mk, metres, extra = {}) => {
     const cell = walk(world, cellOf(world, world.sites[0].id), 0, metres).cell;
     return { id, kind, mk, cell, cells: [cell], region: 0, rotation: 0, input: [], output: {}, ...extra };
@@ -377,13 +377,30 @@ test('looking at a machine shows its sources, and looking at a source shows what
   };
   const pairs = id =>
     feedsOf(world, colony, id)
-      .map(({ from, to }) => `${from.b.id}>${to.b.id}`)
+      .map(({ a, b }) => [a.id, b.id].sort((x, y) => x - y).join('>'))
       .sort();
-  assert.deepEqual(pairs(2), ['1>2', '4>2']);
-  assert.deepEqual(pairs(3), ['1>2', '1>5', '4>2', '4>5']);
+  // A machine shows only what it is joined to. The smelter stands between the hub and the pylon.
+  assert.deepEqual(pairs(2), ['1>2', '2>3']);
+  assert.deepEqual(pairs(5), ['3>5']);
+  assert.deepEqual(pairs(3), ['1>2', '2>3', '3>4', '3>5']);
   assert.deepEqual(pairs(4), pairs(3));
   assert.deepEqual(pairs(1), pairs(3));
   assert.deepEqual(pairs(6), []);
   assert.deepEqual(pairs(7), []);
   assert.deepEqual(pairs(99), []);
+
+  // What a new building would join, before it is paid for.
+  const at = metres => siteOf(world, b(0, 'pylon', 2, metres));
+  const links = (kind, metres, options) =>
+    linksAt(world, colony, kind, at(metres), options).map(link => [link.b.id, link.live]);
+  assert.deepEqual(links('press', 80), [[3, true]]);
+  assert.deepEqual(links('press', 130), []);
+  assert.deepEqual(links('pylon', 185), [[6, false]]);
+  assert.deepEqual(links('bridge', 45), []);
+  // Carried away, the pylon joins nothing, so what it held together is three grids again.
+  assert.deepEqual(links('pylon', 50, { moving: 3 }).sort(), [
+    [2, true],
+    [4, true],
+    [5, false],
+  ]);
 });

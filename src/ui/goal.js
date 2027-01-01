@@ -2,6 +2,7 @@
 import { DUST, goods, ITEMS } from '../data/factory.js';
 import { LEVELS } from '../data/progression.js';
 import { ACHIEVEMENTS, DEEDS, targetOf } from '../data/achievements.js';
+import { ACCOUNT_ACHIEVEMENTS } from '../data/account.js';
 import { EMOTES } from '../data/emotes.js';
 import { SKINS } from '../data/skins.js';
 
@@ -98,6 +99,12 @@ export function giftText({ skin, emote }) {
   return emote ? `The ${emote} emote is yours. It is on your Profile page.` : '';
 }
 
+// What was done to earn something, for anyone who was not trying to.
+function doneText(row, size) {
+  const { text } = achievementText(row, 0, size);
+  return `Done: ${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+}
+
 export function milestoneText(event) {
   const { type, kind, name, station } = event;
   if (kind === 'found')
@@ -119,9 +126,11 @@ export function milestoneText(event) {
     const emote = Object.values(EMOTES).find(({ unlock }) =>
       unlock.some(([from, deed]) => from === 'account' && deed === event.key),
     );
+    const row = ACCOUNT_ACHIEVEMENTS.find(({ key }) => key === event.key);
+    const gift = giftText({ skin: skin?.name, emote: emote?.name }) || 'It is on your Profile page.';
     return {
       title: `Account achievement: ${name}`,
-      text: giftText({ skin: skin?.name, emote: emote?.name }) || 'It is on your Profile page.',
+      text: `${doneText(row, 0)} ${gift}`,
       cue: 'award',
     };
   }
@@ -137,7 +146,7 @@ export function milestoneText(event) {
     const prize = row.suit ? ' You won a suit colour.' : row.paint ? ' You won depot paint.' : '';
     return {
       title: `Achievement: ${name}`,
-      text: `${pay}${prize}`.trim() || 'It is on the records screen.',
+      text: `${doneText(row, event.size ?? 0)}${pay}${prize}`,
       cue: 'award',
     };
   }

@@ -73,13 +73,18 @@ export const RETIRED_KEYS = { inventory: 'KeyI', build: 'KeyF', scan: 'KeyQ', po
 export const BUILD_KEYS = {
   demolish: 'KeyX',
   move: 'KeyR',
-  grade: 'KeyT',
+  upgrade: 'KeyT',
+  gradeDown: 'Minus',
+  gradeUp: 'Equal',
   belt: 'KeyV',
   lower: 'BracketLeft',
   higher: 'BracketRight',
   rotateLeft: 'Comma',
   rotateRight: 'Period',
 };
+
+// A belt snaps to a port from this many metres away on the ground.
+export const PORT_SNAP = 1.4;
 
 export const QUALITY = {
   low: { resolution: 60, shadows: 'off', glow: false },

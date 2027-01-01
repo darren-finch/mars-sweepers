@@ -3,10 +3,10 @@ import { regionOf } from '../world/lattice.js';
 import { icon } from './icons.js';
 import { cap, withKeys } from './keycap.js';
 import { problemOf, siteName } from './site-panel.js';
+import { pace as rate } from './numbers.js';
 import { createStation, num } from './station.js';
 
 const one = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
-const rate = n => one.format(n || 0);
 
 function graph(history) {
   const peak = Math.max(1, ...history.flat());

@@ -446,3 +446,31 @@ test('a belt live report lists the goods on every segment', () => {
   line.reason = 'Blocked output';
   assert.equal(beltView(line).reason, 'Blocked output');
 });
+
+test('the player picks which of three outputs a filter or priority splitter favours', () => {
+  for (const lane of [0, 1, 2]) {
+    const { state, buildings, connect, colony } = factory('hub', 'filter', 'crate', 'crate', 'crate');
+    buildings[1].filter = 'iron';
+    buildings[1].lane = lane;
+    colony.hub = { red: 30, iron: 30 };
+    connect(0, 1, 2);
+    for (const port of [0, 1, 2]) connect(1, 2 + port, 1, 1, null, 0, port);
+    run(state, 400);
+    for (const port of [0, 1, 2]) {
+      const crate = buildings[2 + port];
+      near(stock(crate, 'iron'), port === lane ? 30 : 0);
+      if (port === lane) near(stock(crate, 'red'), 0);
+    }
+  }
+  const { state, buildings, connect, colony } = factory('hub', 'priority', 'crate', 'crate', 'crate');
+  buildings[1].lane = 2;
+  colony.hub = { red: 10 };
+  connect(0, 1);
+  for (const port of [0, 1, 2]) connect(1, 2 + port, 1, 1, null, 0, port);
+  run(state, 200);
+  assert.deepEqual(
+    [2, 3, 4].map(i => Math.round(stock(buildings[i], 'red'))),
+    [0, 0, 10],
+  );
+});
+

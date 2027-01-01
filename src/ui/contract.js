@@ -27,6 +27,7 @@ import { price } from './guide-tree.js';
 import { slotMismatch } from './machine-slots.js';
 import { beltBlockage, createSitePanel, problemOf, siteName } from './site-panel.js';
 import { cap, withKeys } from './keycap.js';
+import { whole } from './numbers.js';
 import { achievementText, goalLine, projectLine, rowOf } from './goal.js';
 import { createMilestones } from './milestones.js';
 import { BUILD_KEYS, DISPLAY, LOOK_METRES, pickSplash, VIEWS } from '../data/interface.js';
@@ -470,8 +471,9 @@ export function createUI({
     [BUILD_KEYS.belt]: 'belt',
     [BUILD_KEYS.demolish]: 'remove',
     [BUILD_KEYS.move]: 'move',
+    [BUILD_KEYS.upgrade]: 'upgrade',
   };
-  // Belt, demolish and move work as soon as the hammer is in hand.
+  // Belt, demolish, move and upgrade work as soon as the hammer is in hand.
   window.addEventListener(
     'keydown',
     event => {
@@ -1076,7 +1078,6 @@ export function createUI({
 
   const siteById = id =>
     latest.colony.buildings.find(b => b.id === id) ?? latest.colony.belts.find(b => b.id === id) ?? null;
-  const whole = n => count.format(Math.floor(n || 0));
   const sum = stock => Object.values(stock ?? {}).reduce((n, v) => n + v, 0);
 
   // One or two short sentences about what is in front of the player.
@@ -1116,15 +1117,17 @@ export function createUI({
       else if (held) lines.push('This belt is carrying goods.');
       else lines.push('This belt is empty.');
     } else if (now.input) {
+      const needs = Object.keys(RECIPES[now.item]?.inputs ?? {});
       const slots = now.input.map((slot, k) => {
         const [item, n] = Object.entries(slot)[0] ?? [];
-        return item
-          ? `${ITEMS[item]}: ${whole(n)} of ${FACTORY.inputPerItem}.`
-          : now.input.length > 1
-            ? `The slot at ${k + 1} m is empty.`
-            : 'The input is empty.';
+        if (item) return `${ITEMS[item]}: ${whole(n)} of ${FACTORY.inputPerItem}.`;
+        if (needs[k] && now.input.length > 1) return `${ITEMS[needs[k]]} at ${k + 1} m: none yet.`;
+        return now.input.length > 1 || needs.length ? '' : 'The input is empty.';
       });
-      lines.push(slots.join(' '));
+      if (!needs.length && now.input.length > 1)
+        lines.push('Choose what it makes, and samples by the slots show what goes where.');
+      else if (slots.some(Boolean)) lines.push(slots.filter(Boolean).join(' '));
+      else lines.push(`It needs ${needs.map(goods).join(' and ')}.`);
       if (slots.length && player().tool === HAMMER)
         lines.push('Orange inputs are on the back. The blue output is on the front.');
       const mismatch = slotMismatch(now.input, Object.keys(RECIPES[now.item]?.inputs ?? {}));
@@ -1150,6 +1153,11 @@ export function createUI({
       lines.push(`It holds ${whole(sum(now.output))} kg.`);
       if (now.reason === 'Starved of input') lines.push('It is waiting for goods.');
       else if (problem) lines.push(`!${problem}`);
+    } else if (b.kind === 'filter') {
+      const pick = ITEMS[b.filter] ?? 'Your pick';
+      lines.push(`${pick} leaves by the output with the yellow arrow. Everything else takes the other two.`);
+    } else if (b.kind === 'priority') {
+      lines.push('The output with the yellow arrow fills first. Any extra takes the other two.');
     } else if (b.kind === 'fence' && problem) {
       lines.push(`!${problem}`);
     } else if (b.kind === 'crate' || b.kind === 'silo') {
@@ -1279,6 +1287,7 @@ export function createUI({
         [['belt'], 'Belt'],
         [['move'], 'Move/Rotate'],
         [['demolish'], 'Demolish'],
+        [['upgrade'], 'Upgrade'],
         [['rightClick'], 'Blueprints'],
       );
     else if (player().tool === MONITOR) rows.push([['rightClick'], 'Open the monitor']);
@@ -1319,7 +1328,7 @@ export function createUI({
     tank.classList.toggle('tankless', !kit.tank);
     const stack = holdsStack() && !kit.kind;
     write('tool', stack ? describeSlot(held()).name : kit.name);
-    write('kg', kit.tank ? load.toFixed(1) : '');
+    write('kg', kit.tank ? whole(load) : '');
     write('capacity', kit.tank ? `/ ${Math.round(kit.tank)} kg` : '');
     // The bar runs down while the dust goes into capsules.
     const left = kit.kind ? 1 : 1 - inventory.packing;
@@ -1480,8 +1489,8 @@ export function createUI({
     write('regions', regions);
     get('ring').style.setProperty('--fill', `${100 * progress}%`);
     get('storm').hidden = !storm;
-    const red = count.format(Math.floor(colony.hub.red || 0));
-    write('hub', `The hub holds ${red} kg red dust and ${count.format(colony.hub.salvage || 0)} salvage.`);
+    const red = whole(colony.hub.red);
+    write('hub', `The hub holds ${red} kg red dust and ${whole(colony.hub.salvage)} salvage.`);
     const blocked = blockReason(state, false);
     let text = '';
     if (blocked) text = blocked;
