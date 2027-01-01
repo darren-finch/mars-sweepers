@@ -6,6 +6,7 @@
 - **Shortages** show at the dock, and the shop adds them up with a button that buys that many.
 - **Receivers** catch everything that is fired: launchers, big robots, the Titan harvester, the Vacuum bomb, the orbital strike and Return to sender. From robots they take more capsules a minute than a hopper. Hoppers Mk.3 and up still catch, so nothing already built stops working.
 - **Robot controller:** a new hotbar tool from a Quarry advancement. Right click shows the robots from above, with a mark on each one. Pick a dock to see lines to its robots, its orders and what they are doing. Robots can be bought and upgraded from it too. The camera pans, zooms and turns, and the launcher network’s camera can now turn as well.
+- **In third person** the contractor holds the robot controller and the resource monitor with a glove on each side. Before, their hands were empty. The hold is `screen` in `HOLDS` in `src/data/motion.js`.
 - New fields on docks, `wanted` and `rank`, are optional, so saves stay at version 20. A dock whose Crumbs were told to stay now asks for the number it has.
 - Tested: 532 unit tests, the co-op check, the autopilot on all three planets, the balance simulator, the menus, and clicking through the controller, the dock panel and the launcher view in Chrome. With 2,000 robots and 100 docks that all ask for more, requests add no measurable time to the simulation. The balance times moved by less than a minute. Not played in the Windows app.
 

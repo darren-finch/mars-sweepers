@@ -129,6 +129,15 @@ export const HOLDS = {
     arms: { R: [-0.1, 0.62, -0.78] },
     thumb: { R: 1 },
   },
+  // A handheld screen, one glove on each side. `at` is the middle of it.
+  screen: {
+    at: [0, 1.1, 0.36],
+    down: 0.1,
+    yaw: 0,
+    work: { at: [0, 1.1, 0.36], down: 0.1, yaw: 0 },
+    arms: { R: [-0.62, -0.5, -0.6], L: [0.62, -0.5, -0.6] },
+    thumb: { R: 1, L: 1 },
+  },
 };
 // The hose from a backpack vac. It hangs past the right hip, in the contractor's axes, and
 // goes into the side of the pack, in the axes of the chest.

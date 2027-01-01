@@ -1,6 +1,7 @@
 // Every tool a contractor can hold. The business end is at the origin and the handle
 // runs along +Z to the hand. `grip` is where the hand is, in metres.
 import * as T from 'three';
+import { CONTROLLER, MONITOR } from '../data/kit.js';
 import { HOLDS, STYLES } from '../data/motion.js';
 import { grip as fist, toothbrush } from './cast.js';
 import { Form, stand } from './form.js';
@@ -234,8 +235,19 @@ function addHands(g, id, z, r) {
   arms.userData.hand = true;
   g.add(arms);
 }
+// The handheld screens, held by both sides: how far out the gloves go and how far up, in the
+// axes of the screen, which a whole contractor carries a little smaller.
+const SCREENS = { [MONITOR]: [0.245, -0.03], [CONTROLLER]: [0.235, -0.06] };
+const SCREEN = { scale: 0.8, tip: -0.75 };
+function holdScreen(g, screen) {
+  screen.position.set(0, AXIS, 0);
+  screen.rotation.x = SCREEN.tip;
+  screen.scale.setScalar(SCREEN.scale);
+  return 0.01;
+}
 // How a tool of this length is held when the whole contractor can be seen. See HOLDS.
 export const holdOf = (id, long) => {
+  if (SCREENS[id]) return 'screen';
   if (id === 'hammer' || SWUNG.has(id)) return 'swung';
   if (long > 1.9) return 'long';
   if (STYLES[id] === 'vac') return 'aimed';
@@ -262,18 +274,17 @@ function addFists(g, id, z, r, down) {
   const nominal = aimTool(new T.Quaternion(), hold.work.yaw, down ?? hold.work.down ?? 0.5).invert();
   g.gloves = {};
   g.holds = {};
-  const put = (side, at, r) => {
+  // `at` and `line` are in the axes of a Form, and the thumb points along the line.
+  const put = (side, at, r, line = new T.Vector3(0, hold.thumb[side], 0)) => {
     const out = side === 'R' ? -1 : 1;
-    const way = hold.thumb[side];
     const arm = new T.Vector3(...hold.arms[side]).normalize().applyQuaternion(nominal);
     // From the tool's axes to those of a Form.
     arm.set(arm.x, -arm.z, arm.y);
-    const line = new T.Vector3(0, way, 0);
     const lean = max(-0.1, min(r > 0.02 ? 0.7 : 0.9, Math.asin(-arm.dot(line))));
     const across = arm.addScaledVector(line, -arm.dot(line)).normalize().negate();
     const back = line.clone().cross(across).multiplyScalar(out);
     const f = new Form();
-    const { matrix } = fist(f, [0, -at, AXIS], [0, way, 0], null, back.toArray(), {
+    const { matrix } = fist(f, at, line.toArray(), null, back.toArray(), {
       side: side === 'R' ? 'right' : 'left',
       scale: GLOVE,
       exact: true,
@@ -290,9 +301,20 @@ function addFists(g, id, z, r, down) {
     glove.userData.hand = true;
     g.add(glove);
   };
-  put('R', z, r);
-  if (hold.second) put('L', z - hold.second, 0.028);
-  else if (SUPPORT[id]) put('L', NEAR[id] ?? SUPPORT[id][0], SUPPORT[id][1]);
+  if (SCREENS[id]) {
+    const [x, y] = SCREENS[id].map(n => n * SCREEN.scale);
+    const up = new T.Vector3(0, -sin(SCREEN.tip), cos(SCREEN.tip));
+    for (const [side, k] of [
+      ['R', 1],
+      ['L', -1],
+    ])
+      put(side, [k * x, y * up.y, AXIS + y * up.z], 0.03, up.clone());
+    return;
+  }
+  const along = at => [0, -at, AXIS];
+  put('R', along(z), r);
+  if (hold.second) put('L', along(z - hold.second), 0.028);
+  else if (SUPPORT[id]) put('L', along(NEAR[id] ?? SUPPORT[id][0]), SUPPORT[id][1]);
 }
 
 // Floor tools are made flat, for looking along. Held by a pole the neck has to bend, or the
@@ -2145,7 +2167,7 @@ const BUILD = {
     return 0.95;
   },
   // The resource monitor: a slate with its screen turned back toward the contractor.
-  24(g, { h, part, handle }) {
+  24(g, { h, part, handle, crew }) {
     const slate = new T.Group();
     slate.position.set(0, 0.16, 0.02);
     slate.rotation.x = -0.32;
@@ -2239,6 +2261,7 @@ const BUILD = {
     for (const k of times(5, i => i)) mk(slate, box(0.2, 0.006, 0.005), STEEL, 0, -0.045 + k * 0.014, -0.071);
     for (const x of SIDES)
       for (const y of SIDES) mk(slate, bolt(0.007, 'z'), STEEL, x * 0.17, y * 0.12, -0.026).rotation.y = PI;
+    if (crew) return holdScreen(g, slate);
     mk(h, block(0.085, 0.09, 0.11), DARK, 0, 0.032, 0.04);
     mk(h, bolt(0.013, 'x'), STEEL, 0.042, 0.04, 0.04);
     mk(h, bolt(0.013, 'x'), STEEL, -0.042, 0.04, 0.04).rotation.y = PI;
@@ -2246,7 +2269,7 @@ const BUILD = {
     return 0.2;
   },
   // The robot controller: a handset with a small map between two thumbsticks.
-  26(g, { h, part, handle }) {
+  26(g, { h, part, handle, crew }) {
     const pad = new T.Group();
     pad.position.set(0, 0.13, 0.03);
     pad.rotation.x = -0.55;
@@ -2299,6 +2322,7 @@ const BUILD = {
     mk(aerial, ball(0.014), LAMP, 0.11, 0.235, -0.01, AMBER);
     panel(0.2, 0.12, 0.045, DARK, 0, 0.01, -0.04);
     panel(0.08, 0.04, 0.012, YEL, 0.04, 0.03, -0.064);
+    if (crew) return holdScreen(g, pad);
     mk(h, block(0.085, 0.09, 0.11), DARK, 0, 0.032, 0.04);
     mk(h, bolt(0.013, 'x'), STEEL, 0.042, 0.04, 0.04);
     mk(h, bolt(0.013, 'x'), STEEL, -0.042, 0.04, 0.04).rotation.y = PI;
