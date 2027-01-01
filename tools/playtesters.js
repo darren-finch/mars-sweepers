@@ -1,10 +1,11 @@
-// Counts confirmed bug reports for each playtester. PowerShell: npm run playtesters
+// Counts confirmed bugs and accepted suggestions for each playtester. PowerShell: npm run playtesters
 // Needs the GitHub CLI, signed in. It only reads.
 import { execFileSync } from 'node:child_process';
-import { CONFIRMED, countReports, DEV_SKIN_OVER } from './bug-reports.js';
+import { ACCEPTED, CONFIRMED, countReports, DEV_SKIN_OVER } from './bug-reports.js';
 
 // Pull requests come back from the same address, so they are left out.
-const PICK = '.[] | select(.pull_request | not) | {id: .user.id, login: .user.login, type: .user.type}';
+const PICK =
+  '.[] | select(.pull_request | not) | {number, id: .user.id, login: .user.login, type: .user.type}';
 
 function gh(...args) {
   try {
@@ -16,14 +17,17 @@ function gh(...args) {
 }
 
 const owner = gh('api', 'repos/{owner}/{repo}', '--jq', '.owner.login').trim();
-const query = `repos/{owner}/{repo}/issues?state=all&labels=${CONFIRMED}&per_page=100`;
-const issues = gh('api', '--paginate', query, '--jq', PICK)
-  .split('\n')
-  .filter(Boolean)
-  .map(line => JSON.parse(line));
-const people = countReports(issues, { owner });
+const labelled = label =>
+  gh('api', '--paginate', `repos/{owner}/{repo}/issues?state=all&labels=${label}&per_page=100`, '--jq', PICK)
+    .split('\n')
+    .filter(Boolean)
+    .map(line => JSON.parse(line));
+const people = countReports({ bugs: labelled(CONFIRMED), suggestions: labelled(ACCEPTED) }, { owner });
 
-if (!people.length) console.log(`No playtester has an issue labelled "${CONFIRMED}" yet.`);
-for (const { login, count, earned } of people)
-  console.log(`${String(count).padStart(5)}  ${login}${earned ? '  <- DEV skin earned' : ''}`);
-console.log(`\nA DEV skin needs more than ${DEV_SKIN_OVER} confirmed reports.`);
+if (!people.length) console.log(`No playtester has an issue labelled "${CONFIRMED}" or "${ACCEPTED}" yet.`);
+if (people.length) console.log('Total  Bugs  Suggestions  Playtester');
+for (const { login, bugs, suggestions, count, earned } of people)
+  console.log(
+    `${String(count).padStart(5)}${String(bugs).padStart(6)}${String(suggestions).padStart(13)}  ${login}${earned ? '  <- DEV skin earned' : ''}`,
+  );
+console.log(`\nA DEV skin needs more than ${DEV_SKIN_OVER} in total.`);

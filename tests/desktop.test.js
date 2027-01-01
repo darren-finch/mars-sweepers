@@ -47,6 +47,8 @@ test('the desktop wrap copies the game and leaves private folders out', async ()
       config.servers.map(server => server.url),
       ['/s1', '/s2'],
     );
+    const { version } = JSON.parse(await readFile(path.join(out, 'version.json'), 'utf8'));
+    assert.match(version, /^(\d+\.\d+\.\d+(-dev)?)?$/);
     assert.doesNotMatch(text, /sb_secret/, 'the server key never leaves the server');
     const html = await readFile(path.join(out, 'index.html'), 'utf8');
     // Everything the page links to came along.

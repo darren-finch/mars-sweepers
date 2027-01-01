@@ -180,6 +180,22 @@ button.quiet:hover {
   color: #f4efe9;
   font-size: 18px;
 }
+/* Which version this is, small, at the foot of the main menu and the pause menu. */
+.version {
+  margin: 0;
+  color: #c9b0aa;
+  font-size: 15px;
+}
+.version:empty {
+  display: none;
+}
+#homeScreen .version {
+  margin-top: auto;
+  padding-top: 12px;
+}
+#menu .version {
+  padding: 10px 18px 0;
+}
 #title .hint,
 #coopNote {
   margin: 0 0 18px;

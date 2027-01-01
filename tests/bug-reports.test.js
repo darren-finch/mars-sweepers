@@ -24,21 +24,33 @@ test('a reporter is asked once, and the label goes when they fix it', () => {
   assert.equal(imageAction({ body: '![a](https://example.com/a.png)' }), null);
 });
 
-test('a DEV skin takes more than 25 confirmed reports', () => {
-  const reports = (id, login, n, type = 'User') => Array.from({ length: n }, () => ({ id, login, type }));
+let number = 0;
+const reports = (id, login, n, type = 'User') =>
+  Array.from({ length: n }, () => ({ number: ++number, id, login, type }));
+
+test('a DEV skin takes more than 25, bugs and suggestions together', () => {
   const people = countReports(
-    [
-      ...reports(1, 'almost', 25),
-      ...reports(2, 'there', 25),
-      ...reports(2, 'renamed', 1),
-      ...reports(3, 'Owner', 40),
-      ...reports(4, 'helper[bot]', 40, 'Bot'),
-      { id: null, login: null, type: null },
-    ],
+    {
+      bugs: [
+        ...reports(1, 'almost', 25),
+        ...reports(2, 'there', 20),
+        ...reports(3, 'Owner', 40),
+        ...reports(4, 'helper[bot]', 40, 'Bot'),
+        { number: ++number, id: null, login: null, type: null },
+      ],
+      suggestions: [...reports(2, 'renamed', 6), ...reports(5, 'ideas', 2)],
+    },
     { owner: 'owner' },
   );
   assert.deepEqual(people, [
-    { login: 'there', count: 26, earned: true },
-    { login: 'almost', count: 25, earned: false },
+    { login: 'there', bugs: 20, suggestions: 6, count: 26, earned: true },
+    { login: 'almost', bugs: 25, suggestions: 0, count: 25, earned: false },
+    { login: 'ideas', bugs: 0, suggestions: 2, count: 2, earned: false },
   ]);
+});
+
+test('an issue that is both confirmed and accepted counts once', () => {
+  const [issue] = reports(1, 'tester', 1);
+  const [person] = countReports({ bugs: [issue], suggestions: [issue] });
+  assert.deepEqual(person, { login: 'tester', bugs: 1, suggestions: 0, count: 1, earned: false });
 });

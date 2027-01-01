@@ -55,6 +55,7 @@ start() {
 if [ -n "$old" ] && [ $settings = same ] &&
   ! git diff --name-only "$old" "$new" | grep -qE '^(src|server|infra/vm|package)'; then
   git reset -q --hard "$new"
+  bash infra/vm/version.sh
   echo "$new" >$ETC/running
   echo "Now at $new. The servers were left running."
   exit 0

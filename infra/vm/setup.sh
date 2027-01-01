@@ -58,6 +58,7 @@ console.log(JSON.stringify({ site, servers, supabaseUrl, supabaseKey }));
 JS
 chmod 755 $ETC
 chmod 644 $ETC/public/config.json
+bash infra/vm/version.sh
 
 {
   echo "$host {"
@@ -73,6 +74,11 @@ chmod 644 $ETC/public/config.json
     header Cache-Control no-store
     # The Windows app reads this from its own address.
     header Access-Control-Allow-Origin "*"
+    file_server
+  }
+  handle /version.json {
+    root * /etc/mars/public
+    header Cache-Control no-store
     file_server
   }
   # Only the game itself. The plans, tests and server code stay private.

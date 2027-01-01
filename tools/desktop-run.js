@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ROOT } from './env.js';
+import { gameVersion } from './version.js';
 
 const cargoBin = path.join(os.homedir(), '.cargo', 'bin');
 const env = { ...process.env };
@@ -23,8 +24,12 @@ const FLAGS = { '--local': 'local', '--live': 'live' };
 const args = process.argv.slice(2);
 for (const flag of args) if (FLAGS[flag]) env.DESKTOP_SERVER = FLAGS[flag];
 
+// The installer carries the same number as the menus.
+const version = args[0] === 'build' && gameVersion()?.number;
+const extra = version ? ['--config', JSON.stringify({ version })] : [];
+
 const tauri = path.join(ROOT, 'node_modules', '@tauri-apps', 'cli', 'tauri.js');
-const child = spawn(process.execPath, [tauri, ...args.filter(arg => !FLAGS[arg])], {
+const child = spawn(process.execPath, [tauri, ...args.filter(arg => !FLAGS[arg]), ...extra], {
   cwd: ROOT,
   env,
   stdio: 'inherit',
