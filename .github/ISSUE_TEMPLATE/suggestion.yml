@@ -1,0 +1,25 @@
+name: Improvement suggestion
+description: Something works, but it could be better, clearer or more fun.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing. Put a short heading in the **title** box above, such as "Make the belt preview easier to see".
+        Please suggest one thing at a time. Everything here is public, so leave out anything private.
+        If something is broken, use the bug report form instead.
+  - type: textarea
+    id: description
+    attributes:
+      label: What could be better?
+      description: A few sentences are enough. What bothers you now, and what would you like instead?
+    validations:
+      required: true
+  - type: upload
+    id: images
+    attributes:
+      label: Images
+      description: Optional. Add a screenshot if it helps to explain.
+    validations:
+      required: false
+      accept: ".png,.jpg,.jpeg,.gif,.webp"

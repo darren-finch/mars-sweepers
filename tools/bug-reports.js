@@ -1,10 +1,11 @@
-// The rules for playtesters' bug reports. No network in here, so tests can use it.
+// The rules for playtesters' bug reports and suggestions. No network in here, so tests can use it.
 
 // Only people with write access can add labels, so nobody can confirm their own report.
-export const CONFIRMED = 'confirmed';
+export const CONFIRMED = 'confirmed'; // a real bug
+export const ACCEPTED = 'accepted'; // a suggestion worth doing
 export const NEEDS_IMAGE = 'needs image';
 
-// A DEV skin is for more than this many confirmed reports.
+// A DEV skin is for more than this many, bugs and suggestions together.
 export const DEV_SKIN_OVER = 25;
 
 const IMAGE = /!\[[^\]]*\]\([^)\s]+|<img\s[^>]*src=|https:\/\/github\.com\/user-attachments\/assets\//i;
@@ -20,12 +21,18 @@ export function imageAction({ body, labels = [] }) {
   return asked ? null : 'ask';
 }
 
-// Counts reports for each person, most first. Grouped by id, because people can rename themselves.
-export function countReports(issues, { owner = '' } = {}) {
+// Counts confirmed bugs and accepted suggestions for each person, most first.
+// Grouped by id, because people can rename themselves. An issue in both lists counts once, as a bug.
+export function countReports({ bugs = [], suggestions = [] }, { owner = '' } = {}) {
+  const seen = new Set();
   const people = new Map();
-  for (const { id, login, type } of issues) {
+  const all = [...bugs.map(issue => [issue, 'bugs']), ...suggestions.map(issue => [issue, 'suggestions'])];
+  for (const [{ number, id, login, type }, kind] of all) {
+    if (seen.has(number)) continue;
+    seen.add(number);
     if (!id || type === 'Bot' || login.toLowerCase() === owner.toLowerCase()) continue;
-    const person = people.get(id) ?? { login, count: 0 };
+    const person = people.get(id) ?? { login, bugs: 0, suggestions: 0, count: 0 };
+    person[kind]++;
     person.count++;
     people.set(id, person);
   }

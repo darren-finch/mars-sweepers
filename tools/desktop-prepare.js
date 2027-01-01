@@ -5,6 +5,7 @@ import { cp, copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadEnv, packedConfig, ROOT } from './env.js';
+import { versionFile } from './version.js';
 
 export const DIST = path.join(ROOT, 'desktop', 'dist');
 const THREE = path.join(ROOT, 'node_modules', 'three', 'build', 'three.module.js');
@@ -40,6 +41,7 @@ export async function prepareDesktop(out = DIST, env = loadEnv()) {
   const html = patchIndex(await readFile(path.join(out, 'index.html'), 'utf8'));
   await writeFile(path.join(out, 'index.html'), html);
   await writeFile(path.join(out, 'config.json'), `${JSON.stringify(config, null, 2)}\n`);
+  await writeFile(path.join(out, 'version.json'), `${versionFile()}\n`);
   return out;
 }
 

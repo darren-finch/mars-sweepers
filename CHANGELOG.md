@@ -67,6 +67,21 @@
 - `npm run moments` films all of it.
 - Tested with the unit tests, and by looking at film strips of every tool in the real game.
 
+## 1 January 2027: Version number
+
+- The main menu and the pause menu show the version, such as 0.3.2. The last part goes up with every commit to `main`.
+- `-dev` after it means that copy holds work that is not on `main` yet.
+- The website, `npm start`, the Windows app and its installer all use the same number. It comes from `tools/version.js`.
+- The bug report form has an optional box for it.
+- Tested with unit tests and pictures of both menus. The website and the Windows installer pick it up at their next update and build, and have not been tried yet.
+
+## 1 January 2027: Suggestions from playtesters
+
+- A second form on GitHub is for things that work but could be better. It asks for a heading and a short description, and an image is optional.
+- `npm run playtesters` also counts suggestions labelled `accepted`. Bugs and suggestions add up towards the same total of more than 25, and an issue with both labels counts once.
+- Nothing in the game changed.
+- Tested with unit tests, and the counter against GitHub.
+
 ## 1 January 2027: Bug reports from playtesters
 
 - A bug report form on GitHub asks for a heading, a short description, and an image or a ticked Not applicable.

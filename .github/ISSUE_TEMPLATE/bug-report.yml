@@ -14,6 +14,14 @@ body:
       description: A few sentences are enough. What were you doing, and what went wrong?
     validations:
       required: true
+  - type: input
+    id: version
+    attributes:
+      label: Game version
+      description: It is at the bottom of the main menu and the pause menu. Leave this empty if you can't see it.
+      placeholder: "0.3.12"
+    validations:
+      required: false
   - type: upload
     id: images
     attributes:

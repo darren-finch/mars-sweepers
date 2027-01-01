@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadEnv, localConfig, ROOT } from './env.js';
+import { versionFile } from './version.js';
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -27,6 +28,11 @@ export function startServer(port = 8000, config = () => localConfig(loadEnv())) 
     if (url === '/config.json') {
       res.writeHead(200, { 'Content-Type': TYPES['.json'], 'Cache-Control': 'no-store' });
       res.end(JSON.stringify(config()));
+      return;
+    }
+    if (url === '/version.json') {
+      res.writeHead(200, { 'Content-Type': TYPES['.json'], 'Cache-Control': 'no-store' });
+      res.end(versionFile());
       return;
     }
     // Keys and worlds live in this folder too. Never hand those out.
