@@ -53,6 +53,8 @@ async function film(moment) {
           .catch(error => window.console.error(error.message));
       }
       await game.command({ type: 'select', slot: Math.max(0, game.P.hotbar.indexOf(wants)) });
+      if (moment === 'wire' && !game.P.modules.includes('wire'))
+        await game.command({ type: 'slot', module: 'wire' });
       const picked = game.P.tool;
       await game.visit('dust');
       game.freeze(true);
@@ -114,7 +116,10 @@ async function film(moment) {
       if (moment === 'wire') {
         take(3);
         await play(0.7);
-        await play(1, { move: 1, run: true }, { keep: 5, caption: 'wire' });
+        await play(1.2, { move: 1, run: true }, { keep: 6, caption: 'wire' });
+        await look(-0.9);
+        game.view.watch('behind');
+        await play(1.6, { move: 1, run: true }, { keep: 8, caption: 'wire from behind' });
       }
       if (moment === 'bomb') {
         take(21);

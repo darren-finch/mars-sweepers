@@ -109,7 +109,8 @@ function gridAround({ world }, { p, width }, most) {
 }
 
 // Nobody has touched this region, so its dust is even. Fill in the squares that are nearer
-// to its middle than to any of its neighbours, without looking at 5,000 brush cells.
+// to its middle than to any of its neighbours, a row at a time, without looking at 5,000
+// brush cells.
 function fillWhole(world, id, grid, mark) {
   const { g, half, n, east, north, squares, radius } = grid;
   const flat = other => {
@@ -119,22 +120,32 @@ function fillWhole(world, id, grid, mark) {
     return [on(east), on(north)];
   };
   const [x0, y0] = flat(id);
-  const around = neighbours(world, id).map(flat);
+  // The line halfway to each neighbour: its direction, and how far along that it lies. A
+  // little over the line, so there is never a seam between two of them.
+  const sides = neighbours(world, id).map(other => {
+    const [x, y] = flat(other);
+    const [dx, dy] = [x - x0, y - y0];
+    const long = sqrt(dx * dx + dy * dy);
+    return [dx / long, dy / long, 0.5 * long + 0.5 * g];
+  });
   const wide = 8.5;
-  for (let row = max(0, floor((y0 - wide) / g)); row <= min(n - 1, floor((y0 + wide) / g)); row++)
-    for (
-      let column = max(0, floor((x0 - wide) / g));
-      column <= min(n - 1, floor((x0 + wide) / g));
-      column++
-    ) {
-      const x = (column + 0.5) * g;
-      const y = (row + 0.5) * g;
-      // A little over the line, so there is never a seam between two of them.
-      const own = hypot(x - x0, y - y0) - 0.5 * g;
-      if (around.some(([a, b]) => hypot(x - a, y - b) < own)) continue;
+  const last = min(n - 1, floor((y0 + wide) / g));
+  for (let row = max(0, floor((y0 - wide) / g)); row <= last; row++) {
+    const y = (row + 0.5) * g - y0;
+    let from = -wide,
+      to = wide;
+    for (const [dx, dy, reach] of sides) {
+      const left = reach - y * dy;
+      if (dx > 1e-9) to = min(to, left / dx);
+      else if (dx < -1e-9) from = max(from, left / dx);
+      else if (left < 0) to = -Infinity;
+    }
+    const end = min(n - 1, floor((x0 + to) / g - 0.5));
+    for (let column = max(0, ceil((x0 + from) / g - 0.5)); column <= end; column++) {
       const at = row * n + column;
       if (squares[at] < mark) squares[at] = mark;
     }
+  }
 }
 
 // Lay out all the dust around a cut, and what of it this brush is able to move.
@@ -167,23 +178,24 @@ function survey(state, cut, most, mk) {
   return { ...grid, regions };
 }
 
-// Everything joined to these squares gets the same mark. Returns the squares.
-function spread(squares, n, found, mark) {
-  for (const at of found) squares[at] = mark;
+// Everything joined to the first `count` squares of the list gets the same mark, and goes on
+// the list. Returns how many there are.
+function spread(squares, n, list, count, mark) {
   const visit = at => {
     if (squares[at] !== DUST) return;
     squares[at] = mark;
-    found.push(at);
+    list[count++] = at;
   };
-  for (let i = 0; i < found.length; i++) {
-    const at = found[i];
+  for (let i = 0; i < count; i++) squares[list[i]] = mark;
+  for (let i = 0; i < count; i++) {
+    const at = list[i];
     const x = at % n;
     if (x) visit(at - 1);
     if (x < n - 1) visit(at + 1);
     visit(at - n);
     visit(at + n);
   }
-  return found;
+  return count;
 }
 
 // The narrowest a patch is, in metres, measured from a few directions.
@@ -244,17 +256,19 @@ export function caveIn(state, player, kit) {
   const most = caveArea(colony, cut.stretch);
   const found = survey(state, cut, most, cut.mk);
   const { squares, n, g } = found;
-  const edge = [];
+  const list = new Int32Array(squares.length);
+  let held = 0;
   for (let at = 0; at < squares.length; at++) {
     const x = at % n;
     const rim = at < n || at >= squares.length - n || !x || x === n - 1;
-    if (squares[at] === HELD || (rim && squares[at] === DUST)) edge.push(at);
+    if (squares[at] === HELD || (rim && squares[at] === DUST)) list[held++] = at;
   }
-  spread(squares, n, edge, HELD);
+  spread(squares, n, list, held, HELD);
   let total = 0;
   for (let at = 0; at < squares.length; at++) {
     if (squares[at] !== DUST) continue;
-    const patch = spread(squares, n, [at], CUT);
+    list[0] = at;
+    const patch = list.slice(0, spread(squares, n, list, 1, CUT));
     const area = patch.length * g * g;
     if (area > most || area < 0.6 * CAVE.across ** 2 || narrowest(patch, found) < CAVE.across) continue;
     total += collapse(state, player, kit, patch, found);

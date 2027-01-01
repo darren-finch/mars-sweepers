@@ -164,17 +164,23 @@ test('spinning on the spot is not flow', () => {
 });
 
 test('looking for cave-ins stays within the time a frame has', () => {
-  const { colony, loop, state, p, sweepAt } = setup({ tool: 3 });
-  colony.research.cave = 11;
-  loop(9);
-  let worst = 0;
-  for (let i = 0; i < 40; i++) {
-    p.tank = 0;
-    const start = performance.now();
-    for (let k = 0; k < CAVE.every; k++) sweepAt(12 + i * 0.3, k * 0.1);
-    if (i > 10) worst = Math.max(worst, performance.now() - start);
+  // The smallest brush looks at the finest squares, and the highest rank looks furthest.
+  for (const [tool, rank] of [
+    [0, 0],
+    [3, 11],
+  ]) {
+    const { colony, loop, p, sweepAt } = setup({ tool });
+    colony.research.cave = rank;
+    loop(9);
+    const times = [];
+    for (let i = 0; i < 40 * CAVE.every; i++) {
+      p.tank = 0;
+      const start = performance.now();
+      sweepAt(12 + Math.floor(i / 60) * 0.5, (i % 60) * 0.08);
+      times.push(performance.now() - start);
+    }
+    // One tick in every fifteen holds a look. Take a middling one, as test machines are busy.
+    const look = times.sort((a, b) => b - a)[20];
+    assert.ok(look < 4, `brush ${tool} at rank ${rank}: ${look} ms`);
   }
-  assert.ok(state.events.length > 0);
-  // Fifteen ticks share one look. This is generous, as test machines are busy.
-  assert.ok(worst < 60, `${worst} ms`);
 });

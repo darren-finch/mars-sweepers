@@ -19,7 +19,7 @@ import { BUILDINGS, DECKS } from '../data/factory.js';
 import { beltAt, buildingAt } from '../sim/layout.js';
 import { regionAt } from '../world/grid.js';
 import { cellAt, cellGround, cellOf } from '../world/lattice.js';
-import { direction, heightAt, corners, centre, unit, walkingHeight } from '../world/surface.js';
+import { direction, heightAt, corners, centre, dot, unit, walkingHeight } from '../world/surface.js';
 import { cam, halo, present, scene, sun, display } from './renderer.js';
 import { createPlanet } from './planet-lod.js';
 import { globePins } from './globe.js';
@@ -41,6 +41,7 @@ import { createSelf } from './self.js';
 import { createRobots } from './robots.js';
 
 // How far apart to look along the line of sight, and how tall things are.
+const RING = 48; // Sides of the brush ring.
 const WARM = new T.Color(0xffb35c); // The brush ring at full flow.
 const CROUCH = 13; // How quickly the eyes go down into a crouch.
 const PICK = {
@@ -110,7 +111,7 @@ export function createView(world) {
     lines = 0;
   let suit; // What the contractor on this screen is wearing.
   const ring = new T.Mesh(
-    new T.RingGeometry(0.86, 1, 64),
+    new T.RingGeometry(0.86, 1, RING),
     new T.MeshBasicMaterial({
       color: 0xf4efe9,
       side: T.DoubleSide,
@@ -121,6 +122,7 @@ export function createView(world) {
     }),
   );
   ring.renderOrder = 2;
+  const lift = new Float32Array(RING + 1); // How high the ground is around it.
   ring.frustumCulled = false;
   root.add(ring);
   const east = new T.Vector3(),
@@ -360,7 +362,26 @@ export function createView(world) {
     north.crossVectors(ring.position, east).normalize();
     basis.makeBasis(east, north, ring.position.clone().normalize());
     ring.quaternion.setFromRotationMatrix(basis);
-    ring.scale.setScalar(kit.width / 2);
+    // It lies over the bumps in the ground, so that none of it is buried.
+    const reach = kit.width / 2;
+    const base = world.radius + heightAt(world, id, point);
+    for (let i = 0; i < RING; i++) {
+      const angle = (2 * Math.PI * i) / RING;
+      const [x, y] = [Math.cos(angle) * reach, Math.sin(angle) * reach];
+      const p = unit([0, 1, 2].map(k => base * up[k] + x * east.getComponent(k) + y * north.getComponent(k)));
+      const high = world.radius + heightAt(world, regionAt(world, ...p), p);
+      // Measured from the flat of the ring, which the planet curves away from.
+      lift[i] = high * dot(p, up) - base;
+    }
+    const places = ring.geometry.attributes.position;
+    // Ride over the highest ground nearby, then even it out. The edge of a path is ragged.
+    const beside = (from, i, n) => from[(i + n + RING) % RING];
+    const over = lift.map((_, i) => Math.max(...[-2, -1, 0, 1, 2].map(n => beside(lift, i, n))));
+    for (let i = 0; i <= RING; i++)
+      lift[i] = [-3, -2, -1, 0, 1, 2, 3].reduce((sum, n) => sum + beside(over, i, n) / 7, 0);
+    for (let i = 0; i < places.count; i++) places.setZ(i, lift[i % (RING + 1)]);
+    places.needsUpdate = true;
+    ring.scale.set(reach, reach, 1);
   }
   // What the player is looking at: a cell, and the building or belt on it. This
   // walks along the line of sight and looks things up on the build grid, which

@@ -4,6 +4,10 @@
 
 - Each region keeps the colour of its own dust for most of the way to its edge, and blends with its neighbours only in a soft, uneven band along the border. Before, half of a border region already looked like the dust next door.
 - Regions in the middle distance and on the horizon follow the same rule. The globe is unchanged.
+- The brush ring lies over bumps in the ground now, so no part of it is buried.
+- Looking for cave-ins takes about 1 ms instead of up to 10 ms.
+- The autopilot clears unused memory before it counts, so the 500 MB check measures what is in use. Before, the same build could read 350 or 580 MB.
+- Tested: 523 unit tests, the co-op check, the autopilot on all three planets, the balance simulator, the menus and the sound levels. The balance simulator does not know about cave-ins yet, and it gives the same times as before this work. Not played in the Windows app.
 - The numbers are in `BIOME_EDGE` in `src/data/scenery.js`. `npm run look -- --only=border` photographs four kinds of border.
 
 ## 1 January 2027: Orders for docks and launchers, and night vision

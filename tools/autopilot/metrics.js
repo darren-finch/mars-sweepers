@@ -60,12 +60,16 @@ async function workerHeap(browser, page) {
       session.on('Target.receivedMessageFromTarget', event => {
         if (event.sessionId !== sessionId) return;
         const { id, result, error } = JSON.parse(event.message);
+        if (id === 0) ask(1, 'Runtime.getHeapUsage');
         if (id !== 1) return;
         if (error) reject(new Error(error.message));
         else resolve(result);
       });
-      const message = JSON.stringify({ id: 1, method: 'Runtime.getHeapUsage' });
-      session.send('Target.sendMessageToTarget', { sessionId, message }).catch(reject);
+      const ask = (id, method) =>
+        session
+          .send('Target.sendMessageToTarget', { sessionId, message: JSON.stringify({ id, method }) })
+          .catch(reject);
+      ask(0, 'HeapProfiler.collectGarbage');
     });
   } finally {
     clearTimeout(timer);
@@ -76,6 +80,9 @@ async function workerHeap(browser, page) {
 export async function measureMemory(page, workerBytes) {
   const main = await page.context().newCDPSession(page);
   try {
+    // Count what is in use, not what the browser has yet to clear away. That swings by 300 MB.
+    await main.send('HeapProfiler.collectGarbage');
+    await main.send('HeapProfiler.collectGarbage');
     const pageHeap = await main.send('Runtime.getHeapUsage');
     const worker = await workerHeap(page.context().browser(), page).catch(e => ({ unavailable: e.message }));
     const used = heap => heap.usedSize + (heap.embedderHeapUsedSize ?? 0);

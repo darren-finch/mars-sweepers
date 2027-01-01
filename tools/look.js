@@ -612,6 +612,18 @@ try {
       ['night', [-6, 2], [3, 1], 0.6, [], 300],
       ['night-vision', [-6, 2], [3, 1], 0.6, ['n'], 300],
       ['upgrade', [1, -7], [8, -7], 1.4, ['t']],
+      [
+        'pylon-ghost',
+        [-9, -40],
+        [-9, -21],
+        0,
+        [
+          'b',
+          '#builder [data-tab="Power"]',
+          '#builder [data-card="pylon"]',
+          '#builder [data-action="start"]',
+        ],
+      ],
     ];
     const few = options.kinds?.split(',');
     for (const [name, from, to, height, keys = [], sky = 0] of scenes) {
@@ -625,6 +637,18 @@ try {
       }
       await page.waitForTimeout(300);
       await shoot(`hammer-${name}`);
+    }
+    if (!few || few.includes('banner')) {
+      await page.keyboard.press('Escape');
+      await page.evaluate(async () => {
+        const { createMilestones } = await import('/src/ui/milestones.js');
+        const { ACHIEVEMENTS } = await import('/src/data/achievements.js');
+        const shown = createMilestones({ cue() {}, assigned() {} });
+        const { key, name } = ACHIEVEMENTS[3];
+        shown.add([{ type: 'achieved', kind: 'achievement', key, name, size: 1 }]);
+      });
+      await page.waitForTimeout(400);
+      await shoot('hammer-banner');
     }
     await ui(false);
   }

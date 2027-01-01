@@ -84,7 +84,7 @@ Each kind of dust lives in its own biome. Biomes are large connected patches, so
    | Frost caps | At the poles, a quarter-lap away |
 
 4. **Shares:** each biome's share of the planet stays within ±2 points of the table above.
-5. **Boundaries** follow region edges. Every region is exactly one biome for gameplay. Drawing blends biome colours across neighbouring regions, so the ground still looks like continuous Mars, with ragged edges and no hard hex colour steps.
+5. **Boundaries** follow region edges. Every region is exactly one biome for gameplay. Drawing blends biome colours across neighbouring regions, so the ground still looks like continuous Mars, with ragged edges and no hard hex colour steps. A region keeps its own colour for most of the way to its edge, so nobody mistakes one dust for another.
 
 ### Biome features
 
