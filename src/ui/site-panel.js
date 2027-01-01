@@ -12,6 +12,7 @@ import { siteOf } from '../world/lattice.js';
 import { describeSlot, icon } from './icons.js';
 import { moveFocus } from './inventory.js';
 import { cap, escape } from './keycap.js';
+import { asksHtml, dockOrder, dustsHtml } from './dock-orders.js';
 import { heldIn, laneName, slotLine, slotMismatch, slotTitle } from './machine-slots.js';
 import { pace, whole } from './numbers.js';
 import { controlText, settings } from './settings.js';
@@ -314,63 +315,9 @@ export function createSitePanel({ send, close, feedback, fromAbove }) {
         <div><dt>Power</dt><dd data-live="power"></dd></div>
         <div><dt>Crumbs are built at</dt><dd>Mk.${state.fleet?.kinds.crumb.top ?? 1}</dd></div>
       </dl>
-      ${dock ? dustsHtml(dock) + bringHtml(b, dock) : ''}
-      <p>Buy Crumbs at the shop, on the Robots tab. New ones go to the nearest dock with a free slot.</p>
+      ${dock ? asksHtml(dock, state) + dustsHtml(dock, state) : ''}
+      <p>Buy Crumbs at the shop, on the Robots tab. New ones go to docks that asked for them first, and then to the nearest free slot.</p>
       ${dock?.idle && others ? '<div class="s-actions"><button data-act="moveCrew">Send waiting Crumbs to another dock</button></div>' : ''}`;
-  }
-
-  // Which dusts this dock's Crumbs go for. They take the nearest of them.
-  const tiersOf = () => DUST.map((_, tier) => tier).filter(tier => tier && tier <= state.colony.level + 1);
-  function dustsHtml(dock) {
-    const top = state.fleet.kinds.crumb.top;
-    const rows = tiersOf().map(tier => {
-      const left = dock.byTier[tier];
-      const note =
-        tier > top ? `Needs Crumb Mk.${tier}` : left ? `${whole(left)} regions left` : 'None in reach';
-      const on = !dock.dusts || dock.dusts.includes(tier);
-      return `<button data-act="dust" data-value="${tier}" aria-pressed="${on}">${icon(DUST[tier])}${ITEMS[DUST[tier]]}<small>${note}</small></button>`;
-    });
-    return `<h3>Sweeps</h3><div class="s-recipes s-links" role="group" aria-label="Dusts this dock sweeps">${rows.join('')}</div>`;
-  }
-  function toggled(tier) {
-    const { dusts } = crewOf(byId(id));
-    const on = dusts ?? tiersOf();
-    const next = on.includes(tier) ? on.filter(t => t !== tier) : [...on, tier];
-    // Dusts the colony has not met yet stay wanted only while nothing is left out.
-    return tiersOf().every(t => next.includes(t)) ? null : next.filter(t => tiersOf().includes(t));
-  }
-
-  function bringHtml(b, dock) {
-    const others = state.fleet.docks
-      .filter(other => other.id !== b.id && other.crew)
-      .map(other => {
-        const site = byId(other.id);
-        return {
-          key: other.id,
-          name: escape(titleOf(site)),
-          n: other.crew,
-          idle: other.idle,
-          metres: groundMetres(state.world, siteOf(state.world, site), siteOf(state.world, b)),
-        };
-      })
-      .sort((a, c) => a.metres - c.metres)
-      .slice(0, 12);
-    if (state.fleet.strays) others.unshift({ key: 'none', name: 'No dock', n: state.fleet.strays, idle: 0 });
-    const free = Math.max(0, dock.slots - dock.crew);
-    const rows = others.map(({ key, name, n, idle, metres }) => {
-      const buttons = [1, 5]
-        .filter(count => count === 1 || Math.min(n, free) > 1)
-        .map(
-          count =>
-            `<button data-act="bring" data-value="${key}" data-count="${count}" ${free ? '' : 'disabled'}>Bring ${count === 1 ? 'one' : `up to ${count}`}</button>`,
-        );
-      const note = [metres && `${farText(metres)} away`, idle && `${idle} waiting`]
-        .filter(Boolean)
-        .join(', ');
-      return `<li><span>${name}: ${n} ${n === 1 ? 'Crumb' : 'Crumbs'}<small>${note}</small></span>${buttons.join('')}</li>`;
-    });
-    return `${rows.length ? `<h3>Bring Crumbs here</h3><ul class="s-crews">${rows.join('')}</ul>` : ''}
-      ${state.fleet.docks.length > 1 ? `<div class="s-actions"><button data-act="stay" aria-pressed="${dock.stay}">${dock.stay ? 'They stay here when the work runs out' : 'They move on when the work runs out'}</button></div>` : ''}`;
   }
 
   function dockLive(b) {
@@ -487,7 +434,7 @@ export function createSitePanel({ send, close, feedback, fromAbove }) {
                   `<button data-link="${row.id}" aria-pressed="${b.link === row.id}">${siteId(row)}<small>${farText(row.metres)} away</small></button>`,
               )
               .join('')}</div>`
-          : '<p>Nothing in range can catch a capsule. Build a receiver, or a hopper Mk.3 or better.</p>'
+          : '<p>Nothing in range can catch a capsule. Build a receiver.</p>'
       }`;
   }
 
@@ -665,20 +612,13 @@ export function createSitePanel({ send, close, feedback, fromAbove }) {
     if (act === 'close') return close();
     if (act === 'upgrade') return run({ type: 'upgrade', target: id });
     if (act === 'store') return run({ type: 'store', target: id });
-    if (act === 'moveCrew') return run({ type: 'moveCrew', dock: id });
     if (act === 'above')
       return fromAbove(
         byId(id).kind === 'launcher' ? id : state.colony.buildings.find(b => b.link === id).id,
       );
-    if (act === 'stay') return run({ type: 'dockStay', dock: id, on: !crewOf(byId(id)).stay });
-    if (act === 'dust') return run({ type: 'dockDusts', dock: id, tiers: toggled(Number(value)) });
-    if (act === 'bring')
-      return run({
-        type: 'bringCrew',
-        dock: id,
-        from: value === 'none' ? null : Number(value),
-        count: Number(button.dataset.count),
-      });
+    const dock = crewOf(byId(id));
+    const order = dock && dockOrder(button.dataset, dock, state);
+    if (order) return run(order);
     if (act === 'take') return run({ type: 'take', target: id });
     // Choosing the current target again breaks the link.
     if (link)

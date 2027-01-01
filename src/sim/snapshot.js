@@ -115,7 +115,7 @@ export function createObserver() {
     };
     const active = reportBelts(state, player);
     if (active) snapshot.activeBelts = active;
-    const robots = reportRobots(state, player);
+    const robots = reportRobots(state, player, watch?.robots);
     if (robots) snapshot.robots = robots;
 
     // Keep belts' individual buffers and production history out of most reports.

@@ -81,6 +81,7 @@ function controls(body) {
     [cap('pickup'), 'pick up capsules and packages'],
     [cap('interact'), 'open the shop, the research lab, a machine or a crate, or climb into a vehicle'],
     [cap('rightClick'), 'with the resource monitor in hand: check hub stock and production'],
+    [cap('rightClick'), 'with the robot controller in hand: see your robots from above and give them orders'],
     [cap('build'), 'open blueprints, with the hammer in hand'],
     [cap('rightClick'), 'with the hammer in hand: open blueprints'],
     [cap('belt'), 'with the hammer in hand: lay a belt'],

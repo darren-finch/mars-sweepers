@@ -6,6 +6,8 @@ Read `plan/03-progression.md`, `plan/04-tools-and-vehicles.md`, `plan/05-robots.
 
 Do not add Venus, wildlife, postgame storms, or Stage 9 balance in this pass. Plan 27 raises saves to version 18, so this pass uses the next save version. Raise `PROTOCOL` if an old page could misread the server.
 
+Robot requests, dock priority and the robot controller are already built (see `05-robots.md`). Logistics docks use the same request rules, and builder and logistics robots show up in the controller. Its camera is `src/ui/sky-camera.js`.
+
 ## Owner decisions
 
 | Choice | Decision |

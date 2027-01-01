@@ -38,6 +38,7 @@ import { createFinds } from './finds.js';
 import { createCrew } from './crew.js';
 import { createHandling } from './handling.js';
 import { createSelf } from './self.js';
+import { createCrewLines } from './crew-lines.js';
 import { createRobots } from './robots.js';
 
 // How far apart to look along the line of sight, and how tall things are.
@@ -99,6 +100,7 @@ export function createView(world) {
   const crew = createCrew(world, root, pins);
   const self = createSelf(root, world);
   const robots = createRobots(world, root, planet.relief);
+  const crewLines = createCrewLines(world, root);
   const bases = createBases(world, root);
   const skyWorks = createSkyWorks(world, root);
   const home = createHome(world, root);
@@ -621,6 +623,7 @@ export function createView(world) {
     planet.glow(share >= LAST_REGIONS && share < 1 ? pulse : 0);
     const regions = orbit && !title && showRegions;
     robots.update(state, orbit, title || regions);
+    crewLines.update(state, orbit ? null : over);
     lines = calm ? +scanning : lines + (+scanning - lines) * 0.16;
     planet.scan(lines);
     planet.update(observer.p, orbit, regions);
@@ -790,6 +793,7 @@ export function createView(world) {
       crew.dispose();
       self.dispose();
       robots.dispose();
+      crewLines.dispose();
       bases.dispose();
       skyWorks.dispose();
       for (const child of covered) child.visible = true;

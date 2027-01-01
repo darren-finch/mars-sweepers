@@ -39,11 +39,13 @@ export const TOOLS = [
     ...tool('Orbital strike', 5, 0, 2, 0, 200),
     special: 'strike',
     rings: 2,
-    help: 'Mark a spot up to 200 m away. A Halo satellite clears it and sends the dust to a hopper or hub.',
+    help: 'Mark a spot up to 200 m away. A Halo satellite clears it and sends the dust to a receiver, a hopper or a hub.',
   },
+  { ...tool('Robot controller', 0, 0, 0, 0), special: 'controller' },
 ];
 export const HAMMER = 23;
 export const MONITOR = 24;
+export const CONTROLLER = 26;
 
 export const VEHICLES = {
   // Size is the space a parked vehicle takes up, in metres from its middle. Camera is

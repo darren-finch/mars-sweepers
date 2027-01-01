@@ -9,12 +9,12 @@ import { covers, needs, num } from './station.js';
 const one = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 const BATCH = [1, 5, 10];
 const FIXES = {
-  'Waiting for a dock': 'Build another robot dock, or upgrade one.',
+  'Waiting for a dock': 'Build another robot dock, upgrade one, or let a dock ask for more.',
   'The dock is full': 'Run a belt from the dock’s blue output to Landfall.',
   'Nothing left to sweep':
     'Build a dock near unfinished regions, pick more dusts at the dock, or raise the fleet’s Mk.',
-  'No hopper in range': 'Build a hopper Mk.3 or better nearby. Until then they crawl.',
-  'No hopper has room': 'Add hoppers, or clear the belts leading away from them.',
+  'No receiver in range': 'Build a receiver nearby. Until then they crawl.',
+  'Every receiver is full': 'Add receivers, or clear the belts leading away from them.',
   'Needs a satellite': 'Each Halo satellite runs two Orbital sweepers.',
 };
 const several = (n, { name, plural }) => `${num(n)} ${n === 1 ? name : plural}`;
@@ -72,8 +72,11 @@ function docksHtml({ docks, auto }, { button, state }) {
         : dock.open
           ? `${num(dock.open)} regions left to sweep.`
           : 'Everything around it is clean.';
+      const short = Object.values(dock.asks).some(ask => ask.crew < ask.need)
+        ? ' It is waiting for more.'
+        : '';
       return `<li><b>${escape(labels.get(dock.id) ?? `Dock ${i + 1}`)}, Mk.${dock.mk}</b><span>${dock.crew} of ${dock.slots} slots filled${dock.idle ? `, ${dock.idle} waiting` : ''}</span>
-        <progress value="${dock.crew}" max="${dock.slots}"></progress><small>${line}</small>
+        <progress value="${dock.crew}" max="${dock.slots}"></progress><small>${line}${short}</small>
         ${dock.idle && docks.length > 1 ? button('Send the waiting ones to another dock', { type: 'moveCrew', dock: dock.id }, { style: 'quiet' }) : ''}</li>`;
     })
     .join('');
@@ -102,7 +105,7 @@ export function robotCards({ fleet }) {
   });
 }
 
-export function robotDetail(card, context) {
+export function robotDetail(card, context, { docks = true } = {}) {
   const { state, button } = context;
   const { key: kind } = card;
   const { fleet, colony, progress } = state;
@@ -123,11 +126,24 @@ export function robotDetail(card, context) {
       { disabled: !covers(times(row.price, count), colony.hub), style: count === 1 ? 'big' : 'big quiet' },
     ),
   ).join('');
+  // Docks ask for robots. The button that answers them is right here.
+  const few = Math.min(row.short, 50);
+  const asked = row.short
+    ? `<p class="waits">Your docks are waiting for ${several(row.short, robot)}.</p>${
+        few > 1 && !BATCH.includes(few)
+          ? button(
+              `Buy ${few}`,
+              { type: 'buyRobot', kind, count: few },
+              { disabled: !covers(times(row.price, few), colony.hub), style: 'big' },
+            )
+          : ''
+      }`
+    : '';
   const crowd =
     row.total >= ROBOT.comfortable
       ? `<p class="waits">That is a lot of ${robot.plural}. More may slow the game.</p>`
       : '';
-  return `${head}${crewHtml(kind, row)}<h4>The price never goes up</h4>${needs(row.price, colony.hub)}<div class="batch">${buttons}</div>${crowd}${facts(kind)}
+  return `${head}${crewHtml(kind, row)}<h4>The price never goes up</h4>${needs(row.price, colony.hub)}${asked}<div class="batch">${buttons}</div>${crowd}${facts(kind)}
     ${kind === 'orbital' ? `<p>${num(fleet.satellites)} Halo satellites in orbit, enough for ${num(2 * fleet.satellites)}.</p>` : ''}
-    ${refitHtml(kind, row, context)}${kind === 'crumb' ? docksHtml(fleet, context) : ''}`;
+    ${refitHtml(kind, row, context)}${kind === 'crumb' && docks ? docksHtml(fleet, context) : ''}`;
 }

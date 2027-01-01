@@ -428,30 +428,9 @@
   color: var(--text);
   font: inherit;
 }
-.s-crews {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.s-crews li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 4px 4px 12px;
-  background: var(--row);
-}
-.s-crews span {
-  flex: 1;
-}
-.s-crews small {
-  display: block;
-  color: var(--note);
-}
 
-/* The launcher network from above. */
-#overhead {
+/* Looking down: the launcher network and the robot controller. */
+.sky {
   position: fixed;
   inset: 0;
   width: 100vw;
@@ -467,10 +446,10 @@
   cursor: grab;
   touch-action: none;
 }
-#overhead:active {
+.sky:active {
   cursor: grabbing;
 }
-#overhead::backdrop {
+.sky::backdrop {
   background: none;
 }
 .o-marks button {
@@ -583,4 +562,120 @@
   align-items: center;
   gap: 8px;
   min-height: 44px;
+}
+
+/* The robot controller. */
+#robotController .o-side {
+  width: min(420px, 44vw);
+}
+#robotController .o-now:empty {
+  display: none;
+}
+#robotController nav,
+.c-kinds,
+.d-ranks {
+  display: flex;
+  gap: 4px;
+}
+#robotController :is(nav, .c-kinds) button,
+.d-ranks button {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 8px;
+}
+#robotController button {
+  border: 0;
+  border-radius: 0;
+  border-left: 4px solid transparent;
+  background: var(--row);
+  color: var(--text);
+}
+#robotController button:is(:hover, [aria-pressed='true']):not(:disabled) {
+  border-color: var(--rust);
+  background: var(--raise);
+}
+#robotController button:disabled {
+  opacity: 0.45;
+}
+#robotController .o-marks button {
+  background: #2b1216d9;
+}
+#robotController .o-marks .chosen {
+  background: var(--rust);
+}
+.o-marks .short {
+  border-color: #ffda61;
+}
+#robotController .c-page {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: none;
+  align-content: start;
+  gap: 10px;
+  padding-right: 6px;
+  overflow-y: auto;
+}
+.c-page h3 {
+  margin: 6px 0 0;
+  font-size: 22px;
+}
+.c-page button {
+  min-height: 44px;
+}
+.c-page .bad,
+.c-docks .short small,
+.d-ask .short {
+  color: #ffb27d;
+}
+.c-docks {
+  display: grid;
+  gap: 4px;
+}
+.c-docks button {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  padding: 8px 12px;
+  text-align: left;
+}
+.c-docks small {
+  color: var(--note);
+}
+#sitePanel .d-ranks button:not([aria-pressed='true']) {
+  background: var(--row);
+  color: var(--text);
+}
+.d-ask {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 8px 12px;
+  background: var(--row);
+}
+.d-ask small {
+  grid-column: 1 / -1;
+  color: var(--note);
+}
+.d-steps {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.d-steps button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.d-steps output {
+  min-width: 52px;
+  font-weight: 700;
+  font-size: 20px;
+  text-align: center;
+}
+#robotController progress {
+  width: 100%;
+  accent-color: var(--rust);
 }

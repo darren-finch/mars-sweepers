@@ -5,7 +5,7 @@ import { ACCOUNT, ACCOUNT_ACHIEVEMENTS } from './data/account.js';
 import { BLAST } from './data/effects.js';
 import { LANDING } from './data/landing.js';
 import { STREAK } from './data/skill.js';
-import { HAMMER, MONITOR } from './data/kit.js';
+import { CONTROLLER, HAMMER, MONITOR } from './data/kit.js';
 import { createWorld, deleteOldSaves, deleteRetiredSaves, renameWorld } from './save/save.js';
 import { createView } from './render/view.js';
 import { configure } from './render/renderer.js';
@@ -252,6 +252,7 @@ function sweepHint() {
   if (player.tool === HAMMER)
     return `Right click or ${keyName(keys.build)} opens the blueprints. Pick a brush to sweep.`;
   if (player.tool === MONITOR) return 'Right click opens the monitor. Pick a brush to sweep.';
+  if (player.tool === CONTROLLER) return 'Right click shows your robots. Pick a brush to sweep.';
   if (!state.kit.mk) return 'Pick a tool from your hotbar to sweep.';
   const blocked = blockReason(state);
   if (blocked) return blocked;

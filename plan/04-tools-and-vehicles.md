@@ -73,8 +73,9 @@ On open ground, Mk.1 brushes clear the ordinary dust layer in one pass. Width an
 |---|---|---|---|
 | Build hammer | First Landing advancement | A hotbar tool with no tank. With it in hand, B opens the Build window and places anything you can afford from the hub. See 06-factory.md | — |
 | Resource monitor | Shop, Landing, 50 kg red dust | A hotbar tool with no tank. With it in hand, right click opens hub stock and production rates. See archive/13-finish-panels-belts.md | — |
+| Robot controller | Quarry advancement: 15 motors, 60 basalt fiber, 80 wire | A hotbar tool with no tank. Right click shows every robot dock and robot from above, and orders, buys and upgrades robots from anywhere. See 05-robots.md | — |
 | Leaf blower | Landing | See Abilities below | Mk.1 to Mk.5: blows any dust it is rated for |
-| Vacuum bomb | Foundry | Thrown. Clears the dust from every region within 2 regions and fires it to the nearest hopper, which has to be within 120 m at Mk.2 and up to 240 m at Mk.5. Without one it will not be thrown. Recharges in 20 s | Mk.2 to Mk.5: bigger circle, can clear higher-tier dust |
+| Vacuum bomb | Foundry | Thrown. Clears the dust from every region within 2 regions and fires it to the nearest receiver or hopper, which has to be within 120 m at Mk.2 and up to 240 m at Mk.5. Without one it will not be thrown. Recharges in 20 s | Mk.2 to Mk.5: bigger circle, can clear higher-tier dust |
 | Survey scanner | Landing (free) | G toggles scan. Shows region survey lines, each region's biome and remaining dust in a radius, and points to the nearest patch of each biome. The lines stay hidden until you scan, and hide again when you toggle scan off | — |
 
 ## Night vision
@@ -107,8 +108,8 @@ The four tools in each family get faster and wider, but the real reason to reach
 | Glassworks | Storm coat | Module | Storms put no dust back within 40 m. While you stand in one, 12 kg/s of the local dust goes in your tank. It is not counted as swept | Sweeping the same ground again |
 | Frostline | Heat aura | Module | Clears dust in a 2 m circle around you as you walk or drive, on top of your tool | Effort; you clean just by moving |
 | Frostline | Cheese wire | Module | A hot wire behind you cuts the dust wherever you run, skate or fly low | Covering ground on foot |
-| Frostline | Return to sender | Module | A full tank posts itself to the nearest hopper or hub within 1.2 km. Recharges in 20 s | Walking back to empty a tool |
-| Frostline | Orbital strike | Tool | Mark a region up to 200 m away; a satellite clears it and the two rings of regions around it, and fires the dust to the nearest catcher. 45 s cooldown, needs a Halo satellite in orbit | Reaching awkward far corners |
+| Frostline | Return to sender | Module | A full tank posts itself to the nearest receiver, hopper or hub within 1.2 km. Recharges in 20 s | Walking back to empty a tool |
+| Frostline | Orbital strike | Tool | Mark a region up to 200 m away; a satellite clears it and the two rings of regions around it, and fires the dust to the nearest receiver. 45 s cooldown, needs a Halo satellite in orbit | Reaching awkward far corners |
 
 - **Dust tiers:** abilities obey the Mk rule. Ground pound and Sonic pulse only clear dust up to your colony's current Mk.
 - **Upgrades:** an **Ability tuning** research line, from Quarry, cuts cooldowns by 10% and adds 10% to radius per level.
@@ -127,7 +128,7 @@ Every vehicle can be upgraded through the Mk tiers once the colony reaches them.
 | Olympus hauler | Glassworks advancement | Mk.4 | Six wheels, wide intake, giant tank | 6.5 m | 14,000 kg | 13 m/s |
 | Crater crab | Glassworks advancement | Mk.4 | Walks straight over boulders and biome rocks | 6 m | 12,000 kg | 12 m/s |
 | Hover skimmer | Frostline advancement | Mk.5 | Floats over everything; the fastest sweeper | 7 m | 16,000 kg | 26 m/s |
-| Titan harvester | Frostline advancement | Mk.5 | A factory on tracks: 12 m intake that can launch capsules to catcher hoppers as it drives | 12 m | 50,000 kg | 12 m/s |
+| Titan harvester | Frostline advancement | Mk.5 | A factory on tracks: 12 m intake that can launch capsules to receivers as it drives | 12 m | 50,000 kg | 12 m/s |
 | Transit pod | Westgate online | — | Not a vehicle you drive: rides between colony transit pads in 20 to 40 seconds | — | — | — |
 
 Plan 30 later adds a small combat line for wildlife worlds: a Foundry scout with a pintle gun, a Quarry escort, and a Frostline yard crawler. Existing sweepers stay sweepers. An escort rack can let a sweeper carry a light turret.

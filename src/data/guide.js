@@ -135,7 +135,11 @@ export const STAGES = [
       ],
       [
         'mop',
-        'Build a Mother Mop. It’s a much bigger robot that stays out in the field and fires its dust to a hopper.',
+        'Build a Mother Mop. It’s a much bigger robot that stays out in the field and fires its dust to a receiver.',
+      ],
+      [
+        'controller',
+        'Get the robot controller. It shows your robots from above, and lets you buy more and tell each dock how many to keep, wherever you are.',
       ],
       ['silo', 'Add a silo so you have stock to fall back on when one of your lines runs short.'],
     ],

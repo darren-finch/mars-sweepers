@@ -7,7 +7,7 @@
 // axes: +x is their left, +y is up and +z is ahead.
 import * as T from 'three';
 import { calm } from '../core/util.js';
-import { HAMMER, MONITOR } from '../data/kit.js';
+import { CONTROLLER, HAMMER, MONITOR } from '../data/kit.js';
 import { BODY, HOLDS, HOSE, REACHES } from '../data/motion.js';
 import { beginEmote, playEmote } from './emotes.js';
 import { held } from './equipment.js';
@@ -456,7 +456,7 @@ function limbs(member, player, time) {
   const id = player.tool === HAMMER ? 'hammer' : player.tool;
   const tool = choose(
     member.tools,
-    player.tool === MONITOR ? null : id,
+    player.tool === MONITOR || player.tool === CONTROLLER ? null : id,
     () => wearing(member.outfit, () => held(id, 'crew')),
     hand,
   );

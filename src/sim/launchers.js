@@ -2,14 +2,13 @@
 // is linked to. Goods arrive as the capsule leaves; screens draw the flight.
 import { BUILDINGS, FACTORY } from '../data/factory.js';
 import { LAUNCHER } from '../data/power.js';
-import { ROBOT } from '../data/robots.js';
 import { siteOf } from '../world/lattice.js';
 import { receive, room } from './flow.js';
 import { occupancy } from './layout.js';
 import { groundMetres } from './power.js';
-import { launch, refill } from './robots.js';
+import { catchRate, launch, refill } from './robots.js';
 
-export const catches = b => b.kind === 'receiver' || (b.kind === 'hopper' && !!ROBOT.catches[b.mk]);
+export const catches = b => catchRate(b) > 0;
 export const linkMetres = (world, a, b) => groundMetres(world, siteOf(world, a), siteOf(world, b));
 export const inRange = (world, launcher, target) =>
   linkMetres(world, launcher, target) <= LAUNCHER.range[launcher.mk];
@@ -58,7 +57,7 @@ function fire(state, b, target) {
   const waited = colony.ticks - (b.fired ?? 0) >= LAUNCHER.patience * 60;
   if (b.loaded < 1 || (b.output[item] < payload && !waited)) return;
   const kg = Math.min(payload, b.output[item]);
-  // A hopper can only catch so many capsules a minute. A receiver takes them all.
+  // A hopper can only catch so many capsules a minute. A receiver takes all a launcher fires.
   const busy = target.kind === 'hopper' && refill(colony, target).n < 1;
   if (busy || room(target, item) < kg) {
     b.reason = 'Receiver full';

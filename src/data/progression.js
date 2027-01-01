@@ -1,5 +1,5 @@
 import { BASES, STRIKE } from './colonies.js';
-import { HAMMER, MONITOR, RAW_DUST, TOOLS } from './kit.js';
+import { CONTROLLER, HAMMER, MONITOR, RAW_DUST, TOOLS } from './kit.js';
 
 export const LEVELS = ['Landing', 'Foundry', 'Quarry', 'Glassworks', 'Frostline'];
 export const STARTERS = [0, 4, 8, 12, 16];
@@ -199,7 +199,7 @@ export const ADVANCEMENTS = [
       'bomb',
       21,
       { plate: 100, gear: 40 },
-      'Blast dust from several regions into a hopper or hub.',
+      'Blast dust from several regions into a receiver, a hopper or a hub.',
       'rake',
     ),
     blueprint(
@@ -299,9 +299,16 @@ export const ADVANCEMENTS = [
     blueprint(
       'mop',
       'Mother Mop',
-      'A big sweeper that never goes home. It fires its dust at a hopper Mk.3 or better.',
+      'A big sweeper that never goes home. It fires its dust at a receiver.',
       { motor: 60, fiber: 200, frame: 60 },
       'westgate',
+    ),
+    tool(
+      'controller',
+      CONTROLLER,
+      { motor: 15, fiber: 60, wire: 80 },
+      'Hold it and right click to see your robots from above, buy more and give orders to every dock.',
+      'assembler',
     ),
     blueprint(
       'fence',
@@ -457,7 +464,7 @@ export const ADVANCEMENTS = [
     suit(
       'sender',
       'Return to sender',
-      'A full tank is fired home by itself, to a hopper or hub up to 1,200 m away. Recharges in 20 seconds.',
+      'A full tank is fired home by itself, to a receiver, a hopper or a hub up to 1,200 m away. Recharges in 20 seconds.',
       { water: 160, circuit: 80 },
       'melter',
     ),
@@ -503,7 +510,7 @@ export const ADVANCEMENTS = [
     vehicle(
       'titan',
       'Titan harvester',
-      'A factory on tracks, 12 m wide. It fires its dust to a hopper Mk.3 or better as it drives.',
+      'A factory on tracks, 12 m wide. It fires its dust to a receiver as it drives.',
       { core: 30, circuit: 240, frame: 260, habitat: 4 },
       'fabricator',
     ),

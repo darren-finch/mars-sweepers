@@ -520,9 +520,9 @@ try {
       sessionStorage.showroom = cell;
     });
     // Look from one spot at another, in metres ahead of and beside the middle.
-    const aim = async (from, to, height = 0, sky = 0) => {
+    const aim = async (from, to, height = 0, sky = 0, tool = 23) => {
       await setup(
-        ({ saved, lattice, surface: { unit, mix, dot, cross }, value: [from, to, height, sky] }) => {
+        ({ saved, lattice, surface: { unit, mix, dot, cross }, value: [from, to, height, sky, tool] }) => {
           const { world, players } = saved;
           const cell = Number(sessionStorage.showroom);
           const middle = lattice.cellPoint(world, cell);
@@ -537,8 +537,9 @@ try {
           players[0].altitude = players[0].velocity = 0;
           saved.colony.time = 0;
           saved.colony.skyOffset = sky;
+          Object.assign(players[0], { owned: [0, 23, 26], hotbar: [tool, 0], slot: 0, tool });
         },
-        [from, to, height, sky],
+        [from, to, height, sky, tool],
       );
       await page.waitForTimeout(500);
     };
@@ -587,6 +588,10 @@ try {
     await say('name', { target: ids.receiver, text: 'Iron <works>' });
     await page.evaluate(() => window.marsSweepers.visit('landfall'));
     await say('buyRobot', { kind: 'crumb', count: 10 });
+    await say('dockWants', { dock: ids.dock, kind: 'crumb', count: 8 });
+    await say('dockWants', { dock: ids.dock2, kind: 'crumb', count: 6 });
+    await say('dockRank', { dock: ids.dock, rank: 2 });
+    await page.evaluate(() => window.marsSweepers.step(25));
     const ui = on => page.evaluate(on => document.body.classList.toggle('ui', on), on);
     await ui(true);
     const scenes = [
@@ -609,6 +614,19 @@ try {
       ],
       ['overhead-back', [12, 9], [18, 12], 1.2, ['e', '#sitePanel [data-act="above"]', 'Escape']],
       ['dock-panel', [-6, 11], [-10, 14], 1, ['e']],
+      ['controller-hand', [-6, 11], [-10, 14], 1, [], 0, 26],
+      ['controller', [-6, 11], [-10, 14], 1, ['rightClick'], 0, 26],
+      ['controller-dock', [-6, 11], [-10, 14], 1, ['rightClick', '#robotController .c-docks button'], 0, 26],
+      ['controller-turned', [-6, 11], [-10, 14], 1, ['rightClick', 'hold KeyE', 'hold Equal'], 0, 26],
+      [
+        'controller-buy',
+        [-6, 11],
+        [-10, 14],
+        1,
+        ['rightClick', '#robotController [data-tab="robots"]'],
+        0,
+        26,
+      ],
       ['night', [-6, 2], [3, 1], 0.6, [], 300],
       ['night-vision', [-6, 2], [3, 1], 0.6, ['n'], 300],
       ['upgrade', [1, -7], [8, -7], 1.4, ['t']],
@@ -626,13 +644,18 @@ try {
       ],
     ];
     const few = options.kinds?.split(',');
-    for (const [name, from, to, height, keys = [], sky = 0] of scenes) {
+    for (const [name, from, to, height, keys = [], sky = 0, tool = 23] of scenes) {
       if (few && !few.includes(name)) continue;
-      await aim(from, to, height, sky);
+      await aim(from, to, height, sky, tool);
       for (const key of keys) {
         if (key.startsWith('#'))
           await page.click(key).catch(e => console.log(name, e.message.split('\n')[0]));
-        else await page.keyboard.press(key);
+        else if (key === 'rightClick') await page.mouse.click(640, 360, { button: 'right' });
+        else if (key.startsWith('hold ')) {
+          await page.keyboard.down(key.slice(5));
+          await page.waitForTimeout(700);
+          await page.keyboard.up(key.slice(5));
+        } else await page.keyboard.press(key);
         await page.waitForTimeout(300);
       }
       await page.waitForTimeout(300);

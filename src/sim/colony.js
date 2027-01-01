@@ -1,5 +1,6 @@
 import { LANDING } from '../data/landing.js';
 import { FACTORY } from '../data/factory.js';
+import { CONTROLLER } from '../data/kit.js';
 import { POWER } from '../data/power.js';
 import { siteOf } from '../world/lattice.js';
 import { dot, mix } from '../world/surface.js';
@@ -34,13 +35,17 @@ export function initColony(state) {
 }
 
 // Same reach rules as a hand deposit, so the blower stream aims at the building
-// that will actually take the dust.
+// that will actually take the dust. A receiver only takes what is fired at it.
 export function depositSpot(state, player, maxDistance, options = {}) {
   let closest,
     best = maxDistance;
   for (const b of state.colony.buildings) {
-    if (b.planned || !(b.kind === 'hub' || b.kind === 'hopper' || (b.kind === 'crate' && !options.noCrate)))
-      continue;
+    const takes =
+      b.kind === 'hub' ||
+      b.kind === 'hopper' ||
+      (b.kind === 'crate' && !options.noCrate) ||
+      (b.kind === 'receiver' && options.fired);
+    if (b.planned || !takes) continue;
     const offset = mix(siteOf(state.world, b), player.p, 1, -1);
     if (options.forwardOnly && dot(offset, player.forward) < 0) continue;
     const metres = Math.hypot(...offset) * state.world.radius;
@@ -64,13 +69,13 @@ export function deposit(state, player, carrier, maxDistance, options = {}) {
   return true;
 }
 
-// A bomb fires at the nearest hopper, then any leftover goes to the next hopper
-// or hub in range that still has room.
+// A bomb fires at the nearest receiver, hopper or hub, then any leftover goes to the next
+// one in range that still has room.
 export function ship(state, carrier, range = Infinity) {
   if (!carrier.tank) return false;
   const spots = [];
   for (const b of state.colony.buildings) {
-    if (b.planned || (b.kind !== 'hub' && b.kind !== 'hopper')) continue;
+    if (b.planned || !['hub', 'hopper', 'receiver'].includes(b.kind)) continue;
     const offset = mix(siteOf(state.world, b), carrier.p, 1, -1);
     const metres = Math.hypot(...offset) * state.world.radius;
     if (metres <= range) spots.push({ b, metres });
@@ -122,7 +127,9 @@ function skip(state, player, command) {
 
 export function colonyCommand(state, player, command) {
   const byHand = command.type === 'advance' && atControls(state, player, command.key);
-  if (atStation.includes(command.type) && !atHub(state, player) && !byHand)
+  // The robot controller buys from anywhere, as long as it is in hand.
+  const remote = ['buyRobot', 'upgradeFleet'].includes(command.type) && player.tool === CONTROLLER;
+  if (atStation.includes(command.type) && !atHub(state, player) && !byHand && !remote)
     throw new Error('Go back to Landfall or another base. Upgrades happen at the shop and the research lab.');
   if (command.type === 'test') return skip(state, player, command);
   if (command.type === 'recallVehicle') recallVehicle(state, command.vehicle, player);

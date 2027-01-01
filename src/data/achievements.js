@@ -635,7 +635,7 @@ add(
   ['tally', 'caught'],
   5000,
   150,
-  'Have robots land {n} capsules in hoppers.',
+  'Have robots land {n} capsules in receivers or hoppers.',
   'Five thousand caught. None dropped. I checked.',
   { level: 2 },
 );

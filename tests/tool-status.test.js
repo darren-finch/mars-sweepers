@@ -20,7 +20,7 @@ test('a blocked tool names the reason', () => {
     target: 0,
     full: false,
   };
-  assert.match(blockReason(state), /waiting for a hopper or hub/);
+  assert.match(blockReason(state), /waiting for a receiver, a hopper or a hub/);
   state.players[0].shipment.tank = 0;
   assert.match(blockReason(state), /recharges in/);
 });

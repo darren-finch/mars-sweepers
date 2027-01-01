@@ -481,7 +481,7 @@ test('looking for a base is a goal with a distance, a direction and progress', (
   s.colony.advancements = ADVANCEMENTS.flat()
     .filter(row => !row.base)
     .map(row => row.key);
-  player.owned = Array.from({ length: 26 }, (_, i) => i);
+  player.owned = Array.from({ length: 27 }, (_, i) => i);
   player.abilities = [...KIT.modules];
   player.modules = ['tether', 'jets'];
   player.goal = null;

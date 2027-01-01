@@ -254,7 +254,7 @@ export function play(planet, skill = 'decent') {
     let fired = extra;
     for (const { kind, mk } of colony.robots)
       if (ROBOTS[kind].shot) fired += (60 * robotRate(colony, kind, mk, 1, endgame())) / ROBOTS[kind].shot;
-    return fired ? (yard.catcher.n * ROBOT.catches[yard.catcher.mk]) / fired : Infinity;
+    return fired ? (yard.catcher.n * ROBOT.catches.receiver[yard.catcher.mk]) / fired : Infinity;
   }
 
   /* Machines */
@@ -450,8 +450,8 @@ export function play(planet, skill = 'decent') {
     return null;
   }
   const catcher = top => {
-    if (yard.catcher.mk < top && yard.catcher.n) return raise(yard.catcher, 'hopper');
-    return build('hopper', 1, yard.catcher.mk, MODEL.seconds.catcher, () => yard.catcher.n++);
+    if (yard.catcher.mk < top && yard.catcher.n) return raise(yard.catcher, 'receiver');
+    return build('receiver', 1, yard.catcher.mk, MODEL.seconds.catcher, () => yard.catcher.n++);
   };
   const raise = (line, kind) => ({
     cost: times(upgradeCost({ kind, mk: line.mk }), line.n),
@@ -468,7 +468,7 @@ export function play(planet, skill = 'decent') {
   });
   function upgrades(top) {
     if (yard.dock.n && yard.dock.mk < top) return raise(yard.dock, 'dock');
-    if (yard.catcher.n && yard.catcher.mk < top) return raise(yard.catcher, 'hopper');
+    if (yard.catcher.n && yard.catcher.mk < top) return raise(yard.catcher, 'receiver');
     const old = Object.keys(machines).find(kind => machines[kind].mk < top);
     return old ? addMachine(old, machines[old].mk + 1) : null;
   }

@@ -1,6 +1,6 @@
 import { LANDING } from '../data/landing.js';
 import { BIOMES } from '../data/planet.js';
-import { HAMMER, KIT, MONITOR } from '../data/kit.js';
+import { CONTROLLER, HAMMER, KIT, MONITOR } from '../data/kit.js';
 
 const NAMES = {
   bomb: 'Vacuum bomb',
@@ -28,9 +28,9 @@ export function blockReason(state, sweeping = true) {
   const biome = state.world.remaining?.[state.target] ? state.world.biome[state.target] : 0;
   if (player.ride) return null;
   if (player.vehicle != null) return state.full ? 'The tank is full. Unload it at a hopper or a base.' : null;
-  if (player.tool === HAMMER || player.tool === MONITOR) return null;
+  if ([HAMMER, MONITOR, CONTROLLER].includes(player.tool)) return null;
   if (player.shipment?.tank && !player.shipment.pending?.length)
-    return 'The last load is still waiting for a hopper or hub.';
+    return 'The last load is still waiting for a receiver, a hopper or a hub with room.';
   if (kit.special === 'strike' && !state.colony.satellites)
     return 'This needs a Halo satellite in orbit. Build one at the rocket works.';
   if (['bomb', 'pulse', 'strike'].includes(kit.special)) {

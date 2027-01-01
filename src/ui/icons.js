@@ -1,5 +1,5 @@
 import { ITEMS } from '../data/factory.js';
-import { MONITOR, RAW_DUST, TOOLS, VEHICLES } from '../data/kit.js';
+import { CONTROLLER, MONITOR, RAW_DUST, TOOLS, VEHICLES } from '../data/kit.js';
 import { ROBOTS } from '../data/robots.js';
 import { whole } from './numbers.js';
 
@@ -88,6 +88,13 @@ function drawnTool(id) {
     return `<svg viewBox="0 0 42 42" aria-hidden="true" stroke="#2b1216" stroke-width="1.4" stroke-linejoin="round">
       <rect x="4" y="7" width="34" height="25" rx="4" fill="#fff"/><rect x="8" y="11" width="26" height="17" rx="2" fill="#0b6fc4"/>
       <path d="M11 24l5-6 5 3 4-7 6 8" fill="none" stroke="#fff" stroke-width="2.4"/><rect x="14" y="32" width="14" height="5" rx="2" fill="#b4481f"/></svg>`;
+  // The robot controller: a little screen between two thumbsticks.
+  if (id === CONTROLLER)
+    return `<svg viewBox="0 0 42 42" aria-hidden="true" stroke="#2b1216" stroke-width="1.4" stroke-linejoin="round">
+      <path d="M31 12V3" stroke-width="2.4"/><circle cx="31" cy="4" r="2.4" fill="#ffb854"/>
+      <path fill="#fff" d="M7 12h28q5 0 5 7v10q0 6-5 6-4 0-6-5H13q-2 5-6 5-5 0-5-6V19q0-7 5-7z"/>
+      <rect x="13" y="15" width="16" height="12" rx="1.500" fill="#0b6fc4"/><circle cx="18" cy="21" r="1.800" fill="#fff" stroke="none"/><circle cx="25" cy="19" r="1.800" fill="#ffb854" stroke="none"/>
+      <circle cx="8" cy="22" r="3.400" fill="#b4481f"/><circle cx="34" cy="22" r="3.400" fill="#b4481f"/></svg>`;
   // The strike designator: a dish calling down a beam.
   if (id === 25)
     return `<svg viewBox="0 0 42 42" aria-hidden="true" stroke="#2b1216" stroke-width="1.4" stroke-linejoin="round">

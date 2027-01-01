@@ -2245,6 +2245,66 @@ const BUILD = {
     handle(0.2, 0.034, 0.2);
     return 0.2;
   },
+  // The robot controller: a handset with a small map between two thumbsticks.
+  26(g, { h, part, handle }) {
+    const pad = new T.Group();
+    pad.position.set(0, 0.13, 0.03);
+    pad.rotation.x = -0.55;
+    h.add(pad);
+    // `up` blocks lie on their backs: x across, y up the screen, z towards the reader.
+    const panel = (w, tall, thick, color, x = 0, y = 0, z = 0, light) =>
+      Object.assign(mk(pad, block(w, thick, tall, { round: 0.12 }), color, x, y, z, light).rotation, {
+        x: PI / 2,
+      });
+    const lamp = (w, tall, x, y, light, z = 0.0335, to = pad) =>
+      mk(to, box(w, tall, 0.004), LAMP, x, y, z, light);
+    panel(0.46, 0.22, 0.05, WHITE);
+    panel(0.47, 0.23, 0.014, DARK, 0, 0, -0.004);
+    for (const x of SIDES) {
+      panel(0.11, 0.3, 0.062, RUST, x * 0.215, -0.03);
+      for (const y of [0.085, -0.155]) mk(pad, bolt(0.008, 'z'), STEEL, x * 0.25, y, 0.034);
+      // A stick in a dark well, with a rubber cap.
+      mk(pad, drum(0.04, 0.044, 0.012, { sides: 16, axis: 'z' }), DARK, x * 0.215, 0.02, 0.035);
+      const stick = part(x < 0 ? 'stickL' : 'stickR', [x * 0.215, 0.02, 0.036], { to: pad });
+      mk(stick, drum(0.009, 0.011, 0.035, { sides: 10, axis: 'z' }), STEEL, x * 0.215, 0.02, 0.04);
+      mk(stick, drum(0.024, 0.02, 0.012, { sides: 14, axis: 'z' }), RUBBER, x * 0.215, 0.02, 0.07);
+      for (const k of times(3, i => i))
+        mk(pad, box(0.045, 0.006, 0.006), DARK, x * 0.215, -0.1 - k * 0.018, 0.032);
+    }
+    // The map: a dock in the middle and robots going about their business.
+    panel(0.27, 0.19, 0.014, DARK, 0, 0.008, 0.022);
+    panel(0.25, 0.17, 0.01, GLASS, 0, 0.008, 0.0275);
+    for (const k of times(4, i => i)) {
+      mk(pad, box(0.24, 0.0015, 0.002), RUBBER, 0, -0.06 + k * 0.045, 0.033);
+      mk(pad, box(0.0015, 0.16, 0.002), RUBBER, -0.09 + k * 0.06, 0.008, 0.033);
+    }
+    lamp(0.022, 0.022, 0, 0.01, AMBER);
+    for (const [k, [x, y]] of [
+      [-0.075, 0.05],
+      [0.06, 0.045],
+      [0.085, -0.03],
+      [-0.05, -0.045],
+    ].entries()) {
+      const robot = part(`robot${k}`, [x, y, 0], { to: pad });
+      lamp(0.013, 0.013, x, y, k === 1 ? GREEN : GLOW, 0.035, robot);
+      const line = lamp(Math.hypot(x, y - 0.01) - 0.02, 0.0025, x / 2, (y + 0.01) / 2, GLOW, 0.0338);
+      line.rotation.z = Math.atan2(y - 0.01, x);
+    }
+    for (const k of times(4, i => i))
+      panel(0.03, 0.014, 0.016, k ? DARK : YEL, -0.06 + k * 0.04, -0.098, 0.026);
+    // A stubby aerial, and a battery behind.
+    mk(pad, drum(0.013, 0.016, 0.03, { sides: 12, axis: 'y' }), DARK, 0.11, 0.12, -0.01);
+    const aerial = part('aerial', [0.11, 0.13, -0.01], { to: pad });
+    mk(aerial, drum(0.006, 0.006, 0.09, { sides: 10, axis: 'y' }), BRIGHT, 0.11, 0.14, -0.01);
+    mk(aerial, ball(0.014), LAMP, 0.11, 0.235, -0.01, AMBER);
+    panel(0.2, 0.12, 0.045, DARK, 0, 0.01, -0.04);
+    panel(0.08, 0.04, 0.012, YEL, 0.04, 0.03, -0.064);
+    mk(h, block(0.085, 0.09, 0.11), DARK, 0, 0.032, 0.04);
+    mk(h, bolt(0.013, 'x'), STEEL, 0.042, 0.04, 0.04);
+    mk(h, bolt(0.013, 'x'), STEEL, -0.042, 0.04, 0.04).rotation.y = PI;
+    handle(0.2, 0.034, 0.2);
+    return 0.2;
+  },
   // The strike designator: a folding dish, a feed horn and a covered switch.
   25(g, { h: body, part, turn, rod, handle }) {
     // The dish turns as it looks for the satellite, with everything that is fixed to it.

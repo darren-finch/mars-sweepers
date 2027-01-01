@@ -570,13 +570,13 @@ function special(state, player, kit) {
   }
   if (!ready(state, player, kit.special)) return 0;
   if (player.shipment?.tank || player.shipment?.fuse) {
-    state.notice = 'The last load is still waiting for a hopper or hub.';
+    state.notice = 'The last load is still waiting for a receiver, a hopper or a hub with room.';
     return 0;
   }
   const bomb = kit.special === 'bomb';
   const range = bomb ? KIT.bombRange[kit.mk] * radiusBonus(colony) : null;
-  if (bomb && !depositSpot(state, { ...player, p: target }, range, { noCrate: true })) {
-    state.notice = `The bomb needs a hopper or a hub within ${Math.round(range)} m of where it lands.`;
+  if (bomb && !depositSpot(state, { ...player, p: target }, range, { noCrate: true, fired: true })) {
+    state.notice = `The bomb needs a receiver, a hopper or a hub within ${Math.round(range)} m of where it lands.`;
     return 0;
   }
   const ids = rings(world, regionAt(world, ...target), kit.rings);
@@ -612,7 +612,8 @@ function sweep(state, player, carrier, input, kit) {
     if (input.run) return 0;
     return brush(state, carrier, aim(world, player, kit), { ...kit, rate: Infinity });
   }
-  const idle = player.tool == null || player.packing || kit.special === 'hammer' || kit.special === 'monitor';
+  const idle =
+    player.tool == null || player.packing || ['hammer', 'monitor', 'controller'].includes(kit.special);
   // Anyone hovering can sweep too. Their reach is measured along the ground.
   if (idle || !input.sweep || input.interact) {
     player.charge = 0;
@@ -666,7 +667,7 @@ function suit(state, player, carrier, kit) {
   return kg;
 }
 
-// The Titan throws its load to a catcher hopper while it works.
+// The Titan throws its load to a receiver while it works.
 function harvest(state, player, vehicle) {
   const { shot, range, seconds } = VEHICLES[vehicle.kind];
   const { colony } = state;

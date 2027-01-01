@@ -185,7 +185,7 @@ export function trailWire(state, player, input, kit, mk) {
 
 /* Return to sender */
 
-// A full tank goes home by itself, to the nearest hopper or hub with room.
+// A full tank goes home by itself, to the nearest receiver, hopper or hub with room.
 export function postTank(state, player, kit) {
   const { from, range } = KIT.sender;
   const due =

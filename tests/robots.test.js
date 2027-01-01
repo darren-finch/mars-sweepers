@@ -2,6 +2,7 @@ import { openShare, patchesOf, regionKg, stripsFor, touch } from '../src/sim/bru
 import { coverOf } from '../src/world/cover.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { CONTROLLER } from '../src/data/kit.js';
 import { LANDING } from '../src/data/landing.js';
 import { ROBOT, ROBOT_PARTS, ROBOTS } from '../src/data/robots.js';
 import { compress, restoreState, snapshotState } from '../src/save/pack.js';
@@ -12,7 +13,16 @@ import { act, begin } from '../src/sim/commands.js';
 import { settle } from '../src/sim/construction.js';
 import { metresBetween, route } from '../src/sim/paths.js';
 import { robotSpot, sweepOrder } from '../src/sim/robot-motion.js';
-import { addRobot, fleetView, rangeOf, robotReporter, slotsOf, tickRobots } from '../src/sim/robots.js';
+import {
+  addRobot,
+  areaOf,
+  fleetView,
+  initRobots,
+  rangeOf,
+  robotReporter,
+  slotsOf,
+  tickRobots,
+} from '../src/sim/robots.js';
 import { FLAGS, generate } from '../src/world/generate.js';
 import { neighbours } from '../src/world/grid.js';
 import { cellOf } from '../src/world/lattice.js';
@@ -282,7 +292,7 @@ test('a hopper only catches so many capsules a minute', () => {
     caught += mass(catcher.output);
     catcher.output = {};
   });
-  const most = ROBOT.catches[3] * ROBOTS.mop.shot;
+  const most = ROBOT.catches.hopper[3] * ROBOTS.mop.shot;
   assert.ok(caught > 0.8 * most && caught < 1.15 * most, `${caught} kg`);
 });
 
@@ -519,36 +529,214 @@ test('a dock can be told which dusts to sweep, and its Crumbs go to the nearest 
   for (const bad of [[], [0], [6], 'red', [1.5]]) assert.throws(() => order(bad), /at least one/);
 });
 
-test('Crumbs can be called to a dock, and stay there when the work runs out', () => {
-  const s = setup({ far: true });
-  const first = put(s, 'dock');
-  const robots = add(s, 'crumb', 8);
-  run(s, 40);
-  let spot = home;
-  while (metresBetween(s.world, spot, home) < 120)
+// A region about this far from another one.
+function away(s, metres, from = home) {
+  let spot = from;
+  while (metresBetween(s.world, spot, from) < metres)
     spot = neighbours(s.world, spot).reduce((a, b) =>
-      metresBetween(s.world, a, home) > metresBetween(s.world, b, home) ? a : b,
+      metresBetween(s.world, a, from) > metresBetween(s.world, b, from) ? a : b,
     );
-  const second = put(s, 'dock', spot);
-  const call = more => act(s, { type: 'bringCrew', id: 1, dock: second.id, from: first.id, ...more });
-  call({ count: 3 });
-  const crew = dock => robots.filter(r => r.dock === dock.id).length;
-  assert.deepEqual([crew(first), crew(second)], [5, 3]);
-  const swept = s.colony.swept;
-  run(s, 200, () => {
-    first.output = {};
-    second.output = {};
-  });
-  assert.ok(s.colony.swept > swept);
-  assert.deepEqual([crew(first), crew(second)], [5, 3]);
-  // Everything round it is clean now. They wait, until they are told they may leave.
+  return spot;
+}
+const crewOf = (s, dock, kind = 'crumb') =>
+  s.colony.robots.filter(r => r.kind === kind && r.dock === dock.id).length;
+const ask = (s, dock, count, kind = 'crumb') =>
+  act(s, { type: 'dockWants', id: 1, dock: dock.id, kind, count });
+const rank = (s, dock, n) => act(s, { type: 'dockRank', id: 1, dock: dock.id, rank: n });
+const sweepUp = (s, spot, metres) => {
   for (let id = 0; id < s.world.count; id++)
-    if (metresBetween(s.world, id, spot) < ROBOT.radius[1] + 20) s.world.remaining[id] = 0;
+    if (metresBetween(s.world, id, spot) < metres) s.world.remaining[id] = 0;
+};
+
+test('docks that ask for Crumbs fill first, and share a shortage by what they asked for', () => {
+  const s = setup({ far: true });
+  const plain = put(s, 'dock');
+  add(s, 'crumb', 3);
+  run(s, 5);
+  assert.equal(crewOf(s, plain), 3);
+  const big = put(s, 'dock', away(s, 400), 2),
+    small = put(s, 'dock', away(s, 400, away(s, 400)), 2);
+  ask(s, big, 10);
+  ask(s, small, 5);
+  add(s, 'crumb', 6);
+  run(s, 5);
+  // Nine for fifteen places. The dock that asked for none has lent all of its own.
+  assert.deepEqual([crewOf(s, plain), crewOf(s, big), crewOf(s, small)], [0, 6, 3]);
+  const { kinds, docks } = fleetView(s);
+  assert.equal(kinds.crumb.short, 6);
+  assert.deepEqual(docks[1].asks.crumb.wanted, 10);
+  // Nobody is sent back and forth once that is settled.
+  const posts = s.colony.robots.map(r => r.dock);
   run(s, 60);
-  assert.equal(crew(second), 3);
-  assert.throws(() => call({ from: second.id }), /how many/);
-  assert.throws(() => call({ count: 0 }), /how many/);
-  call({ count: 50 });
-  assert.equal(crew(second), 8);
-  assert.throws(() => call({ count: 1 }), /full|no Crumbs/);
+  assert.deepEqual(
+    s.colony.robots.map(r => r.dock),
+    posts,
+  );
+  // The rest arrive, and then the dock with no number gets what is left.
+  add(s, 'crumb', 8);
+  run(s, 5);
+  assert.deepEqual([crewOf(s, plain), crewOf(s, big), crewOf(s, small)], [2, 10, 5]);
+  assert.equal(fleetView(s).kinds.crumb.short, 0);
+});
+
+test('an urgent dock takes from a less urgent one, and equal docks never take from each other', () => {
+  const s = setup({ far: true });
+  const first = put(s, 'dock'),
+    second = put(s, 'dock', away(s, 300));
+  ask(s, first, 6);
+  add(s, 'crumb', 6);
+  run(s, 5);
+  ask(s, second, 4);
+  run(s, 20);
+  assert.deepEqual([crewOf(s, first), crewOf(s, second)], [6, 0]);
+  rank(s, second, 2);
+  run(s, 3);
+  assert.deepEqual([crewOf(s, first), crewOf(s, second)], [2, 4]);
+  run(s, 30);
+  assert.deepEqual([crewOf(s, first), crewOf(s, second)], [2, 4]);
+  rank(s, second, 1);
+  assert.equal(second.rank, undefined);
+  for (const bad of [-1, 3, 'high']) assert.throws(() => rank(s, second, bad), /priority/);
+  for (const bad of [-1, 1.5, 'two']) assert.throws(() => ask(s, second, bad), /how many/);
+  // A dock can only ask for as many as it has slots.
+  ask(s, second, 50);
+  assert.equal(second.wanted.crumb, slotsOf(s.colony, second));
+  ask(s, second, 0);
+  assert.equal(second.wanted, undefined);
+});
+
+test('a dock with a clean area lends its Crumbs out, and gets them back when dust returns', () => {
+  const s = setup({ far: true });
+  const first = put(s, 'dock'),
+    second = put(s, 'dock', away(s, 900));
+  s.world.biome.fill(1);
+  ask(s, first, 5);
+  ask(s, second, 5);
+  rank(s, first, 2);
+  add(s, 'crumb', 5);
+  run(s, 5);
+  assert.deepEqual([crewOf(s, first), crewOf(s, second)], [5, 0]);
+  const dust = s.world.remaining.slice();
+  sweepUp(s, home, ROBOT.radius[1] + 20);
+  run(s, 40);
+  assert.deepEqual([crewOf(s, first), crewOf(s, second)], [0, 5]);
+  const [row] = fleetView(s).docks;
+  assert.deepEqual([row.asks.crumb.wanted, row.asks.crumb.need], [5, 0]);
+  s.world.remaining.set(dust);
+  run(s, 30);
+  assert.deepEqual([crewOf(s, first), crewOf(s, second)], [5, 0]);
+});
+
+test('a Crumb that is sent away empties its tank at the dock it is leaving', async () => {
+  const s = setup({ far: true });
+  const first = put(s, 'dock'),
+    second = put(s, 'dock', away(s, 500));
+  add(s, 'crumb', 4);
+  for (let i = 0; i < 120 && !s.colony.robots.some(r => r.tank > 0); i++) run(s, 1);
+  first.output = {};
+  ask(s, second, 4);
+  run(s, 2);
+  assert.equal(crewOf(s, second), 4);
+  assert.ok(s.colony.robots.some(r => r.leaving === first.id));
+  // It survives a save in the middle of the move.
+  const saved = restoreState(await compress(snapshotState(s)));
+  assert.ok((await saved).colony.robots.some(r => r.leaving === first.id));
+  run(s, 90);
+  assert.ok(mass(first.output) > 0);
+  assert.ok(s.colony.robots.every(r => r.leaving === undefined));
+});
+
+test('a dock can ask for Mother Mops, which then work around it without using its slots', () => {
+  const s = setup({ far: true, level: 2 });
+  const spot = away(s, 900);
+  const dock = put(s, 'dock', spot, 3);
+  const catcher = put(s, 'receiver', away(s, 60, spot), 3);
+  const far = put(s, 'receiver', home, 3);
+  const empty = () => (catcher.output = far.output = {});
+  const mops = add(s, 'mop', 5);
+  add(s, 'crumb', 20);
+  run(s, 20, empty);
+  assert.ok(mops.every(r => r.dock === null));
+  ask(s, dock, 3, 'mop');
+  run(s, 200, empty);
+  assert.equal(crewOf(s, dock, 'mop'), 3);
+  assert.equal(crewOf(s, dock), slotsOf(s.colony, dock));
+  for (const r of mops.filter(r => r.dock === dock.id))
+    assert.ok(metresBetween(s.world, r.at, spot) < areaOf(dock, 'mop') + 20);
+  // Asking for fewer lets the others roam again at once.
+  ask(s, dock, 1, 'mop');
+  assert.equal(crewOf(s, dock, 'mop'), 1);
+  // So does running out of dust.
+  sweepUp(s, spot, areaOf(dock, 'mop') + 30);
+  run(s, 60, empty);
+  assert.equal(crewOf(s, dock, 'mop'), 0);
+});
+
+test('Orbital sweepers without a satellite are never sent to a dock', () => {
+  const s = setup({ far: true, level: 4 });
+  const dock = put(s, 'dock', home, 5);
+  put(s, 'receiver', home, 5);
+  add(s, 'orbital', 4);
+  ask(s, dock, 4, 'orbital');
+  run(s, 3);
+  assert.equal(crewOf(s, dock, 'orbital'), 0);
+  s.colony.satellites = 1;
+  run(s, 3);
+  assert.equal(crewOf(s, dock, 'orbital'), 2);
+});
+
+test('a dock that was told to keep its crew now asks for that many', () => {
+  const s = setup({ far: true });
+  const dock = put(s, 'dock');
+  add(s, 'crumb', 3);
+  run(s, 5);
+  dock.stay = true;
+  initRobots(s);
+  assert.deepEqual(dock.wanted, { crumb: 3 });
+  assert.equal('stay' in dock, false);
+});
+
+test('robots fire at receivers, which catch more than hoppers but not without end', () => {
+  const s = setup({ far: true, level: 4 });
+  const catcher = put(s, 'receiver', home, 3);
+  add(s, 'mop', 60, 5);
+  let caught = 0;
+  const empty = () => {
+    caught += mass(catcher.output);
+    catcher.output = {};
+  };
+  run(s, 60, empty);
+  caught = 0;
+  run(s, 60, empty);
+  const most = ROBOT.catches.receiver[3] * ROBOTS.mop.shot;
+  assert.ok(caught > ROBOT.catches.hopper[3] * ROBOTS.mop.shot && caught <= most * 1.1, `${caught} kg`);
+});
+
+test('robots can be bought far from a base with the robot controller in hand', () => {
+  const s = setup({ far: true });
+  Object.assign(s.colony.hub, { brick: 999, red: 999, salvage: 99 });
+  const buy = () => act(s, { type: 'buyRobot', id: 1, kind: 'crumb' });
+  assert.throws(buy, /Go back/);
+  const [player] = s.players;
+  player.owned.push(CONTROLLER);
+  player.hotbar[player.slot] = CONTROLLER;
+  player.tool = CONTROLLER;
+  buy();
+  assert.equal(s.colony.robots.length, 1);
+  assert.throws(() => act(s, { type: 'project', id: 1 }), /Go back/);
+});
+
+test('the controller is told about robots far from the contractor', () => {
+  const s = setup({ far: true });
+  const dock = put(s, 'dock');
+  add(s, 'crumb', 4);
+  run(s, 20);
+  const report = robotReporter();
+  assert.equal(report(s, s.players[0]), null);
+  const p = direction(s.world, home);
+  assert.equal(report(s, s.players[0], { p, reach: 400, dock: null }).near.length, 4);
+  // Looking away forgets them, unless they belong to the dock that was picked.
+  const other = { p: direction(s.world, antipode), reach: 100 };
+  assert.equal(report(s, s.players[0], { ...other, dock: dock.id })?.gone.length ?? 0, 0);
+  assert.equal(report(s, s.players[0]).gone.length, 4);
 });

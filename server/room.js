@@ -4,6 +4,7 @@ import { COOP } from '../src/data/coop.js';
 import { LANDING } from '../src/data/landing.js';
 import { FREE_EMOTES } from '../src/data/emotes.js';
 import { TOOLS } from '../src/data/kit.js';
+import { OVERHEAD } from '../src/data/interface.js';
 import { PLAIN } from '../src/data/skins.js';
 import { encodeChanges, fingerprint, frame } from '../src/net/protocol.js';
 import { gzip, snapshotState, snapshotWorld } from '../src/save/pack.js';
@@ -18,7 +19,7 @@ const COMMANDS = new Set(
     'brew bed ride slot drive store take select equip unequip moveItem pack drop pickUp upgradeBag ' +
     'advance research upgradeKit project pauseItem recallVehicle ' +
     'build route remove move copy paste configure upgrade link ' +
-    'buyRobot upgradeFleet fleetAuto moveCrew dockDusts dockStay bringCrew name paint flyHome home seen heard emote join'
+    'buyRobot upgradeFleet fleetAuto moveCrew dockDusts dockWants dockRank name paint flyHome home seen heard emote join'
   ).split(' '),
 );
 
@@ -35,6 +36,22 @@ function cleanInput(raw) {
   };
   for (const key of HELD) input[key] = raw?.[key] === true;
   return input;
+}
+
+// What a screen is reading: a building, the achievements, or the robots from above.
+function cleanWatch(watch) {
+  if (Number.isInteger(watch) || watch === 'achievements') return watch;
+  const scene = watch?.robots;
+  if (!Array.isArray(scene?.p) || scene.p.length !== 3 || !scene.p.every(Number.isFinite)) return undefined;
+  const size = Math.hypot(...scene.p);
+  if (!(size > 0)) return undefined;
+  return {
+    robots: {
+      p: scene.p.map(n => n / size),
+      reach: Math.max(0, number(scene.reach, OVERHEAD.reach)),
+      dock: Number.isInteger(scene.dock) ? scene.dock : null,
+    },
+  };
 }
 
 // What the others can see of a contractor. Their backpack is their own business.
@@ -280,7 +297,7 @@ export class Room {
     if (!Array.isArray(steps)) return;
     // Watching a story scene. The others don't see them standing about meanwhile.
     client.away = away === true;
-    client.watch = Number.isInteger(watch) || watch === 'achievements' ? watch : undefined;
+    client.watch = cleanWatch(watch);
     for (const { seq, ticks, input } of steps.slice(0, COOP.maxQueue)) {
       if (!Number.isInteger(seq) || seq <= (client.queue.at(-1)?.seq ?? client.ack.seq)) continue;
       if (!Number.isInteger(ticks) || ticks < 0 || ticks > COOP.maxQueue) continue;

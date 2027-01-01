@@ -172,7 +172,7 @@ test('all kit and blueprints unlock in order; Mk upgrades are separate purchases
   }
   assert.deepEqual(
     player.owned.toSorted((a, b) => a - b),
-    Array.from({ length: 26 }, (_, i) => i),
+    Array.from({ length: 27 }, (_, i) => i),
   );
   assert.deepEqual(player.abilities.toSorted(), KIT.modules.toSorted());
   assert.ok(player.modules.length <= colony.level);

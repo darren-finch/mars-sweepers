@@ -233,6 +233,18 @@ export const FEEDS = {
   walk: 4, // Metres before the fade is worked out again.
 };
 
+// What the robot controller draws over the ground.
+export const CREW_LINES = {
+  mark: 15, // Pixels across a robot's mark.
+  others: 0.45, // How bright the marks of other docks' robots are.
+  wide: 0.005, // How wide a line is, for the height of the camera.
+  arch: 0.06, // How high the middle rises, for the length.
+  archMost: 40,
+  opacity: 0.8,
+  area: 0.4, // The circle around what Crumbs can reach.
+  sides: 96,
+};
+
 // The small shape of the ground, in metres: how wide each kind of hollow is and how deep.
 export const BUMPS = {
   wide: 6.5,

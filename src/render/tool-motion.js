@@ -196,6 +196,22 @@ const MOVES = {
     const since = s.time % WORKS.trend;
     part('trend').scale.x = calm ? 1 : max(0.02, smooth(0, WORKS.trend * 0.6, since));
   },
+  26({ part }, s) {
+    // Lifted to be looked at, like the monitor, with a thumb on each stick.
+    const read = smooth(0.15, 0.7, s.drawn) * (1 - 0.75 * s.walking);
+    s.hand.y = 0.1 * read;
+    s.hand.x = -0.07 * read;
+    s.hand.tip = 0.06 * read;
+    part('aerial').position.y = -0.07 * (1 - smooth(0.5, 0.95, s.drawn));
+    part('stickL').rotation.set(0.3 * sin(s.time * 1.3) * read, 0.3 * sin(s.time * 0.9) * read, 0);
+    part('stickR').rotation.set(0.25 * sin(s.time * 0.8 + 2) * read, 0.3 * sin(s.time * 1.1 + 1) * read, 0);
+    for (let k = 0; k < 4; k++)
+      part(`robot${k}`).position.set(
+        0.008 * sin(s.time * (0.6 + 0.1 * k) + k * 2),
+        0.007 * sin(s.time * (0.5 + 0.13 * k) + k),
+        0,
+      );
+  },
   25({ part }, s) {
     const open = smooth(0.35, 1, s.drawn);
     part('wingL').rotation.z = -2.2 * (1 - open);

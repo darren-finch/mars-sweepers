@@ -1,4 +1,4 @@
-// Every number about robots, their docks and the hoppers that catch for them.
+// Every number about robots, their docks and the places that catch for them.
 
 // rate is kg a second on dust of the robot's own tier. lane is how wide a strip it
 // sweeps, in metres. Robots that fire capsules have a shot size and a range.
@@ -18,7 +18,7 @@ export const ROBOTS = {
   mop: {
     name: 'Mother Mop',
     plural: 'Mother Mops',
-    description: 'Sweeps wide strips without stopping and fires the dust to a hopper Mk.3 or better.',
+    description: 'Sweeps wide strips without stopping and fires the dust to a receiver.',
     mk: 3,
     advancement: 'mop',
     rate: 25,
@@ -85,6 +85,14 @@ export const ROBOT = {
   slots: [0, 8, 12, 16, 20, 24],
   buffer: [0, 2000, 4000, 8000, 15000, 30000],
   radius: [0, 300, 330, 360, 400, 450],
+  // How much further each kind works from the dock that asked for it than Crumbs do.
+  spread: { crumb: 1, mop: 2, orbital: 5 },
+  // The most robots of one kind a dock can ask for, if its slots do not say less.
+  mostWanted: 99,
+  // How many robots may be sent to docks that asked for them in one go, every second.
+  postings: 8,
+  // Seconds between counts of the regions left in the wide area of a bigger robot.
+  survey: 30,
   unloadSeconds: 3,
   // Where robots wait: metres from the middle of their dock, by kind, or from a hub.
   park: { crumb: 2.9, mop: 6.5, orbital: 9 },
@@ -95,11 +103,12 @@ export const ROBOT = {
   patches: 24,
   // However strong it is, a robot spends at least this long over a region, in seconds.
   leastSweep: 1,
-  // Hoppers, by Mk: capsules caught in a minute. Below Mk.3 they catch nothing.
-  catches: [0, 0, 0, 40, 60, 90],
+  // Capsules caught in a minute, by Mk. Hoppers below Mk.3 catch nothing. The limit on a
+  // receiver is for robots and vehicles: launchers have a limit of their own.
+  catches: { hopper: [0, 0, 0, 40, 60, 90], receiver: [0, 0, 60, 90, 140, 200] },
   // A robot that fires capsules keeps this many when nothing can take them.
   hold: 10,
-  // How fast it works with no hopper to fire at.
+  // How fast it works with nowhere to fire at.
   stranded: 0.1,
   rangeMk: 0.2,
   rangeResearch: 0.05,

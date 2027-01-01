@@ -1,9 +1,8 @@
 import { PLANETS, BIOMES } from '../data/planet.js';
 import { LANDING } from '../data/landing.js';
 import { FACTORY, goods, ITEMS, RECIPES } from '../data/factory.js';
-import { HAMMER, KIT, MONITOR, TOOLS, VEHICLES } from '../data/kit.js';
+import { CONTROLLER, HAMMER, KIT, MONITOR, TOOLS, VEHICLES } from '../data/kit.js';
 import { ADVANCEMENTS } from '../data/progression.js';
-import { ROBOT } from '../data/robots.js';
 import { STATIONS } from '../data/scenery.js';
 import { BRIEFING, chat, FIRST_GOAL, LINES, WELCOME } from '../data/story.js';
 import { TUTORIAL } from '../data/tutorial.js';
@@ -43,6 +42,8 @@ import { FREE_EMOTES, WHEEL_SLOTS } from '../data/emotes.js';
 import { joinable } from '../sim/emotes.js';
 import { createTitleSettings } from './title-settings.js';
 import { createOverhead } from './overhead.js';
+import { createRobotController } from './robot-controller.js';
+import { catchRate } from '../sim/robots.js';
 import { createSurvey, dustPercent } from './survey.js';
 
 const get = id => document.getElementById(id);
@@ -197,6 +198,7 @@ export function createUI({
     controls: createControlsPanel({ send: command, close, site: () => controlSite }),
     transit: createTransitPanel({ send: command, close }),
     overhead: createOverhead({ send: command, close, view, feedback }),
+    controller: createRobotController({ send: command, close, view, feedback }),
     records: createRecords({ send: command, close, watch: () => startStory('home', latest), profile }),
   };
   useKitPictures(kitPicture);
@@ -578,8 +580,8 @@ export function createUI({
         panel('build');
         return true;
       }
-      if (player().tool !== MONITOR) return false;
-      panel('monitor');
+      if (![MONITOR, CONTROLLER].includes(player().tool)) return false;
+      panel(player().tool === MONITOR ? 'monitor' : 'controller');
       return true;
     },
     driving: () => player().vehicle != null,
@@ -1102,6 +1104,7 @@ export function createUI({
   get('bMove').onclick = () => panel('build', 'move');
   get('bDemolish').onclick = () => panel('build', 'remove');
   get('bMonitor').onclick = () => panel('monitor');
+  get('bController').onclick = () => panel('controller');
   get('bInventory').onclick = () => panel('inventory');
   get('bRecords').onclick = () => panel('records');
   get('bPack').onclick = get('tPack').onclick = pack;
@@ -1134,13 +1137,14 @@ export function createUI({
     if (b.kind === 'hopper')
       return [
         `The hopper holds ${whole(sum(now.output))} of ${count.format(FACTORY.hopperCapacity)} kg.`,
-        ...(ROBOT.catches[b.mk] ? [`It catches ${ROBOT.catches[b.mk]} capsules a minute.`] : []),
+        ...(catchRate(b) ? [`It catches ${catchRate(b)} capsules a minute.`] : []),
       ];
     if (b.kind === 'pad')
       return now.reason
         ? ['This transit pad has no power.', '!Connect it to a powered grid.']
         : ['{interact} Choose where to ride.'];
     lines.push(`{interact} Open the ${name}.`);
+    if (b.kind === 'receiver') lines.push(`It catches ${catchRate(b)} capsules a minute from robots.`);
     if (b.kind === 'ramp')
       lines.push('This ramp tower lifts or lowers one belt by 1 m. Run the belt straight through it.');
     if (b.kind === 'bridge')
@@ -1328,6 +1332,7 @@ export function createUI({
         [['rightClick'], 'Blueprints'],
       );
     else if (player().tool === MONITOR) rows.push([['rightClick'], 'Open the monitor']);
+    else if (player().tool === CONTROLLER) rows.push([['rightClick'], 'Manage robots']);
     else if (kit.mk && !(player().altitude > 1)) rows.push([['leftClick'], 'Sweep']);
     if (!vehicle && player().modules.includes('jets'))
       rows.push(
@@ -1394,11 +1399,12 @@ export function createUI({
         ? 'The tank is full. Unload at a hopper or a base.'
         : 'Hold {run} to lift the brushes and drive faster.';
     if (p.tool === MONITOR) return '{rightClick} Check hub stock and production.';
+    if (p.tool === CONTROLLER) return '{rightClick} See your robots from above and give them orders.';
     if (p.tool === HAMMER) return '{rightClick} Open the blueprints. {move} Move or rotate a building.';
     if (kit.special === 'blower')
       return 'Hold {leftClick} and face a hopper or a base within 60 m. Dust goes there.';
     if (kit.special === 'strike')
-      return 'Aim the orange beam at dusty ground, then {leftClick}. The dust goes to a hopper or base in range.';
+      return 'Aim the orange beam at dusty ground, then {leftClick}. The dust goes to a receiver, a hopper or a base in range.';
     if (!kit.mk && !holdsStack())
       return 'Pick a tool from your hotbar, or open your backpack with {inventory}.';
     if (full) return 'Your tank is full. {pack} Pack the dust into capsules.';
@@ -1512,6 +1518,7 @@ export function createUI({
     const hammerOut = p.tool === HAMMER && p.vehicle == null;
     get('bBelt').hidden = get('bMove').hidden = get('bDemolish').hidden = !hammerOut;
     get('bMonitor').hidden = p.tool !== MONITOR || !!vehicle;
+    get('bController').hidden = p.tool !== CONTROLLER || !!vehicle;
     get('bNight').hidden = !latest.colony.advancements.includes('nightvision');
     get('tPound').hidden = !p.modules.includes('pound');
     const jets = p.modules.includes('jets') && !vehicle;
@@ -1583,6 +1590,7 @@ export function createUI({
     update,
     setOrbit,
     get watching() {
+      if (overlay === 'controller') return stations.controller.watching;
       return overlay === 'records' || guide.counting ? 'achievements' : (site.target ?? look?.id);
     },
     get paused() {

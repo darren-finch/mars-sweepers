@@ -56,7 +56,7 @@ const LAYOUT = {
     name: 'Link launcher',
     verb: 'Choose',
     description:
-      'Click a launcher, then click the receiver or catcher hopper it should fire at. You can walk between the two.',
+      'Click a launcher, then click the receiver it should fire at. A hopper Mk.3 or better works too. You can walk between the two.',
     art: '<path d="M8 50C16 12 48 12 56 50M46 42l10 8 4-12"/>',
   },
   upgrade: {

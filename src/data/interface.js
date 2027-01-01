@@ -91,8 +91,14 @@ export const NAME_LENGTH = 24;
 // The camera over the launcher network. Heights are in metres.
 export const OVERHEAD = {
   start: 90,
+  robots: 150, // Where the robot controller begins.
   lowest: 35,
   highest: 900,
+  turn: 1.6, // Radians a second, with the keys.
+  swing: 0.006, // Radians for each pixel of a drag with the right button.
+  fly: 0.45, // Seconds to fly to a building picked from a list.
+  tap: 46, // Pixels from a building that still count as clicking it.
+  reach: 1500, // The most metres of ground around it whose robots are shown.
   tilt: 0.45, // How far back it stands, as a share of its height.
   pan: 0.8, // Of its height, every second.
   zoom: 0.14, // For each notch of the wheel.

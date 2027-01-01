@@ -78,7 +78,7 @@ This should only happen in exceptional cases. If it does, the player is never st
 
 | Building | Unlocked | What it does |
 |---|---|---|
-| Hopper | Landing | Drop-off point. Hold E to empty every tool and your backpack. A belt carries the goods away. Mk.3 and up catch capsules |
+| Hopper | Landing | Drop-off point. Hold E to empty every tool and your backpack. A belt carries the goods away. Mk.3 and up still catch capsules, more slowly than a receiver |
 | Splitter | Landing | One input, up to three outputs. Each arriving load goes to the next open belt, which stays even over time. Each free output can take its own belt |
 | Merger | Landing | Up to three inputs, one output |
 | Filter splitter | Foundry | Three outputs. The player picks an item and which output it leaves by. Everything else shares the other two |
