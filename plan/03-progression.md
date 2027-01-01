@@ -83,7 +83,7 @@ Costs below are small-planet first-pass numbers. Medium multiplies by 4 and larg
 - Each one costs goods of that level and earlier, and unlocks one thing.
 - Within a level they form a short chain, so there is always one open.
 - Plan 30 later lets world creation pick **Deliveries** (this chain) or **Open kit** (buy any item of the current colony level as soon as the hub holds the goods). Colony projects still raise the level.
-- Testing worlds, from plan 27, let the owner and DEV accounts skip. They can fill the hub, grant the current phase’s tools, and jump to any campaign phase. Contract and Creative stay as they are.
+- Testing worlds, from plan 27, let DEV and TESTER accounts skip. They can fill the hub, grant the current phase’s tools, and jump to any campaign phase. Contract and Creative stay as they are.
 - The research lab holds colony projects, advancements and research. Tool, vehicle and suit-module unlocks are bought in the shop. Both stations open only with E at the hub. There is no remote upgrade panel. See [`plan/archive/13-finish-panels-belts.md`](archive/13-finish-panels-belts.md).
 - **Bold** entries are the level's abilities (see 04-tools-and-vehicles.md). The Grit pick, the first breaker tool, now comes free with Quarry.
 

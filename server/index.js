@@ -14,6 +14,7 @@ import {
   mergeRecord,
   profileView,
   setDeveloperView,
+  testing,
   setWheel,
   wornBy,
 } from './progress.js';
@@ -108,6 +109,7 @@ export async function startCoop({
     name: profile.display_name || who.name,
     skin: wornBy(profile),
     developer: developing(profile),
+    tester: testing(profile),
     emotes: emotesOf(profile),
   });
 

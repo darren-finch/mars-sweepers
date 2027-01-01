@@ -103,7 +103,7 @@ export function startCareer(state, player) {
 }
 
 // Alone, the page says who is playing. A co-op server knows already, and never asks here.
-export function signIn(state, player, { account, skin, developer } = {}) {
+export function signIn(state, player, { account, skin, developer, tester } = {}) {
   if ((player.account ?? null) !== (account ?? null)) {
     settle(state, player);
     delete player.account;
@@ -113,10 +113,12 @@ export function signIn(state, player, { account, skin, developer } = {}) {
   if (!player.account) {
     delete player.skin;
     delete player.dev;
+    delete player.tester;
     return;
   }
   player.skin = Object.hasOwn(SKINS, skin ?? '') ? skin : PLAIN;
   player.dev = !!developer;
+  player.tester = !!tester;
 }
 
 /* Counting */

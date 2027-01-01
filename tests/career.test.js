@@ -154,11 +154,15 @@ test('signing in sets the suit, in a pod too, and signing out takes it off', () 
   g.player.ride = { left: 100 };
   g.sign('ann', { skin: 'lostSock', developer: true });
   assert.deepEqual([g.player.skin, g.player.dev], ['lostSock', true]);
+  g.sign('ann', { skin: 'developer', tester: true });
+  assert.deepEqual([g.player.dev, g.player.tester], [false, true]);
   g.sign('ann', { skin: 'toString' });
   assert.equal(g.player.skin, PLAIN);
   g.player.suit = 'standard';
   g.sign(null);
-  assert.ok(!('account' in g.player) && !('skin' in g.player) && !('dev' in g.player));
+  assert.ok(
+    !('account' in g.player) && !('skin' in g.player) && !('dev' in g.player || 'tester' in g.player),
+  );
   assert.equal(g.player.suit, 'standard');
 });
 

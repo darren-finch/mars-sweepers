@@ -3,7 +3,7 @@
 import { COOP } from '../data/coop.js';
 import { ACCOUNT_ACHIEVEMENTS } from '../data/account.js';
 import { EMOTE_KEYS, EMOTES } from '../data/emotes.js';
-import { SKINS } from '../data/skins.js';
+import { SKINS, tagOf } from '../data/skins.js';
 import { createSkinStage, onSkinPictures, skinPicture } from '../render/skin-preview.js';
 import { moveFocus } from './inventory.js';
 import { cap } from './keycap.js';
@@ -112,7 +112,7 @@ const pages = {
       'name',
       `<form class="crewName"><label for="crewName">Crew name</label>
         <input id="crewName" type="text" name="name" maxlength="${COOP.nameLength}" autocomplete="nickname" required data-focus="crewName" />
-        <p>The crew sees you as <b>${view.developer ? '[DEV] ' : ''}${safe(view.name)}</b>.</p>
+        <p>The crew sees you as <b>${tagOf(view)}${safe(view.name)}</b>.</p>
         <button type="submit" class="main" data-focus="saveName">Save name</button></form>`,
     ],
   ],

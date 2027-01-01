@@ -9,10 +9,15 @@
 --   update public.profiles set is_developer = true
 --   where id = (select id from auth.users where email = 'them@example.com');
 --
--- That gives them the DEV skin, the [DEV] tag, every skin and emote to try, and testing
--- worlds. It gives no access to this database, the servers or the code.
+-- A developer is a full admin of the game: the [DEV] tag, every skin and emote, and testing
+-- worlds. Keep it for yourself and people you trust completely.
 --
--- Set it to false to take it away again. The game notices within about a minute.
+-- To reward a playtester: set is_tester to true instead, in the same way. That gives them the
+-- DEV skin, the [TESTER] tag and testing worlds. They earn everything else by playing.
+--
+-- Neither one gives access to this database, the servers or the code.
+--
+-- Set either to false to take it away again. The game notices within about a minute.
 -- A row appears the first time somebody opens their profile or joins a co-op world,
 -- so ask them to sign in to the game once first.
 
@@ -24,8 +29,9 @@ create table if not exists public.profiles (
 -- Added one by one, so running a newer copy of this file adds whatever is missing.
 alter table public.profiles
   add column if not exists display_name text not null default '',
-  -- Only you change this, by hand. The game never writes it.
+  -- Only you change these two, by hand. The game never writes them.
   add column if not exists is_developer boolean not null default false,
+  add column if not exists is_tester boolean not null default false,
   add column if not exists worn_skin text not null default 'companyWhite',
   -- Kept free for Steam, later.
   add column if not exists steam_id text unique,

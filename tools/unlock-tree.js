@@ -378,7 +378,7 @@ function source(kind, key) {
 const skinRows = Object.entries(SKINS).map(([id, { name, unlock, mystery }]) => {
   shown.add(`skin ${id}`);
   return unlock.kind === 'developer'
-    ? [esc(name), 'Developer accounts only', '']
+    ? [esc(name), 'Developer and tester accounts only', '']
     : [`${esc(name)}${mystery ? ' <em>secret</em>' : ''}`, ...source(unlock.kind, unlock.key)];
 });
 const emoteRows = EMOTE_GROUPS.flatMap(([, keys]) => keys).map(key => {

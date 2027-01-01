@@ -5,9 +5,9 @@ export const CONFIRMED = 'confirmed'; // a real bug
 export const ACCEPTED = 'accepted'; // a suggestion worth doing
 export const NEEDS_IMAGE = 'needs image';
 
-// A DEV account is for more than this many, bugs and suggestions together. The forms and
+// A TESTER account is for more than this many, bugs and suggestions together. The forms and
 // the README say so too.
-export const DEV_OVER = 25;
+export const TESTER_OVER = 25;
 
 const IMAGE = /!\[[^\]]*\]\([^)\s]+|<img\s[^>]*src=|https:\/\/github\.com\/user-attachments\/assets\//i;
 const NOT_APPLICABLE = /^\s*[-*] \[x\] Not applicable/im;
@@ -38,6 +38,6 @@ export function countReports({ bugs = [], suggestions = [] }, { owner = '' } = {
     people.set(id, person);
   }
   return [...people.values()]
-    .map(person => ({ ...person, earned: person.count > DEV_OVER }))
+    .map(person => ({ ...person, earned: person.count > TESTER_OVER }))
     .sort((a, b) => b.count - a.count || a.login.localeCompare(b.login));
 }

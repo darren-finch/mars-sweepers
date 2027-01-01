@@ -103,6 +103,7 @@ export function createProfileStore({ account, servers, session = () => null, onF
         mine.skin = view.worn;
         mine.developer = view.developer;
         mine.mayDevelop = view.mayDevelop;
+        mine.tester = view.tester;
         mine.wheel = view.wheel;
       });
     }
@@ -238,6 +239,10 @@ export function createProfileStore({ account, servers, session = () => null, onF
     // Whether this account is a developer's, whichever way it is looking now.
     get mayDevelop() {
       return !!owner && !!(view ?? memory.of(owner)).mayDevelop;
+    },
+    // A playtester who has earned the tag, the developer skin and testing worlds.
+    get tester() {
+      return !!owner && !!(view ?? memory.of(owner)).tester;
     },
     // Eight emotes to choose from, even before the server has answered. Somebody who has
     // not signed in has the four that everybody gets.

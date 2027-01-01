@@ -33,8 +33,8 @@ const record = more => ({
   mystery: { fiveWeathers: 2 },
   ...more,
 });
-function viewOf(more, { developer = false } = {}) {
-  const profile = { ...emptyProfile({ id: 'a', name: 'Finch' }), is_developer: developer };
+function viewOf(more, { developer = false, tester = false } = {}) {
+  const profile = { ...emptyProfile({ id: 'a', name: 'Finch' }), is_developer: developer, is_tester: tester };
   mergeRecord(profile, record(more));
   settle(profile, 1);
   return profileView(profile);
@@ -56,7 +56,14 @@ test('a player sees 25 skins in order, and a developer sees 26 with theirs first
   assert.ok(own.every(card => card.open && !card.hidden));
 });
 
-test('testing worlds are for developers, until they look as a player', t => {
+test('a tester sees the developer skin first, and the rest as any player does', () => {
+  const cards = skinCards(viewOf({}, { tester: true }));
+  assert.equal(cards[0].name, SKINS.developer.name);
+  assert.ok(cards[0].open && !cards[0].trying);
+  assert.deepEqual(cards.slice(1), skinCards(viewOf()));
+});
+
+test('testing worlds are for testers, and for developers until they look as a player', t => {
   const before = Object.getOwnPropertyDescriptor(globalThis, 'location');
   t.after(() =>
     before
@@ -68,8 +75,15 @@ test('testing worlds are for developers, until they look as a player', t => {
   const developer = { developer: true, mayDevelop: true };
   const asPlayer = { developer: false, mayDevelop: true };
   const player = { developer: false, mayDevelop: false };
+  const tester = { ...player, tester: true };
   at('example.com', '?testing');
-  assert.deepEqual([developer, asPlayer, player, null].map(mayTest), [true, false, false, false]);
+  assert.deepEqual([developer, tester, asPlayer, player, null].map(mayTest), [
+    true,
+    true,
+    false,
+    false,
+    false,
+  ]);
   at('localhost');
   assert.deepEqual([player, null].map(mayTest), [false, false]);
   at('localhost', '?testing');

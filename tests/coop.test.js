@@ -555,6 +555,28 @@ async function until(check, ms = 8000) {
   }
 }
 
+test('a tester wears the developer skin and a tag, and nothing they have not earned', async t => {
+  const row = { ...emptyProfile({ id: 'guest:cy', name: 'Cy' }), is_tester: true, worn_skin: DEVELOPER };
+  const profiles = createProfiles({ guests: true, rows: [row] });
+  const { server, ask, enter } = await site(t, { guests: true, profiles });
+  const { data: world } = await ask('POST', '/worlds', 'Ada', { size: 0 });
+  const ada = await enter('Ada', world.code);
+  const cy = await enter('Cy', world.code);
+  await until(() => ada.players.length === 2);
+  const { skin, dev, tester } = ada.players[1];
+  assert.deepEqual([skin, dev, tester], [DEVELOPER, false, true]);
+  assert.match(await cy.ask('skin', { key: 'largeLegend' }), /locked/);
+  assert.match(await cy.ask('view', { developer: true }), /Only developers/);
+  assert.equal((await ask('POST', '/profile', 'Ada', { is_tester: true })).status, 400);
+  const { room } = [...server.rooms.values()][0].live;
+  assert.ok(room.everyone.some(player => player.tester));
+  for (const { blob } of room.save().players)
+    assert.ok(!('tester' in JSON.parse(await blob.text())), 'the world does not keep the tag');
+  ada.socket.close();
+  cy.socket.close();
+  await until(() => !room.size);
+});
+
 test('skins, names and achievements reach the crew and the account', async t => {
   const dev = { ...emptyProfile({ id: 'guest:bo', name: 'Bo' }), is_developer: true, worn_skin: DEVELOPER };
   const profiles = createProfiles({ guests: true, rows: [dev] });

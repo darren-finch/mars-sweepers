@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { calm } from '../core/util.js';
 import { TOOLS, VEHICLES } from '../data/kit.js';
+import { tagOf } from '../data/skins.js';
 import { climbHeight } from '../sim/collide.js';
 import { walkingHeight } from '../world/surface.js';
 import { drive, vehicle } from './equipment.js';
@@ -14,12 +15,15 @@ import { createHologram, createLine } from './suit-art.js';
 import { outfitOf, wearing } from './suits.js';
 
 const NAME_COLOUR = '#ffd9a0';
-const DEV = '[DEV] ';
 const DEV_COLOUR = '#b9f24a';
+const TESTER_COLOUR = '#7cc8ff';
 const LAMPLIT = 'superSenior'; // The one skin with a lamp on its name.
 const LAMP = 1.3; // The lamp's glow, compared with the height of a tag.
 const EASE = 14; // How quickly a contractor glides to where the server put them.
 const JUMP = 12; // Metres. Further than this is travel, not walking.
+
+const markOf = ({ dev, tester }) => tagOf({ developer: dev, tester });
+const colourOf = ({ dev, tester }) => (dev ? DEV_COLOUR : tester ? TESTER_COLOUR : NAME_COLOUR);
 
 // A soft gold lamp at the left end of a name. It shares the tag's place in the world and
 // is pushed aside on the screen, so it stays put from every side.
@@ -41,12 +45,12 @@ function tagLamp() {
   return lamp;
 }
 
-export function nameTag(name, { dev = false, lamp = false } = {}) {
+export function nameTag(name, { dev = false, tester = false, lamp = false } = {}) {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   const font = '700 44px "Barlow Condensed", sans-serif';
   ctx.font = font;
-  const mark = dev ? DEV : '';
+  const mark = markOf({ dev, tester });
   const start = 22 + (lamp ? 44 : 0);
   const long = ctx.measureText(mark).width;
   canvas.width = Math.ceil(start + long + ctx.measureText(name).width) + 22;
@@ -57,7 +61,7 @@ export function nameTag(name, { dev = false, lamp = false } = {}) {
   ctx.roundRect(0, 0, canvas.width, canvas.height, 28);
   ctx.fill();
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = DEV_COLOUR;
+  ctx.fillStyle = colourOf({ dev, tester });
   ctx.fillText(mark, start, 34);
   ctx.fillStyle = NAME_COLOUR;
   ctx.fillText(name, start + long, 34);
@@ -70,7 +74,7 @@ export function nameTag(name, { dev = false, lamp = false } = {}) {
 }
 
 // Everything that needs a new model or a new tag when it changes.
-const dressOf = player => [outfitOf(player), player.name, !!player.dev, !!player.jets].join('\n');
+const dressOf = player => [outfitOf(player), markOf(player), player.name, !!player.jets].join('\n');
 
 export function createCrew(world, root, pins) {
   const group = new T.Group();
@@ -91,7 +95,7 @@ export function createCrew(world, root, pins) {
     const flames = player.jets ? jetFlames() : null;
     if (flames) figure.joints.torso.add(flames);
     body.add(figure, hand);
-    const tag = nameTag(player.name, { dev: player.dev, lamp: outfit === LAMPLIT });
+    const tag = nameTag(player.name, { dev: player.dev, tester: player.tester, lamp: outfit === LAMPLIT });
     const whole = new T.Group();
     whole.add(body, tag);
     const { lamp } = tag.userData;
@@ -99,9 +103,9 @@ export function createCrew(world, root, pins) {
     group.add(whole);
     const id = player.id;
     const now = state => state.players.find((p, i) => i && p.id === id);
-    const colour = player.dev ? DEV_COLOUR : NAME_COLOUR;
+    const colour = colourOf(player);
     const unpins = [
-      pins.add((player.dev ? DEV : '') + player.name, state => now(state)?.p ?? null, colour, true),
+      pins.add(markOf(player) + player.name, state => now(state)?.p ?? null, colour, true),
       pins.add(
         `${player.name}’s waypoint`,
         state => waypointOf(world, now(state) ?? {}),

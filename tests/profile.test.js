@@ -221,6 +221,30 @@ test('a developer can look at the game as a player, and go back', () => {
   assert.deepEqual(profileView(profile), full);
 });
 
+test('a tester gets the developer skin and a tag, and earns the rest', () => {
+  const profile = account([record({ kg: 2 })]);
+  settle(profile, 1);
+  const plain = profileView(profile);
+  profile.is_tester = true;
+  const view = profileView(profile);
+  assert.deepEqual([view.tester, view.developer, view.mayDevelop], [true, false, false]);
+  assert.ok(mayWear(profile, DEVELOPER));
+  // Nothing else is any different, down to the secrets.
+  const skins = plain.skins.map(row => (row.key === DEVELOPER ? { ...row, open: true } : row));
+  assert.deepEqual(view, { ...plain, tester: true, skins });
+  assert.throws(() => setDeveloperView(profile, true), /Only developers/);
+
+  // A developer with both flags is a developer, and as a player is only a player.
+  profile.is_developer = true;
+  assert.deepEqual([profileView(profile).developer, profileView(profile).tester], [true, false]);
+  setDeveloperView(profile, false);
+  assert.deepEqual(profileView(profile), { ...plain, mayDevelop: true });
+
+  profile.is_developer = profile.is_tester = false;
+  profile.worn_skin = DEVELOPER;
+  assert.equal(wornBy(profile), PLAIN, 'taken away again');
+});
+
 test('sending a report twice, or late, changes nothing', () => {
   const early = record({ run: 'a', kg: 5, dusts: [1], earned: ['lap'], mystery: { quietSol: 10 } });
   const late = record({ run: 'a', kg: 9, seconds: 4, dusts: [2], earned: ['crumb'], senior: 1 });
@@ -294,6 +318,7 @@ test('the page gets the whole account in one shape', () => {
     'name',
     'developer',
     'mayDevelop',
+    'tester',
     'worn',
     'stats',
     'deeds',
@@ -404,10 +429,11 @@ test('a profile is opened once and written only when something changed', async t
   assert.equal(writes(), before, 'nothing new, nothing written');
 
   // The owner ticks the box by hand. No write from here may ever untick it.
-  row.is_developer = true;
+  row.is_developer = row.is_tester = true;
   const { profile } = await store.change(ada, profile => (profile.worn_skin = 'largeLegend'));
-  assert.ok(profile.is_developer);
-  for (const { body } of service.seen) assert.ok(!body || !('is_developer' in body || 'steam_id' in body));
+  assert.ok(profile.is_developer && profile.is_tester);
+  for (const { body } of service.seen)
+    assert.ok(!body || !['is_developer', 'is_tester', 'steam_id'].some(key => key in body));
 });
 
 test('two servers changing one profile both get their way', async t => {

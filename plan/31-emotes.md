@@ -220,7 +220,7 @@ Someone who joins halfway through sees the emote from the right moment, because 
 
 - Not in vehicles, in the air, in story scenes, or while building.
 - Signed out, the first four are on the wheel and work in single player. The other 26 need an account, as skins do.
-- Developer accounts can play all 30 without earning them.
+- Developer accounts can play all 30 without earning them. Tester accounts earn them like anyone else.
 - Creative and testing worlds still earn nothing, but every emote the account owns works there.
 - Four contractors emoting together stay inside the frame budget. Emotes do no work when nobody is playing one.
 

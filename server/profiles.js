@@ -106,7 +106,7 @@ function toProfile(row) {
   for (const key of Object.keys(empty)) if (row[key] != null) empty[key] = row[key];
   return empty;
 }
-// Never is_developer or steam_id: those belong to the owner, who sets them by hand.
+// Never is_developer, is_tester or steam_id: those belong to the owner, who sets them by hand.
 const written = ({ display_name, worn_skin, stats, earned, worlds }) => ({
   display_name,
   worn_skin: worn_skin || PLAIN,

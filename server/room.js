@@ -76,6 +76,7 @@ function seen(client, owner) {
     suit: player.suit,
     skin: player.skin,
     dev: player.dev,
+    tester: player.tester,
     emote: player.emote,
     waypoint: player.waypoint ?? null,
     away: !!client.away,
@@ -142,7 +143,10 @@ export class Room {
   }
 
   // send(frame) delivers bytes to one browser. close(reason) hangs up on it.
-  async join({ account, name, skin = PLAIN, developer = false, emotes = FREE_EMOTES }, { send, close }) {
+  async join(
+    { account, name, skin = PLAIN, developer = false, tester = false, emotes = FREE_EMOTES },
+    { send, close },
+  ) {
     const old = this.clientOf(account);
     if (old) {
       this.leave(old);
@@ -162,7 +166,7 @@ export class Room {
       index >= 0
         ? this.absent.splice(index, 1)[0]
         : { id: 1 + Math.max(0, ...this.everyone.map(p => p.id)), account };
-    Object.assign(player, { account, name, skin, dev: !!developer });
+    Object.assign(player, { account, name, skin, dev: !!developer, tester: !!tester });
     enlist(state, player);
     const client = {
       player,
@@ -237,10 +241,10 @@ export class Room {
   }
 
   // Shows a changed profile to everyone on the next beat.
-  dress(account, { name, skin, developer, emotes = FREE_EMOTES }) {
+  dress(account, { name, skin, developer, tester, emotes = FREE_EMOTES }) {
     const client = this.clientOf(account);
     if (!client) return;
-    Object.assign(client.player, { name, skin, dev: !!developer });
+    Object.assign(client.player, { name, skin, dev: !!developer, tester: !!tester });
     client.emotes = emotes;
     client.hurry = true;
   }
@@ -455,8 +459,8 @@ export class Room {
   }
 
   save() {
-    // Skins and developer tags belong to the account, not to this world.
-    const players = this.everyone.map(({ skin, dev, emote, ...player }) => player);
+    // Skins and tags belong to the account, not to this world.
+    const players = this.everyone.map(({ skin, dev, tester, emote, ...player }) => player);
     return snapshotState({ ...this.state, players });
   }
 }

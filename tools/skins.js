@@ -305,6 +305,7 @@ const inWorld = await page.evaluate(async only => {
       state.players.push({
         ...player,
         ...{ id: 90 + i, name: ['Pat', 'Robin', 'Sam', 'Alex'][i], skin: key, dev: key === 'developer' },
+        tester: key === 'quarryGrit', // To see that tag as well.
         ...{ p, forward: player.forward.map(v => -v), altitude: 0, tool: i, pitch: 0, vehicle: null },
       });
     });

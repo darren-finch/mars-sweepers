@@ -1,5 +1,13 @@
 # Changelog
 
+## 1 January 2027: TESTER accounts, separate from DEV
+
+- **TESTER accounts:** more than 25 confirmed bugs and accepted suggestions now earn a TESTER account. It gives a `[TESTER]` tag, the DEV skin and testing worlds. Testers earn every other skin and emote by playing, and secrets stay hidden from them.
+- **DEV accounts** are full admins, for the owner and people they trust completely. They keep every skin and emote, and the Developer or Player switch.
+- **GitHub:** both forms, the README and the two labels say so. Nobody had earned an account under the old wording.
+- **Database:** run `infra/supabase/profiles.sql` again to add the `is_tester` column. Until then the game works as before, with no testers. No change to saves or the co-op protocol number.
+- Tested: 548 unit tests, three of them new, the co-op check, and photographs of both name tags. Not played in the Windows app or with a real tester account.
+
 ## 1 January 2027: DEV accounts for playtesters, and a player’s view for developers
 
 - **Developer or Player:** developers have a switch at the top of the Profile page. As a player, the whole game is what any player gets: no `[DEV]` tag, locked skins and emotes, hidden secrets and no testing worlds. The crew sees the same. Switching back restores the skin and the emote wheel. The choice stays with the account.

@@ -51,7 +51,7 @@ function deedText(kind, deed) {
 // The one that opens a skin.
 export function unlockOf(key) {
   const { kind, key: deed } = SKINS[key].unlock;
-  if (kind === 'developer') return { name: '', rule: 'Only for developers.' };
+  if (kind === 'developer') return { name: '', rule: 'Only for developers and testers.' };
   return deedText(kind, deed);
 }
 
@@ -76,9 +76,10 @@ export function skinCards(view, worn = view.worn) {
       unlock: earned ? null : unlockOf(key),
     };
   });
-  const own = cards.filter(({ index }) => SKIN_KEYS[index] === DEVELOPER);
+  // Nobody is told about the developer skin until it is theirs.
+  const own = cards.filter(({ index, open }) => open && SKIN_KEYS[index] === DEVELOPER);
   const rest = cards.filter(({ index }) => SKIN_KEYS[index] !== DEVELOPER);
-  return view.developer ? [...own, ...rest] : rest;
+  return [...own, ...rest];
 }
 
 /* Emotes */

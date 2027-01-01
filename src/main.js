@@ -212,6 +212,7 @@ async function signOn(afresh = false) {
     account: profile?.id ?? null,
     skin: profile?.skin ?? null,
     developer: !!profile?.developer,
+    tester: !!profile?.tester,
   };
   if (!afresh && JSON.stringify(who) === signedOnAs) return;
   signedOnAs = JSON.stringify(who);

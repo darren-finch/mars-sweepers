@@ -8,7 +8,7 @@ import { LANDING } from '../src/data/landing.js';
 import { EMOTES, EMOTE_KEYS, FREE_EMOTES, WHEEL_SLOTS } from '../src/data/emotes.js';
 import { PERCENT } from '../src/data/percent.js';
 import { BIOMES, PLANETS } from '../src/data/planet.js';
-import { PLAIN, SKINS } from '../src/data/skins.js';
+import { DEVELOPER, PLAIN, SKINS } from '../src/data/skins.js';
 
 const RUN = /^[\w-]{1,64}$/;
 const has = (map, key) => Object.hasOwn(map, key);
@@ -39,6 +39,7 @@ export function emptyProfile({ id, name = '' }) {
     id,
     display_name: name,
     is_developer: false,
+    is_tester: false,
     worn_skin: PLAIN,
     steam_id: null,
     stats: {},
@@ -56,6 +57,11 @@ export function setDeveloperView(profile, on) {
   if (on) delete profile.stats.playerView;
   else profile.stats.playerView = true;
 }
+// Playtesters who have earned it. They get a tag, the developer skin and testing worlds,
+// and earn everything else as any player does. Anything that runs the game must ask
+// `developing`, never this. A developer's account is never a tester's as well, so a
+// player's view stays a player's.
+export const testing = profile => !!profile.is_tester && !profile.is_developer;
 
 /* World records */
 
@@ -253,7 +259,9 @@ function unlocked(profile, key) {
 }
 
 export const mayWear = (profile, key) =>
-  typeof key === 'string' && has(SKINS, key) && (developing(profile) || unlocked(profile, key));
+  typeof key === 'string' &&
+  has(SKINS, key) &&
+  (developing(profile) || unlocked(profile, key) || (key === DEVELOPER && testing(profile)));
 
 export const wornBy = profile => (mayWear(profile, profile.worn_skin) ? profile.worn_skin : PLAIN);
 
@@ -267,6 +275,7 @@ export function profileView(profile) {
     developer: developing(profile),
     // Whether there is a developer's view to go back to.
     mayDevelop: !!profile.is_developer,
+    tester: testing(profile),
     worn: wornBy(profile),
     stats: totalsOf(profile),
     deeds: ACCOUNT_ACHIEVEMENTS.map(row => {

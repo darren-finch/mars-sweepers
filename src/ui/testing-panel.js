@@ -5,10 +5,11 @@ import { homebound } from '../sim/bases.js';
 import { nextUnlock, phaseIndex } from '../sim/testing.js';
 
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'];
-// Developers may, unless they are looking at the game as a player. For work on this computer,
+// Testers may, and developers unless they are looking at the game as a player. For work on this computer,
 // ?testing in the address does it without an account.
 export function mayTest(profile) {
   if (profile?.mayDevelop || profile?.developer) return profile.developer;
+  if (profile?.tester) return true;
   return LOCAL.includes(location.hostname) && new URLSearchParams(location.search).has('testing');
 }
 

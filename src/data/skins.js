@@ -19,6 +19,8 @@ const world = (name, key, more) => skin(name, 'world', key, more);
 
 export const PLAIN = 'companyWhite';
 export const DEVELOPER = 'developer';
+// What stands in front of a contractor's name.
+export const tagOf = ({ developer, tester }) => (developer ? '[DEV] ' : tester ? '[TESTER] ' : '');
 
 const GOLD = 0xf0a83a;
 const LEATHER = 0x8a5330;
@@ -566,7 +568,7 @@ export const SKINS = {
       ],
     },
   }),
-  // Only for accounts the owner has marked as developers. Not one of the 25.
+  // Only for accounts the owner has marked as developers or testers. Not one of the 25.
   developer: {
     name: 'Playtest hi-vis',
     unlock: { kind: 'developer' },

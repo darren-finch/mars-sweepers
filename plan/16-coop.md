@@ -18,7 +18,7 @@
 - **Profiles (plan 28).** One row per account in the `profiles` table (`infra/supabase/profiles.sql`). A player can read their own row and write nothing. Every change goes through a co-op server: `GET /profile`, `POST /profile` with a skin or a name, and `POST /profile/report` for single player. The rules are in `server/progress.js` and the storage in `server/profiles.js`.
 - **World records.** An account keeps one record for each world, and every number in it only grows. A report sent twice or late changes nothing, and lifetime figures are the sum of the records. Rows carry a version, so two servers never undo each other.
 - **What counts.** `src/sim/career.js` counts only what happens while a contractor is present and signed in. Co-op worlds are reported by the server, so nobody can grant themselves a co-op deed. Single player is taken at its word, within limits a planet could really produce.
-- **Skins.** `skin` and `rename` are socket commands inside a world. `skin` and `dev` travel with each contractor, and are never saved with the world. A developer account may wear any skin. `view` switches a developer between their own view and a player’s.
+- **Skins.** `skin` and `rename` are socket commands inside a world. `skin`, `dev` and `tester` travel with each contractor, and are never saved with the world. A developer account may wear any skin, and a tester account the developer skin and what it has earned. `view` switches a developer between their own view and a player’s.
 - There is no reconnect token. The account finds its own contractor again, at any time.
 
 Stage 12. Two to four contractors share one colony on one dedicated server. Single player stays as it is: a local worker, local saves, and no account required.

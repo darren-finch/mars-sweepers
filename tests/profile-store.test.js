@@ -185,14 +185,14 @@ test('accounts are never mixed up', async t => {
   await late;
   await settle();
   assert.equal(store.skin, 'companyWhite');
-  assert.equal(store.developer, false);
+  assert.deepEqual([store.developer, store.tester], [false, false]);
 });
 
 test('the last known skin is worn while offline, even after a restart', async t => {
   storage(t);
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const servers = office();
-  servers.view = { worn: 'lapRust', developer: true };
+  servers.view = { worn: 'lapRust', developer: true, tester: true };
   createProfileStore({ account: person('ada'), servers });
   await settle();
   servers.down = true;
@@ -200,7 +200,7 @@ test('the last known skin is worn while offline, even after a restart', async t 
   await settle();
   assert.equal(store.view, null);
   assert.equal(store.skin, 'lapRust');
-  assert.equal(store.developer, true);
+  assert.deepEqual([store.developer, store.tester], [true, true]);
 });
 
 test('a developer switches to a player’s view and back, alone and in a co-op world', async t => {

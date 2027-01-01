@@ -148,7 +148,7 @@ This mode is for the owner’s playtests. It is not a third public world type ne
 
 Creative already unlocks everything at Frostline. Testing skip keeps the campaign in order, so each phase and tool can be played by hand, then jumped past when the owner is done with it.
 
-- Open it with a developer account, or from a local testing flag. Until 1 January 2027 the Windows app showed it to everyone. Do not put it on the ordinary New world cards.
+- Open it with a developer or tester account, or from a local testing flag. Until 1 January 2027 the Windows app showed it to everyone. Do not put it on the ordinary New world cards.
 - A testing world starts like Contract: Landing, toothbrush, dusty ground outside Landfall. The owner can still play a phase normally.
 - A small Testing panel, reachable from pause, can:
   - Fill the hub with the goods the current phase needs.
