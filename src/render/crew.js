@@ -8,6 +8,7 @@ import { walkingHeight } from '../world/surface.js';
 import { drive, vehicle } from './equipment.js';
 import { contractorFigure, jetFlames } from './cast.js';
 import { besideOf } from './emotes.js';
+import { waypointOf } from './globe.js';
 import { choose, hookHand, pose, travel } from './pose.js';
 import { createHologram, createLine } from './suit-art.js';
 import { outfitOf, wearing } from './suits.js';
@@ -97,12 +98,18 @@ export function createCrew(world, root, pins) {
     if (lamp) whole.add(lamp);
     group.add(whole);
     const id = player.id;
-    const unpin = pins.add(
-      (player.dev ? DEV : '') + player.name,
-      state => state.players.find((p, i) => i && p.id === id)?.p ?? null,
-      player.dev ? DEV_COLOUR : NAME_COLOUR,
-      true,
-    );
+    const now = state => state.players.find((p, i) => i && p.id === id);
+    const colour = player.dev ? DEV_COLOUR : NAME_COLOUR;
+    const unpins = [
+      pins.add((player.dev ? DEV : '') + player.name, state => now(state)?.p ?? null, colour, true),
+      pins.add(
+        `${player.name}’s waypoint`,
+        state => waypointOf(world, now(state) ?? {}),
+        colour,
+        false,
+        true,
+      ),
+    ];
     const member = {
       dress: dressOf(player),
       outfit,
@@ -113,7 +120,7 @@ export function createCrew(world, root, pins) {
       hand,
       tag,
       lamp,
-      unpin,
+      unpins,
       line: createLine(root),
       tools: new Map(),
       cars: new Map(),
@@ -132,7 +139,7 @@ export function createCrew(world, root, pins) {
   }
   function exit(id) {
     const member = crew.get(id);
-    member.unpin();
+    for (const unpin of member.unpins) unpin();
     for (const sprite of [member.tag, member.lamp]) {
       sprite?.material.map.dispose();
       sprite?.material.dispose();

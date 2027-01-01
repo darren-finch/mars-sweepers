@@ -41,6 +41,7 @@
         </div>
         <div id="soil"></div>
         <div id="home"></div>
+        <div id="waypoint" hidden></div>
       </div>
       <div id="chat" hidden>
         <ol id="chatLog"></ol>
@@ -229,7 +230,10 @@
       </header>
       <div id="mapn">
         <div id="mapProgress"></div>
-        <span>Drag to spin the planet. Scroll or pinch to zoom. Press <i data-cap="esc"></i>to go back.</span>
+        <span
+          >Click the planet to set your waypoint, and click the waypoint to clear it. Drag to spin the planet. Scroll to
+          zoom. Press <i data-cap="esc"></i>to go back.</span
+        >
         <button id="mapRegions" aria-pressed="false" aria-controls="regionLegend">Regions</button>
         <button id="closer" aria-label="Zoom in">+</button>
         <button id="farther" aria-label="Zoom out">−</button>

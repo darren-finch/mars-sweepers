@@ -148,6 +148,8 @@ export function createPlanet(world, root) {
   return {
     update,
     relief: model.relief,
+    // Where a ray meets the globe, or undefined when it goes past.
+    meet: raycaster => raycaster.intersectObject(globe, false)[0]?.point,
     // Light up what is left.
     glow(value) {
       materials.last.value = value;

@@ -152,17 +152,24 @@ function marker(text, color, below) {
   return sprite;
 }
 
+export const waypointOf = (world, { waypoint }) => (waypoint == null ? null : direction(world, waypoint));
+const WAYPOINT = '#ffda74';
+
 export function globePins(world, root, relief) {
   const group = new T.Group();
   root.add(group);
   const pins = new Map();
   // A find, crew or other player can supply its current unit direction from
   // the snapshot (null hides the pin), and unregister when it leaves the map.
-  function add(text, locate, color = '#fff', below = false) {
+  function add(text, locate, color = '#fff', below = false, low = false) {
+    const pin = place(text, locate, color, below, low);
+    return () => remove(pin);
+  }
+  function place(text, locate, color, below, low) {
     const pin = marker(text, color, below);
     group.add(pin);
-    pins.set(pin, locate);
-    return () => remove(pin);
+    pins.set(pin, { locate, low });
+    return pin;
   }
   function remove(pin) {
     pins.delete(pin);
@@ -180,17 +187,27 @@ export function globePins(world, root, relief) {
     add(BIOMES[biome].name, state => (surveyed(state) ? p : null), '#7cc8ff', true);
   });
   add('You', state => state.players[0].p, '#7cc8ff', true);
+  const waypoint = place('Waypoint', state => waypointOf(world, state.players[0]), WAYPOINT, false, true);
   return {
     add,
+    // Is the ray on the player's own waypoint? Only its name and its point count, so the
+    // ground beside the point can still be picked.
+    onWaypoint(raycaster) {
+      const uv = waypoint.visible && raycaster.intersectObject(waypoint, false)[0]?.uv;
+      if (!uv) return false;
+      const { width, height } = waypoint.material.map.image;
+      return (1 - uv.y) * height < 68 || Math.abs(uv.x - 0.5) * width < 26;
+    },
     update(state, eye, regions) {
       group.visible = !!state;
       if (!state) return;
-      for (const [pin, locate] of pins) {
+      for (const [pin, { locate, low }] of pins) {
         const p = locate(state);
         pin.visible = !!p && pin.position.fromArray(p).dot(eye) > world.radius;
         if (!pin.visible) continue;
-        // Lift pins above the oversized models only on the biome globe.
-        pin.position.multiplyScalar(world.radius * ((regions ? 1 : 1.055) + relief(p)));
+        // Lift pins above the oversized models only on the biome globe. A waypoint
+        // stays low, so that it is exactly where the player clicked.
+        pin.position.multiplyScalar(world.radius * ((regions || low ? 1 : 1.055) + relief(p)));
         const scale = pin.position.distanceTo(eye) * Math.min(0.001, 0.6 / innerHeight);
         const { width, height } = pin.material.map.image;
         pin.scale.set(width * scale, height * scale, 1);

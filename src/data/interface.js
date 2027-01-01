@@ -9,6 +9,7 @@ export const CONTROLS = {
 };
 
 // A press shorter than this opens a panel. Longer ones deposit.
+export const CLICK_PIXELS = 6; // A mouse that moves further than this is dragging the globe.
 export const TAP_MS = 320;
 // How far away the player can look at a building and still get a line about it.
 export const LOOK_METRES = 6.5;
