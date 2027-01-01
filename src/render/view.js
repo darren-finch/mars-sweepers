@@ -7,7 +7,7 @@ import { FLOW, STREAK } from '../data/skill.js';
 import { BASE, BASE_STATIONS, LANDFALL_POD, LAST_REGIONS, ROCKET } from '../data/colonies.js';
 import { baseDocks, baseNear, baseSpot } from '../world/bases.js';
 import { clearAhead, climbHeight } from '../sim/collide.js';
-import { OUTSIDE } from '../data/interface.js';
+import { OUTSIDE, OVERHEAD } from '../data/interface.js';
 import { EMOTES } from '../data/emotes.js';
 import { createBases } from './bases.js';
 import { createHome } from './home.js';
@@ -138,7 +138,10 @@ export function createView(world) {
   const observer = { p: null, tool: -1 };
   let building = false,
     focus = null,
+    over = null, // Where the overhead camera is: a spot, the way up the picture and a height.
     inOrbit = false;
+  let nightVision = false,
+    seeing = 0; // How far it has warmed up.
   const flashes = [];
   let longitude = 0,
     latitude = 0.32,
@@ -319,6 +322,28 @@ export function createView(world) {
     cam.lookAt(forward.copy(up).multiplyScalar(-8.5).addScaledVector(east, -7).addScaledVector(north, 9));
     ring.visible = false;
   }
+  function lookDown() {
+    const ground = radius + world.height[regionAt(world, ...over.p)];
+    up.fromArray(over.p);
+    north.fromArray(over.north);
+    eye
+      .copy(up)
+      .multiplyScalar(ground + over.height)
+      .addScaledVector(north, -OVERHEAD.tilt * over.height);
+    cam.up.copy(north);
+    cam.lookAt(forward.copy(up).multiplyScalar(ground).sub(eye));
+    ring.visible = false;
+  }
+  // Where a spot above the ground is on the screen, in pixels, or null when it is not.
+  function onScreen(p, height) {
+    sample.fromArray(p).multiplyScalar(radius + world.height[regionAt(world, ...p)] + height);
+    // The planet hides whatever is over the horizon.
+    const gap = along.copy(sample).sub(eye);
+    if (gap.dot(up.fromArray(p)) > 0) return null;
+    sample.add(root.position).project(cam);
+    if (sample.z > 1 || Math.abs(sample.x) > 1.05 || Math.abs(sample.y) > 1.05) return null;
+    return [((sample.x + 1) / 2) * innerWidth, ((1 - sample.y) / 2) * innerHeight];
+  }
   function showRing(player, kit, sweeping) {
     const point = aim(world, player, kit);
     const id = regionAt(world, ...point);
@@ -341,7 +366,7 @@ export function createView(world) {
   // walks along the line of sight and looks things up on the build grid, which
   // costs the same however large the factory is.
   function pick(colony, reach = LANDING.near, { throughGantries = false } = {}) {
-    if (inOrbit) return null;
+    if (inOrbit || over) return null;
     const hub = cellOf(world, world.sites[0].id);
     const deck = radius + world.height[world.sites[0].id];
     const ray = sight();
@@ -540,6 +565,7 @@ export function createView(world) {
       updateOrbit(input, title);
       ring.visible = false;
     } else if (focus) inspectSite();
+    else if (over) lookDown();
     else {
       groundCamera(player, state.kit, state.players);
       if (!building && !title && state.kit.width > 0 && !(state.kit.kind && input.run))
@@ -552,10 +578,11 @@ export function createView(world) {
     }
     paintDepot(state.colony.paint);
     root.position.copy(eye).negate();
-    observer.p = focus?.p ?? player.p;
+    observer.p = focus?.p ?? over?.p ?? player.p;
+    const afar = focus || over;
     // A scene was staged for one. The crew would walk through the shot.
     crew.update(state, orbit || !!staged);
-    const outside = !orbit && !focus && boom !== null;
+    const outside = !orbit && !afar && boom !== null;
     if (outside && boom > OUTSIDE.nearest)
       self.show(player, {
         feet,
@@ -584,29 +611,39 @@ export function createView(world) {
       ahead: ahead.fromArray(player.forward),
       time: state.colony.time,
     });
+    const see = over || nightVision ? 1 : 0;
+    seeing = calm || over ? see : seeing + (see - seeing) * 0.14;
     scenery.update(
-      building || focus || outside || state.kit.kind ? observer : player,
+      building || afar || outside || state.kit.kind ? observer : player,
       state.colony.time,
       orbit,
       storm.update(state, orbit),
       !!input.sweep,
       handling,
-      { skyOffset: state.colony.skyOffset, restored: bases.online, built: state.colony.buildings },
+      {
+        skyOffset: state.colony.skyOffset,
+        restored: bases.online,
+        built: state.colony.buildings,
+        seeing,
+        high: over?.height ?? 0,
+      },
     );
-    equipment.update(state, input, orbit || !!focus, building, feet, handling, outside);
+    equipment.update(state, input, orbit || !!afar, building, feet, handling, outside);
     if (!orbit && !title) {
       effects.update(state, feet, outside ? self.nozzle(nozzle) : equipment.nozzle(nozzle), !!input.sweep);
       blasts.update();
       wake.update(state);
     } else wake.show(false);
-    const aiming = state.kit.special === 'strike' && !orbit && !focus && player.vehicle == null;
+    const aiming = state.kit.special === 'strike' && !orbit && !afar && player.vehicle == null;
     if (!orbit) skyWorks.update(aiming ? aim(world, player, state.kit) : null);
     localWeather.update(state, orbit);
     finds.update(state, orbit);
     parcels.update(orbit ? null : state.colony.packages, observer.p, cam);
     const hammer = player.tool === HAMMER && player.vehicle == null;
     // The factory icons and enlarged landmarks would cover entire regions.
-    factory.update(state.colony, observer.p, orbit, title || regions, hammer, lookId, state.sites, gridId);
+    const looked = over ? over.id : lookId;
+    const grid = over ? over.id : gridId;
+    factory.update(state.colony, observer.p, orbit, title || regions, hammer, looked, state.sites, grid);
     models.update(orbit && !regions, state, bases.online);
     halo.position.copy(root.position);
     for (let i = flashes.length - 1; i >= 0; i--) {
@@ -654,6 +691,17 @@ export function createView(world) {
     preview: factory.preview,
     focus(id) {
       focus = id == null ? null : { id, p: unit(direction(world, id)) };
+    },
+    // Look down on the factory: { p, north, height, id }, or null to come back. The caller
+    // keeps the object and moves the camera by changing it.
+    overhead(spot) {
+      over = spot;
+      floor = undefined;
+      boom = null;
+    },
+    onScreen,
+    nightVision(enabled) {
+      nightVision = enabled;
     },
     // Where the player wants to see from: one of VIEWS.
     watch(from) {

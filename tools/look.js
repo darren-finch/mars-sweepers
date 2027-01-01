@@ -482,9 +482,9 @@ try {
       sessionStorage.showroom = cell;
     });
     // Look from one spot at another, in metres ahead of and beside the middle.
-    const aim = async (from, to, height = 0) => {
+    const aim = async (from, to, height = 0, sky = 0) => {
       await setup(
-        ({ saved, lattice, surface: { unit, mix, dot, cross }, value: [from, to, height] }) => {
+        ({ saved, lattice, surface: { unit, mix, dot, cross }, value: [from, to, height, sky] }) => {
           const { world, players } = saved;
           const cell = Number(sessionStorage.showroom);
           const middle = lattice.cellPoint(world, cell);
@@ -497,8 +497,10 @@ try {
           players[0].forward = unit(mix(q, p, 1, -dot(q, p)));
           players[0].pitch = Math.atan2(height - 1.7 - metres ** 2 / (2 * world.radius), metres);
           players[0].altitude = players[0].velocity = 0;
+          saved.colony.time = 0;
+          saved.colony.skyOffset = sky;
         },
-        [from, to, height],
+        [from, to, height, sky],
       );
       await page.waitForTimeout(500);
     };
@@ -525,6 +527,10 @@ try {
       ['solar', 'solar', [-4, -16], {}],
       ['receiver', 'receiver', [18, -14], {}],
       ['launcher', 'launcher', [18, 12], {}],
+      ['other', 'receiver', [-20, 20], {}],
+      ['second', 'launcher', [-18, -6], {}],
+      ['dock', 'dock', [-10, 14], {}],
+      ['dock2', 'dock', [26, -2], {}],
     ]) {
       await say('build', {
         kind,
@@ -539,6 +545,10 @@ try {
     await say('configure', { target: ids.priority, lane: 2 });
     await say('configure', { target: ids.press, recipe: 'panel2' });
     await say('link', { target: ids.launcher, to: ids.receiver });
+    await say('link', { target: ids.second, to: ids.receiver });
+    await say('name', { target: ids.receiver, text: 'Iron <works>' });
+    await page.evaluate(() => window.marsSweepers.visit('landfall'));
+    await say('buyRobot', { kind: 'crumb', count: 10 });
     const ui = on => page.evaluate(on => document.body.classList.toggle('ui', on), on);
     await ui(true);
     const scenes = [
@@ -550,14 +560,32 @@ try {
       ['launcher-look', [11, 9], [18, 12], 1.2],
       ['belt-left', [-3, -3], [0.4, -0.5], 0.5, ['v']],
       ['belt-right', [-3, 3], [0.4, 0.5], 0.5, ['v']],
+      ['launcher-panel', [12, 9], [18, 12], 1.2, ['e']],
+      ['overhead', [12, 9], [18, 12], 1.2, ['e', '#sitePanel [data-act="above"]']],
+      [
+        'overhead-pick',
+        [12, 9],
+        [18, 12],
+        1.2,
+        ['e', '#sitePanel [data-act="above"]', '#overhead .catches:not(.target)'],
+      ],
+      ['overhead-back', [12, 9], [18, 12], 1.2, ['e', '#sitePanel [data-act="above"]', 'Escape']],
+      ['dock-panel', [-6, 11], [-10, 14], 1, ['e']],
+      ['night', [-6, 2], [3, 1], 0.6, [], 300],
+      ['night-vision', [-6, 2], [3, 1], 0.6, ['n'], 300],
       ['upgrade', [1, -7], [8, -7], 1.4, ['t']],
     ];
     const few = options.kinds?.split(',');
-    for (const [name, from, to, height, keys = []] of scenes) {
+    for (const [name, from, to, height, keys = [], sky = 0] of scenes) {
       if (few && !few.includes(name)) continue;
-      await aim(from, to, height);
-      for (const key of keys) await page.keyboard.press(key);
-      await page.waitForTimeout(400);
+      await aim(from, to, height, sky);
+      for (const key of keys) {
+        if (key.startsWith('#'))
+          await page.click(key).catch(e => console.log(name, e.message.split('\n')[0]));
+        else await page.keyboard.press(key);
+        await page.waitForTimeout(300);
+      }
+      await page.waitForTimeout(300);
       await shoot(`hammer-${name}`);
     }
     await ui(false);

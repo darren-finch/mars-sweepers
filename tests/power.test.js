@@ -404,3 +404,25 @@ test('looking at a machine shows what joins it to the grid, and looking at a pyl
     [5, false],
   ]);
 });
+
+test('names are kept plain, and launchers and names take orders from anywhere', () => {
+  const s = setup();
+  const from = put(s, 'launcher', away(home, 300)),
+    to = put(s, 'receiver', away(home, 420)),
+    kiln = put(s, 'kiln', away(home, 200));
+  // No hammer in hand, and nowhere near.
+  const name = (target, text) => act(s, { type: 'name', id: 1, target, text });
+  act(s, { type: 'link', id: 1, target: from.id, to: to.id });
+  assert.equal(from.link, to.id);
+  name(to.id, '  Iron   <b>works</b> & "co" ');
+  assert.equal(to.label, 'Iron bworksb co');
+  name(to.id, 'Мойка №1, née Überlauf and a good deal more');
+  assert.ok([...to.label].length <= 24 && to.label.startsWith('Мойка 1, née'));
+  name(to.id, ' <> ');
+  assert.equal(to.label, null);
+  assert.throws(() => name(to.id, 5), /Type a name/);
+  assert.throws(() => name(kiln.id, 'Oven'), /cannot have a name/);
+  assert.throws(() => name(999, 'Nobody'));
+  // Everything else still needs the hammer.
+  assert.throws(() => act(s, { type: 'remove', id: 1, ids: [kiln.id] }), /hammer/);
+});

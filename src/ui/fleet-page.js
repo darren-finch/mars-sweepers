@@ -2,6 +2,7 @@
 import { LEVELS } from '../data/progression.js';
 import { ROBOT, ROBOTS } from '../data/robots.js';
 import { icon, kitIcon } from './icons.js';
+import { escape } from './keycap.js';
 import { pace } from './numbers.js';
 import { covers, needs, num } from './station.js';
 
@@ -10,7 +11,8 @@ const BATCH = [1, 5, 10];
 const FIXES = {
   'Waiting for a dock': 'Build another robot dock, or upgrade one.',
   'The dock is full': 'Run a belt from the dock’s blue output to Landfall.',
-  'Nothing left to sweep': 'Build a dock near unfinished regions, or raise the fleet’s Mk.',
+  'Nothing left to sweep':
+    'Build a dock near unfinished regions, pick more dusts at the dock, or raise the fleet’s Mk.',
   'No hopper in range': 'Build a hopper Mk.3 or better nearby. Until then they crawl.',
   'No hopper has room': 'Add hoppers, or clear the belts leading away from them.',
   'Needs a satellite': 'Each Halo satellite runs two Orbital sweepers.',
@@ -60,7 +62,8 @@ function refitHtml(kind, row, { state, button }) {
   return html;
 }
 
-function docksHtml({ docks, auto }, { button }) {
+function docksHtml({ docks, auto }, { button, state }) {
+  const labels = new Map(state.colony.buildings.map(b => [b.id, b.label]));
   if (!docks.length) return '<p class="waits">Crumbs need a robot dock. Build one with the hammer.</p>';
   const rows = docks
     .map((dock, i) => {
@@ -69,7 +72,7 @@ function docksHtml({ docks, auto }, { button }) {
         : dock.open
           ? `${num(dock.open)} regions left to sweep.`
           : 'Everything around it is clean.';
-      return `<li><b>Dock ${i + 1}, Mk.${dock.mk}</b><span>${dock.crew} of ${dock.slots} slots filled${dock.idle ? `, ${dock.idle} waiting` : ''}</span>
+      return `<li><b>${escape(labels.get(dock.id) ?? `Dock ${i + 1}`)}, Mk.${dock.mk}</b><span>${dock.crew} of ${dock.slots} slots filled${dock.idle ? `, ${dock.idle} waiting` : ''}</span>
         <progress value="${dock.crew}" max="${dock.slots}"></progress><small>${line}</small>
         ${dock.idle && docks.length > 1 ? button('Send the waiting ones to another dock', { type: 'moveCrew', dock: dock.id }, { style: 'quiet' }) : ''}</li>`;
     })

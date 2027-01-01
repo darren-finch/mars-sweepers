@@ -125,8 +125,10 @@ export function workAt({ world, colony }, dock) {
   dock.work = work;
   return work;
 }
+// A dock may be told which dusts to go for, as a list of tiers. Nothing chosen means all.
+const wants = (dock, tier) => !dock.dusts || dock.dusts.includes(tier);
 const openFor = (state, dock, mk) =>
-  workAt(state, dock).byTier.reduce((sum, n, tier) => sum + (tier <= mk ? n : 0), 0);
+  workAt(state, dock).byTier.reduce((sum, n, tier) => sum + (tier <= mk && wants(dock, tier) ? n : 0), 0);
 
 // The nearest dock with a free slot, preferring one with work for this robot.
 function findDock(state, robot, needWork = false) {
@@ -151,11 +153,15 @@ function findDock(state, robot, needWork = false) {
 function findWork(state, robot) {
   const { world, colony } = state;
   const { docks, claims, beacons, catchers } = indexOf(state);
-  const suits = id => world.remaining[id] > 0 && world.biome[id] <= robot.mk && !claims.has(id);
+  const dock = robot.kind === 'crumb' ? docks.get(robot.dock) : null;
+  const suits = id =>
+    world.remaining[id] > 0 &&
+    world.biome[id] <= robot.mk &&
+    !claims.has(id) &&
+    (!dock || wants(dock, world.biome[id]));
   const travel = path => (ROBOTS[robot.kind].hover ? [robot.at, path.at(-1)] : path);
   let inside = null;
-  if (robot.kind === 'crumb') {
-    const dock = docks.get(robot.dock);
+  if (dock) {
     const limit = Math.cos(ROBOT.radius[dock.mk] / world.radius);
     const p = direction(world, dock.region);
     inside = id => dot(direction(world, id), p) >= limit;
@@ -471,7 +477,8 @@ function choose(state, robot) {
     if (!fire(state, robot, true)) return wait(state, robot, 'No hopper has room', 2);
   }
   if (robot.kind === 'crumb') {
-    const better = colony.fleetAuto && findDock(state, robot, true);
+    const { stay } = indexOf(state).docks.get(robot.dock);
+    const better = colony.fleetAuto && !stay && findDock(state, robot, true);
     if (better) {
       assign(state, robot, better);
       return goTo(state, robot, better.region, 'dock');
@@ -573,18 +580,29 @@ function sendForRefits(state) {
   }
 }
 
+// Call a Crumb away to another dock. It finishes the region it is sweeping first.
+function post(state, robot, dock) {
+  assign(state, robot, dock);
+  if (robot.job.type !== 'drive' && robot.job.type !== 'idle') return;
+  stopHere(state, robot);
+  claim(state, robot, null);
+  goTo(state, robot, dock.region, 'dock');
+}
+
 // Someone else finished the region a robot is driving to or sweeping. Look for more dust
 // from right here, instead of carrying on over clean ground.
 function turnBack(state, robot) {
+  stopHere(state, robot);
+  choose(state, robot);
+}
+function stopHere(state, robot) {
   const { world, colony } = state;
   const { job } = robot;
-  if (job.type === 'drive') {
-    const p = here(state, robot);
-    robot.at = ROBOTS[robot.kind].hover
-      ? regionAt(world, ...p)
-      : job.path[Math.round(progressOf(job, colony.ticks) * (job.path.length - 1))];
-  }
-  choose(state, robot);
+  if (job.type !== 'drive') return;
+  const p = here(state, robot);
+  robot.at = ROBOTS[robot.kind].hover
+    ? regionAt(world, ...p)
+    : job.path[Math.round(progressOf(job, colony.ticks) * (job.path.length - 1))];
 }
 
 const watchEvery = hz / 5; // Close robots cut their marks this often.
@@ -647,6 +665,12 @@ export function addRobot(state, kind) {
   return robot;
 }
 
+function dockFor(state, id) {
+  const dock = indexOf(state).docks.get(id);
+  if (!dock) throw new Error('Choose a robot dock.');
+  return dock;
+}
+
 export function robotCommand(state, command) {
   const { colony } = state;
   const { type, kind } = command;
@@ -676,6 +700,47 @@ export function robotCommand(state, command) {
     case 'fleetAuto':
       colony.fleetAuto = command.on === true;
       return true;
+    case 'dockDusts': {
+      const dock = dockFor(state, command.dock);
+      const tiers = command.tiers ?? null;
+      const known = RAW_DUST.map((_, tier) => tier).filter(tier => RAW_DUST[tier]);
+      if (tiers !== null && (!Array.isArray(tiers) || !tiers.length || tiers.some(t => !known.includes(t))))
+        throw new Error('Choose at least one kind of dust.');
+      dock.dusts = tiers && known.some(t => !tiers.includes(t)) ? known.filter(t => tiers.includes(t)) : null;
+      // Anyone on the way to a dust that is no longer wanted turns round.
+      for (const robot of colony.robots) {
+        if (robot.dock !== dock.id) continue;
+        const { type, then } = robot.job;
+        if (type === 'idle') robot.due = Math.min(robot.due, colony.ticks + 1 + (robot.id % 37));
+        else if (type === 'drive' && then === 'sweep' && !wants(dock, state.world.biome[robot.target]))
+          turnBack(state, robot);
+      }
+      return true;
+    }
+    case 'dockStay':
+      dockFor(state, command.dock).stay = command.on === true;
+      return true;
+    case 'bringCrew': {
+      // Call Crumbs from another dock, or the ones with no dock at all, and keep them here.
+      const dock = dockFor(state, command.dock);
+      const from = command.from == null ? null : dockFor(state, command.from).id;
+      const count = command.count ?? 1;
+      if (!Number.isInteger(count) || count < 1 || from === dock.id)
+        throw new Error('Choose how many Crumbs.');
+      const free = slotsOf(colony, dock) - (indexOf(state).crews.get(dock.id) ?? 0);
+      if (free < 1) throw new Error('This dock is full. Upgrade it, or send some Crumbs away first.');
+      const far = robot => metresBetween(state.world, robot.at, dock.region);
+      const crew = colony.robots
+        .filter(r => r.kind === 'crumb' && r.dock === from)
+        .sort((a, b) => (b.job.type === 'idle') - (a.job.type === 'idle') || far(a) - far(b) || a.id - b.id)
+        .slice(0, Math.min(free, count));
+      if (!crew.length) throw new Error('There are no Crumbs there to call.');
+      for (const robot of crew) post(state, robot, dock);
+      dock.stay = true;
+      state.notice =
+        crew.length === 1 ? '1 Crumb is on its way here.' : `${crew.length} Crumbs are on their way here.`;
+      return true;
+    }
     case 'moveCrew': {
       // Send the idle robots at one dock to wherever there is work.
       const idle = colony.robots.filter(
@@ -733,6 +798,7 @@ export function fleetView(state) {
   }
   return {
     auto: colony.fleetAuto,
+    strays: colony.robots.filter(r => r.kind === 'crumb' && r.dock == null).length,
     satellites: colony.satellites || 0,
     kinds,
     docks: [...docks.values()].map(b => ({
@@ -743,6 +809,9 @@ export function fleetView(state) {
       slots: slotsOf(colony, b),
       idle: idleAt.get(b.id) ?? 0,
       open: openFor(state, b, colony.fleet.crumb),
+      dusts: b.dusts ?? null,
+      byTier: workAt(state, b).byTier,
+      stay: !!b.stay,
       held: mass(b.output),
       buffer: ROBOT.buffer[b.mk],
       reason: b.reason || '',

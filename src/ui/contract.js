@@ -42,6 +42,7 @@ import { createEmoteWheel } from './emote-wheel.js';
 import { FREE_EMOTES, WHEEL_SLOTS } from '../data/emotes.js';
 import { joinable } from '../sim/emotes.js';
 import { createTitleSettings } from './title-settings.js';
+import { createOverhead } from './overhead.js';
 import { createSurvey, dustPercent } from './survey.js';
 
 const get = id => document.getElementById(id);
@@ -195,6 +196,7 @@ export function createUI({
     monitor: createMonitor({ close, focus }),
     controls: createControlsPanel({ send: command, close, site: () => controlSite }),
     transit: createTransitPanel({ send: command, close }),
+    overhead: createOverhead({ send: command, close, view, feedback }),
     records: createRecords({ send: command, close, watch: () => startStory('home', latest), profile }),
   };
   useKitPictures(kitPicture);
@@ -369,7 +371,17 @@ export function createUI({
     if (overlay === 'monitor') stations.monitor.redraw();
   });
   warmKitPictures();
-  const site = createSitePanel({ send: command, close, feedback });
+  const site = createSitePanel({
+    send: command,
+    close,
+    feedback,
+    fromAbove(id) {
+      const locked = wasLocked || controls.locked();
+      close(false);
+      panel('overhead', id);
+      wasLocked = locked;
+    },
+  });
   const fresh = []; // Parts of the HUD that just got a new goal.
   const milestones = createMilestones({
     cue: name => feedback({ type: name }),
@@ -465,6 +477,7 @@ export function createUI({
     if (tab === 'inventory') feedback({ type: 'bag' });
     if (tab === 'inventory') inventory.show(latest);
     else if (tab === 'site') site.show(latest, job ?? look.id);
+    else if (tab === 'overhead') stations.overhead.show(latest, job);
     else stations[tab].show(latest, tab === 'monitor' ? look?.station !== 'monitor' : undefined);
   }
   const HAMMER_JOBS = {
@@ -550,6 +563,7 @@ export function createUI({
     pickUp,
     panel,
     scan: toggleScan,
+    night: toggleNight,
     camera: turnCamera,
     // Tapping E uses whatever is in front of the player.
     // While he is teaching, and there is nothing in reach, it turns to the next lesson.
@@ -899,6 +913,7 @@ export function createUI({
     get('title').hidden = true;
     survey.reset();
     setScan(false);
+    setNight(false);
     setOrbit(false);
   }
 
@@ -926,6 +941,24 @@ export function createUI({
 
   function toggleScan() {
     setScan(!scanning);
+  }
+
+  // Everyone's visor has it once the lab has sold it. It is never saved.
+  let nightVision = false;
+  function setNight(value) {
+    nightVision = value;
+    get('bNight').setAttribute('aria-pressed', String(value));
+    view()?.nightVision(value);
+  }
+  function toggleNight() {
+    if (!latest.colony.advancements.includes('nightvision'))
+      return message(
+        latest.colony.level
+          ? 'Unlock night vision at the research lab first.'
+          : 'Your visor has no night vision yet.',
+      );
+    feedback({ type: 'rotate' });
+    setNight(!nightVision);
   }
 
   // A vehicle is always seen from behind, so there is nothing to change in one.
@@ -1059,6 +1092,7 @@ export function createUI({
     if (inOrbit && event.code === 'Tab') event.stopPropagation();
   });
   get('bScan').onclick = toggleScan;
+  get('bNight').onclick = toggleNight;
   // With a free pointer or a touch screen, one tap also takes the hammer in hand.
   get('bBuild').onclick = async () => {
     if (player().tool !== HAMMER) await attempt({ type: 'equip', tool: HAMMER });
@@ -1082,7 +1116,7 @@ export function createUI({
 
   // One or two short sentences about what is in front of the player.
   function lookLines(b) {
-    const name = b.path ? 'belt' : siteName(b).toLowerCase();
+    const name = b.path ? 'belt' : (b.label ?? siteName(b).toLowerCase());
     if (b.kind === 'earth') {
       const { colony, world } = latest;
       if (colony.promoted) return ['{interact} Fly home again.', 'The boss will be thrilled.'];
@@ -1218,7 +1252,10 @@ export function createUI({
     }
     if (obj.kind === 'pad' && !obj.planned)
       return { words: 'choose where to ride', run: () => panel('transit') };
-    return { words: `open the ${obj.path ? 'belt' : siteName(obj).toLowerCase()}`, run: () => panel('site') };
+    return {
+      words: obj.label ? `open ${obj.label}` : `open the ${obj.path ? 'belt' : siteName(obj).toLowerCase()}`,
+      run: () => panel('site'),
+    };
   }
   const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -1475,6 +1512,7 @@ export function createUI({
     const hammerOut = p.tool === HAMMER && p.vehicle == null;
     get('bBelt').hidden = get('bMove').hidden = get('bDemolish').hidden = !hammerOut;
     get('bMonitor').hidden = p.tool !== MONITOR || !!vehicle;
+    get('bNight').hidden = !latest.colony.advancements.includes('nightvision');
     get('tPound').hidden = !p.modules.includes('pound');
     const jets = p.modules.includes('jets') && !vehicle;
     get('tHover').hidden = get('jets').hidden = !jets;

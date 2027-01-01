@@ -202,6 +202,13 @@ export const ADVANCEMENTS = [
       'Blast dust from several regions into a hopper or hub.',
       'rake',
     ),
+    blueprint(
+      'nightvision',
+      'Night vision',
+      'See in the dark with N. Every visor gets it, and it takes no suit slot.',
+      { photocell: 8, wire: 50, plate: 20 },
+      'smelter',
+    ),
     suit(
       'packer',
       'Packing arm',

@@ -77,6 +77,10 @@ On open ground, Mk.1 brushes clear the ordinary dust layer in one pass. Width an
 | Vacuum bomb | Foundry | Thrown. Clears the dust from every region within 2 regions and fires it to the nearest hopper, which has to be within 120 m at Mk.2 and up to 240 m at Mk.5. Without one it will not be thrown. Recharges in 20 s | Mk.2 to Mk.5: bigger circle, can clear higher-tier dust |
 | Survey scanner | Landing (free) | G toggles scan. Shows region survey lines, each region's biome and remaining dust in a radius, and points to the nearest patch of each biome. The lines stay hidden until you scan, and hide again when you toggle scan off | — |
 
+## Night vision
+
+Sold once at the research lab from Foundry, for the whole crew. N switches it. It is part of the visor, not a suit module.
+
 ## Abilities and suit modules
 
 The four tools in each family get faster and wider, but the real reason to reach each colony level is its two **abilities**. Each one removes a real chore.

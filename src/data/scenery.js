@@ -117,6 +117,7 @@ export const SCENERY = {
   horizon: 65,
   smallRange: 115,
   largeRange: 210,
+  clearAbove: 25, // Metres up where the air starts to thin for the overhead camera.
   // Belts beyond this are drawn without moving treads or goods.
   beltDetail: 60,
   rebuildDistance: 12,
@@ -202,6 +203,13 @@ export const LITTER = {
 };
 
 // Glowing lines from the sources of a grid to what they feed, while someone looks at it.
+export const NIGHT_VISION = {
+  light: 0xb9f2c8,
+  air: 0x3c5a48,
+  strength: 3.1,
+  relief: 1.1, // Light from one side, so that shapes still stand out.
+};
+
 // The sample of goods by each port, in metres from the middle of its mouth.
 export const PORT_SIGNS = {
   size: 0.64,

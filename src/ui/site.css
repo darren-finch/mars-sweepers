@@ -73,6 +73,7 @@
 }
 .s-body {
   display: grid;
+  grid-auto-rows: max-content;
   gap: 12px;
   padding: 14px;
   overflow-y: auto;
@@ -407,4 +408,179 @@
   .s-facts {
     grid-template-columns: 1fr 1fr;
   }
+}
+
+/* A name for a receiver, a launcher or a dock. */
+.s-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+.s-name input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--raise);
+  border-radius: 0;
+  background: var(--stage);
+  color: var(--text);
+  font: inherit;
+}
+.s-crews {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.s-crews li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 12px;
+  background: var(--row);
+}
+.s-crews span {
+  flex: 1;
+}
+.s-crews small {
+  display: block;
+  color: var(--note);
+}
+
+/* The launcher network from above. */
+#overhead {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+#overhead:active {
+  cursor: grabbing;
+}
+#overhead::backdrop {
+  background: none;
+}
+.o-marks button {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  justify-items: start;
+  min-height: 44px;
+  margin: -58px 0 0 -14px;
+  padding: 4px 12px;
+  border: 0;
+  border-left: 4px solid #7cc8ff;
+  border-radius: 0;
+  background: #2b1216d9;
+  color: #f4efe9;
+  line-height: 1.15;
+  text-align: left;
+  white-space: nowrap;
+}
+.o-marks button[hidden] {
+  display: none;
+}
+/* The stem down to the building itself. */
+.o-marks button::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 100%;
+  width: 2px;
+  height: 14px;
+  background: #f4efe9;
+}
+.o-marks .shoots {
+  border-color: #ff9a5c;
+}
+.o-marks .far {
+  opacity: 0.5;
+}
+.o-marks .chosen {
+  z-index: 2;
+  background: var(--rust);
+}
+.o-marks .target {
+  z-index: 1;
+  border-color: #ffda61;
+  box-shadow: 0 0 0 2px #ffda61;
+}
+.o-marks small {
+  opacity: 0.85;
+}
+.o-side {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(320px, 40vw);
+  padding: 22px 18px;
+  background: #2b1216e6;
+  cursor: default;
+}
+.o-side h2 {
+  margin: 0;
+  font-size: 32px;
+}
+.o-side p {
+  margin: 0;
+}
+.o-now {
+  min-height: 2.6em;
+  font-weight: 600;
+}
+.o-now.bad {
+  color: #ffb27d;
+}
+.o-help {
+  color: var(--note);
+}
+.o-list {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  overflow-y: auto;
+}
+.o-list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 0;
+  border-left: 4px solid transparent;
+  border-radius: 0;
+  background: var(--row);
+  color: var(--text);
+  text-align: left;
+}
+.o-list button:is(:hover, [aria-pressed='true']) {
+  border-color: var(--rust);
+  background: var(--raise);
+}
+.o-side > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
 }

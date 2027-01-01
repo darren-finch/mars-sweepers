@@ -1,5 +1,15 @@
 # Changelog
 
+## 1 January 2027: Orders for docks and launchers, and night vision
+
+- **Dusts at a dock:** each robot dock has a list of dusts to sweep, and any number can be picked. Its Crumbs go to the nearest one. Crumbs on the way to a dust that was just switched off turn round.
+- **Crumbs at a dock:** a dock can call Crumbs from another dock. Called Crumbs stay there when the work runs out, unless the dock’s switch says they may move on.
+- **Launcher network from above:** a launcher’s panel has Choose from above. The camera looks down, every launcher and receiver has a label, and a click says where capsules go. Another launcher can be picked from there too. Drag, scroll and the walking keys move the camera.
+- **Names:** receivers, launchers, docks and hoppers can be named in their panels. A name is up to 24 letters and is only ever shown as text.
+- **Night vision** is sold once at the research lab from Foundry, for 8 photocells, 50 wire and 20 iron plates. N switches it. It brightens only what is dark, and every kind of dust keeps its colour.
+- New fields on buildings, `dusts`, `stay` and `label`, are optional, so saves stay at version 20.
+- Tested with unit tests for the docks, the calls, the names and the orders, and by looking at and clicking through each screen in Chrome. Not tried in the Windows app.
+
 ## 1 January 2027: Building, belts and machines from the improvements list
 
 - **Hammer:** it reaches 140 m instead of 250 m. T switches upgrade mode on and off, and it works on machines as well as belts, as fast as you can click.

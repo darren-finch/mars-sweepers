@@ -486,3 +486,69 @@ test('a robot turns round at once when someone else cleans the region it is head
   const after = robotSpot(s.world, robot, s.colony.ticks);
   assert.ok(Math.hypot(...after.map((n, k) => n - before[k])) * s.world.radius < 3);
 });
+
+test('a dock can be told which dusts to sweep, and its Crumbs go to the nearest of them', () => {
+  const s = setup({ far: true, level: 1 });
+  const dock = put(s, 'dock');
+  const near = id => metresBetween(s.world, id, home);
+  // Iron sand on one side of the dock, red dust everywhere else.
+  for (let id = 0; id < s.world.count; id++)
+    if (near(id) < ROBOT.radius[1]) s.world.biome[id] = direction(s.world, id)[0] > 0.06 ? 2 : 1;
+  const robots = add(s, 'crumb', 6, 2);
+  run(s, 20);
+  assert.ok(robots.every(r => s.world.biome[r.target ?? r.at] === 1));
+  const order = tiers => act(s, { type: 'dockDusts', id: 1, dock: dock.id, tiers });
+  order([2]);
+  run(s, 1);
+  // Those on the way turned round at once. Any at work finish the region first.
+  for (const r of robots)
+    if (r.job.type === 'drive' && r.job.then === 'sweep') assert.equal(s.world.biome[r.target], 2);
+  run(s, 150);
+  const before = s.world.remaining.slice();
+  run(s, 60);
+  for (let id = 0; id < s.world.count; id++)
+    if (s.world.remaining[id] < before[id]) assert.equal(s.world.biome[id], 2);
+  assert.ok(robots.some(r => r.job.type === 'sweep'));
+  const [row] = fleetView(s).docks;
+  assert.deepEqual(row.dusts, [2]);
+  // Both, then all of them, which is the same as never having chosen.
+  order([1, 2]);
+  assert.deepEqual(dock.dusts, [1, 2]);
+  order([1, 2, 3, 4, 5]);
+  assert.equal(dock.dusts, null);
+  for (const bad of [[], [0], [6], 'red', [1.5]]) assert.throws(() => order(bad), /at least one/);
+});
+
+test('Crumbs can be called to a dock, and stay there when the work runs out', () => {
+  const s = setup({ far: true });
+  const first = put(s, 'dock');
+  const robots = add(s, 'crumb', 8);
+  run(s, 40);
+  let spot = home;
+  while (metresBetween(s.world, spot, home) < 120)
+    spot = neighbours(s.world, spot).reduce((a, b) =>
+      metresBetween(s.world, a, home) > metresBetween(s.world, b, home) ? a : b,
+    );
+  const second = put(s, 'dock', spot);
+  const call = more => act(s, { type: 'bringCrew', id: 1, dock: second.id, from: first.id, ...more });
+  call({ count: 3 });
+  const crew = dock => robots.filter(r => r.dock === dock.id).length;
+  assert.deepEqual([crew(first), crew(second)], [5, 3]);
+  const swept = s.colony.swept;
+  run(s, 200, () => {
+    first.output = {};
+    second.output = {};
+  });
+  assert.ok(s.colony.swept > swept);
+  assert.deepEqual([crew(first), crew(second)], [5, 3]);
+  // Everything round it is clean now. They wait, until they are told they may leave.
+  for (let id = 0; id < s.world.count; id++)
+    if (metresBetween(s.world, id, spot) < ROBOT.radius[1] + 20) s.world.remaining[id] = 0;
+  run(s, 60);
+  assert.equal(crew(second), 3);
+  assert.throws(() => call({ from: second.id }), /how many/);
+  assert.throws(() => call({ count: 0 }), /how many/);
+  call({ count: 50 });
+  assert.equal(crew(second), 8);
+  assert.throws(() => call({ count: 1 }), /full|no Crumbs/);
+});

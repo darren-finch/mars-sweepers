@@ -101,7 +101,7 @@ This should only happen in exceptional cases. If it does, the player is never st
 | Launcher Mk.5 | Anywhere on the planet | 60 a minute | Frostline |
 
 - **Payload:** a capsule holds 100 kg (Mk.2) to 800 kg (Mk.5).
-- **Pairing:** each launcher is linked to one receiver, or to a catcher hopper. Pick it from the list on the launcher's panel, or use the hammer's **Link** tool and click the pair. Many launchers can share one receiver.
+- **Pairing:** each launcher is linked to one receiver, or to a catcher hopper. Pick it from the list on the launcher's panel, choose it from above with the overhead camera, or use the hammer's **Link** tool and click the pair. Many launchers can share one receiver. Launchers and receivers can have names. Plan 29 can reuse the overhead camera.
 - **Loading:** a launcher waits for a full capsule, or fires what it has after 10 seconds. It holds fire when the receiver has no room, so nothing is ever lost.
 - **Power:** launchers need it.
 - **Visible:** the arc of each link is shown in the world and on the orbit map.

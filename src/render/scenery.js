@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { LANDING } from '../data/landing.js';
-import { ORBIT, SCENERY, STORM } from '../data/scenery.js';
+import { NIGHT_VISION, ORBIT, SCENERY, STORM } from '../data/scenery.js';
 import { buriedBy, ruinIds } from '../world/props.js';
 import { baseCamp } from './base-camp.js';
 import { ruin, supplyDrop, surveyMarker, weatherStation } from './landmarks.js';
@@ -167,7 +167,8 @@ function lighting(world, root) {
   const side = new T.Vector3();
   halo.scale.setScalar(world.radius / 64);
   sun.shadow.autoUpdate = false;
-  return (up, time, orbit, storm) => {
+  // `seeing` is how far night vision is on, and `high` how far up the camera is.
+  return (up, time, orbit, storm, seeing = 0, high = 0) => {
     const angle = (time / LANDING.sol) * PI * 2 + LANDING.initialSunAngle;
     const sd = skyU.sd.value;
     if (orbit) {
@@ -209,6 +210,8 @@ function lighting(world, root) {
     skyU.st.value = orbit ? 1 : night * (1 - haze);
     scene.fog.color.copy(skyU.hz.value);
     scene.fog.density = orbit ? 0 : 0.0042 + haze * STORM.haze;
+    // From high up there is a lot of air in the way.
+    if (high) scene.fog.density *= Math.min(1, SCENERY.clearAbove / high);
     halo.visible = orbit;
     halo.position.copy(root.position);
     sun.color.set(0xa9cfff).lerp(temp.set(0xffe0bd), day);
@@ -220,6 +223,21 @@ function lighting(world, root) {
     hemi.intensity = orbit ? ORBIT.skylight : 0.95 + 0.75 * day;
     hemi.color.set(0x9fb6e8).lerp(temp.set(0xffdcc0), day);
     lamp.intensity = orbit ? 0 : 26 * Math.max(night, haze * 0.4, 1 - day);
+    // Night vision lifts the dark and leaves daylight alone. A little green, and the
+    // kinds of dust can still be told apart.
+    const lift = orbit ? 0 : seeing * Math.max(night, 1 - day);
+    if (lift > 0.001) {
+      hemi.color.lerp(temp.set(NIGHT_VISION.light), lift);
+      hemi.intensity += (NIGHT_VISION.strength - hemi.intensity) * lift;
+      sun.color.lerp(temp.set(NIGHT_VISION.light), lift * 0.6);
+      sun.intensity += NIGHT_VISION.relief * lift;
+      lamp.intensity *= 1 - 0.8 * lift;
+      temp.set(NIGHT_VISION.air);
+      skyU.hz.value.lerp(temp, 0.75 * lift);
+      skyU.zn.value.lerp(temp, 0.3 * lift);
+      scene.fog.color.copy(skyU.hz.value);
+      scene.fog.density *= 1 - 0.35 * lift;
+    }
 
     // Snap the local shadow volume to planet coordinates so it doesn't swim as
     // the contractor walks. A moving origin still needs a new light matrix.
@@ -308,9 +326,17 @@ export function createScenery(world, root) {
       }
       tools = heldTools(held, suit);
     },
-    update(player, time, orbit, storm, sweeping, handling, { skyOffset = 0, restored = [], built } = {}) {
+    update(
+      player,
+      time,
+      orbit,
+      storm,
+      sweeping,
+      handling,
+      { skyOffset = 0, restored = [], built, seeing, high } = {},
+    ) {
       up.fromArray(player.p).normalize();
-      light(up, time + skyOffset, orbit, storm);
+      light(up, time + skyOffset, orbit, storm, seeing, high);
       surface.visible = held.visible = !orbit;
       if (orbit) return;
       sites(up, restored);

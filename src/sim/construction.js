@@ -1,4 +1,5 @@
 import { BUILDINGS, DECKS, goods, ITEMS, RECIPES, isFixed } from '../data/factory.js';
+import { NAME_LENGTH, NAMED } from '../data/interface.js';
 import { ROBOT } from '../data/robots.js';
 import { refund, withinReach } from './inventory.js';
 import { FLAGS } from '../world/generate.js';
@@ -507,13 +508,22 @@ function paste(state, player, { cell, rotation = 0 }) {
   }
 }
 
+// A name such as "Iron works". Only letters, numbers and a little punctuation get through.
+function plainName(text) {
+  check(typeof text === 'string', 'Type a name.');
+  const plain = text.replace(/[^\p{L}\p{N} .,’'()#+!?-]/gu, '').replace(/ +/g, ' ');
+  return [...plain.trim()].slice(0, NAME_LENGTH).join('').trim() || null;
+}
+
 export function construct(state, player, command) {
   const { colony } = state;
   const { type, ids, target } = command;
   const site = [...colony.buildings, ...colony.belts].find(b => b.id === target);
   // A panel opened with E changes settings and Mk without the hammer, from close by.
-  const panel = ['configure', 'upgrade', 'link'].includes(type) && site && withinReach(state, player, site);
-  check(panel || TOOLS[player.tool]?.special === 'hammer', 'Take the build hammer in hand first.');
+  const panel = ['configure', 'upgrade'].includes(type) && site && withinReach(state, player, site);
+  // Launchers take orders from anywhere, through the overhead camera. So do names.
+  const order = ['link', 'name'].includes(type) && site;
+  check(panel || order || TOOLS[player.tool]?.special === 'hammer', 'Take the build hammer in hand first.');
   // Tell the renderer and sound where something happened. Never saved.
   const report = (event, cells) => state.events.push({ type: event, cells });
   switch (type) {
@@ -546,6 +556,10 @@ export function construct(state, player, command) {
     case 'link':
       link(state, command);
       report('link', site.cells);
+      break;
+    case 'name':
+      check(site && NAMED.includes(site.kind), 'This cannot have a name.');
+      site.label = plainName(command.text);
       break;
     case 'configure':
     case 'upgrade': {

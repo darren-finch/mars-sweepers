@@ -37,6 +37,7 @@ export const ACTIONS = [
   { id: 'pickup', label: 'Pick up', key: 'KeyF' },
   { id: 'build', label: 'Build, with the hammer in hand', key: 'KeyB' },
   { id: 'scan', label: 'Scan for dust', key: 'KeyG' },
+  { id: 'night', label: 'Night vision', key: 'KeyN' },
   { id: 'map', label: 'Map', key: 'KeyM' },
   { id: 'pound', label: 'Crouch, or Ground pound in midair', key: 'ControlLeft' },
   { id: 'hover', label: 'Hover, with jump jets', key: 'KeyH' },
@@ -81,6 +82,21 @@ export const BUILD_KEYS = {
   higher: 'BracketRight',
   rotateLeft: 'Comma',
   rotateRight: 'Period',
+};
+
+// What the crew may give a name of its own, and how many letters it can have.
+export const NAMED = ['receiver', 'launcher', 'hopper', 'dock'];
+export const NAME_LENGTH = 24;
+
+// The camera over the launcher network. Heights are in metres.
+export const OVERHEAD = {
+  start: 90,
+  lowest: 35,
+  highest: 900,
+  tilt: 0.45, // How far back it stands, as a share of its height.
+  pan: 0.8, // Of its height, every second.
+  zoom: 0.14, // For each notch of the wheel.
+  label: 5, // Metres above the ground where a label points.
 };
 
 // A belt snaps to a port from this many metres away on the ground.

@@ -1,16 +1,17 @@
 import { BUILDINGS, DUST, FACTORY, goods, ITEMS, RECIPES } from '../data/factory.js';
 import { BASES } from '../data/colonies.js';
 import { STACK } from '../data/inventory.js';
+import { NAME_LENGTH, NAMED } from '../data/interface.js';
 import { drawOf, LAUNCHER, SOLAR } from '../data/power.js';
 import { ROBOT } from '../data/robots.js';
 import { crateSlots, isMachine, laneOf } from '../sim/flow.js';
 import { rateOf, targetsFor } from '../sim/launchers.js';
 import { affordable, topMk, upgradeCost } from '../sim/layout.js';
-import { capacityOf, gridsOf, isConnector, peakOf, sunlight } from '../sim/power.js';
+import { capacityOf, gridsOf, groundMetres, isConnector, peakOf, sunlight } from '../sim/power.js';
 import { siteOf } from '../world/lattice.js';
 import { describeSlot, icon } from './icons.js';
 import { moveFocus } from './inventory.js';
-import { cap } from './keycap.js';
+import { cap, escape } from './keycap.js';
 import { heldIn, laneName, slotLine, slotMismatch, slotTitle } from './machine-slots.js';
 import { pace, whole } from './numbers.js';
 import { controlText, settings } from './settings.js';
@@ -52,6 +53,8 @@ const REASONS = {
 export const problemOf = reason => REASONS[reason] ?? (reason ? `${reason}.` : '');
 const isPower = kind => SOLAR.includes(kind) || kind === 'battery' || isConnector(kind);
 const isStorage = kind => kind === 'crate' || kind === 'silo';
+// What the crew call it, or else what it is with its number.
+export const titleOf = b => b.label ?? `${siteName(b)} ${b.id}`;
 export const siteName = b => (b.kind === 'hub' ? BASES[b.site ?? 0].name : BUILDINGS[b.kind].name);
 
 export function beltBlockage(colony, belt) {
@@ -68,7 +71,7 @@ function known(colony) {
   );
 }
 
-export function createSitePanel({ send, close, feedback }) {
+export function createSitePanel({ send, close, feedback, fromAbove }) {
   const dialog = document.createElement('dialog');
   dialog.id = 'sitePanel';
   dialog.setAttribute('aria-labelledby', 'siteTitle');
@@ -311,8 +314,63 @@ export function createSitePanel({ send, close, feedback }) {
         <div><dt>Power</dt><dd data-live="power"></dd></div>
         <div><dt>Crumbs are built at</dt><dd>Mk.${state.fleet?.kinds.crumb.top ?? 1}</dd></div>
       </dl>
+      ${dock ? dustsHtml(dock) + bringHtml(b, dock) : ''}
       <p>Buy Crumbs at the shop, on the Robots tab. New ones go to the nearest dock with a free slot.</p>
       ${dock?.idle && others ? '<div class="s-actions"><button data-act="moveCrew">Send waiting Crumbs to another dock</button></div>' : ''}`;
+  }
+
+  // Which dusts this dock's Crumbs go for. They take the nearest of them.
+  const tiersOf = () => DUST.map((_, tier) => tier).filter(tier => tier && tier <= state.colony.level + 1);
+  function dustsHtml(dock) {
+    const top = state.fleet.kinds.crumb.top;
+    const rows = tiersOf().map(tier => {
+      const left = dock.byTier[tier];
+      const note =
+        tier > top ? `Needs Crumb Mk.${tier}` : left ? `${whole(left)} regions left` : 'None in reach';
+      const on = !dock.dusts || dock.dusts.includes(tier);
+      return `<button data-act="dust" data-value="${tier}" aria-pressed="${on}">${icon(DUST[tier])}${ITEMS[DUST[tier]]}<small>${note}</small></button>`;
+    });
+    return `<h3>Sweeps</h3><div class="s-recipes s-links" role="group" aria-label="Dusts this dock sweeps">${rows.join('')}</div>`;
+  }
+  function toggled(tier) {
+    const { dusts } = crewOf(byId(id));
+    const on = dusts ?? tiersOf();
+    const next = on.includes(tier) ? on.filter(t => t !== tier) : [...on, tier];
+    // Dusts the colony has not met yet stay wanted only while nothing is left out.
+    return tiersOf().every(t => next.includes(t)) ? null : next.filter(t => tiersOf().includes(t));
+  }
+
+  function bringHtml(b, dock) {
+    const others = state.fleet.docks
+      .filter(other => other.id !== b.id && other.crew)
+      .map(other => {
+        const site = byId(other.id);
+        return {
+          key: other.id,
+          name: escape(titleOf(site)),
+          n: other.crew,
+          idle: other.idle,
+          metres: groundMetres(state.world, siteOf(state.world, site), siteOf(state.world, b)),
+        };
+      })
+      .sort((a, c) => a.metres - c.metres)
+      .slice(0, 12);
+    if (state.fleet.strays) others.unshift({ key: 'none', name: 'No dock', n: state.fleet.strays, idle: 0 });
+    const free = Math.max(0, dock.slots - dock.crew);
+    const rows = others.map(({ key, name, n, idle, metres }) => {
+      const buttons = [1, 5]
+        .filter(count => count === 1 || Math.min(n, free) > 1)
+        .map(
+          count =>
+            `<button data-act="bring" data-value="${key}" data-count="${count}" ${free ? '' : 'disabled'}>Bring ${count === 1 ? 'one' : `up to ${count}`}</button>`,
+        );
+      const note = [metres && `${farText(metres)} away`, idle && `${idle} waiting`]
+        .filter(Boolean)
+        .join(', ');
+      return `<li><span>${name}: ${n} ${n === 1 ? 'Crumb' : 'Crumbs'}<small>${note}</small></span>${buttons.join('')}</li>`;
+    });
+    return `${rows.length ? `<h3>Bring Crumbs here</h3><ul class="s-crews">${rows.join('')}</ul>` : ''}
+      ${state.fleet.docks.length > 1 ? `<div class="s-actions"><button data-act="stay" aria-pressed="${dock.stay}">${dock.stay ? 'They stay here when the work runs out' : 'They move on when the work runs out'}</button></div>` : ''}`;
   }
 
   function dockLive(b) {
@@ -405,7 +463,7 @@ export function createSitePanel({ send, close, feedback }) {
 
   /* Launchers and receivers */
 
-  const siteId = row => `${row.name} ${row.id}`;
+  const siteId = row => escape(titleOf(byId(row.id)));
   const farText = metres => (metres < 1000 ? `${whole(metres)} m` : `${num(metres / 1000)} km`);
 
   function launcherHtml(b) {
@@ -419,6 +477,7 @@ export function createSitePanel({ send, close, feedback }) {
         <div><dt>Power</dt><dd data-live="power"></dd></div>
       </dl>
       <h3>Sends capsules to</h3>
+      <div class="s-actions"><button data-act="above">Choose from above</button></div>
       ${
         targets.length
           ? `<div class="s-recipes s-links" role="group" aria-label="Sends capsules to">${targets
@@ -454,7 +513,8 @@ export function createSitePanel({ send, close, feedback }) {
   function receiverHtml(b) {
     const from = state.colony.buildings.filter(other => other.link === b.id && !other.planned);
     return `<div class="s-status"><p data-live="status"></p><progress data-live="full" max="1"></progress></div>
-      <p>${from.length ? `${from.length} ${from.length === 1 ? 'launcher sends' : 'launchers send'} capsules here.` : 'No launcher sends capsules here yet. Open a launcher to choose this receiver.'}</p>`;
+      <p>${from.length ? `${from.length} ${from.length === 1 ? 'launcher sends' : 'launchers send'} capsules here.` : 'No launcher sends capsules here yet. Open a launcher to choose this receiver.'}</p>
+      ${from.length ? '<div class="s-actions"><button data-act="above">See the launchers from above</button></div>' : ''}`;
   }
 
   function receiverLive() {
@@ -479,6 +539,11 @@ export function createSitePanel({ send, close, feedback }) {
     });
     return `<h3>${label}</h3><div class="s-recipes s-links" role="group" aria-label="${label}">${ways.join('')}</div>`;
   }
+
+  const nameHtml = b =>
+    NAMED.includes(b.kind)
+      ? `<label class="s-name">Name <input data-name maxlength="${NAME_LENGTH}" autocomplete="off" spellcheck="false" placeholder="${siteName(b)} ${b.id}" value="${escape(b.label ?? '')}"></label>`
+      : '';
 
   function smallHtml(b) {
     let html = `<p>${controlText(BUILDINGS[b.kind].description)}</p>`;
@@ -551,9 +616,13 @@ export function createSitePanel({ send, close, feedback }) {
     if (!dialog.open) return;
     const b = byId(id);
     if (!b) return close();
-    const title = `${siteName(b)} Mk.${b.mk}`;
+    const title = b.label ?? `${siteName(b)} Mk.${b.mk}`;
     if (find('h2#siteTitle').textContent !== title) find('h2#siteTitle').textContent = title;
-    find('.s-tag').textContent = b.path ? `${b.path.length} m long` : '';
+    find('.s-tag').textContent = b.path
+      ? `${b.path.length} m long`
+      : b.label
+        ? `${siteName(b)} Mk.${b.mk}`
+        : '';
     renderBag();
     const machine = isMachine(b.kind);
     if (b.planned)
@@ -564,7 +633,9 @@ export function createSitePanel({ send, close, feedback }) {
         ? storageHtml
         : (PAGES[b.kind]?.[0] ?? (isPower(b.kind) ? powerHtml : smallHtml));
     const main = page(b);
-    paint(body, main + upgradeHtml(b));
+    // Never redraw under someone who is typing.
+    if (!body.contains(document.activeElement) || document.activeElement.tagName !== 'INPUT')
+      paint(body, main + nameHtml(b) + upgradeHtml(b));
     if (machine) machineLive(b);
     else if (isStorage(b.kind)) storageLive(b);
     else if (PAGES[b.kind]) PAGES[b.kind][1](b);
@@ -595,6 +666,19 @@ export function createSitePanel({ send, close, feedback }) {
     if (act === 'upgrade') return run({ type: 'upgrade', target: id });
     if (act === 'store') return run({ type: 'store', target: id });
     if (act === 'moveCrew') return run({ type: 'moveCrew', dock: id });
+    if (act === 'above')
+      return fromAbove(
+        byId(id).kind === 'launcher' ? id : state.colony.buildings.find(b => b.link === id).id,
+      );
+    if (act === 'stay') return run({ type: 'dockStay', dock: id, on: !crewOf(byId(id)).stay });
+    if (act === 'dust') return run({ type: 'dockDusts', dock: id, tiers: toggled(Number(value)) });
+    if (act === 'bring')
+      return run({
+        type: 'bringCrew',
+        dock: id,
+        from: value === 'none' ? null : Number(value),
+        count: Number(button.dataset.count),
+      });
     if (act === 'take') return run({ type: 'take', target: id });
     // Choosing the current target again breaks the link.
     if (link)
@@ -604,12 +688,20 @@ export function createSitePanel({ send, close, feedback }) {
     if (store) return run({ type: 'store', target: id, item: store });
     if (take) return run({ type: 'take', target: id, item: take, amount: STACK });
   };
+  dialog.onchange = event => {
+    if (event.target.matches('[data-name]')) run({ type: 'name', target: id, text: event.target.value });
+  };
   dialog.oncancel = event => {
     event.preventDefault();
     close();
   };
   dialog.onkeydown = event => {
-    const { code } = event;
+    const { code, target } = event;
+    if (target.matches('[data-name]') && code !== 'Escape') {
+      event.stopPropagation();
+      if (code === 'Enter') target.blur();
+      return;
+    }
     if (code.startsWith('Arrow')) {
       event.preventDefault();
       return moveFocus(dialog, code);

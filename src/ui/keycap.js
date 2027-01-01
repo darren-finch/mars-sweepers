@@ -6,7 +6,7 @@ const mouse = side => `<svg class="cap mouse" viewBox="0 0 24 28" role="img" ari
   ${side === 'Scroll' ? '' : `<path class="on" d="${side === 'Left click' ? 'M11 3.2V12H4v-1a8 8 0 0 1 7-7.8Z' : 'M13 3.2V12h7v-1a8 8 0 0 0-7-7.8Z'}"/>`}
   <rect class="${side === 'Scroll' ? 'on' : 'wheel'}" x="10.6" y="6" width="2.8" height="6" rx="1.4"/>
 </svg>`;
-const escape = text => text.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+export const escape = text => text.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const fixed = {
   // Not "left" and "right": those are walking keys.
   leftClick: mouse('Left click'),

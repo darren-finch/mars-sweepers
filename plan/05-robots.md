@@ -36,7 +36,8 @@ Robot prices never rise. Instead, every robot needs support from the factory.
 | Mk.5 | 24 | Large | 30,000 kg | 450 m |
 
 - **One region each:** a dock is a building on one finished region. It unlocks with the Crumb robot advancement at Landing.
-- **Assignment:** every Crumb is assigned to a dock, either the nearest one with a free slot or one the player picks. A Crumb with no dock slot waits at the hub and does nothing.
+- **Assignment:** every Crumb is assigned to a dock, either the nearest one with a free slot or one the player picks. A dock can call Crumbs from another dock, and called Crumbs stay. A Crumb with no dock slot waits at the hub and does nothing.
+- **Dusts:** the player picks which dusts a dock sweeps, any number at once. Crumbs take the nearest region of a picked dust.
 - **Output:** a dock must send its dust out by belt or capsule launcher. If its buffer fills because the output is blocked, its Crumbs stop. Without enough power, they slow down.
 - **Dock capacity research** adds one slot to every dock per level, with two levels per colony level.
 - **Far work:** to clean the far side of the planet you build docks there and connect them home, so the robot network grows with the logistics network.

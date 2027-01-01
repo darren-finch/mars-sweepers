@@ -11,6 +11,7 @@ export function createControls({
   pack,
   pickUp,
   scan,
+  night,
   camera,
   pause,
   lockFailed,
@@ -169,6 +170,7 @@ export function createControls({
       if (code === 'Minus' || code === 'NumpadSubtract') zoom += CONTROLS.zoomStep;
     } else {
       if (code === keys.scan) return scan();
+      if (code === keys.night) return night();
       if (code === keys.camera) return camera();
       if (code === keys.emote) return emotes?.press();
       if (code === keys.inventory) return panel('inventory');
