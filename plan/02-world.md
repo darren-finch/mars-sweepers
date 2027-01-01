@@ -28,6 +28,7 @@ Regions are the same size on every planet, so bigger planets simply have more of
 
 ## Dust
 
+- **Small shape of the ground:** hollows, narrow ridges and lumps up to about a metre deep lie between the hills. They fade out around rocks, landmarks, bases and Landfall. Buildings and belts stay level and stand on footings.
 - **Dust layer:** open ground is covered by dust about 1/8 of the player's height (22.5 cm deep). It is a real 3D layer, so clearing it visibly lowers the ground. Neighbouring regions meet with no gaps or cracks, including the 12 pentagons.
 - **One kind per region:** each region holds one kind of dust, set by its biome.
 - **Amount:** a region holds 1 kg of dust per square metre on open ground, about 125 kg per region before rocks and buildings take their share. These are game units, not real densities. Dust never sits under a collidable obstacle.

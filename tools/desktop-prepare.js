@@ -29,7 +29,12 @@ export async function prepareDesktop(out = DIST, env = loadEnv()) {
   await copyFile(path.join(ROOT, 'index.html'), path.join(out, 'index.html'));
   await copyFile(path.join(ROOT, 'styles.css'), path.join(out, 'styles.css'));
   await cp(path.join(ROOT, 'src'), path.join(out, 'src'), { recursive: true });
-  await cp(path.join(ROOT, 'media'), path.join(out, 'media'), { recursive: true });
+  // The raw recordings stay behind. The game plays the small copies in media/voice/.
+  const workshop = path.join(ROOT, 'media', 'dialogue');
+  await cp(path.join(ROOT, 'media'), path.join(out, 'media'), {
+    recursive: true,
+    filter: file => path.resolve(file) !== workshop,
+  });
   await copyFile(THREE, path.join(out, 'vendor', 'three.module.js'));
   await cp(FONT_DIR, path.join(out, 'vendor', 'fonts'), { recursive: true });
   const html = patchIndex(await readFile(path.join(out, 'index.html'), 'utf8'));

@@ -136,6 +136,8 @@ The promotion name tag and the first line of the credits show the signed-in acco
 
 Reduced motion keeps the short stills-and-captions version.
 
+**Replaced by recordings.** The story is voiced since 31 December 2026: see `src/data/voice.js`. What follows is now only the fallback.
+
 **Player and boss gibberish.** While a `you` or `boss` line is typing, play a short looping gibberish voice, the “blubbityblubblubity” kind used in low-poly games that are not voice acted. It should feel like a person talking, not a typewriter. Give the player and the boss different pitches. Stop the gibberish when the line finishes, is skipped, or the scene ends. Sound off stays silent. The story is still the text.
 
 **Ledger chirp.** When Ledger starts a line, play one short robotic chirp, about 0.1 to 0.2 seconds. Use it in cinematics, hall talk, Hear the briefing, field radio, memos, and achievement lines. Do not play a long robot sentence, and do not loop the chirp for the whole line. If the old letter ticks fight the chirp, quiet or drop those ticks. Hall `ledgerHello` can stay as the walk-up greeting, as long as it does not stack into a long noise with the chirp. `npm run listen` after the sound change. The owner judges the actual sound in `tools/audition.html` if needed.

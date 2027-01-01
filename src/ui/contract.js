@@ -1,7 +1,7 @@
 import { PLANETS, BIOMES } from '../data/planet.js';
 import { LANDING } from '../data/landing.js';
 import { FACTORY, goods, ITEMS, RECIPES } from '../data/factory.js';
-import { HAMMER, MONITOR, TOOLS, VEHICLES } from '../data/kit.js';
+import { HAMMER, KIT, MONITOR, TOOLS, VEHICLES } from '../data/kit.js';
 import { ROBOT } from '../data/robots.js';
 import { STATIONS } from '../data/scenery.js';
 import { BRIEFING, chat, FIRST_GOAL, LINES, WELCOME } from '../data/story.js';
@@ -10,8 +10,7 @@ import { HOME } from '../render/story.js';
 import { hourAt } from '../world/clock.js';
 import { equipment } from '../sim/kit.js';
 import { BASE_STATIONS, LANDFALL_POD } from '../data/colonies.js';
-import { stopsOf } from '../sim/transit.js';
-import { createControlsPanel, createRecallPanel, createRecords, createTransitPanel } from './base-panels.js';
+import { createControlsPanel, createRecords, createTransitPanel } from './base-panels.js';
 import { createCinema } from './cinema.js';
 import { createDialogue } from './dialogue.js';
 import { createLab } from './lab-panel.js';
@@ -25,7 +24,7 @@ import { beltBlockage, createSitePanel, problemOf, siteName } from './site-panel
 import { cap, withKeys } from './keycap.js';
 import { achievementText, goalLine, projectLine, rowOf } from './goal.js';
 import { createMilestones } from './milestones.js';
-import { BUILD_KEYS, DISPLAY, LOOK_METRES, pickSplash } from '../data/interface.js';
+import { BUILD_KEYS, DISPLAY, LOOK_METRES, pickSplash, VIEWS } from '../data/interface.js';
 import { createControls } from './controls.js';
 import { describeSlot, useKitPictures } from './icons.js';
 import { blockReason, rechargeLines } from './tool-status.js';
@@ -132,9 +131,11 @@ export function createUI({
   feedback,
   cue,
   speak,
-  removeWorld,
   renameWorld,
   onArrival,
+  shelf, // Every world the player has. See net/shelf.js.
+  enter, // Joins the world with this invite code.
+  online, // Whether co-op can be reached, and whether anyone is signed in.
   shared = () => null,
   coop,
   testing,
@@ -143,6 +144,7 @@ export function createUI({
   // The signed-in account's record, or null when there is no server to keep one.
   profile = () => null,
   signIn,
+  signOut,
 }) {
   const options = [...document.querySelectorAll('#planets button')];
   let worlds = [];
@@ -150,7 +152,7 @@ export function createUI({
   let selected = null;
   let creative = false;
   let skippable = false;
-  let coopCreate = false;
+  let lookup = 0; // Counts the times the list was asked for, so a late answer is dropped.
   let newFrom = 'home';
   let titlePage = 'home';
   let homeIndex = 0;
@@ -181,7 +183,6 @@ export function createUI({
     monitor: createMonitor({ close, focus }),
     controls: createControlsPanel({ send: command, close, site: () => controlSite }),
     transit: createTransitPanel({ send: command, close }),
-    recall: createRecallPanel({ send: command, close }),
     records: createRecords({ send: command, close, watch: () => startStory('home', latest), profile }),
   };
   useKitPictures(kitPicture);
@@ -192,14 +193,22 @@ export function createUI({
     cue,
     onEnd() {
       overlay = '';
+      document.body.classList.remove('scene');
+      milestones.hold(false);
       if (playing) setOrbit(false);
+      if (unsaid) message(unsaid);
+      unsaid = '';
     },
   });
   const aloud = (id, more) => ({ ...LINES[id], id, ...more });
 
+  const nextStories = []; // Scenes that came up while another one was playing.
+  let unsaid = ''; // The last message that came during a scene.
+
   // A story scene. Everything else makes way for it.
   function startStory(name, state, then) {
-    if (!playing || cinema.playing) return;
+    if (!playing) return;
+    if (cinema.playing) return void nextStories.push([name, then]);
     latest = state;
     const { world, colony } = state;
     const frame = name === 'opening' ? rampFrame(player(), world.radius, HOME) : hatchFrame(world, colony);
@@ -211,14 +220,18 @@ export function createUI({
     controls.setMode('off');
     get('hud').hidden = true;
     milestones.hold(true);
+    // Ledger and the others wait until the player is back on Mars.
+    dialogue.hold(true);
+    document.body.classList.add('scene');
     cinema.start(name, {
       state,
       view: view(),
       frame,
       who: playerName(),
       then() {
-        milestones.hold(false);
         then?.();
+        const next = nextStories.shift();
+        if (next) startStory(next[0], latest, next[1]);
       },
     });
   }
@@ -226,25 +239,47 @@ export function createUI({
   function watchScene(name) {
     startStory(name, latest, name === 'crew' ? undefined : () => seen(name));
   }
-  const seen = scene => attempt({ type: 'seen', scene });
+  // The world being left behind takes its scenes with it, unfinished.
+  function dropStories() {
+    nextStories.length = 0;
+    unsaid = '';
+    cinema.cancel();
+  }
+  // A scene is only over once the world knows it, so a lost connection tries again.
+  async function seen(scene, tries = 20) {
+    const { worldId } = latest;
+    try {
+      await command({ type: 'seen', scene });
+    } catch {
+      if (tries)
+        setTimeout(() => playing && latest.worldId === worldId && seen(scene, tries - 1), DISPLAY.noticeMs);
+    }
+  }
 
   // The first minutes on Mars. The host has just been sent here. Everyone else joins a
   // crew that is already at work, so they only meet Ledger.
   function arrive(state, { host = true } = {}) {
     latest = state;
     const p = player();
-    if (p.seen?.opening) return;
-    if (state.colony.creative) return seen('opening');
+    const { colony } = state;
+    if (p.seen?.opening) {
+      // The crew cleaned the last region and flew the rocket while the host was away, or
+      // the host left halfway through. The office has been waiting.
+      if (host && colony.promoted && !p.seen.home && !colony.creative)
+        startStory('home', state, () => seen('home'));
+      return;
+    }
+    if (colony.creative) return seen('opening');
     if (host)
       return startStory('opening', state, () => {
         seen('opening');
-        view()?.arrive(p);
+        view()?.arrive(player());
       });
     seen('opening');
     view().greet(p);
     dialogue.now(WELCOME.map(id => aloud(id)));
   }
-  // Somebody has flown the Earth rocket home.
+  // Somebody has flown the Earth rocket home. Whoever the story is about sees the office.
   function flight(state, { first, host = true }) {
     if (host) return startStory('home', state, () => seen('home'));
     if (first) startStory('crew', state);
@@ -269,7 +304,6 @@ export function createUI({
       heard,
     );
     heard.set(line.id, (heard.get(line.id) ?? 0) + 1);
-    cue('ledgerHello');
     listened();
     dialogue.now([
       {
@@ -394,7 +428,7 @@ export function createUI({
     get('hud').hidden = true;
     if (tab === 'inventory') feedback({ type: 'bag' });
     if (tab === 'inventory') inventory.show(latest);
-    else if (tab === 'site') site.show(latest, look.id);
+    else if (tab === 'site') site.show(latest, job ?? look.id);
     else stations[tab].show(latest, tab === 'monitor' ? look?.station !== 'monitor' : undefined);
   }
   const HAMMER_JOBS = {
@@ -428,6 +462,8 @@ export function createUI({
       profilePage = createProfilePage({
         store,
         state: () => (playing ? latest : null),
+        inCoop: () => playing && !!shared(),
+        signOut,
         openSignIn: () => (signIn ? signIn(() => showScreen('profile')) : showScreen('multi')),
       });
     }
@@ -440,10 +476,12 @@ export function createUI({
       if (!playing) return;
       setOrbit(inOrbit);
       // Only a click may capture the mouse again. After Escape, the next click does it.
-      if (clicked && !inOrbit && matchMedia('(pointer: fine)').matches) controls.lock();
+      if (clicked && !inOrbit && overlay !== 'story' && matchMedia('(pointer: fine)').matches)
+        controls.lock();
     },
     save,
     quit,
+    goHome: () => command({ type: 'home' }),
     erase,
     coop,
     showProfile,
@@ -457,6 +495,7 @@ export function createUI({
     pickUp,
     panel,
     scan: toggleScan,
+    camera: turnCamera,
     // Tapping E uses whatever is in front of the player.
     tap: () => use()?.run(),
     rightClick() {
@@ -469,22 +508,15 @@ export function createUI({
       panel('monitor');
       return true;
     },
+    driving: () => player().vehicle != null,
     pause: () => menu.open(true, shared()),
-    // With only one place to go, the key simply goes there.
-    chooseRecall() {
-      const p = player();
-      if (!p.modules.includes('recall') || p.vehicle != null || p.ride) return false;
-      if ((p.readyAt?.recall || 0) > latest.colony.ticks) return false;
-      if (stopsOf(latest.world, latest.colony).length < 2) return false;
-      panel('recall');
-      return true;
-    },
     lockFailed: () => message('Click to look around.'),
   });
   onSettings(showKeys);
   let playing = false;
   let inOrbit = false;
   let scanning = false;
+  let watching = 0; // Which of VIEWS the camera has on foot.
   let busy = true;
   let refresh = 0;
   let toastTimer;
@@ -492,6 +524,7 @@ export function createUI({
   let lastTank = 0;
 
   function message(text) {
+    if (cinema.playing) return void (unsaid = text);
     // A co-op world keeps talking behind the menu. Leave the invite code in view.
     if (menu.isOpen) return shared() ? undefined : menu.say(text);
     clearTimeout(toastTimer);
@@ -532,13 +565,11 @@ export function createUI({
   function paintCreate() {
     const facts = planetFacts(picked);
     options.forEach((button, i) => button.setAttribute('aria-pressed', String(i === picked)));
-    get('createKind').textContent = coopCreate
-      ? 'Co-op · Invite friends with a code. Change'
-      : skippable
-        ? 'Testing · Skip ahead whenever you like. No achievements. Change'
-        : creative
-          ? 'Creative · No achievements. Change'
-          : 'Contract · Achievements count. Change';
+    get('createKind').textContent = skippable
+      ? 'Testing · Skip ahead whenever you like. No achievements. Change'
+      : creative
+        ? 'Creative · No achievements. Change'
+        : 'Contract · Achievements count. Change';
     get('planetReadout').hidden = titlePage !== 'create';
     get('planetReadout').querySelector('b').textContent = facts.name;
     get('planetReadout').querySelector('span').textContent =
@@ -550,22 +581,95 @@ export function createUI({
       button.disabled = busy;
     });
     get('createWorld').disabled = busy;
-    get('bContinue').disabled = busy || !selected;
+    paintWorldActs();
     paintCreate();
+  }
+
+  const chosen = () => worlds.find(world => world.id === selected) ?? null;
+  const tellWorlds = (text, bad = false) => {
+    write('worldsHint', text);
+    get('worldsHint').classList.toggle('bad', bad);
+  };
+  const plainHint = () =>
+    tellWorlds(worlds.length ? 'Pick a world, then continue.' : 'No saved worlds yet. Make one to start.');
+  const newest = () => [...worlds].sort((a, b) => (b.updated || 0) - (a.updated || 0))[0]?.id ?? null;
+  let touched = false; // The player has picked a world, so a late answer leaves it picked.
+
+  // What to know about a world that is open for co-op.
+  function aboutCrew({ code, away, mine, online: there, crew = [], finished = 0 }) {
+    if (away) return ['Open for co-op', online().signedIn ? `Code ${code}` : 'Sign in to play'];
+    return [
+      `${(100 * finished).toFixed(1)}% clean`,
+      mine ? 'Open for co-op' : 'Someone else’s world',
+      `Code ${code}`,
+      there ? `${there} there now` : crew.length > 1 && crew.join(', '),
+    ];
+  }
+
+  // What can be done with the picked world. Asking twice is for what can't be undone.
+  function paintWorldActs() {
+    const world = chosen();
+    const theirs = !!world?.code && !world.mine;
+    for (const id of ['bContinue', 'bShare', 'bRename', 'bDelete']) {
+      get(id).disabled = busy || !world;
+      delete get(id).dataset.armed;
+    }
+    get('bShare').textContent = world?.code ? 'Close to others' : 'Open for co-op';
+    get('bShare').hidden = theirs || !!world?.away;
+    get('bRename').hidden = !!world?.code;
+    get('bDelete').textContent = 'Delete';
+    get('bDelete').hidden = theirs || !!world?.away;
+  }
+  function askTwice(button, words) {
+    if (button.dataset.armed) return true;
+    button.dataset.armed = '1';
+    button.textContent = words;
+    return false;
+  }
+
+  // Shows the worlds on this computer, then adds the ones on the servers.
+  async function findWorlds(note = '', bad = false) {
+    const mine = ++lookup;
+    const settle = found => {
+      if (mine !== lookup || titlePage !== 'worlds' || playing || busy) return false;
+      worlds = found;
+      if (!touched) selected = newest();
+      drawWorlds();
+      return true;
+    };
+    touched = false;
+    if (note) tellWorlds(note, bad);
+    else plainHint();
+    if (!settle(await shelf().here())) return;
+    if (!note) plainHint();
+    if (!online().signedIn) return;
+    try {
+      if (settle(await shelf().all()) && !note) plainHint();
+    } catch {
+      if (mine === lookup && !note) tellWorlds('Your co-op worlds can’t be reached right now.', true);
+    }
+  }
+  // Something that takes a moment, from the list of worlds.
+  async function work(before, job) {
+    if (busy) return;
+    busy = true;
+    lookup++;
+    enableChoices();
+    tellWorlds(before);
+    let failure;
+    const after = await job().catch(error => (failure = error));
+    busy = false;
+    enableChoices();
+    if (playing) return;
+    if (titlePage !== 'worlds') return showScreen('worlds', failure?.message ?? after, !!failure);
+    return findWorlds(failure?.message ?? after, !!failure);
   }
 
   function drawWorlds() {
     const list = get('worlds');
     const ordered = [...worlds].sort((a, b) => (b.updated || 0) - (a.updated || 0));
     if (!ordered.some(world => world.id === selected)) selected = ordered[0]?.id ?? null;
-    get('worldsHint').textContent = ordered.length
-      ? 'Pick a world, then continue.'
-      : 'No saved worlds yet. Make one to start.';
-    get('bContinue').disabled = busy || !selected;
-    get('bRename').disabled = !selected;
-    get('bDelete').disabled = !selected;
-    get('bDelete').textContent = 'Delete';
-    delete get('bDelete').dataset.armed;
+    paintWorldActs();
     list.replaceChildren(
       ...ordered.map(world => {
         const facts = planetFacts(world.size);
@@ -576,10 +680,18 @@ export function createUI({
         const title = document.createElement('b');
         title.textContent = world.name;
         const detail = document.createElement('small');
-        detail.textContent = `${facts.name} · ${facts.regions} regions · ${facts.minutes} min lap${world.testing ? ' · Testing' : world.creative ? ' · Creative' : ''}${world.updated ? ` · ${lastPlayed(world.updated)}` : ''}`;
+        detail.textContent = [
+          facts.name,
+          ...(world.code ? aboutCrew(world) : [`${facts.regions} regions`, `${facts.minutes} min lap`]),
+          world.testing ? 'Testing' : world.creative && 'Creative',
+          lastPlayed(world.updated),
+        ]
+          .filter(Boolean)
+          .join(' · ');
         button.append(title, detail);
         button.onclick = () => {
           selected = world.id;
+          touched = true;
           drawWorlds();
         };
         return button;
@@ -587,12 +699,17 @@ export function createUI({
     );
   }
 
-  function showScreen(name) {
-    const previous = titlePage;
+  function showScreen(name, note, bad) {
     titlePage = name;
     titleSettings.hide();
     hideProfile();
-    get('homeScreen').hidden = name !== 'home';
+    // These two open beside the menu, which stays.
+    const beside = name === 'profile' || name === 'settings';
+    if (beside) get('title').dataset.pane = name;
+    else delete get('title').dataset.pane;
+    get('homeScreen').hidden = name !== 'home' && !beside;
+    get('bProfile').classList.toggle('on', name === 'profile');
+    get('bSettings').classList.toggle('on', name === 'settings');
     get('worldsScreen').hidden = name !== 'worlds';
     get('newScreen').hidden = name !== 'new';
     get('createScreen').hidden = name !== 'create';
@@ -603,9 +720,9 @@ export function createUI({
     if (name === 'home') paintHome();
     if (name === 'worlds') {
       // Newest first, and Continue should load the world that was just played.
-      if (previous !== 'worlds')
-        selected = [...worlds].sort((a, b) => (b.updated || 0) - (a.updated || 0))[0]?.id ?? null;
+      selected = newest();
       drawWorlds();
+      findWorlds(note, bad).catch(console.error);
     }
     if (name === 'create') paintCreate();
     if (name === 'settings') titleSettings.show();
@@ -618,7 +735,7 @@ export function createUI({
   function goBack() {
     if (titlePage === 'home') return;
     if (titlePage === 'create') {
-      showScreen(coopCreate ? 'multi' : 'new');
+      showScreen('new');
       return;
     }
     if (titlePage === 'new') {
@@ -632,7 +749,7 @@ export function createUI({
     playing = busy = false;
     worlds = saved;
     milestones.clear();
-    cinema.stop();
+    dropStories();
     dialogue.clear();
     close(false);
     menu.forceClose();
@@ -650,10 +767,9 @@ export function createUI({
     get('load').hidden = true;
     showScreen('multi');
   }
-  function showCreate({ coop = false } = {}) {
-    coopCreate = coop;
-    skippable = false;
-    showScreen('create');
+  // Back from a world. `note` says why, if the player did not ask to leave.
+  function showWorlds(note) {
+    showScreen('worlds', note, !!note);
   }
 
   function loading(size) {
@@ -665,8 +781,6 @@ export function createUI({
     get('load').hidden = false;
   }
 
-  function setInvite() {}
-
   options.forEach((button, i) => {
     const facts = planetFacts(i);
     button.querySelector('small').textContent =
@@ -677,6 +791,9 @@ export function createUI({
     };
   });
   async function startWorld(world) {
+    if (world.away && !online().signedIn) return signIn(() => showScreen('worlds'));
+    if (world.code) return work('Travelling to Mars…', () => enter(world.code));
+    if (world.reclaim) await shelf().reclaim(world.id);
     loading(world.size);
     try {
       await choose({ world: world.id });
@@ -692,14 +809,6 @@ export function createUI({
   get('createWorld').onclick = async () => {
     loading(picked);
     try {
-      if (coopCreate) {
-        await together()?.create({
-          size: picked,
-          creative,
-          name: get('worldName').value,
-        });
-        return;
-      }
       await choose({
         size: picked,
         creative,
@@ -718,6 +827,7 @@ export function createUI({
 
   function play() {
     close(false);
+    dropStories();
     dialogue.clear();
     beltKey = '';
     playing = true;
@@ -733,10 +843,13 @@ export function createUI({
   function setOrbit(value) {
     inOrbit = value;
     if (inOrbit) view().setRegions(get('mapRegions').getAttribute('aria-pressed') === 'true');
-    get('map').hidden = !playing || !inOrbit;
-    get('hud').hidden = !playing || inOrbit;
+    // The pause menu reports that it has closed a moment late, when a scene that was
+    // started from it is already playing.
+    const scene = overlay === 'story';
+    get('map').hidden = !playing || !inOrbit || scene;
+    get('hud').hidden = !playing || inOrbit || scene;
     document.body.classList.toggle('orbit', playing && inOrbit);
-    controls.setMode(!playing || menu.isOpen ? 'off' : inOrbit ? 'orbit' : 'ground');
+    controls.setMode(!playing || menu.isOpen || scene ? 'off' : inOrbit ? 'orbit' : 'ground');
     refresh = 0;
   }
 
@@ -753,17 +866,22 @@ export function createUI({
     setScan(!scanning);
   }
 
+  // A vehicle is always seen from behind, so there is nothing to change in one.
+  function turnCamera() {
+    if (player().vehicle != null || player().ride) return;
+    watching = (watching + 1) % VIEWS.length;
+    view().watch(VIEWS[watching]);
+  }
+
   get('bMenu').onclick = () => menu.open(true, shared());
   get('bSettings').onclick = () => showScreen('settings');
   get('bPlay').onclick = () => showScreen('worlds');
   get('bNew').onclick = () => {
     newFrom = 'home';
-    coopCreate = false;
     showScreen('new');
   };
   get('bNewFromWorlds').onclick = () => {
     newFrom = 'worlds';
-    coopCreate = false;
     showScreen('new');
   };
   get('bFriends').onclick = () => showScreen('multi');
@@ -778,20 +896,35 @@ export function createUI({
   function choseMode(mode) {
     creative = mode === 'creative';
     skippable = mode === 'testing';
-    coopCreate = false;
     showScreen('create');
   }
   get('modeContract').onclick = () => choseMode('contract');
   get('modeCreative').onclick = () => choseMode('creative');
   get('modeTesting').onclick = () => choseMode('testing');
   get('modeTesting').hidden = !mayTest();
-  get('createKind').onclick = () => showScreen(coopCreate ? 'multi' : 'new');
+  get('createKind').onclick = () => showScreen('new');
   get('bContinue').onclick = () => {
-    const world = worlds.find(entry => entry.id === selected);
+    const world = chosen();
     if (world) startWorld(world);
   };
+  get('bShare').onclick = () => {
+    const world = chosen();
+    if (!world) return;
+    if (world.code) {
+      if (!askTwice(get('bShare'), 'Close it?'))
+        return tellWorlds('The invite code stops working, and the world comes back to this computer.');
+      return work('Bringing it home…', async () => {
+        await shelf().close(world);
+        return 'It’s yours alone again. You can open it whenever you like.';
+      });
+    }
+    const { ready, signedIn } = online();
+    if (!ready) return tellWorlds('Co-op can’t be reached. You can still play alone.', true);
+    if (!signedIn) return signIn(() => showScreen('worlds'));
+    return work('Opening it for others…', async () => enter(await shelf().open(world.id)));
+  };
   get('bRename').onclick = async () => {
-    const world = worlds.find(entry => entry.id === selected);
+    const world = chosen();
     if (!world) return;
     const row = get('worlds').querySelector('button.on');
     if (!row) return;
@@ -817,17 +950,12 @@ export function createUI({
     input.onblur = finish;
   };
   get('bDelete').onclick = async () => {
-    const world = worlds.find(entry => entry.id === selected);
-    if (!world) return;
-    if (get('bDelete').dataset.armed) {
-      await removeWorld(world.id);
-      worlds = worlds.filter(entry => entry.id !== world.id);
-      selected = null;
-      drawWorlds();
-      return;
-    }
-    get('bDelete').dataset.armed = '1';
-    get('bDelete').textContent = 'Delete it?';
+    const world = chosen();
+    if (!world || !askTwice(get('bDelete'), world.code ? 'Delete it for everyone?' : 'Delete it?')) return;
+    return work('Deleting…', async () => {
+      await shelf().remove(world);
+      return 'Deleted.';
+    });
   };
   get('bQuit').onclick = () => {
     window.close();
@@ -1080,10 +1208,17 @@ export function createUI({
           ? [['hover'], player().hovering ? 'Stop hovering' : 'Hover']
           : [['jump'], 'Hold to fly'],
       );
+    if (!vehicle && player().tool !== HAMMER && player().modules.includes('grapple')) {
+      const waiting = (player().readyAt?.grapple ?? 0) > latest.colony.ticks;
+      if (player().reel) rows.push([['grapple'], 'Let go']);
+      else if (!waiting) rows.push([['grapple'], 'Grapple']);
+    }
     if (!vehicle && stack) rows.push([['pack'], 'Drop']);
     else if (!vehicle && inv.packing) rows.push([['pack'], 'Packing']);
     else if (!vehicle && inv.packable)
       rows.push([['pack'], `Pack ${inv.packable} ${inv.packable === 1 ? 'capsule' : 'capsules'}`]);
+    // Nobody should be left outside their own helmet, wondering how to get back in.
+    if (!vehicle && watching) rows.push([['camera'], 'Change view']);
     if (inv.parcel) rows.push([['pickup'], inv.blocked ? 'No room to pick up' : 'Pick up']);
     get('tPickUp').hidden = !inv.parcel;
     get('tPack').hidden = !stack && !kit.tank;
@@ -1254,7 +1389,11 @@ export function createUI({
     get('tHover').setAttribute('aria-pressed', String(!!p.hovering));
     get('fuel').value = p.fuel ?? 1;
     get('jets').classList.toggle('low', (p.fuel ?? 1) < 0.2);
-    get('tRecall').hidden = !p.modules.includes('recall');
+    get('tGrapple').hidden = !p.modules.includes('grapple');
+    const rush = p.rush > 0;
+    get('overtime').hidden = !p.modules.includes('overtime') || !!vehicle;
+    get('overtime').classList.toggle('on', rush);
+    get('shift').value = rush ? p.rush / (KIT.overtime.seconds * LANDING.hz) : (p.overtime ?? 0);
     updateTank(state, load);
     updateToolState(state);
     updatePrompts(state, vehicle);
@@ -1284,11 +1423,23 @@ export function createUI({
   return {
     showTitle,
     showPlay,
-    showCreate,
+    showWorlds,
+    panel,
     loading,
     play,
-    setInvite,
     message,
+    // A world is on its way. Nobody speaks until the player is standing in it.
+    quiet() {
+      dialogue.hold(true);
+      dialogue.forget();
+    },
+    speakUp: () => dialogue.hold(false),
+    // The co-op server came back with a fresh copy of the same planet.
+    // Another world, or this one from a server, has its own view.
+    moved(state) {
+      view().watch(VIEWS[watching]);
+      if (cinema.playing) cinema.story.move({ state, view: view() });
+    },
     milestones: milestones.add,
     memo: dialogue.radio,
     ledger: (title, text) => dialogue.say({ who: 'ledger', title, text }),

@@ -62,6 +62,10 @@ test('nothing is left of the old story', () => {
   }
 });
 
+test('nobody mentions a world or an ending the player has not been told about', () => {
+  for (const text of words) assert.doesNotMatch(text, /venus|mercury|pluto|\bCEO\b/i);
+});
+
 test('Ledger always has something to say, fits it to the moment and does not repeat himself', () => {
   const heard = new Map();
   const facts = { hour: 22, share: 0.001, storm: false, robots: 0, level: 0, promoted: false };
@@ -112,7 +116,7 @@ test('talking keeps time with the text, and the player and the boss do not sound
     return all.reduce((sum, one) => sum + one.hz, 0) / all.length;
   };
   assert.ok(pitch('you') > pitch('boss') * 1.4);
-  assert.ok(!SPEECH.voices.ledger, 'Ledger chirps once instead');
+  assert.ok(!SPEECH.voices.ledger, 'without a recording, Ledger chirps once');
   const chirp = Math.max(...LEDGER_CHIRP.map(([, , , seconds, , delay = 0]) => seconds + delay));
   assert.ok(chirp >= 0.1 && chirp <= 0.2);
 });

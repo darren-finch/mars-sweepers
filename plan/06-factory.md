@@ -113,7 +113,6 @@ This should only happen in exceptional cases. If it does, the player is never st
 - **Buildable pads:** from Glassworks (an advancement), the player can build their own pads on legal building ground, to reach far work areas. Each needs power.
 - **The ride:** step on a pad, pick any other pad, and ride a pod for 20 to 40 seconds, depending on distance.
 - **People only:** pads carry players, never goods or vehicles. Moving goods is the factory's job.
-- **Recall:** the Recall module can teleport to any base or pad, so pads double as Recall points.
 
 ## Machines
 

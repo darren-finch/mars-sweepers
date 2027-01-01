@@ -1,9 +1,13 @@
 /* The dialogue box, and the bars and credits around a story scene. */
+.scene #chat,
+.scene #toasts {
+  visibility: hidden;
+}
 #talk {
   position: fixed;
   z-index: 26;
   width: min(300px, 42vw);
-  color: var(--ink);
+  color: var(--text);
   pointer-events: none;
   animation: talk 0.28s ease-out;
 }
@@ -46,9 +50,9 @@
   padding: 10px 14px 12px;
   border: 0;
   border-left: 6px solid var(--rust);
-  border-radius: 4px 12px 12px 4px;
-  background: #faf6f3f5;
-  color: var(--ink);
+  border-radius: 0;
+  background: var(--panel);
+  color: var(--text);
   font:
     500 15px/1.35 Barlow,
     sans-serif;
@@ -77,7 +81,7 @@
   min-height: 2.7em;
 }
 #talk small {
-  color: var(--rust);
+  color: var(--note);
   font-size: 14px;
   font-weight: 700;
 }
@@ -120,8 +124,8 @@
 #talk .more {
   flex: none;
   padding: 0 16px;
-  border-radius: 12px;
-  background: var(--blue);
+  border-radius: 0;
+  background: var(--rust);
   color: #fff;
 }
 #talk .more[hidden] {

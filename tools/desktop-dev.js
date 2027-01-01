@@ -30,7 +30,11 @@ if (await portOpen()) {
 } else {
   await startServer(port, () => devConfig(loadEnv()));
   console.log(`I Want A Promotion desktop is using http://localhost:${port}`);
-  if (site) console.log(`Accounts and co-op come from ${site}`);
+  console.log(
+    site
+      ? `Accounts and co-op come from ${site}`
+      : 'Accounts and co-op come from the server on this computer. Start it with npm run server.',
+  );
 }
 
 // Keep this process alive for Tauri. An empty promise exits Node 24 when the

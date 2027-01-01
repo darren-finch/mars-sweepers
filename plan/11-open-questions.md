@@ -10,7 +10,7 @@ Older answered questions are in [`plan/archive/open-questions-answered.md`](arch
 | 29 | Accounts for co-op? | Email login through Supabase. Single player needs no account |
 | 30 | Does pause stop a co-op world? | No. Escape still opens settings |
 | 32 | Which service should host the co-op servers? | OCI Always Free, created with Terraform. Detail is in 17-global-servers.md |
-| 36 | Do Ledger and the survey logs get voices? | Plan 25 uses a type-in dialogue box. Voice waits for a later pass. Survey logs stay captions. The owner may record Ledger later |
+| 36 | Do Ledger and the survey logs get voices? | Answered. The owner recorded the player and the boss in gibberish, and Ledger has short gibberish made in code. Survey logs stay captions |
 | 48 | Which client ships on Steam? | Windows Tauri wrap with WebView2. Keep the current JavaScript game. Mac, Linux and phones are out of scope for that Steam client. Detail is in plan 24 |
 | 49 | Lore first, or client first? | BCI lore on Mars first, current engine. Other worlds next. The owner later asked to start the Windows wrap in parallel |
 | 51 | Where does a new game start? | Mars, at Landfall. After plan 25, dust starts immediately outside the hub |

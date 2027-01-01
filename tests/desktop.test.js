@@ -38,6 +38,8 @@ test('the desktop wrap copies the game and leaves private folders out', async ()
     await stat(path.join(out, 'vendor', 'three.module.js'));
     await stat(path.join(out, 'vendor', 'fonts', 'barlow.css'));
     await stat(path.join(out, 'media', 'sound', 'sounds.json'));
+    await stat(path.join(out, 'media', 'voice', 'voices.json'));
+    await assert.rejects(stat(path.join(out, 'media', 'dialogue')), 'raw recordings stay behind');
     const text = await readFile(path.join(out, 'config.json'), 'utf8');
     const config = JSON.parse(text);
     assert.equal(config.site, 'https://mars.test');
@@ -61,6 +63,46 @@ test('the desktop wrap copies the game and leaves private folders out', async ()
   }
 });
 
+test('the app opens in full screen, and remembers a player who would rather not', async () => {
+  const read = async file => JSON.parse(await readFile(new URL(`../src-tauri/${file}`, import.meta.url)));
+  assert.equal((await read('tauri.conf.json')).app.windows[0].fullscreen, true);
+  const { permissions } = await read('capabilities/default.json');
+  assert.ok(permissions.includes('core:window:allow-set-fullscreen'), 'the switch may change the window');
+
+  const saved = new Map();
+  const asked = [];
+  const fakes = {
+    matchMedia: () => ({ matches: false }),
+    localStorage: {
+      getItem: key => saved.get(key) ?? null,
+      setItem: (key, value) => saved.set(key, value),
+      removeItem: key => saved.delete(key),
+    },
+    window: globalThis,
+    __TAURI__: {
+      window: { getCurrentWindow: () => ({ setFullscreen: async on => void asked.push(on) }) },
+    },
+  };
+  const before = Object.keys(fakes).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
+  for (const [key, value] of Object.entries(fakes))
+    Object.defineProperty(globalThis, key, { value, configurable: true, writable: true });
+  try {
+    const { change, restore, settings } = await import('../src/ui/settings.js');
+    const { bindFullscreen, setFullscreen } = await import('../src/ui/fullscreen.js');
+    assert.equal(settings.fullscreen, true);
+    bindFullscreen();
+    change('fov', 80);
+    setFullscreen(false);
+    assert.equal(JSON.parse(saved.get('mars-sweepers-settings')).fullscreen, false);
+    restore('Display');
+    assert.deepEqual(asked, [true, false, true]);
+  } finally {
+    for (const [key, old] of before)
+      if (old) Object.defineProperty(globalThis, key, old);
+      else delete globalThis[key];
+  }
+});
+
 test('a packed app names the live game, or says why it can’t', async () => {
   assert.equal(liveSite({ DOMAIN: 'mars.test' }), 'https://mars.test');
   assert.equal(liveSite({ LIVE_SITE: 'https://a.test/play', DOMAIN: 'b.test' }), 'https://a.test');
@@ -70,9 +112,11 @@ test('a packed app names the live game, or says why it can’t', async () => {
   assert.throws(() => packedConfig({ ...LIVE, SUPABASE_KEY: 'sb_secret_1' }), /secret key/);
   assert.equal(packedConfig({ ...LIVE, PROCESSES: '3' }).servers.length, 3);
   assert.match(packedConfig({ DESKTOP_SERVER: 'local' }).servers[0].url, /localhost/);
-  // Working on the game uses this computer until it is told otherwise.
-  assert.equal(devConfig(LIVE).site, undefined);
-  assert.equal(devConfig({ ...LIVE, DESKTOP_SERVER: 'live' }).site, 'https://mars.test');
+  // So does the window for working on the game, unless there is no live game to use.
+  assert.equal(devConfig(LIVE).site, 'https://mars.test');
+  assert.equal(devConfig({ ...LIVE, DESKTOP_SERVER: 'local' }).site, undefined);
+  assert.equal(devConfig({}).site, undefined);
+  assert.throws(() => devConfig({ DESKTOP_SERVER: 'live' }), /LIVE_SITE|only find a co-op server/);
 
   const out = await mkdtemp(path.join(os.tmpdir(), 'mars-desktop-'));
   try {

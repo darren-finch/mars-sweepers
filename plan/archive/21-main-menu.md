@@ -4,6 +4,8 @@ Owner request, 30 December 2026. The title screens still feel unfinished. Take t
 
 Built on 30 December 2026, after the owner approved the mockups.
 
+**Changed on 31 December 2026.** Worlds are one list, whether or not they are open for co-op. Settings and Profile open over the right 40% with the menu still on the left. The pause menu and every window in the game now share this look. The pause menu is split 40/60 and has **Back to Landfall**. Other windows open in the middle of the screen.
+
 Open every picture in this file before drawing a screen. Match layout, spacing and which job each screen does. Restyle with ink, rust, white, blue and sky.
 
 Pictures live in [`plan/menu-refs/`](menu-refs/). The clickable mock is [`plan/menu-mock.html`](menu-mock.html).

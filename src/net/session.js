@@ -15,7 +15,7 @@ import { createPlayback, createReports, createTrack } from './playback.js';
 import { decodeChanges, fingerprint, PROTOCOL, unframe } from './protocol.js';
 
 const FLUSH_MS = 30;
-const HELD = ['jump', 'holdJump', 'hover', 'pound', 'recall', 'interact', 'sweep', 'run'];
+const HELD = ['jump', 'holdJump', 'hover', 'pound', 'grapple', 'interact', 'sweep', 'run'];
 const short = n => Math.round((n || 0) * 1e5) / 1e5;
 
 // Both sides must work from exactly the same numbers.
@@ -270,17 +270,19 @@ export function joinWorld({ code, url, token, state, apply, status, ended, dust,
 
   function flush() {
     if (!live || socket.readyState !== WebSocket.OPEN || !outbox.length) return;
-    socket.send(JSON.stringify({ t: 'input', steps: outbox, watch: watching }));
+    socket.send(JSON.stringify({ t: 'input', steps: outbox, watch: watching, away: elsewhere }));
     outbox = [];
     flushed = performance.now();
   }
   let watching;
+  let elsewhere = false;
 
   connect();
   return {
     code,
     ready,
-    step(ticks, raw, watch) {
+    // `away` while a story scene plays, so the crew don't see someone standing about.
+    step(ticks, raw, watch, away = false) {
       if (!live) return;
       const input = tidy(raw);
       const now = state();
@@ -295,6 +297,7 @@ export function joinWorld({ code, url, token, state, apply, status, ended, dust,
       pending.push({ seq: ++seq, left: ticks, input });
       outbox.push({ seq, ticks, input });
       watching = watch;
+      elsewhere = away;
       if (performance.now() - flushed >= FLUSH_MS) flush();
     },
     send(type, args) {

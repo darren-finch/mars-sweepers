@@ -58,7 +58,7 @@ Ledger stays. He is your personal assistant, not a depot computer that belongs t
 - He still writes goals as short sentences, still treats disasters as paperwork, and still wants the promotion almost as much as you do.
 - He never explains BCI’s real plan, because he does not know it either.
 
-Plan 25 gives Ledger a type-in dialogue box. Voice waits for a later pass. The owner may record him later. Detail is in plan 25.
+Plan 25 gives Ledger a type-in dialogue box. His gibberish voice was added on 31 December 2026. Detail is in plan 25.
 
 ## The solar system
 
@@ -243,7 +243,7 @@ Suggested defaults apply until the owner answers. They are also listed in `11-op
 | 52 | Do hubs share stock across worlds? | No. Same-world hubs share. Other worlds need freight |
 | 53 | Campaign length on medium? | Mars campaign about 35 hours. Postgame 100+ hours. CEO about 300 hours. See plan 26 |
 | 54 | What happens to old Mars saves? | Import as a Mars posting if it stays reliable. Otherwise a Legacy Contract entry |
-| 55 | Does the browser game stay? | Yes. The live site stays. Steam is the Windows Tauri wrap of the same game |
+| 55 | Does the browser game stay? | No, changed on 31 December 2026. Only the Windows app will be released. The live site stays up for now because it also runs the co-op servers |
 | 56 | New title? | Answered: I Want A Promotion |
 | 57 | Keep any of the buried-colony mystery? | Answered: BCI survey ruins. The promotion joke is the spine |
 | 58 | Can co-op players stand on different worlds? | Yes. The server ticks every visited world |

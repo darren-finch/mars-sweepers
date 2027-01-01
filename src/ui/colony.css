@@ -1,19 +1,17 @@
 /* Memos, small base windows and the last day. */
 #controlsPanel,
-#transitPanel,
-#recallPanel {
+#transitPanel {
   width: min(560px, 96vw);
   height: auto;
   max-height: 94dvh;
 }
 #controlsPanel nav,
-#transitPanel nav,
-#recallPanel nav {
+#transitPanel nav {
   display: none;
 }
 .station .memo p {
   font-size: 17px;
-  color: var(--ink);
+  color: var(--text);
 }
 .station .chips {
   display: flex;
@@ -22,11 +20,11 @@
 }
 .station .chip {
   padding: 0 12px;
-  background: #fff;
-  color: var(--ink);
+  background: var(--row);
+  color: var(--text);
 }
 .station .chip.on {
-  background: var(--blue);
+  background: var(--rust);
   color: #fff;
 }
 .station .award {
@@ -36,14 +34,14 @@
   margin: 4px 0;
 }
 .station .award small {
-  color: var(--soft);
+  color: var(--quiet);
 }
 .station .swatch {
   display: flex;
   flex: none;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 1px solid var(--rule);
+  border-radius: 0;
 }
 .station .swatch i {
   width: 26px;

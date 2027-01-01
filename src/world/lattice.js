@@ -1,7 +1,7 @@
 // The 1 m build grid. Every region edge is split into twelve, so each region's
 // centre is also a cell. Cells are only ever ids: nothing is stored per cell.
 import { neighbours, pointAt, pointOf, regionAt } from './grid.js';
-import { bareHeight, cross, direction, dot, mix, unit } from './surface.js';
+import { cross, direction, dot, levelHeight, mix, unit } from './surface.js';
 
 export const CELLS = 12;
 
@@ -102,7 +102,7 @@ export function footprint(world, cell, size, rotation = 0) {
   return cells;
 }
 
-// Bare ground under a cell. Drawing and aiming ask for the same few thousand cells
+// The level ground a cell is built on. Drawing and aiming ask for the same few thousand cells
 // again and again, so keep those and forget the rest.
 const heights = new WeakMap();
 export function cellGround(world, cell) {
@@ -111,7 +111,7 @@ export function cellGround(world, cell) {
   let height = known.get(cell);
   if (height === undefined) {
     const p = cellPoint(world, cell);
-    height = bareHeight(world, regionAt(world, ...p), p);
+    height = levelHeight(world, regionAt(world, ...p), p);
     known.set(cell, height);
   }
   return height;

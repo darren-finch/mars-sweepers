@@ -1,6 +1,7 @@
 // Every vehicle, after the side views in plan/style-refs/plan-25/vehicles. They face -Z,
 // stand on y = 0 and keep the brush sizes and places the simulation sweeps with.
-// `spin` holds the turning brushes: a disc turns flat, and `roll` marks a drum.
+// `spin` holds the turning brushes: a disc turns flat, and `roll` marks a drum. A drum
+// with `rolls` is also a wheel of that radius. `wheels` and `tracks` turn as it drives.
 import * as T from 'three';
 import { BLUE, box, cyl, DARK, GLOW, mk, RUST, sph, STEEL, tor, WHITE, YEL } from './models.js';
 
@@ -33,25 +34,75 @@ const pair = make => [-1, 1].forEach(make);
 const flat = mesh => ((mesh.rotation.x = PI / 2), mesh);
 const across = mesh => ((mesh.rotation.z = PI / 2), mesh);
 
-function wheel(g, r, w, x, z, cap = STEEL) {
+// A group at the axle, so a wheel can turn on its own.
+function axle(g, r, x, y, z) {
+  const hub = new T.Group();
+  hub.position.set(x, y, z);
+  hub.r = r;
+  g.add(hub);
+  g.wheels.push(hub);
+  return hub;
+}
+
+function wheel(body, r, w, x, z, cap = STEEL) {
   const s = Math.sign(x);
-  across(mk(g, cyl(r * 0.95, r * 0.95, w * 0.94), DARK, x, r, z));
+  const g = axle(body, r, x, r, z);
+  across(mk(g, cyl(r * 0.95, r * 0.95, w * 0.94), DARK, 0, 0, 0));
   const lugs = r > 0.8 ? 14 : 11;
   for (let i = 0; i < lugs * 2; i++) {
     const a = (i * PI) / lugs;
-    const lug = mk(g, new T.BoxGeometry(w * 0.52, r * 0.1, r * 0.2), DARK, x + (i % 2 ? 1 : -1) * w * 0.24);
-    lug.position.y = r + cos(a) * r * 0.95;
-    lug.position.z = z + sin(a) * r * 0.95;
+    const lug = mk(g, new T.BoxGeometry(w * 0.52, r * 0.1, r * 0.2), DARK, (i % 2 ? 1 : -1) * w * 0.24);
+    lug.position.y = cos(a) * r * 0.95;
+    lug.position.z = sin(a) * r * 0.95;
     lug.rotation.x = a;
   }
-  across(mk(g, cyl(r * 0.7, r * 0.7, w + 0.02), TYRE, x, r, z));
-  across(mk(g, cyl(r * 0.48, r * 0.48, w + 0.07), STEEL, x, r, z));
-  across(mk(g, cyl(r * 0.2, r * 0.24, 0.12), cap, x + s * (w / 2 + 0.05), r, z));
+  across(mk(g, cyl(r * 0.7, r * 0.7, w + 0.02), TYRE, 0, 0, 0));
+  across(mk(g, cyl(r * 0.48, r * 0.48, w + 0.07), STEEL, 0, 0, 0));
+  across(mk(g, cyl(r * 0.2, r * 0.24, 0.12), cap, s * (w / 2 + 0.05), 0, 0));
   for (let i = 0; i < 5; i++) {
     const a = (i * 2 * PI) / 5;
-    const bolt = [x + s * (w / 2 + 0.045), r + cos(a) * r * 0.36, z + sin(a) * r * 0.36];
+    const bolt = [s * (w / 2 + 0.045), cos(a) * r * 0.36, sin(a) * r * 0.36];
     across(mk(g, cyl(r * 0.05, r * 0.05, 0.04, 6), DARK, ...bolt));
   }
+}
+
+// The steel shoes of a track, which run around a loop of [z, y] corners. The loop starts
+// along the ground from front to back.
+const shoe = new T.Object3D();
+function track(g, corners, x, width) {
+  const ends = corners.map((from, i) => {
+    const to = corners[(i + 1) % corners.length];
+    return { from, to, length: Math.hypot(to[0] - from[0], to[1] - from[1]) };
+  });
+  const around = ends.reduce((sum, { length }) => sum + length, 0);
+  const count = Math.round(around / 0.8);
+  const material = mk(g, box(1, 1, 1), STEEL);
+  const shoes = new T.InstancedMesh(box(width, 0.13, 0.5), material.material, count);
+  material.removeFromParent();
+  shoes.castShadow = shoes.receiveShadow = true;
+  // The box around it is measured once, from the first shoes, and the loop never leaves it.
+  const at = metres => {
+    let left = ((metres % around) + around) % around;
+    for (const { from, to, length } of ends) {
+      if (left <= length) return from.map((v, i) => v + ((to[i] - v) * left) / length);
+      left -= length;
+    }
+    return corners[0];
+  };
+  shoes.x = x;
+  shoes.run = metres => {
+    for (let i = 0; i < count; i++) {
+      const s = metres + (i * around) / count;
+      const [a, b] = [at(s - 0.25), at(s + 0.25)];
+      shoe.position.set(x, (a[1] + b[1]) / 2, (a[0] + b[0]) / 2);
+      shoe.rotation.x = Math.atan2(a[1] - b[1], b[0] - a[0]);
+      shoe.updateMatrix();
+      shoes.setMatrixAt(i, shoe.matrix);
+    }
+    shoes.instanceMatrix.needsUpdate = true;
+  };
+  shoes.run(0);
+  g.tracks.push(shoes);
 }
 
 function lamp(g, r, x, y, z, light = WARM) {
@@ -726,7 +777,7 @@ const MODELS = {
           );
           spike.rotation.y = -a;
         }
-    });
+    }).rolls = 1.22;
   },
 
   hauler(g, sp) {
@@ -1152,12 +1203,26 @@ const MODELS = {
       );
       for (let k = 0; k < 5; k++) {
         const z = -2.4 + k * 1.95;
-        across(mk(g, cyl(0.78, 0.78, 1.86), DARK, x, 1.22, z));
-        across(mk(g, cyl(0.5, 0.5, 1.94), STEEL, x, 1.22, z));
-        across(mk(g, cyl(0.2, 0.2, 2.02), YEL, x, 1.22, z));
+        const hub = axle(g, 0.78, x, 1.22, z);
+        across(mk(hub, cyl(0.78, 0.78, 1.86), DARK, 0, 0, 0));
+        across(mk(hub, cyl(0.5, 0.5, 1.94), STEEL, 0, 0, 0));
+        across(mk(hub, cyl(0.2, 0.2, 2.02), YEL, 0, 0, 0));
+        for (let i = 0; i < 6; i++) {
+          const a = (i * PI) / 3;
+          across(mk(hub, cyl(0.07, 0.07, 1.99, 6), DARK, 0, cos(a) * 0.35, sin(a) * 0.35));
+        }
       }
-      for (let k = 0; k < 9; k++) mk(g, box(1.86, 0.17, 0.52), STEEL, x, 2.48, -2.9 + k * 1.1);
-      for (let k = 0; k < 9; k++) mk(g, box(1.86, 0.12, 0.42), STEEL, x, 0.08, -2.9 + k * 1.1);
+      const loop = [
+        [-3.24, 0.08],
+        [6.14, 0.08],
+        [6.87, 0.77],
+        [6.87, 1.63],
+        [6.24, 2.47],
+        [-3.34, 2.47],
+        [-3.97, 1.63],
+        [-3.97, 0.77],
+      ];
+      track(g, loop, x, 1.86);
       cut(
         g,
         RUST,
@@ -1328,6 +1393,8 @@ const MODELS = {
 export function vehicleModel(kind) {
   const g = new T.Group();
   g.spin = [];
+  g.wheels = [];
+  g.tracks = [];
   MODELS[kind](g, g.spin);
   return g;
 }

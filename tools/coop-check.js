@@ -1,5 +1,6 @@
-// Plays co-op for real: several Chrome windows, the title screen, keys held down, a
-// slow network and a server restart. PowerShell: npm run coop-check
+// Plays co-op for real: several Chrome windows, the title screen, keys held down, a slow
+// network and a server restart. One world is started alone, opened for the others, left and
+// joined in the middle of story scenes, and taken home. PowerShell: npm run coop-check
 //   --players=4   how many windows, 2 to 4
 //   --lag=60      milliseconds each way
 //   --planet=0    0 small, 1 medium, 2 large
@@ -86,6 +87,7 @@ async function openPage(name) {
     }),
   );
   const page = await context.newPage();
+  page.setDefaultTimeout(15000);
   page.on('pageerror', error => errors.push(`${name}: ${error.stack}`));
   page.on('console', message => {
     // Losing the server on purpose makes the browser itself complain.
@@ -98,10 +100,31 @@ async function openPage(name) {
   await page.waitForSelector('#together [name=name]', { state: 'visible' });
   await page.fill('#together [name=name]', name);
   await page.click('#together button[type=submit]');
-  await page.waitForSelector('#bNewCoop', { state: 'visible' });
-  await page.waitForSelector('#together [name=code]');
+  await page.waitForSelector('#together [name=code]', { state: 'visible' });
   return page;
 }
+const inScene = page => page.evaluate(() => window.marsSweepers.cinema.playing);
+const scene = page => page.waitForFunction(() => window.marsSweepers.cinema.playing);
+// Types the code on the title screen, wherever that window is now.
+async function joinWith(page, code) {
+  if (await page.isHidden('#multiScreen')) {
+    if (await page.isHidden('#homeScreen')) await page.keyboard.press('Escape');
+    await page.click('#bFriends');
+  }
+  await page.fill('#together [name=code]', code.toLowerCase());
+  await page.click('#together form button[type=submit]');
+  await page.waitForFunction(() => window.marsSweepers.coop);
+}
+async function leaveWorld(page) {
+  // Escape may only free the pointer, so use the menu button.
+  await page.evaluate(() => document.querySelector('#bMenu').click());
+  await page.waitForSelector('#quit', { state: 'visible' });
+  await page.click('#quit');
+  await page.waitForSelector('#worldsScreen', { state: 'visible' });
+}
+const roomNow = () => [...coop.rooms.values()][0].live.room;
+const drawnCrew = page =>
+  page.evaluate(() => window.marsSweepers.state.players.slice(1).map(p => [p.name, !!p.away]));
 const playing = page =>
   page.waitForFunction(() => window.marsSweepers.coop && !document.querySelector('#hud').hidden);
 const look = page =>
@@ -117,23 +140,44 @@ try {
   const pages = [];
   for (const name of names) pages.push(await openPage(name));
   const [ada, bo] = pages;
-  await ada.click('#bNewCoop');
+  // Ada starts a world by herself.
+  await ada.click('#bBackMulti');
+  await ada.click('#bNew');
+  await ada.click('#modeContract');
   await ada.fill('#worldName', 'Red plains');
   await ada.click(`#planets button:nth-child(${+options.planet + 1})`);
   await ada.screenshot({ path: path.join(out, 'coop-title.png') });
   await ada.click('#createWorld');
-  // The host has just been sent to Mars. The world runs on behind the opening.
-  await ada.waitForFunction(() => window.marsSweepers.cinema.playing);
-  const start = await ada.evaluate(() => window.marsSweepers.state.colony.ticks);
-  await pause(1500);
-  assert.ok((await ada.evaluate(() => window.marsSweepers.state.colony.ticks)) > start + 40, 'time goes on');
+  await scene(ada);
   await ada.keyboard.press('Escape');
+  await ada.waitForFunction(() => !document.querySelector('#hud').hidden);
+  assert.equal(await ada.evaluate(() => window.marsSweepers.coop), null, 'no server needed yet');
+  await ada.focus('#view');
+  await ada.keyboard.down('ArrowDown');
+  await pause(400);
+  await ada.keyboard.up('ArrowDown');
+  await ada.keyboard.down('KeyW');
+  await ada.keyboard.down('KeyX');
+  await pause(1500);
+  await ada.keyboard.up('KeyW');
+  await ada.keyboard.up('KeyX');
+  await pause(300);
+  // Then she opens it for the others, from the pause menu, and carries on where she was.
+  await ada.keyboard.press('Escape');
+  await ada.click('#tabs button:has-text("Co-op")');
+  const lone = await look(ada);
+  await ada.screenshot({ path: path.join(out, 'coop-open.png') });
+  await ada.click('#openWorld');
   await playing(ada);
-  assert.equal(await ada.evaluate(() => window.marsSweepers.cinema.playing), false);
+  assert.equal(await inScene(ada), false, 'the opening does not play again');
+  const opened = await look(ada);
+  assert.equal(opened.dust, lone.dust);
+  assert.ok(metres(opened.players[0].p, lone.players[0].p, lone.radius) < 0.5);
+  assert.equal(opened.players[0].tank, lone.players[0].tank);
+  console.log('A world started alone was opened for co-op without losing anything.');
   const code = await ada.evaluate(() => window.marsSweepers.coop.code);
   for (const page of pages.slice(1)) {
-    await page.fill('#together [name=code]', code.toLowerCase());
-    await page.click('#together form button[type=submit]');
+    await joinWith(page, code);
     await playing(page);
     // Everyone else is crew: no Earth, only Ledger rolling out to say hello.
     assert.equal(await page.evaluate(() => window.marsSweepers.cinema.playing), false);
@@ -224,6 +268,12 @@ try {
   await ada.evaluate(() => window.marsSweepers.profile.wear('firstBroom'));
   await looksLike(bo, 'Ada', 'firstBroom', false);
   console.log('Ada earned a skin and put it on, and Bo saw it.');
+  // The server needs the sign-in to let anyone back in, so nobody signs out from in here.
+  await pages[0].evaluate(() => document.querySelector('#bMenu').click());
+  await pages[0].click('#tabs button:text-is("Profile")');
+  await pages[0].waitForSelector('.profileWho', { state: 'visible' });
+  assert.ok(await pages[0].isHidden('[data-sign-out]'), 'no signing out of a co-op world');
+  await pages[0].click('#resume');
 
   // Stand together for a picture, walking and sweeping.
   for (const page of pages) await page.evaluate(() => (window.ignoreJolt = true));
@@ -288,12 +338,63 @@ try {
   await bo.keyboard.up('KeyW');
   assert.ok(metres((await look(bo)).players[0].p, again.players[0].p, radius) > 1, 'can still walk');
   console.log('Everyone came back by themselves after a server restart.');
-  for (const page of pages)
-    assert.equal(await page.evaluate(() => window.marsSweepers.cinema.playing), false);
+  for (const page of pages) assert.equal(await inScene(page), false);
+
+  // The host arrives with the opening still to see, while the others come and go.
+  {
+    await leaveWorld(ada);
+    await leaveWorld(bo);
+    delete roomNow().absent.find(p => p.name === 'Ada').seen.opening;
+    // The world is in her list, with everyone else's.
+    await ada.waitForSelector(`#worlds button.on:has-text("${code}")`);
+    await ada.screenshot({ path: path.join(out, 'coop-worlds.png') });
+    await ada.click('#bContinue');
+    await scene(ada);
+    const host = () => roomNow().state.players.find(p => p.name === 'Ada');
+    const memo = { type: 'memo', player: host().id };
+    const said = page => page.evaluate(() => document.querySelector('#talk .hidden').textContent);
+    const { MEMOS } = await import('../src/data/memos.js');
+    roomNow().state.events.push({ ...memo, key: MEMOS[0].key });
+    await joinWith(bo, code);
+    await playing(bo);
+    assert.equal(await inScene(bo), false, 'her opening is not his');
+    await pause(700 + 4 * lag);
+    assert.deepEqual(
+      (await drawnCrew(bo)).find(([name]) => name === 'Ada'),
+      ['Ada', true],
+    );
+    assert.equal(await inScene(ada), true, 'someone joining does not end the scene');
+    const early = await ada.evaluate(() => window.marsSweepers.state.colony.ticks);
+    assert.ok(!(await said(ada)).includes(MEMOS[0].title), 'Ledger waits');
+    // The line drops in the middle of it. The scene goes on, in the new copy of the world.
+    await ada.evaluate(() => window.marsSweepers.coop.drop());
+    await pause(500);
+    await ada.waitForFunction(() => window.marsSweepers.coop.live, null, { timeout: 20000 });
+    await pause(800);
+    assert.equal(await inScene(ada), true, 'a lost connection does not end the scene');
+    assert.ok(
+      (await ada.evaluate(() => window.marsSweepers.state.colony.ticks)) > early + 40,
+      'time goes on',
+    );
+    await ada.screenshot({ path: path.join(out, 'coop-scene.png') });
+    await ada.keyboard.press('Escape');
+    await playing(ada);
+    await ada.waitForFunction(
+      title => document.querySelector('#talk .hidden').textContent.includes(title),
+      MEMOS[0].title,
+    );
+    await pause(500 + 4 * lag);
+    assert.equal(host().seen.opening, true);
+    assert.ok(
+      (await drawnCrew(bo)).every(([, away]) => !away),
+      'she is back among them',
+    );
+    console.log('The opening survived someone joining and a lost connection, and Ledger waited for it.');
+  }
 
   // The last region is clean and the host flies home. The crew watch the rocket go.
   {
-    const { state } = [...coop.rooms.values()][0].live.room;
+    const { state } = roomNow();
     state.world.remaining.fill(0);
     state.world.masks.clear();
     state.colony.finished = state.world.count;
@@ -309,17 +410,59 @@ try {
     assert.ok(shots[0] > 5 && shots.slice(1).every(n => n === 2), `${shots}`);
     await pause(2500);
     await bo.screenshot({ path: path.join(out, 'coop-crew-goodbye.png') });
-    for (const page of pages) await page.keyboard.press('Escape');
+    // One of them is asked to leave halfway through, and comes straight back.
+    const boId = state.players.find(p => p.name === 'Bo').id;
+    await ada.evaluate(id => window.marsSweepers.command({ type: 'kick', id }), boId);
+    await bo.waitForSelector('#worldsScreen', { state: 'visible' });
+    assert.equal(await inScene(bo), false, 'the scene goes with the world');
+    assert.equal(await bo.isHidden('#cinema'), true);
+    assert.equal(await inScene(ada), true);
+    await joinWith(bo, code);
+    await playing(bo);
+    assert.equal(await inScene(bo), false, 'he has missed it');
+    for (const page of pages.filter(page => page !== bo)) await page.keyboard.press('Escape');
     await Promise.all(pages.map(playing));
     console.log('The host was promoted, and the crew saw the rocket leave.');
   }
 
-  // Leave, and play alone with no server at all.
-  await bo.keyboard.press('Escape');
-  await bo.click('#quit');
-  await bo.waitForSelector('#together article');
+  // Bo flies it home while the host is away. The office is his, and the host gets her own
+  // when she comes back.
+  {
+    await leaveWorld(ada);
+    const { state, absent } = roomNow();
+    state.colony.promoted = null;
+    delete absent.find(p => p.name === 'Ada').seen.home;
+    await bo.evaluate(() => window.marsSweepers.command({ type: 'flyHome' }));
+    await scene(bo);
+    assert.ok((await bo.evaluate(() => window.marsSweepers.cinema.story.length)) > 5);
+    await ada.waitForSelector(`#worlds button.on:has-text("${code}")`);
+    await ada.click('#bContinue');
+    await scene(ada);
+    assert.ok((await ada.evaluate(() => window.marsSweepers.cinema.story.length)) > 5);
+    for (const page of pages) if (await inScene(page)) await page.keyboard.press('Escape');
+    await Promise.all(pages.map(playing));
+    await pause(300 + 4 * lag);
+    assert.equal(state.players.find(p => p.name === 'Ada').seen.home, true);
+    console.log('A host who was away still gets the promotion.');
+  }
+
+  // Everyone leaves and Ada takes her world home.
+  for (const page of pages) await leaveWorld(page);
+  await pause(300);
+  await ada.waitForSelector(`#worlds button.on:has-text("${code}")`);
+  await ada.click('#bShare');
+  await ada.click('#bShare');
+  await ada.waitForFunction(() => /yours alone/.test(document.querySelector('#worldsHint').textContent));
+  assert.equal(await ada.locator('#worlds button').count(), 1);
+  // Then she plays it with no server at all, and so does Bo in one of his own.
   await coop.stop();
-  await bo.click('#bBackMulti');
+  await ada.click('#bContinue');
+  await ada.waitForFunction(() => !window.marsSweepers.coop && !document.querySelector('#hud').hidden);
+  assert.equal((await look(ada)).dust, 0);
+  assert.equal((await look(ada)).players.length, 1, 'the crew stayed behind');
+  assert.equal(await inScene(ada), false);
+  console.log('Ada took her world home and plays on alone.');
+  await bo.click('#bBackWorlds');
   await bo.click('#bNew');
   await bo.click('#modeContract');
   await bo.waitForSelector('#createWorld', { state: 'visible' });

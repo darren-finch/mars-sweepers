@@ -3,7 +3,7 @@ import { BIOMES } from '../data/planet.js';
 import { LANDING } from '../data/landing.js';
 import { ntex } from './renderer.js';
 import { triangle } from '../world/grid.js';
-import { dustGLSL } from './dust-field.js';
+import { bumpGLSL, dustGLSL } from './dust-field.js';
 
 // One tile per icosahedron face. Duplicate only seam texels so an
 // orbit fragment can interpolate its three actual lattice neighbours
@@ -70,7 +70,7 @@ export function groundMaterials(world) {
         varying float line;
         ${far ? atlas + 'attribute vec2 region;' : 'attribute vec4 tint; attribute float border;'}
         ${globe ? 'attribute float relief; varying float lie;' : ''}
-        ${field ? dustGLSL + 'uniform vec3 dustEast,dustNorth; uniform float dustHalf; varying vec2 dustUv; attribute float lift; varying float deep;' : ''}
+        ${field ? dustGLSL + 'uniform vec3 dustEast,dustNorth; uniform float dustHalf; varying vec2 dustUv; attribute float lift,sunk; varying float deep,hollow;' : ''}
       `,
         )
         .replace(
@@ -97,7 +97,8 @@ export function groundMaterials(world) {
             ? `
           dustUv=vec2(dot(position,dustEast),dot(position,dustNorth))/(2.*dustHalf)+.5;
           deep=lift;
-          transformed+=objectNormal*dustHeight(dustAt(dustUv))*lift;
+          hollow=sunk*${bumpGLSL};
+          transformed+=objectNormal*(dustHeight(dustAt(dustUv))*lift-hollow);
         `
             : ''
         }
@@ -129,7 +130,7 @@ export function groundMaterials(world) {
         }
         ${far ? atlas : ''}
         ${globe ? 'varying float lie;' : ''}
-        ${field ? dustGLSL + 'uniform vec3 dustEast,dustNorth; uniform float dustHalf; varying vec2 dustUv; varying float deep;' : ''}
+        ${field ? dustGLSL + 'uniform vec3 dustEast,dustNorth; uniform float dustHalf; varying vec2 dustUv; varying float deep,hollow;' : ''}
         float tri(vec3 w,float s) {
           return dot(w,vec3(texture2D(grain,groundPos.yz/s).r,
             texture2D(grain,groundPos.xz/s).r,texture2D(grain,groundPos.xy/s).r));
@@ -198,6 +199,7 @@ export function groundMaterials(world) {
         ${field ? 'clean*=1.-.45*smoothstep(-.02,.13,spread);' : ''}
         ${globe ? 'float low=smoothstep(-1.,.9,lie); dusty*=mix(.5,1.22,low); clean*=mix(.6,1.5,low);' : ''}
         diffuseColor.rgb=mix(clean,dusty,present);
+        ${field ? '// Less sky reaches the bottom of a hollow, and the wind keeps the ridges pale.\n        diffuseColor.rgb*=1.1-.42*smoothstep(.05,.85,hollow);' : ''}
         vec3 east=normalize(cross(abs(gd.y)>.99 ? vec3(0.,0.,1.) : vec3(0.,1.,0.),gd)),up2=cross(gd,east);
         vec3 lean=(east*(fold.x*.15*crisp+broad.x*.09)+up2*(fold.y*.15*crisp+broad.y*.09))*mix(.55,1.,present);
         float bump=n2*${scale(globe ? 0.12 : 0.02)}*present${field ? '/(1.+9.*dot(slope,slope))' : ''};
@@ -216,7 +218,7 @@ export function groundMaterials(world) {
           ${
             field
               ? `vec3 shape=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
-          normal=normalize(mix(normal,shape*sign(dot(shape,normal)),.55*present));`
+          normal=normalize(mix(normal,shape*sign(dot(shape,normal)),mix(.9,.4*present,smoothstep(.01,.2,dot(slope,slope)))));`
               : ''
           }
           normal=normalize(normal+mat3(viewMatrix)*lean);

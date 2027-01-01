@@ -7,9 +7,11 @@
 //             a colour or one of the paints in render/form.js. Anything left out follows
 //             the cloth or the trim, as listed in render/suits.js.
 //   finish    matte, gloss or metal. Left out, it is ordinary worn paint.
-//   patterns  painted into the cloth by render/skins/patterns.js
-//   extras    parts from render/skins/hats.js and clothes.js, with their options
+//   patterns  painted into the cloth by render/skins/cloth.js
+//   texture   a moving texture from render/skins/textures.js
+//   extras    parts from render/skins/hats.js, clothes.js and moving.js, with their options
 //   chest     false takes the blue control box off the chest
+//   crown     false takes the lamp off the top of the helmet
 //   shows     the one small part a mystery skin gives away while it is still a secret
 const skin = (name, kind, key, more = {}) => ({ name, unlock: { kind, key }, ...more });
 const account = (name, key, more) => skin(name, 'account', key, more);
@@ -233,7 +235,8 @@ export const SKINS = {
       belt: 0x6b3a24,
       boots: 0xb8492a,
       finish: 'metal',
-      extras: ['noseCone', 'fins', 'landingLights'],
+      texture: 'launch',
+      extras: ['noseCone', 'fins', 'heelRockets', 'landingLights'],
     },
   }),
   crumbCrew: account('Crumb crew', 'crumbHundred', {
@@ -290,6 +293,7 @@ export const SKINS = {
   }),
   toothbrushHero: account('Toothbrush hero', 'frostBrush', {
     mystery: true,
+    animated: true,
     about: 'Bristles up, towel on, and two full minutes on every region.',
     look: {
       cloth: 0x8fe0c4,
@@ -301,26 +305,14 @@ export const SKINS = {
       boots: 0x2a78bd,
       helmet: LINEN,
       finish: 'gloss',
-      patterns: [
-        // Toothpaste.
-        {
-          kind: 'stripes',
-          on: ['foreArm', 'upperArm', 'thigh', 'shin'],
-          way: [0.5, 0.2, 0.8],
-          bands: [
-            [LINEN, 0.05],
-            [0x2a78bd, 0.022],
-            [LINEN, 0.05],
-            [0x34a893, 0.022],
-          ],
-        },
-      ],
+      texture: 'toothpaste',
       extras: ['bristleCrest', 'towel'],
       shows: { joints: ['foreArmR'] },
     },
   }),
   stormSlicker: account('Storm slicker', 'fiveWeathers', {
     mystery: true,
+    animated: true,
     about: 'Waterproof, on a planet with no rain and strong opinions.',
     look: {
       cloth: 0xffc41e,
@@ -333,7 +325,13 @@ export const SKINS = {
       cuff: 0xffc41e,
       belt: 0x1b2f45,
       finish: 'gloss',
-      extras: ['souwester', ['coat', { color: 0xffc41e, hem: 0x24425f }], ['toggles', { color: 0x24425f }]],
+      texture: 'rain',
+      extras: [
+        'souwester',
+        'privateStorm',
+        ['coat', { color: 0xffc41e, hem: 0x24425f }],
+        ['toggles', { color: 0x24425f }],
+      ],
       shows: { paints: ['boots'] },
     },
   }),
@@ -386,6 +384,7 @@ export const SKINS = {
   }),
   haloRing: account('Halo ring', 'skyShift', {
     mystery: true,
+    animated: true,
     about: 'Something bright overhead at last, and it is attached to you.',
     look: {
       cloth: 0x6a5fae,
@@ -394,22 +393,7 @@ export const SKINS = {
       collar: 0xffd27a,
       belt: 0x4a3f7a,
       glove: 0xffd9b0,
-      patterns: [
-        // A Martian evening, from the boots to the helmet.
-        {
-          kind: 'rise',
-          bands: [
-            [0xf08a4c, 0.3],
-            [0xf0a878, 0.52],
-            [0xe08c94, 0.82],
-            [0xb573a4, 1.08],
-            [0x7f63ae, 1.36],
-            [0x4c4c96, 1.62],
-            [0x32386e, 9],
-          ],
-        },
-        { kind: 'spots', on: ['head', 'upperArm'], color: 'planline', size: 0.011, share: 0.45 },
-      ],
+      texture: 'day',
       extras: ['halo', 'moonlet'],
       shows: { extras: ['moonlet'] },
     },
@@ -430,7 +414,15 @@ export const SKINS = {
       belt: 0x2f2624,
       helmet: 0x9c1f22,
       chest: false,
-      extras: ['fireHelmet', ['coat', { color: 0x9c1f22, hem: 0xe8e04a }], 'hose', 'nozzle', 'sprayTrim'],
+      texture: 'surge',
+      extras: [
+        'fireHelmet',
+        ['coat', { color: 0x9c1f22, hem: 0xe8e04a }],
+        'hose',
+        'nozzle',
+        'pressure',
+        'sprayTrim',
+      ],
       shows: { extras: ['nozzle'] },
     },
   }),
@@ -468,19 +460,19 @@ export const SKINS = {
     },
   }),
   smallWarden: account('Small warden', 'spotlessSmall', {
+    animated: true,
     about: 'A small planet, a small hat, and a very small amount of authority.',
     look: {
       ...WARDEN,
       trim: 0xb0703a,
       band: 0x4c6b3c,
       collar: 0x4c6b3c,
-      extras: [
-        ['wardenHat', { size: 0 }],
-        ['wardenBadge', { size: 0 }],
-      ],
+      texture: 'creep',
+      extras: [['wardenHat', { size: 0 }], 'brimBroom', 'proudBadge'],
     },
   }),
   mediumWarden: account('Medium warden', 'spotlessMedium', {
+    animated: true,
     about: 'More planet, more hat, and a sash to keep them both together.',
     look: {
       ...WARDEN,
@@ -490,11 +482,14 @@ export const SKINS = {
       trim: 0xb9b3a4,
       band: 0x4c6b3c,
       collar: 0xb9b3a4,
+      texture: 'parade',
       extras: [
         ['wardenHat', { size: 1 }],
         ['sash', { color: 0xc9532a, edge: 0xe9dcc6 }],
         ['wardenBadge', { size: 1 }],
-        ['epaulettes', { color: 0xc9532a, fringe: 0xe9dcc6 }],
+        ['epaulettes', { color: 0xc9532a }],
+        ['swayingFringe', { color: 0xf3e6cf }],
+        'brimCrew',
       ],
     },
   }),
@@ -514,6 +509,7 @@ export const SKINS = {
       band: GOLD,
       collar: GOLD,
       belt: GOLD,
+      texture: 'regions',
       extras: [
         ['wardenHat', { size: 2 }],
         ['sash', { color: 0xc22f2f, edge: GOLD }],
@@ -538,14 +534,8 @@ export const SKINS = {
       cuff: 0x2a78bd,
       belt: 0x2a2528,
       helmet: 0xc4683c,
-      patterns: [
-        {
-          kind: 'facets',
-          on: ['head'],
-          colors: [0xc4683c, 0xa9502e, 0xd5814f, 0xb85a34, 0x8c4430],
-        },
-      ],
-      extras: ['iceCap', 'planetBelt', 'beltLights', 'cargoStrap'],
+      texture: 'planet',
+      extras: ['iceCap', 'planetBelt', 'beltLights', 'orbiter', 'cargoStrap'],
       shows: { extras: ['beltLights'] },
     },
   }),
@@ -564,18 +554,16 @@ export const SKINS = {
       helmet: 0xf4e9d8,
       visor: 0xffa41c,
       chest: false,
-      patterns: [
-        {
-          kind: 'stripes',
-          on: ['torso', 'hips', 'thigh', 'shin', 'upperArm', 'foreArm'],
-          way: [1, 0, 0],
-          bands: [
-            [0x34363f, 0.034],
-            [0xb8b0a4, 0.005],
-          ],
-        },
+      crown: false,
+      texture: 'pinstripes',
+      extras: [
+        'combOver',
+        'shirtAndTie',
+        ['windTie', { color: 0xc22f2f, pin: GOLD }],
+        'nameLamp',
+        'deskMug',
+        'steam',
       ],
-      extras: ['combOver', ['shirtAndTie', { tie: 0xc22f2f, pin: GOLD }], 'nameLamp', 'deskMug'],
     },
   }),
   // Only for accounts the owner has marked as developers. Not one of the 25.
@@ -596,7 +584,8 @@ export const SKINS = {
       boots: 0x9b6a43,
       helmet: 0xc6f01e,
       chest: false,
-      extras: ['hiVis', 'hardHat', 'clipboard', 'badgeLamp'],
+      texture: 'debug',
+      extras: ['hiVis', 'hardHat', 'clipboard', 'badgeLamp', 'loading', 'knownBug'],
     },
   },
 };

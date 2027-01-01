@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
+import { VEHICLES } from '../src/data/kit.js';
 import { startServer } from './serve.js';
 
 const { values: options } = parseArgs({
@@ -606,11 +607,15 @@ try {
       if (options.kinds && !options.kinds.split(',').includes(kind)) continue;
       await stand([0, 34], [0, 0], -0.12);
       await setup(
-        ({ saved, value: [kind, mk] }) => {
-          const [{ p, forward }] = saved.players;
+        ({ saved, surface: { unit }, value: [kind, mk, beside] }) => {
+          const [player] = saved.players;
+          const { p, forward } = player;
+          // Beside it, or they would start on its roof and could not climb in.
+          player.p = unit([p[0] + beside / saved.world.radius, p[1], p[2]]);
+          player.altitude = player.velocity = 0;
           saved.colony.vehicles = [{ kind, id: 1, mk, driver: null, tank: 0, cargo: {}, p, forward }];
         },
-        [kind, mk],
+        [kind, mk, VEHICLES[kind].size + 0.8],
       );
       await page.evaluate(() => window.marsSweepers.command({ type: 'drive', vehicle: 1 }));
       await shoot(kind);

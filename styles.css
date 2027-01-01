@@ -10,11 +10,35 @@
   --rust: #b4481f;
   --deep: #2b1216;
   --visor: #2b1216d9;
+  /* Every panel wears the main menu's colours. */
+  --panel: #2b1216f2;
+  --row: #3a1c22;
+  --raise: #5a343b;
+  --rule: #ffffff22;
+  --stage: #6a4a4d; /* Behind pictures of dark tools and machines. */
+  --well: #1c0b0e;
+  --text: #f4efe9;
+  --quiet: #c9b0aa;
+  --note: #ffb68f;
+  /* The menu on the left and the open page on the right. The game shows in between. */
+  --menuSide: clamp(250px, 26vw, 420px);
+  --pageSide: 40vw;
   --edge: clamp(8px, 2vw, 16px);
 }
 * {
   box-sizing: border-box;
   min-width: 0;
+  scrollbar-color: var(--raise) transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+input,
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+img {
+  -webkit-user-drag: none;
 }
 html,
 body {
@@ -31,8 +55,6 @@ body {
     500 16px/1.45 Barlow,
     system-ui,
     sans-serif;
-  user-select: none;
-  -webkit-user-select: none;
 }
 h1,
 h2,
@@ -52,26 +74,26 @@ button {
   cursor: pointer;
   min-height: 44px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 0;
   padding: 8px 16px;
-  background: var(--blue);
+  background: var(--rust);
   color: #fff;
   font-weight: 600;
 }
 button:hover {
-  background: #095a9f;
+  background: #cb5628;
 }
 button:disabled {
-  background: #e9dedb;
-  color: #7a6266;
+  background: #452930;
+  color: #a98f8d;
   cursor: default;
 }
 button.quiet {
-  background: #f3e8e5;
-  color: var(--ink);
+  background: var(--row);
+  color: var(--text);
 }
 button.quiet:hover {
-  background: #ead9d5;
+  background: var(--raise);
 }
 :focus-visible {
   outline: 3px solid var(--sky);
@@ -162,6 +184,9 @@ button.quiet:hover {
 #coopNote {
   margin: 0 0 18px;
   color: #c9b0aa;
+}
+#title .hint.bad {
+  color: #ffd9a0;
 }
 .hintLink {
   width: fit-content;
@@ -370,67 +395,104 @@ input[type='checkbox'] {
     display: none;
   }
 }
+/* The page that is open: on the right, over a view of the game that still shows through. */
+.sidePane {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: var(--pageSide);
+  padding: 32px 28px 24px;
+  background: #2b1216a6;
+  color: var(--text);
+  pointer-events: auto;
+}
+.sidePane[hidden] {
+  display: none;
+}
+.sidePane > h2,
+#menu h2 {
+  margin: 0 0 12px;
+  font:
+    700 42px/1 'Barlow Condensed',
+    sans-serif;
+}
+/* With a page open on the title screen, the menu keeps to its own side. */
+#title[data-pane] .titlePanel {
+  width: var(--menuSide);
+}
+#title[data-pane] h1 {
+  font-size: clamp(38px, 4vw, 64px);
+}
+.paneBack {
+  display: none;
+}
 #menu {
   border: 0;
   padding: 0;
-  color: var(--ink);
-  border-radius: 14px;
-  width: min(760px, 94vw);
+  width: 100vw;
+  height: 100dvh;
   max-width: none;
-  max-height: 94dvh;
+  max-height: none;
+  background: none;
+  color: var(--text);
+  overflow: hidden;
 }
 #menu::backdrop {
-  background: #2b1216a6;
-}
-.card {
-  background: var(--paper);
-  max-height: 94dvh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.card header {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 20px;
-  background: var(--rust);
-  color: #fff;
-}
-.card header h2 {
-  font-size: 34px;
-  font-weight: 700;
-  flex: 1;
-}
-.columns {
-  display: grid;
-  grid-template-columns: 170px 1fr;
-  height: min(450px, 62dvh);
-  overflow: hidden;
-}
-#tabs {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 16px 12px;
-  background: #faf3f1;
-  border-right: 1px solid var(--line);
-}
-#tabs button {
   background: none;
-  color: var(--ink);
+}
+/* The game shows between the two sides, without the HUD in front of it. */
+body:has(#menu[open]) :is(#hud, #talk, #toasts) {
+  visibility: hidden;
+}
+#menu .titlePanel {
+  width: var(--menuSide);
+  overflow-y: auto;
+}
+#menu .titlePanel button {
+  flex: none;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 18px;
+  background: none;
+  color: var(--text);
   text-align: left;
+  font:
+    700 26px/1 'Barlow Condensed',
+    sans-serif;
 }
-#tabs button:hover {
-  background: var(--line);
+#menu .titlePanel button:hover {
+  background: var(--row);
 }
-#tabs button[aria-selected='true'] {
-  background: var(--rust);
+#menu .titlePanel button:disabled {
+  color: #a98f8d;
+}
+#menu #tabs {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 auto;
+}
+#menu #tabs button[aria-selected='true'] {
+  background: var(--row);
+  box-shadow: inset 6px 0 0 var(--rust);
   color: #fff;
+}
+#menu footer {
+  display: grid;
+  gap: 4px;
+  padding-top: 18px;
+}
+#saved {
+  color: var(--sky);
 }
 .body {
+  flex: 1;
+  min-height: 0;
   overflow: auto;
-  padding: 12px 22px 20px;
+  padding: 0 8px 12px 4px;
   outline: none;
 }
 .body h3 {
@@ -443,17 +505,6 @@ input[type='checkbox'] {
 }
 .body p {
   margin: 0 0 8px;
-}
-.card footer {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 20px;
-  border-top: 1px solid var(--line);
-}
-#saved {
-  flex: 1;
-  color: var(--rust);
 }
 button.danger {
   background: #a3241b;
@@ -494,7 +545,7 @@ button.danger:hover {
   width: fit-content;
   max-width: 100%;
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--visor);
   font-size: clamp(13px, 3vw, 16px);
 }
@@ -545,10 +596,10 @@ button.danger:hover {
   height: 15px;
   margin-right: 8px;
   border: 2px solid currentColor;
-  border-radius: 4px;
+  border-radius: 0;
 }
 #mapn #mapRegions[aria-pressed='true'] {
-  background: var(--blue);
+  background: var(--rust);
 }
 #mapRegions[aria-pressed='true']::before {
   content: '✓';
@@ -558,7 +609,7 @@ button.danger:hover {
   width: fit-content;
   margin: 0 auto 4px;
   padding: 4px 14px;
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--visor);
   font-size: 18px;
   font-weight: 600;
@@ -574,7 +625,7 @@ button.danger:hover {
   gap: 14px;
   align-items: center;
   min-height: 56px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--rule);
 }
 .set > label,
 .set > span:first-child {
@@ -588,7 +639,7 @@ button.danger:hover {
 .slide input {
   flex: 1;
   min-height: 44px;
-  accent-color: var(--blue);
+  accent-color: var(--rust);
 }
 .slide output {
   width: 48px;
@@ -600,8 +651,8 @@ input.switch {
   justify-self: end;
   width: 56px;
   height: 32px;
-  border-radius: 16px;
-  background: #b9a5a2;
+  border-radius: 0;
+  background: var(--raise);
   cursor: pointer;
   position: relative;
   transition: background 0.15s;
@@ -618,7 +669,7 @@ input.switch::after {
   transition: left 0.15s;
 }
 input.switch:checked {
-  background: var(--blue);
+  background: var(--rust);
 }
 input.switch:checked::after {
   left: 28px;
@@ -627,34 +678,34 @@ input.switch:checked::after {
   display: flex;
   gap: 3px;
   padding: 3px;
-  border-radius: 10px;
-  background: #f3e8e5;
+  border-radius: 0;
+  background: var(--row);
 }
 .options button {
   flex: 1 1 auto;
   min-width: max-content;
   padding: 6px 4px;
   background: none;
-  color: var(--ink);
+  color: var(--text);
 }
 .options button:hover {
-  background: var(--line);
+  background: var(--raise);
 }
 .options button[aria-pressed='true'] {
-  background: var(--blue);
+  background: var(--rust);
   color: #fff;
 }
 .set .key {
   justify-self: end;
   min-width: 120px;
-  background: #f3e8e5;
-  color: var(--ink);
+  background: var(--row);
+  color: var(--text);
 }
 .set .key:hover {
-  background: var(--line);
+  background: var(--raise);
 }
 .set .key.waiting {
-  background: var(--blue);
+  background: var(--rust);
   color: #fff;
 }
 .set .key:disabled {
@@ -685,7 +736,7 @@ input.switch:checked::after {
   top: 6px;
   transform: translateX(-50%);
   padding: 2px 10px;
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--visor);
   color: #fff;
   font-size: 14px;
@@ -693,35 +744,85 @@ input.switch:checked::after {
   pointer-events: none;
 }
 @media (max-width: 640px) {
-  .columns {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
-    height: 70dvh;
-  }
-  #tabs {
-    flex-direction: row;
-    gap: 0;
-    overflow-x: auto;
-    padding: 8px;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
-  #tabs button {
-    flex: none;
-    white-space: nowrap;
-    padding: 8px;
-  }
   .set {
     grid-template-columns: 1fr minmax(0, 56%);
   }
-  .card footer {
+}
+/* No room for three columns: the open page takes everything beside the menu. */
+@media (max-width: 1000px) {
+  .sidePane {
+    width: auto;
+    left: 0;
+    padding: 18px;
+    background: #2b1216d9;
+  }
+  #title[data-pane] .titlePanel {
+    display: none;
+  }
+  #title .paneBack {
+    display: block;
+    flex: none;
+    margin-top: 10px;
+    background: var(--row);
+    text-align: left;
+    font:
+      700 24px/1 'Barlow Condensed',
+      sans-serif;
+  }
+  #menu .titlePanel {
+    width: 210px;
+    margin: 0;
+    height: 100%;
+    padding: 14px 10px;
+    box-shadow: 6px 0 0 var(--rust);
+  }
+  #menu .sidePane {
+    left: 216px;
+  }
+  #menu .titlePanel button {
+    min-height: 44px;
+    padding: 6px 12px;
+    font-size: 21px;
+  }
+  .sidePane > h2,
+  #menu h2 {
+    margin-bottom: 8px;
+    font-size: 30px;
+  }
+}
+@media (max-width: 640px) {
+  #menu[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  #menu .titlePanel {
+    flex: none;
+    width: 100%;
+    height: auto;
+    max-height: 44dvh;
+    padding: 12px;
+    box-shadow: 0 6px 0 var(--rust);
+  }
+  #menu .titlePanel :is(#tabs, footer) {
+    display: flex;
     flex-wrap: wrap;
+    padding: 0;
+  }
+  #menu .titlePanel :is(#tabs, footer) button {
+    width: auto;
+    padding: 6px 10px;
+  }
+  #saved {
+    width: 100%;
   }
   #saved:empty {
     display: none;
   }
-  .card footer button {
-    flex: 1 1 auto;
+  #menu .sidePane {
+    position: static;
+    flex: 1;
+    min-height: 0;
+    margin-top: 6px;
   }
 }
 @media (max-height: 500px) {
@@ -738,22 +839,5 @@ input.switch:checked::after {
   #planets {
     flex: none;
     overflow: visible;
-  }
-  .card header {
-    padding: 6px 16px;
-  }
-  .card header h2 {
-    font-size: 24px;
-  }
-  .card footer {
-    padding: 6px 16px;
-  }
-  .columns {
-    height: calc(94dvh - 116px);
-  }
-  #tabs {
-    padding: 6px 8px;
-    gap: 2px;
-    overflow-y: auto;
   }
 }

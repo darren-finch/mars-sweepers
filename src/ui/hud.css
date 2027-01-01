@@ -41,7 +41,6 @@
   color: var(--ink);
   text-shadow: none;
   font-weight: 600;
-  user-select: text;
 }
 
 /* Radar */
@@ -1049,8 +1048,8 @@
   }
 }
 
-/* Jump jet fuel, beside the tank. */
-#jets {
+/* Jump jet fuel and the Overtime meter, beside the tank. */
+.gauge {
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
@@ -1060,10 +1059,15 @@
     600 15px/1 'Barlow Condensed',
     sans-serif;
 }
-#jets[hidden] {
+.gauge span {
+  flex: none;
+}
+.gauge[hidden] {
   display: none;
 }
-#fuel {
+.gauge progress {
+  flex: 1;
+  min-width: 60px;
   width: 104px;
   height: 7px;
   border: 0;
@@ -1072,12 +1076,16 @@
   background: #f4efe933;
   accent-color: var(--sky);
 }
-#fuel::-webkit-progress-bar {
+.gauge progress::-webkit-progress-bar {
   background: #f4efe933;
 }
-#fuel::-webkit-progress-value {
+.gauge progress::-webkit-progress-value {
   background: var(--sky);
 }
-#jets.low #fuel::-webkit-progress-value {
+#overtime.on {
+  color: #ffb35c;
+}
+#overtime.on progress::-webkit-progress-value,
+#jets.low progress::-webkit-progress-value {
   background: #ff9b6a;
 }

@@ -11,12 +11,13 @@ export function createControls({
   pack,
   pickUp,
   scan,
+  camera,
   pause,
   lockFailed,
   panel,
   tap,
   rightClick,
-  chooseRecall = () => false, // True when it opened a list of places instead.
+  driving = () => false,
 }) {
   const view = byId('view');
   const stick = byId('stick');
@@ -44,7 +45,7 @@ export function createControls({
   let jets = false,
     pound = false,
     hover = false,
-    recall = false;
+    grapple = false;
   // Escape always drops pointer lock. Building asks to take it back afterwards.
   let resumeLock = false;
   let captureTimer;
@@ -67,7 +68,7 @@ export function createControls({
     centreStick();
     mouseId = interactId = undefined;
     jumpUntil = 0;
-    jets = pound = hover = recall = false;
+    jets = pound = hover = grapple = false;
     yaw = pitch = zoom = dragX = dragY = 0;
     sweeping = running = false;
     byId('tRun').setAttribute('aria-pressed', 'false');
@@ -93,7 +94,7 @@ export function createControls({
 
   function look(dx, dy, scale) {
     const speed = scale * settings.lookSpeed;
-    yaw += dx * speed;
+    yaw += dx * speed * (settings.invertDriving && driving() ? -1 : 1);
     pitch += dy * speed * (settings.invert ? 1 : -1);
   }
 
@@ -126,7 +127,7 @@ export function createControls({
     if (event.target.tagName === 'BUTTON' && (code === 'Space' || code === 'Enter')) return;
     if (mode === 'build') {
       // The builder handles its own keys, the backpack and the hotbar. Don't
-      // dispatch the same keys to Recall or orbit.
+      // dispatch the same keys to the grapple or orbit.
       if (code === keys.jump && !event.repeat) jump();
       if (code === keys.run && settings.runMode === 'toggle' && !event.repeat) running = !running;
       if (code.startsWith('Arrow') || uses(code) || poundCode(code)) event.preventDefault();
@@ -150,6 +151,7 @@ export function createControls({
       if (code === 'Minus' || code === 'NumpadSubtract') zoom += CONTROLS.zoomStep;
     } else {
       if (code === keys.scan) return scan();
+      if (code === keys.camera) return camera();
       if (code === keys.inventory) return panel('inventory');
       if (code === keys.records) return panel('records');
       if (code === keys.build) return panel('build');
@@ -157,10 +159,7 @@ export function createControls({
       if (code === keys.pickup) return pickUp();
       if (poundCode(code)) pound = true;
       if (code === keys.hover) hover = true;
-      if (code === keys.recall) {
-        if (chooseRecall()) return;
-        recall = true;
-      }
+      if (code === keys.grapple) grapple = true;
       if (/^Digit[1-9]$/.test(code)) {
         const index = Number(code[5]) - 1;
         if (index < slotCount) select(index);
@@ -346,9 +345,8 @@ export function createControls({
   byId('tHover').onclick = () => {
     hover = true;
   };
-  byId('tRecall').onclick = () => {
-    if (chooseRecall()) return;
-    recall = true;
+  byId('tGrapple').onclick = () => {
+    grapple = true;
   };
   byId('closer').onclick = () => {
     zoom -= CONTROLS.zoomStep;
@@ -373,7 +371,7 @@ export function createControls({
       holdJump: walking && (jets || down('jump')),
       pound: ground && pound,
       hover: walking && hover,
-      recall: ground && recall,
+      grapple: ground && grapple,
       interact,
       sweep:
         ground &&
@@ -388,7 +386,7 @@ export function createControls({
       dragY,
     };
     lastRead = now;
-    if (ticks) pound = hover = recall = false;
+    if (ticks) pound = hover = grapple = false;
     yaw = pitch = zoom = dragX = dragY = 0;
     return input;
   }

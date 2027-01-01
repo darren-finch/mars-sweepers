@@ -98,8 +98,10 @@ export function raiseRocket(state) {
 }
 
 // Every region clean, and someone at the hatch. The first flight earns the promotion.
-// After that the rocket only tells the story again, to whoever asks.
-export function flyHome(state, player) {
+// After that the rocket only tells the story again, to whoever asks. `lead` is who sees
+// the office the first time: the host, or whoever climbed in if the host is not here.
+// Everyone else sees the rocket go.
+export function flyHome(state, player, lead = player) {
   const { world, colony } = state;
   const rocket = homebound(colony);
   if (!rocket) throw new Error('There is no rocket to fly home in.');
@@ -112,7 +114,11 @@ export function flyHome(state, player) {
     colony.promoted = { time: colony.time, by: player.id };
     count(colony, 'promoted');
   }
-  state.events.push({ type: 'flight', first, ...(first ? { all: true } : { player: player.id }) });
+  state.events.push(
+    first
+      ? { type: 'flight', first, lead: lead.id, all: true }
+      : { type: 'flight', first, lead: player.id, player: player.id },
+  );
 }
 
 // Standing by the controls of a base that has been uncovered but not restored.

@@ -144,7 +144,19 @@ const kitArt = {
     '<path fill="#b4481f" d="M15 4h12v14h7L21 31 8 18h7z"/><path fill="none" stroke="#0b6fc4" stroke-width="3" d="M5 36h32"/>',
   drone:
     '<ellipse fill="#fff" cx="21" cy="22" rx="12" ry="8"/><circle fill="#0b6fc4" cx="21" cy="22" r="4"/><path fill="#b4481f" d="M3 10h13v4H3zm23 0h13v4H26z"/>',
-  recall: '<path fill="#fff" d="M5 20 21 6l16 14v16H5z"/><path fill="#0b6fc4" d="M16 23h10v13H16z"/>',
+  packer:
+    '<path fill="#fff" d="M4 6h9v12h15v7H4z"/><path fill="#b4481f" d="M25 13h12v6H25z"/><rect fill="#0b6fc4" x="22" y="25" width="16" height="11" rx="4"/>',
+  skates:
+    '<path fill="#fff" d="M9 5h11v14h9q6 1 6 7H9z"/><path fill="#b4481f" d="M7 26h30v4H7z"/><circle fill="#0b6fc4" cx="14" cy="34" r="4"/><circle fill="#0b6fc4" cx="30" cy="34" r="4"/>',
+  grapple:
+    '<path fill="none" stroke="#0b6fc4" stroke-width="4" d="M5 37 24 18"/><path fill="none" stroke="#b4481f" stroke-width="5" d="M18 9q10-3 13 3t2 13"/><path fill="#fff" d="m20 15 7 7-6 2-3-3z"/>',
+  shadow:
+    '<circle fill="#fff" cx="15" cy="12" r="6"/><path fill="#b4481f" d="M7 20h16v16H7z"/><circle fill="#7cc8ff" cx="30" cy="12" r="6"/><path fill="#7cc8ff" d="M25 20h13v16H25z"/>',
+  coat: '<path fill="#b4481f" d="m15 5 6 5 6-5 9 9-4 5-2-2v20H12V17l-2 2-4-5z"/><path fill="none" stroke="#7cc8ff" stroke-width="3" d="M21 12v24"/>',
+  domino:
+    '<path fill="#fff" d="M5 9h8v26H5z"/><path fill="#0b6fc4" d="m16 13 7-3 9 23-7 3z"/><path fill="#b4481f" d="m24 18 5-5 9 14-3 6z"/>',
+  overtime:
+    '<circle fill="#fff" cx="21" cy="23" r="15"/><path fill="#b4481f" d="M17 3h8v6h-8z"/><path fill="#f2b632" d="M21 23V11a12 12 0 0 1 11 16z"/><path fill="none" stroke="#0b6fc4" stroke-width="3" d="M21 12v11l8 5"/>',
   aura: '<circle fill="#ffb35c" cx="21" cy="21" r="16"/><circle fill="#b4481f" cx="21" cy="21" r="10"/><circle fill="#fff" cx="21" cy="21" r="4"/>',
   scuttle:
     '<path fill="#0b6fc4" d="M8 17h22l5 9H6z"/><path fill="#fff" d="M14 8h8l3 9H12z"/><circle fill="#33272e" cx="13" cy="30" r="6"/><circle fill="#33272e" cx="29" cy="30" r="6"/>',

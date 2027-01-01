@@ -26,6 +26,55 @@ function room({ creative = false, seed = 7 } = {}) {
   return new Room('1TEST', state, { name: 'Test' });
 }
 
+test('crew from a test server get their contractor back by name, once', async () => {
+  const place = room();
+  const local = await join(place, 'Blake');
+  const old = local.client.player;
+  old.account = 'guest:blake';
+  old.owned.push('scrubber');
+  place.leave(local.client);
+
+  const stranger = await join(place, 'Cass', { account: 'id-3' });
+  assert.notEqual(stranger.client.player.id, old.id);
+  const back = await join(place, 'Blake', { account: 'id-1' });
+  assert.equal(back.client.player.id, old.id);
+  assert.equal(back.client.player.account, 'id-1');
+  assert.ok(back.client.player.owned.includes('scrubber'));
+  const namesake = await join(place, 'Blake', { account: 'id-2' });
+  assert.notEqual(namesake.client.player.id, old.id);
+});
+
+test('a guest’s world can be handed to the first real account that signs in', async t => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'adopt-'));
+  const signIn = http.createServer((req, res) => {
+    const name = req.headers.authorization.slice(7);
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ id: `id-${name}`, user_metadata: { display_name: name } }));
+  });
+  await new Promise(done => signIn.listen(0, done));
+  t.after(() => signIn.close());
+  const list = async (coop, token) => {
+    const headers = { Authorization: `Bearer ${token}` };
+    return (await fetch(`http://localhost:${coop.port}/worlds`, { headers })).json();
+  };
+  const local = await startCoop({ port: 0, dir, guests: true });
+  const made = await fetch(`http://localhost:${local.port}/worlds`, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer guest:Ada' },
+    body: JSON.stringify({ name: 'Ours', size: 0 }),
+  });
+  const { code } = await made.json();
+  await local.stop();
+
+  const supabaseUrl = `http://localhost:${signIn.address().port}`;
+  const coop = await startCoop({ port: 0, dir, adopt: code, supabaseUrl, supabaseKey: 'k' });
+  t.after(() => coop.stop());
+  const [world] = await list(coop, 'Ann');
+  assert.equal(world.code, code);
+  assert.equal(world.mine, true);
+  assert.deepEqual(await list(coop, 'Bo'), []);
+});
+
 // A browser without the browser: it keeps the world the way session.js does.
 async function join(place, name, look = {}) {
   const screen = { messages: [], events: [], notices: [], completed: [], seq: 0, colony: {} };
@@ -356,7 +405,7 @@ test('the server makes, lists, opens and restarts worlds over the network', asyn
   back.socket.terminate();
 
   for (let i = 1; i < COOP.worldsPerAccount; i++) await ask('POST', '/worlds', 'Ada', { size: 0 });
-  assert.match((await ask('POST', '/worlds', 'Ada', { size: 0 })).data.error, /already own/);
+  assert.match((await ask('POST', '/worlds', 'Ada', { size: 0 })).data.error, /already have/);
 });
 
 test('chat, kick and ban stay with the crew and the host', async () => {

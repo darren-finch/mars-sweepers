@@ -26,7 +26,7 @@ The player is a tired human in a work suit. You are never a robot. A lone cleani
 
 **Your boss** works at BCI headquarters on Earth. The boss is polite, budget-minded, and slow to promote anyone. The boss appears in the opening, in the Super Senior Janitor scene, and later in the CEO ending.
 
-**Ledger** is your personal assistant from BCI. He has a body, a type-in dialogue box, and opinions. He follows you off the rocket on Mars, then lives at Landfall. In the field he talks through the suit radio. Plan 27 gives him a short robotic chirp when he starts a line. Full voice acting can still come later. He is proud of paperwork. He wants the job done almost as much as you want the promotion. He never explains BCI’s real plan, because he does not know it either.
+**Ledger** is your personal assistant from BCI. He has a body, a type-in dialogue box, and opinions. He follows you off the rocket on Mars, then lives at Landfall. In the field he talks through the suit radio. He says one or two words of teasing gibberish when he starts a line, in the mood of that line. He is proud of paperwork. He wants the job done almost as much as you want the promotion. He never explains BCI’s real plan, because he does not know it either.
 
 ## The four Mars bases
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ITEMS } from '../src/data/factory.js';
-import { HAMMER, MONITOR } from '../src/data/kit.js';
+import { HAMMER, KIT, MONITOR } from '../src/data/kit.js';
 import { initProgress, progress, progressCommand, progressView, required } from '../src/sim/progression.js';
 
 function setup(size = 0) {
@@ -172,7 +172,7 @@ test('all kit and blueprints unlock in order; Mk upgrades are separate purchases
     player.owned.toSorted((a, b) => a - b),
     Array.from({ length: 26 }, (_, i) => i),
   );
-  assert.deepEqual(player.abilities.toSorted(), ['aura', 'drone', 'jets', 'pound', 'recall', 'tether']);
+  assert.deepEqual(player.abilities.toSorted(), KIT.modules.toSorted());
   assert.ok(player.modules.length <= colony.level);
   assert.deepEqual(
     colony.vehicles.map(v => v.kind),

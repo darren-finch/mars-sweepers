@@ -1,7 +1,7 @@
 // Preview models for shop icons and the rotatable inspector. Same kit the world uses.
 import * as T from 'three';
 import { ITEMS } from '../data/factory.js';
-import { TOOLS, VEHICLES } from '../data/kit.js';
+import { KIT, TOOLS, VEHICLES } from '../data/kit.js';
 import { ROBOTS } from '../data/robots.js';
 import { cargoModel } from './belt-goods.js';
 import { contractorFigure } from './cast.js';
@@ -10,7 +10,7 @@ import { factoryPaint } from './factory-art.js';
 import { BLUE, box, cyl, DARK, GLOW, mk, RUST, sph, STEEL, WHITE, YEL } from './models.js';
 import { robotBrush, robotGeometry } from './robot-art.js';
 
-export const MODULES = ['tether', 'jets', 'pound', 'drone', 'recall', 'aura'];
+export const MODULES = KIT.modules;
 
 function robotPreview(kind, tier = 1) {
   const group = new T.Group();
@@ -59,12 +59,115 @@ function poundBoots() {
   return group;
 }
 
-function recallBeacon() {
+// A jointed arm on a shoulder plate, setting down a capsule.
+function packingArm() {
   const group = new T.Group();
-  mk(group, cyl(0.16, 0.2, 0.06), DARK, 0, 0.03, 0);
-  mk(group, cyl(0.05, 0.07, 0.28), WHITE, 0, 0.2, 0);
-  mk(group, sph(0.07), BLUE, 0, 0.38, 0, GLOW);
-  mk(group, box(0.22, 0.04, 0.22), RUST, 0, 0.08, 0);
+  mk(group, box(0.24, 0.06, 0.2), WHITE, -0.12, 0.03, 0);
+  mk(group, cyl(0.06, 0.07, 0.09), RUST, -0.12, 0.1, 0);
+  mk(group, box(0.05, 0.3, 0.06), WHITE, -0.12, 0.27, 0);
+  mk(group, cyl(0.045, 0.045, 0.09), DARK, -0.12, 0.42, 0).rotation.x = Math.PI / 2;
+  mk(group, box(0.3, 0.05, 0.05), WHITE, 0.03, 0.42, 0);
+  mk(group, cyl(0.04, 0.04, 0.08), RUST, 0.18, 0.42, 0).rotation.x = Math.PI / 2;
+  for (const s of [-1, 1]) mk(group, box(0.02, 0.13, 0.05), STEEL, 0.18 + s * 0.065, 0.33, 0);
+  mk(group, cyl(0.055, 0.055, 0.13), BLUE, 0.18, 0.24, 0);
+  mk(group, cyl(0.058, 0.058, 0.025), YEL, 0.18, 0.3, 0);
+  return group;
+}
+
+function dustSkates() {
+  const group = new T.Group();
+  for (const s of [-1, 1]) {
+    mk(group, box(0.13, 0.22, 0.14), WHITE, s * 0.13, 0.27, -0.06);
+    mk(group, box(0.13, 0.1, 0.3), WHITE, s * 0.13, 0.16, 0.02);
+    mk(group, box(0.135, 0.03, 0.145), RUST, s * 0.13, 0.33, -0.06);
+    mk(group, box(0.09, 0.03, 0.36), DARK, s * 0.13, 0.095, 0.02);
+    for (const z of [-0.12, -0.02, 0.08, 0.18])
+      mk(group, cyl(0.042, 0.042, 0.04), z === 0.18 ? YEL : BLUE, s * 0.13, 0.045, z).rotation.z =
+        Math.PI / 2;
+  }
+  return group;
+}
+
+function grappleGun() {
+  const group = new T.Group();
+  mk(group, cyl(0.12, 0.12, 0.09), RUST, 0, 0.2, -0.12).rotation.z = Math.PI / 2;
+  mk(group, cyl(0.05, 0.05, 0.12), STEEL, 0, 0.2, -0.12).rotation.z = Math.PI / 2;
+  mk(group, box(0.09, 0.1, 0.24), WHITE, 0, 0.2, 0.03);
+  mk(group, cyl(0.03, 0.04, 0.2), DARK, 0, 0.2, 0.22).rotation.x = Math.PI / 2;
+  mk(group, box(0.05, 0.14, 0.06), DARK, 0, 0.08, -0.02);
+  for (let i = 0; i < 3; i++) {
+    const claw = new T.Group();
+    mk(claw, box(0.022, 0.12, 0.022), YEL, 0, 0.05, 0.36).rotation.x = -0.7;
+    mk(claw, box(0.022, 0.07, 0.022), YEL, 0, 0.1, 0.29).rotation.x = 0.5;
+    claw.rotation.z = (i * 2 * Math.PI) / 3;
+    claw.position.y = 0.2;
+    group.add(claw);
+  }
+  return group;
+}
+
+// A projector with a small contractor of light standing on it.
+function shadowLamp() {
+  const group = new T.Group();
+  mk(group, cyl(0.17, 0.2, 0.07), WHITE, 0, 0.035, 0);
+  mk(group, cyl(0.12, 0.12, 0.02), BLUE, 0, 0.08, 0, GLOW);
+  mk(group, box(0.05, 0.03, 0.05), RUST, 0, 0.05, 0.18);
+  const light = { transparent: true, opacity: 0.6, emissive: 0x7cc8ff, emissiveIntensity: 0.7 };
+  mk(group, box(0.11, 0.15, 0.07), BLUE, 0, 0.29, 0, light);
+  mk(group, sph(0.055), BLUE, 0, 0.42, 0, light);
+  for (const s of [-1, 1]) {
+    mk(group, box(0.04, 0.12, 0.05), BLUE, s * 0.03, 0.15, 0, light);
+    mk(group, box(0.03, 0.13, 0.04), BLUE, s * 0.08, 0.3, 0, light);
+  }
+  return group;
+}
+
+function stormCoat() {
+  const group = new T.Group();
+  mk(group, cyl(0.12, 0.2, 0.36, 8), RUST, 0, 0.2, 0);
+  mk(group, box(0.03, 0.34, 0.03), YEL, 0, 0.2, 0.16).rotation.x = -0.2;
+  mk(group, cyl(0.1, 0.12, 0.05, 8), DARK, 0, 0.4, 0);
+  mk(group, sph(0.1), RUST, 0, 0.47, -0.015);
+  for (const s of [-1, 1]) {
+    mk(group, cyl(0.045, 0.055, 0.28, 8), RUST, s * 0.19, 0.24, 0).rotation.z = s * 0.35;
+    mk(group, cyl(0.057, 0.057, 0.03, 8), BLUE, s * 0.235, 0.12, 0).rotation.z = s * 0.35;
+  }
+  return group;
+}
+
+function dominoTiles() {
+  const group = new T.Group();
+  mk(group, box(0.6, 0.03, 0.22), DARK, 0, 0.015, 0);
+  [
+    [-0.22, 0, WHITE],
+    [-0.09, -0.16, WHITE],
+    [0.05, -0.4, BLUE],
+    [0.2, -0.72, RUST],
+  ].forEach(([x, lean, colour]) => {
+    const tile = new T.Group();
+    mk(tile, box(0.05, 0.3, 0.16), colour, 0, 0.15, 0);
+    mk(tile, box(0.054, 0.012, 0.14), DARK, 0, 0.15, 0);
+    tile.position.set(x, 0.03, 0);
+    tile.rotation.z = lean;
+    group.add(tile);
+  });
+  return group;
+}
+
+function overtimeClock() {
+  const group = new T.Group();
+  const face = (r, h, colour, z, extra) =>
+    (mk(group, cyl(r, r, h), colour, 0, 0.22, z, extra).rotation.x = Math.PI / 2);
+  face(0.2, 0.08, RUST, 0);
+  face(0.17, 0.02, WHITE, 0.045);
+  mk(group, box(0.02, 0.13, 0.012), DARK, 0, 0.28, 0.062);
+  mk(group, box(0.09, 0.02, 0.012), DARK, 0.04, 0.22, 0.062);
+  face(0.02, 0.02, YEL, 0.065);
+  for (const s of [-1, 1]) {
+    mk(group, sph(0.065), YEL, s * 0.12, 0.43, 0);
+    mk(group, box(0.035, 0.09, 0.05), DARK, s * 0.12, 0.03, 0).rotation.z = s * 0.4;
+  }
+  mk(group, cyl(0.02, 0.02, 0.09), STEEL, 0, 0.45, 0);
   return group;
 }
 
@@ -81,7 +184,13 @@ const MODULE_MODEL = {
   jets: jetsPack,
   pound: poundBoots,
   drone: tidyDrone,
-  recall: recallBeacon,
+  packer: packingArm,
+  skates: dustSkates,
+  grapple: grappleGun,
+  shadow: shadowLamp,
+  coat: stormCoat,
+  domino: dominoTiles,
+  overtime: overtimeClock,
   aura: auraCollar,
 };
 

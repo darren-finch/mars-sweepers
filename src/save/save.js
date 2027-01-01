@@ -1,4 +1,5 @@
 import { PLANETS } from '../data/planet.js';
+import { fromFile, toFile } from './file.js';
 import { isRetired, SAVE_VERSION } from './migrate.js';
 import { compress, restoreState, snapshotState } from './pack.js';
 
@@ -235,6 +236,66 @@ export async function deleteSave(id) {
   await transact('readwrite', store => store.delete(key));
   if (typeof id === 'number') await transact('readwrite', store => store.delete(id));
 }
+
+/* Moving a world to a co-op server and back. See net/shelf.js. */
+
+async function changeWorld(id, edit) {
+  const worlds = await readCatalog();
+  const world = worlds.find(entry => entry.id === keyOf(id));
+  if (!world) throw new Error('That world is no longer here.');
+  edit(world);
+  await writeCatalog(worlds);
+  return world;
+}
+
+// A world is given one name for its trip. If the answer gets lost, trying again replaces
+// what arrived the first time instead of leaving two of them on the server.
+export async function startOpening(id) {
+  const world = await changeWorld(id, entry => (entry.opening ??= newId()));
+  return world.opening;
+}
+
+export async function packedWorld(id, more = {}) {
+  const key = keyOf(id);
+  await pending.get(key);
+  const record = await transact('readonly', store => store.get(key));
+  if (!record) throw new Error('Play this world once before you open it.');
+  const meta = await worldMeta(id);
+  return toFile({ name: meta?.name ?? record.worldName, ...more }, record);
+}
+
+// The server has it now. What is here stays, as a spare.
+export const sendAway = (id, shared) =>
+  changeWorld(id, world => {
+    world.shared = shared;
+    delete world.opening;
+  });
+
+// Writes a world that came back over its spare, or as a new world here if there is none.
+// It stays marked as shared until the server has let go of its own. Returns its id.
+export async function bringHome(id, code, file, account) {
+  const { header, record } = fromFile(file);
+  const worlds = await listWorlds();
+  let world = worlds.find(entry => entry.shared?.code === code || entry.id === id);
+  if (!world) worlds.push((world = { id: newId() }));
+  const { name, size, creative } = header;
+  const { world: ground, colony } = await restoreState(record);
+  await transact('readwrite', store =>
+    store.put({ ...record, worldId: world.id, worldName: name, size }, world.id),
+  );
+  Object.assign(world, { name, size, creative: !!creative, seed: ground.seed, updated: Date.now() });
+  if (colony.testing) world.testing = true;
+  world.shared = { code, account };
+  await writeCatalog(worlds);
+  return world.id;
+}
+
+// The copy here is the only one again.
+export const reclaimWorld = id =>
+  changeWorld(id, world => {
+    delete world.shared;
+    delete world.opening;
+  });
 
 export async function deleteWorld(id) {
   const key = keyOf(id);

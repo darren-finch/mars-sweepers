@@ -13,6 +13,13 @@ const RUN = /^[\w-]{1,64}$/;
 const has = (map, key) => Object.hasOwn(map, key);
 const list = value => (Array.isArray(value) ? value.slice(0, BELIEVABLE.listLength) : []);
 const recordsOf = profile => Object.values(profile.worlds);
+// The same records, gathered by the planet they are about.
+function planetsOf(profile) {
+  const planets = new Map();
+  for (const record of recordsOf(profile))
+    planets.set(record.run, [...(planets.get(record.run) ?? []), record]);
+  return [...planets.values()];
+}
 const mostOf = numbers => numbers.reduce((most, n) => Math.max(most, n), 0);
 
 const deedOf = new Map(ACCOUNT_ACHIEVEMENTS.map(row => [row.key, row]));
@@ -79,11 +86,12 @@ export function cleanRecord(raw) {
 }
 
 // Every number only grows, so the same report twice, or an old one late, changes nothing.
-// Returns whether anything did change.
-export function mergeRecord(profile, raw, { coop = false, host = false, crew = 0 } = {}) {
+// Returns whether anything did change. `place` is the code of a world that somebody opened
+// for co-op after playing it alone: each time it is opened, the count there starts again.
+export function mergeRecord(profile, raw, { coop = false, host = false, crew = 0, place } = {}) {
   const record = cleanRecord(raw);
   if (!record) return false;
-  const key = `${coop ? 'coop' : 'solo'}:${record.run}`;
+  const key = coop ? `coop:${place ?? record.run}` : `solo:${record.run}`;
   const known = has(profile.worlds, key) ? profile.worlds[key] : null;
   if (!known) {
     if (Object.keys(profile.worlds).length >= ACCOUNT.worlds) return false;
@@ -116,7 +124,8 @@ export function mergeRecord(profile, raw, { coop = false, host = false, crew = 0
 
 const ASKS = {
   signedIn: () => 1,
-  worlds: ({ worlds }) => Object.keys(worlds).length,
+  // One planet can have a record for its time alone and one for its time in co-op.
+  worlds: profile => planetsOf(profile).length,
   renamed: ({ stats }) => stats.renamed ?? 0,
   crew: profile => mostOf(recordsOf(profile).map(record => record.crew ?? 0)),
   total: (profile, field) => recordsOf(profile).reduce((sum, record) => sum + record[field], 0),
@@ -132,7 +141,11 @@ const ASKS = {
   dusts: profile => new Set(recordsOf(profile).flatMap(record => record.dusts)).size,
   // The most of these earned in any single world.
   earnedTogether: (profile, keys) =>
-    mostOf(recordsOf(profile).map(record => keys.filter(key => record.earned.includes(key)).length)),
+    mostOf(
+      planetsOf(profile).map(
+        records => keys.filter(key => records.some(record => record.earned.includes(key))).length,
+      ),
+    ),
   coopRegions: profile =>
     recordsOf(profile).reduce((sum, record) => sum + (record.coop ? record.regions : 0), 0),
   hosted: (profile, key) => +recordsOf(profile).some(record => record.host && record.earned.includes(key)),

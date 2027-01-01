@@ -3,7 +3,7 @@
 import { COOP } from '../data/coop.js';
 import { ACCOUNT_ACHIEVEMENTS } from '../data/account.js';
 import { SKINS } from '../data/skins.js';
-import { onSkinPictures, skinPicture } from '../render/skin-preview.js';
+import { createSkinStage, onSkinPictures, skinPicture } from '../render/skin-preview.js';
 import { moveFocus } from './inventory.js';
 import { cap } from './keycap.js';
 import {
@@ -45,7 +45,7 @@ function skinCard(card) {
   ];
   const kind = hidden ? ' secret' : open ? '' : ' locked';
   return `<article class="skin${kind}${worn ? ' on' : ''}">
-    <span class="figure"><img data-skin="${index}"${hidden ? ' data-hidden' : ''} alt="" hidden /></span>
+    <button type="button" class="figure" data-look="${index}" data-focus="look${index}" aria-label="Look at ${safe(name)}"><img data-skin="${index}"${hidden ? ' data-hidden' : ''} alt="" hidden /></button>
     <h3>${safe(name)}</h3>${lines.filter(Boolean).join('')}</article>`;
 }
 
@@ -152,7 +152,8 @@ function fill(parent, blocks) {
 }
 
 // store is null when the game has no server to talk to. state returns the open world, or null.
-export function createProfilePage({ store, state = () => null, openSignIn }) {
+// inCoop says whether that world is on a server, which needs the sign-in to let anyone back in.
+export function createProfilePage({ store, state = () => null, inCoop = () => false, openSignIn, signOut }) {
   let root = null;
   let host = null;
   let unsubscribe = null;
@@ -181,6 +182,23 @@ export function createProfilePage({ store, state = () => null, openSignIn }) {
   }
   onSkinPictures(hangPictures);
 
+  // The large one follows whatever was picked last, and starts with what is worn.
+  const stage = createSkinStage();
+  let looking = null;
+  function drawStage(view) {
+    const holder = part('skinStage');
+    holder.hidden = !view || page !== 'skins';
+    if (holder.hidden) return stage.stop();
+    const cards = skinCards(view, wearing ?? view.worn);
+    const card =
+      cards.find(({ index }) => SKIN_KEYS[index] === looking) ?? cards.find(({ worn }) => worn) ?? cards[0];
+    stage.mount(holder, SKIN_KEYS[card.index], { hidden: card.hidden });
+    const title = holder.querySelector('b');
+    if (title.textContent !== card.name) title.textContent = card.name;
+    for (const node of root.querySelectorAll('[data-look]'))
+      node.parentNode.classList.toggle('shown', +node.dataset.look === card.index);
+  }
+
   function drawStatus() {
     const problem = store?.signedIn ? store.problem : '';
     const text = notice || problem || '';
@@ -191,8 +209,18 @@ export function createProfilePage({ store, state = () => null, openSignIn }) {
     again.hidden = !!notice || !problem;
   }
 
+  function drawWho() {
+    const who = part('profileWho');
+    who.hidden = !store?.signedIn;
+    const [words, button] = who.children;
+    const text = `Signed in as ${store?.name ?? 'Contractor'}.${inCoop() ? ' Leave this world to sign out.' : ''}`;
+    if (words.textContent !== text) words.textContent = text;
+    button.hidden = inCoop();
+  }
+
   function draw() {
     if (!root) return;
+    drawWho();
     const view = store?.signedIn ? store.view : null;
     const body = part('profileBody');
     const active = root.contains(document.activeElement) ? document.activeElement : null;
@@ -228,6 +256,7 @@ export function createProfilePage({ store, state = () => null, openSignIn }) {
     if (save) save.disabled = saving;
     drawStatus();
     hangPictures();
+    drawStage(view);
 
     [body, host].forEach((node, i) => {
       if (node.scrollTop !== scrolls[i]) node.scrollTop = scrolls[i];
@@ -249,7 +278,7 @@ export function createProfilePage({ store, state = () => null, openSignIn }) {
     if (key === (wearing ?? store.view?.worn)) return;
     // Two quick picks: only the last one may speak for the page.
     const mine = ++turn;
-    wearing = key;
+    wearing = looking = key;
     say('');
     draw();
     try {
@@ -260,6 +289,15 @@ export function createProfilePage({ store, state = () => null, openSignIn }) {
     if (mine !== turn) return;
     wearing = null;
     draw();
+  }
+
+  async function leave() {
+    draft = wearing = looking = null;
+    turn++;
+    say('');
+    await signOut?.();
+    draw();
+    root?.querySelector('[data-sign-in]')?.focus();
   }
 
   async function rename(name) {
@@ -292,22 +330,26 @@ export function createProfilePage({ store, state = () => null, openSignIn }) {
   function build() {
     const node = document.createElement('div');
     node.className = 'profile';
-    node.innerHTML = `<div class="profileTabs" role="tablist" aria-label="Profile pages">${Object.entries(
-      TABS,
-    )
-      .map(
-        ([key, text]) =>
-          `<button type="button" role="tab" id="profile-${key}" data-tab="${key}" aria-controls="profileBody">${text}</button>`,
-      )
-      .join('')}</div>
+    node.innerHTML = `<div class="profileWho" hidden><span></span><button type="button" data-sign-out>Sign out</button></div>
+      <div class="profileTabs" role="tablist" aria-label="Profile pages">${Object.entries(TABS)
+        .map(
+          ([key, text]) =>
+            `<button type="button" role="tab" id="profile-${key}" data-tab="${key}" aria-controls="profileBody">${text}</button>`,
+        )
+        .join('')}</div>
       <div class="profileStatus" role="status"><span></span><button type="button" hidden>Try again</button></div>
+      <div class="skinStage" hidden><p><b></b>Drag to turn</p></div>
       <div class="profileBody" id="profileBody" role="tabpanel" tabindex="0"></div>`;
     node.addEventListener('click', event => {
       const button = event.target.closest('button');
       if (!button) return;
       if (button.dataset.tab) open(button.dataset.tab);
-      else if (button.dataset.wear) wear(SKIN_KEYS[button.dataset.wear]);
+      else if (button.dataset.look) {
+        looking = SKIN_KEYS[button.dataset.look];
+        draw();
+      } else if (button.dataset.wear) wear(SKIN_KEYS[button.dataset.wear]);
       else if ('signIn' in button.dataset) openSignIn?.();
+      else if ('signOut' in button.dataset) leave();
       else if (button.closest('.profileStatus')) refresh();
     });
     node.addEventListener('input', event => {
@@ -332,13 +374,15 @@ export function createProfilePage({ store, state = () => null, openSignIn }) {
       open(next.dataset.tab);
       return next.focus();
     }
-    if (!event.target.dataset.wear) return;
+    if (!event.target.dataset.wear && !event.target.dataset.look) return;
     // From one Wear button to the next. With none left that way, the list scrolls.
     moveFocus(part('profileBody'), event.key);
     if (document.activeElement !== event.target) event.preventDefault();
   }
 
   function hide() {
+    stage.stop();
+    looking = null;
     unsubscribe?.();
     unsubscribe = null;
     root?.remove();

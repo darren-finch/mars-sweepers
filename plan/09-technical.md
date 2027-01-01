@@ -1,5 +1,7 @@
 # 09. Technical plan
 
+**31 December 2026:** only the Windows app will be released. Phone and browser targets below no longer apply. The app opens in full screen, and remembers if the player turns that off.
+
 The current build stores dust in a fine texture wrapped around the planet. At the new planet sizes that would need hundreds of millions of cells, so the world model has to change. This document is the architecture for that.
 
 ## Targets
@@ -130,6 +132,7 @@ Until Stage 12, co-op is not built, but the code must not rule it out.
 - **Cloud copy:** single-player saves stay in IndexedDB. Stage 12 co-op worlds save on the dedicated server. Stage 13 copies those server saves to object storage.
   - **Versions:** every save carries a version number, and loading runs migrations in order. Stage 1 starts version 3; version 4 enlarges the sweep masks. Version 5 moves red dust into hub stock and tank cargo, retains existing tools, and stores progression and factory state. Version 6 adds personal backpack stock, upgrade ranks, assigned hotbar slots and shared ground packages with stable IDs. Version 7 gives each tool its own tank, turns the backpack into slots of tools and stacks, and makes the build hammer a tool; anything that doesn't fit the new slots becomes a ground package. Version 8 turns each packager into a hopper and keeps its stock and belts. Older saves keep their current tool in slot one and all other owned tools on the rack. Version 9 belongs to the plan 13 revision: crate slots, belt decks, and vehicle parking positions outside the shop. Saves from version 2 (the build before Stage 1) cannot be converted and are deleted when the game opens. The 12 m grid in that revision also deletes earlier saves.
 
+- **Version 19:** the Recall module becomes the Grapple line in the suit and the shop. Creative worlds get every new module.
 - **Version 18:** hills, grouped rocks and every solid shape are rebuilt from the seed. Dust under a new solid goes to the hub, brush marks are recast, no large rock lands on an existing building, and hidden finds move with their rocks.
 - **Testing worlds:** `testing` in the world list and in the colony. They keep no score and never reach a co-op server.
 - **Version 17:** medium rocks are solid, so brush marks lose any dust that lay under them.

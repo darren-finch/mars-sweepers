@@ -447,6 +447,7 @@ export const CLOTHES = {
         const [x, y] = onTorso(s * 0.05, 0.38, 0.02);
         f.box('white', [x, y - 0.006, 0.385], [0.075, 0.018, 0.045], 0.005, [0.2, s * 0.45, s * 0.25]);
       }
+      if (tie == null) return;
       drape(
         f,
         tie,
@@ -500,54 +501,12 @@ export const CLOTHES = {
         const g = f.at([s * 0.255, 0, 0.424], [0, s * 0.16, 0]);
         g.box(color, [0, 0, 0], [0.15, wide, 0.022], 0.007);
         const n = grand ? 9 : 6;
-        for (let i = 0; i < n; i++) {
+        for (let i = 0; fringe != null && i < n; i++) {
           const a = ((i / (n - 1)) * 2 - 1) * 1.15;
           const at = [s * (0.055 + cos(a) * 0.045), sin(a) * wide * 0.58, grand ? -0.032 : -0.022];
           g.box(fringe, at, [0.022, 0.022, grand ? 0.075 : 0.05], 0, [0, 0, s * a]);
         }
         if (grand) g.blob('rust', [0, 0, 0.014], [0.03, 0.03, 0.014], 0, 0, 1);
-      }
-    },
-  },
-  medals: {
-    torso(f) {
-      for (let i = 0; i < 3; i++) {
-        const turn = -0.085 - i * 0.042;
-        const ribbonColor = ['blue', 'rust', 'white'][i];
-        drape(
-          f,
-          ribbonColor,
-          onTorso,
-          [
-            [0.27, 0.015, 0.02],
-            [0.325, 0.015, 0.02],
-          ],
-          { steps: 1, middle: turn },
-        );
-        disc(f, [0xf0a83a, 0xc7a68a, 0xf0a83a][i], turn, 0.25, 0.021, {
-          lift: 0.02,
-          thick: 0.01,
-          sides: [8, 6, 8][i],
-        });
-      }
-    },
-  },
-  cargoStrap: {
-    torso(f) {
-      ribbon(f, 'dark', onTorso, [0.21, 0.37], [-0.21, 0.02], 0.09, { lift: 0.014 });
-      for (const side of [-1, 1])
-        ribbon(f, 'steel', onTorso, [0.21, 0.37 + side * 0.045], [-0.21, 0.02 + side * 0.045], 0.012, {
-          lift: 0.021,
-        });
-      // In is orange and out is blue. Even here.
-      for (const [t, color] of [
-        [0.1, 'orange'],
-        [0.3, 0xf0b52f],
-        [0.74, 0x2fb3b0],
-        [0.92, 'blue'],
-      ]) {
-        const [x, y, z] = onTorso(0.21 - 0.42 * t, 0.37 - 0.35 * t, 0.03);
-        f.box(color, [x, y, z], [0.046, 0.034, 0.04], 0.008, [0, 0.6, (0.21 - 0.42 * t) * TAU]);
       }
     },
   },
@@ -697,6 +656,7 @@ export const CLOTHES = {
         );
     },
   },
+  // Light runs round the hem and the cuffs like water that has somewhere to be.
   nozzle: {
     hips(f) {
       const g = f.at([-0.165, -0.2, 0.03], [0.45, -0.28, 0]);
@@ -706,7 +666,6 @@ export const CLOTHES = {
       g.tube(0xf0a83a, [0, 0, -0.145], [0, 0, -0.17], 0.027, 0.027, 9, 0.004);
     },
   },
-  // Light runs round the hem and the cuffs like water that has somewhere to be.
   sprayTrim: {
     hips(f, { motion }) {
       const n = 20;

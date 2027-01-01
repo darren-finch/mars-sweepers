@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="src/ui/colony.css" />
     <link rel="stylesheet" href="src/ui/story.css" />
     <link rel="stylesheet" href="src/ui/profile.css" />
+    <link rel="stylesheet" href="src/ui/panels.css" />
     <link rel="icon" type="image/png" href="media/brand/icon-64.png" />
     <script type="importmap">
       { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
@@ -81,8 +82,11 @@
           <b id="kg"></b>
           <span id="capacity"></span>
         </div>
-        <div id="jets" hidden>
+        <div id="jets" class="gauge" hidden>
           <span>Jets</span><progress id="fuel" max="1" value="1" aria-label="Jump jet fuel"></progress>
+        </div>
+        <div id="overtime" class="gauge" hidden>
+          <span>Overtime</span><progress id="shift" max="1" value="0" aria-label="Overtime meter"></progress>
         </div>
         <div id="recharge" hidden></div>
         <div id="toolBlock" hidden></div>
@@ -116,7 +120,7 @@
           <button id="tRun" aria-pressed="false">Run</button>
           <button id="tHover" aria-pressed="false" hidden>Hover</button>
           <button id="tPound" hidden>Slam</button>
-          <button id="tRecall" hidden>Recall</button>
+          <button id="tGrapple" hidden>Grapple</button>
         </div>
       </div>
     </div>
@@ -135,18 +139,19 @@
           <div class="titleMenu" role="menu">
             <button id="bPlay" type="button" class="on">Play</button>
             <button id="bNew" type="button">New world</button>
-            <button id="bFriends" type="button">Multiplayer</button>
+            <button id="bFriends" type="button">Join a crew</button>
             <button id="bProfile" type="button">Profile</button>
             <button id="bSettings" type="button">Settings</button>
             <button id="bQuit" type="button">Quit</button>
           </div>
         </div>
         <div id="worldsScreen" class="titleScreen" hidden>
-          <h2>Saved worlds</h2>
+          <h2>Your worlds</h2>
           <p class="hint" id="worldsHint">Pick a world, then continue.</p>
           <div id="worlds"></div>
           <div class="titleActs">
             <button id="bContinue" type="button" class="on">Continue</button>
+            <button id="bShare" type="button">Open for co-op</button>
             <button id="bRename" type="button">Rename</button>
             <button id="bDelete" type="button" class="danger">Delete</button>
             <button id="bNewFromWorlds" type="button">New world</button>
@@ -188,33 +193,26 @@
           </div>
         </div>
         <div id="multiScreen" class="titleScreen" hidden>
-          <h2>Multiplayer</h2>
-          <p id="coopNote">
-            Start the co-op server, then come back here to make a world or join with an invite code.
-          </p>
+          <h2>Join a crew</h2>
+          <p id="coopNote">Start the co-op server, then come back here to join with an invite code.</p>
           <div id="together" hidden></div>
           <div class="titleActs">
-            <button id="bNewCoop" type="button" class="on" hidden>New co-op world</button>
             <button id="bBackMulti" type="button">Back</button>
-          </div>
-        </div>
-        <div id="profileScreen" class="titleScreen" hidden>
-          <h2>Profile</h2>
-          <div id="profilePage"></div>
-          <div class="titleActs">
-            <button id="bBackProfile" type="button">Back</button>
-          </div>
-        </div>
-        <div id="settingsScreen" class="titleScreen" hidden>
-          <h2>Settings</h2>
-          <div id="titleTabs" class="titleTabs" role="tablist" aria-label="Settings pages"></div>
-          <div id="titleSettings" class="titleSettings" role="tabpanel"></div>
-          <div class="titleActs">
-            <button id="bBackSettings" type="button">Back</button>
           </div>
         </div>
         <p id="load" role="status">Checking contracts…</p>
       </aside>
+      <section id="profileScreen" class="sidePane" aria-label="Profile" hidden>
+        <h2>Profile</h2>
+        <div id="profilePage"></div>
+        <button id="bBackProfile" class="paneBack" type="button">Back</button>
+      </section>
+      <section id="settingsScreen" class="sidePane" aria-label="Settings" hidden>
+        <h2>Settings</h2>
+        <div id="titleTabs" class="titleTabs" role="tablist" aria-label="Settings pages"></div>
+        <div id="titleSettings" class="titleSettings body" role="tabpanel"></div>
+        <button id="bBackSettings" class="paneBack" type="button">Back</button>
+      </section>
     </section>
 
     <section id="map" hidden>
@@ -238,21 +236,21 @@
     <div id="toasts" role="status" hidden></div>
     <div id="fps" hidden></div>
     <dialog id="menu" aria-labelledby="menuTitle">
-      <div class="card">
-        <header>
-          <h2 id="menuTitle">Paused</h2>
-          <button id="resume">Resume</button>
-        </header>
-        <div class="columns">
-          <nav id="tabs" role="tablist" aria-label="Menu pages"></nav>
-          <div class="body" id="page" role="tabpanel" tabindex="-1"></div>
-        </div>
+      <aside class="titlePanel">
+        <h2 id="menuTitle">Paused</h2>
+        <button id="resume">Resume</button>
+        <button id="goHome">Back to Landfall</button>
+        <nav id="tabs" role="tablist" aria-label="Menu pages" aria-orientation="vertical"></nav>
         <footer>
           <span id="saved" role="status"></span>
-          <button class="quiet" id="save">Save</button>
-          <button class="quiet" id="quit">Save and quit to title</button>
+          <button id="save">Save</button>
+          <button id="quit">Save and quit to title</button>
         </footer>
-      </div>
+      </aside>
+      <section class="sidePane">
+        <h2 id="pageTitle"></h2>
+        <div class="body" id="page" role="tabpanel" aria-labelledby="pageTitle" tabindex="-1"></div>
+      </section>
     </dialog>
     <template id="guide">
       <h3>Your job</h3>

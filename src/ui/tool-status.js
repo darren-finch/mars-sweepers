@@ -6,7 +6,7 @@ const NAMES = {
   bomb: 'Vacuum bomb',
   pulse: 'Sonic pulse',
   pound: 'Ground pound',
-  recall: 'Recall',
+  grapple: 'Grapple line',
   strike: 'Orbital strike',
 };
 

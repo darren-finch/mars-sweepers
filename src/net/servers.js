@@ -1,6 +1,8 @@
 // Which co-op servers exist, and the few questions they answer over plain requests.
 // config.json is written by the machine that serves the page. Without it the game
 // is single player only.
+import { COOP } from '../data/coop.js';
+
 const SITE_MS = 4000; // How long the title screen waits for the live site.
 
 async function fetchConfig(url, options) {
@@ -52,7 +54,8 @@ export function createServers(servers, account) {
   const base = server => new URL(server.url.replace(/\/?$/, '/'), location.href);
 
   // A refused error was the server's own answer. Any other one is worth another try.
-  async function ask(server, path, { token, ...options } = {}) {
+  // `file` asks for bytes instead of an answer in words.
+  async function ask(server, path, { token, file = false, ...options } = {}) {
     let response;
     try {
       response = await fetch(new URL(path, base(server)), {
@@ -60,13 +63,22 @@ export function createServers(servers, account) {
         ...options,
         headers: {
           Authorization: `Bearer ${token ?? (await account.token())}`,
-          ...(options.body && { 'Content-Type': 'application/json' }),
+          ...(options.body && {
+            'Content-Type':
+              typeof options.body === 'string' ? 'application/json' : 'application/octet-stream',
+          }),
         },
       });
     } catch (error) {
       if (error.constructor === Error) throw error;
       throw new Error('The co-op server isn’t answering. Try again in a minute.');
     }
+    if (response.ok && file)
+      try {
+        return new Uint8Array(await response.arrayBuffer());
+      } catch {
+        throw new Error('The connection was lost. Try again.');
+      }
     const data = await response.json().catch(() => ({}));
     if (response.ok) return data;
     const error = new Error(data.error ?? 'The co-op server had a problem.');
@@ -115,14 +127,22 @@ export function createServers(servers, account) {
   }
 
   return {
+    // `whole` is false when a server did not answer, so its worlds are missing.
     async list() {
       const lists = await Promise.allSettled(servers.map(server => ask(server, 'worlds')));
       if (lists.every(list => list.status === 'rejected')) throw lists[0].reason;
-      return lists.flatMap(list => list.value ?? []);
+      return {
+        worlds: lists.flatMap(list => list.value ?? []),
+        whole: lists.every(list => list.status === 'fulfilled'),
+      };
     },
-    async create(world) {
-      return ask(await quietest(), 'worlds', { method: 'POST', body: JSON.stringify(world) });
+    // Sends a packed world to a server, for others to join.
+    async open(body) {
+      const signal = AbortSignal.timeout(COOP.moveMs);
+      return ask(await quietest(), 'worlds/open', { method: 'POST', body, signal });
     },
+    fetch: code =>
+      ask(serverOf(code), `worlds/${code}/save`, { file: true, signal: AbortSignal.timeout(COOP.moveMs) }),
     remove: code => ask(serverOf(code), `worlds/${code}`, { method: 'DELETE' }),
     // The account's profile. `pass` is { token, near }, so a request can never go out
     // under a sign-in that changed a moment ago.

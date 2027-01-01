@@ -4,14 +4,7 @@ import { ACHIEVEMENTS } from './data/achievements.js';
 import { ACCOUNT, ACCOUNT_ACHIEVEMENTS } from './data/account.js';
 import { LANDING } from './data/landing.js';
 import { HAMMER, MONITOR } from './data/kit.js';
-import {
-  createWorld,
-  deleteOldSaves,
-  deleteRetiredSaves,
-  deleteWorld,
-  listWorlds,
-  renameWorld,
-} from './save/save.js';
+import { createWorld, deleteOldSaves, deleteRetiredSaves, renameWorld } from './save/save.js';
 import { createView } from './render/view.js';
 import { configure } from './render/renderer.js';
 import { createUI } from './ui/contract.js';
@@ -23,9 +16,23 @@ import { createAccount } from './net/account.js';
 import { createProfileStore } from './net/profile.js';
 import { createServers, loadConfig } from './net/servers.js';
 import { joinWorld } from './net/session.js';
+import { createShelf } from './net/shelf.js';
 import { chatLine, createChat } from './ui/chat.js';
 import { createTogether } from './ui/together.js';
 import { bindDesktop, isDesktop } from './desktop.js';
+import { bindFullscreen } from './ui/fullscreen.js';
+
+// Nothing on screen is text to copy, except in a box you type in. Ground pound and a step
+// to the left are also Ctrl+A, which would light up every word.
+const typing = node => !!node?.closest?.('input, textarea, [contenteditable]');
+document.addEventListener('selectstart', event => {
+  const { target } = event;
+  if (!typing(target.nodeType === 1 ? target : target.parentElement)) event.preventDefault();
+});
+addEventListener('keydown', event => {
+  if ((event.ctrlKey || event.metaKey) && event.code === 'KeyA' && !typing(event.target))
+    event.preventDefault();
+});
 
 const worker = new Worker(new URL('./sim/worker.js', import.meta.url), { type: 'module' });
 const requests = new Map();
@@ -35,6 +42,9 @@ let seq = 0,
   view;
 let coop = null, // The co-op world being played, if there is one.
   together = null,
+  shelf = createShelf(), // Every world this player has.
+  account = null,
+  servers = null,
   profile = null; // The signed-in player's account, once there is a config.
 let mode = 'title',
   space = false,
@@ -52,16 +62,23 @@ const ui = createUI({
   command,
   feedback,
   cue: name => sound.cue(name),
-  speak: (who, text) => sound.speak(who, text),
+  speak: (line, options) => sound.speak(line, options),
   onArrival: () => ui.arrive(state),
   view: () => view,
-  removeWorld: deleteWorld,
+  shelf: () => shelf,
+  enter: code => joinCoop(code),
+  online: () => ({ ready: !!together, signedIn: !!account?.signedIn }),
   renameWorld,
   together: () => together,
   shared: () => coop && `This world saves itself.`,
   coop: () => coopPage(),
   profile: () => profile,
   signIn: openSignIn,
+  // What was done here is written down first, so it still counts for whoever did it.
+  signOut: async () => {
+    await reportCareer();
+    account.signOut();
+  },
   // In a co-op world the server has the last word on what everyone is called.
   playerName: () => (coop && state.players[0].name) || profile?.name || null,
   testing: more => (coop || !state?.colony.testing ? null : { ...testingTools, ...more }),
@@ -86,6 +103,7 @@ function apply(snapshot) {
     state = next;
     state.nearRobots = new Map();
     view = createView(state.world);
+    ui.moved(state);
   } else {
     Object.assign(state.colony, next.colony);
     next.colony = state.colony;
@@ -97,7 +115,7 @@ function apply(snapshot) {
     for (const robot of robots.near) state.nearRobots.set(robot.id, robot);
     const { playTicks, time } = state.colony;
     for (const shot of robots.shots) view.launch(shot, playTicks ? playTicks / LANDING.hz : time);
-    if (robots.shots.length) sound.shots(robots.shots, state);
+    if (robots.shots.length && !ui.cinema.playing) sound.shots(robots.shots, state);
   }
   for (const [id, remaining, mask] of changes) {
     state.world.remaining[id] = remaining;
@@ -107,7 +125,7 @@ function apply(snapshot) {
   }
   if (completed.length) {
     completed.slice(0, 12).forEach(view.flash);
-    sound.chime();
+    if (!ui.cinema.playing) sound.chime();
     const salvage = completed.reduce((n, id) => n + state.world.biome[id], 0);
     ui.message(`Survey complete. ${salvage} salvage delivered to the hub.`);
   }
@@ -118,7 +136,7 @@ function apply(snapshot) {
   });
   for (const event of events) if (event.type === 'memo' || event.type === 'log') ui.memo(event);
   for (const event of events) {
-    if (event.type === 'flight') ui.flight(state, { ...event, host: !coop || coop.host });
+    if (event.type === 'flight') ui.flight(state, { ...event, host: event.lead === state.players[0].id });
     // Ledger has a word for every achievement, and everyone who shares it hears him.
     if (event.type === 'achieved' && event.kind === 'achievement') {
       ui.ledger(event.name, ACHIEVEMENTS.find(row => row.key === event.key).line);
@@ -131,7 +149,9 @@ function apply(snapshot) {
   }
   if (events.some(event => event.type === 'achieved')) reportCareer();
   const milestone = event => event.type === 'achieved' || event.type === 'assigned';
-  events.filter(event => !milestone(event) && event.type !== 'flight').forEach(feedback);
+  // Nothing that happens on Mars is heard over a story scene.
+  if (!ui.cinema.playing)
+    events.filter(event => !milestone(event) && event.type !== 'flight').forEach(feedback);
   ui.milestones(events.filter(event => milestone(event) && !isDeed(event)));
   if (notice) ui.message(notice);
 }
@@ -185,13 +205,14 @@ async function reportCareer() {
   }
 }
 
-// Opens the sign-in form for the Profile page, then goes back there.
-function openSignIn(then = () => document.getElementById('bProfile').click()) {
+// Opens the sign-in form, then goes back to whichever page asked. In a world only pages
+// of the pause menu ask. They say so with inGame if they have something to do afterwards.
+function openSignIn(then = () => document.getElementById('bProfile').click(), { inGame = false } = {}) {
   if (!together) return;
   const over = mode === 'play';
   if (!over) ui.showPlay();
-  // The pause menu is still open underneath, and draws itself again.
-  together.open({ then: over ? () => {} : then, over });
+  // The Profile page of the pause menu is still open underneath, and draws itself again.
+  together.open({ then: over && !inGame ? () => {} : then, over });
 }
 
 // Why nothing happens when the player sweeps.
@@ -241,7 +262,7 @@ function send(type, payload = {}) {
 
 async function title() {
   mode = 'title';
-  ui.showTitle(await listWorlds());
+  ui.showTitle(await shelf.here());
 }
 async function choose(selection, fresh = false) {
   if (mode === 'loading') throw new Error('Invalid planet selection');
@@ -258,6 +279,7 @@ async function choose(selection, fresh = false) {
   } else throw new Error('Invalid planet selection');
   mode = 'loading';
   space = false;
+  ui.quiet();
   ui.loading(open.size ?? state?.world.size ?? 0);
   try {
     await send('open', open);
@@ -300,10 +322,11 @@ async function quit() {
 }
 
 // Co-op worlds run on a server. The browser worker sits these out.
-async function joinCoop(account, servers, code) {
+async function joinCoop(code) {
   if (coop || mode === 'loading') throw new Error('Leave this world first.');
   const url = servers.socketFor(code);
   mode = 'loading';
+  ui.quiet();
   space = false;
   let playing = false;
   const session = joinWorld({
@@ -321,7 +344,7 @@ async function joinCoop(account, servers, code) {
       const line = chatLine(message);
       if (!line) return;
       chat.add(line);
-      if (message.kind !== 'talk') ui.message(line);
+      if (message.kind !== 'talk' && !ui.cinema.playing) ui.message(line);
     },
   });
   try {
@@ -342,6 +365,27 @@ async function joinCoop(account, servers, code) {
   chat.show(true);
   ui.arrive(state, { host: session.host });
 }
+// Opens the world being played for others, and carries on in it.
+async function openForCrew() {
+  await save(true);
+  const { worldId } = state;
+  // Time stands still from here on, or the last moments would be left behind.
+  mode = 'loading';
+  let code;
+  try {
+    code = await shelf.open(worldId);
+  } catch (error) {
+    mode = 'play';
+    throw error;
+  }
+  mode = 'title';
+  try {
+    await joinCoop(code);
+  } catch (error) {
+    await title();
+    ui.showWorlds(`Your world is open for co-op, but you couldn’t get in. ${error.message}`);
+  }
+}
 // What the Testing page of the pause menu works with.
 const testingTools = {
   state: () => state,
@@ -349,7 +393,15 @@ const testingTools = {
   restart: () => erase(),
 };
 function coopPage() {
-  if (!coop || !state) return null;
+  if (!state) return null;
+  if (!coop)
+    return {
+      closed: true,
+      ready: !!together,
+      signedIn: !!account?.signedIn,
+      signIn: openSignIn,
+      open: openForCrew,
+    };
   const self = state.players[0];
   return {
     code: coop.code,
@@ -360,6 +412,7 @@ function coopPage() {
     crew: state.players.map(player => ({
       id: player.id,
       name: player.name,
+      away: !!player.away,
       host: !!player.host || (coop.host && player.id === self.id),
     })),
     kick: id => command({ type: 'kick', id }),
@@ -376,14 +429,15 @@ function coopPage() {
 }
 async function leaveCoop(reason) {
   if (!coop) return;
+  ui.cinema.cancel();
+  chat.hide(false);
   chat.clear();
   coop.leave();
   coop = null;
   profile?.refresh(); // The server has been adding to it.
   if (space) orbit();
   await title();
-  ui.showPlay();
-  together.back(reason);
+  ui.showWorlds(reason);
 }
 function orbit() {
   if (mode !== 'play') return;
@@ -426,12 +480,13 @@ function frame(now) {
     return;
   }
   // A story scene draws itself. A shared world carries on behind it.
+  chat.hide(ui.cinema.playing);
   if (ui.cinema.playing) {
     if (coop) {
       elapsed += delta * LANDING.hz;
       const ticks = Math.floor(elapsed);
       elapsed -= ticks;
-      coop.step(ticks, {}, ui.watching);
+      coop.step(ticks, {}, ui.watching, true);
       coop.replay();
     }
     ui.story();
@@ -477,6 +532,7 @@ function frame(now) {
     time: state.colony.time,
   });
   ui.update(state, space);
+  ui.speakUp();
   announceDeeds();
   if (!coop && state.colony.time - lastReport >= ACCOUNT.reportEvery) reportCareer();
   if (coop) chat.tick();
@@ -532,12 +588,14 @@ await deleteRetiredSaves(PLANETS.keys()).catch(console.error);
 await send('open', { size: 0, preview: true });
 await title();
 bindDesktop();
+bindFullscreen();
 // The planet turns while the config is on its way, which can take a few seconds offline.
 requestAnimationFrame(frame);
 const config = await loadConfig();
 if (config) {
-  const account = createAccount(config);
-  const servers = createServers(config.servers, account);
+  account = createAccount(config);
+  servers = createServers(config.servers, account);
+  shelf = createShelf({ account, servers });
   profile = createProfileStore({
     account,
     servers,
@@ -548,19 +606,18 @@ if (config) {
   accountChanged();
   together = createTogether({
     account,
-    servers,
-    join: code => joinCoop(account, servers, code),
+    join: joinCoop,
     showPlay: () => ui.showPlay(),
-    onNewWorld: () => ui.showCreate({ coop: true }),
   });
   // Somebody was quicker than the config.
   if (mode === 'title' && !document.getElementById('multiScreen').hidden) together.open();
+  if (mode === 'title' && !document.getElementById('worldsScreen').hidden) ui.showWorlds();
   if (mode === 'title' && !document.getElementById('profileScreen').hidden)
     document.getElementById('bProfile').click();
 } else {
   document.getElementById('coopNote').textContent = isDesktop()
-    ? 'Multiplayer can’t be reached. Single player works as usual. Check your connection, then start the game again.'
-    : 'Multiplayer needs this page to be served by npm start, and the co-op server running.';
+    ? 'Co-op can’t be reached. You can play your own worlds as usual. Check your connection, then start the game again.'
+    : 'Co-op needs this page to be served by npm start, and the co-op server running.';
 }
 window.marsSweepers = {
   choose,
@@ -575,6 +632,7 @@ window.marsSweepers = {
   speak: sound.speak,
   announce: events => ui.milestones(events),
   toTitle: quit,
+  panel: (name, job) => ui.panel(name, job),
   // The story, for tests and for photographing the storyboard.
   arrive: options => ui.arrive(state, options),
   flight: options => ui.flight(state, options),

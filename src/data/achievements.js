@@ -152,7 +152,7 @@ add(
   scaled(10000),
   200,
   'Finish {n} regions.',
-  'You have been promoted. The pay is unchanged, as there is none.',
+  'Ten thousand. I asked head office for a parade. They asked who was calling.',
   { level: 2 },
 );
 // Each planet size has six of its own.

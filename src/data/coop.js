@@ -24,6 +24,14 @@ export const COOP = {
   // Worlds a single account may own on one server, and how many can run at once.
   worldsPerAccount: 5,
   openWorlds: 12,
+  // A world sent here from somebody's computer: the longest file, how large each packed
+  // part may turn out to be, the longest text inside, and the most contractors in it.
+  saveBytes: 48e6,
+  savePartBytes: 96e6,
+  saveText: 400,
+  savePlayers: 60,
+  // How long a page waits for a world to go up or come down.
+  moveMs: 120_000,
   nameLength: 20,
   worldNameLength: 40,
   codeLength: 6,

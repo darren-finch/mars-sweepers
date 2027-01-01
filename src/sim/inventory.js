@@ -168,7 +168,13 @@ export function keepPacking(state, p) {
   }
 }
 
-function pack(state, p) {
+// For the Packing arm, which has nothing to say about a full backpack.
+export function packQuietly(state, p) {
+  if (DUST.some(item => p.cargo[item] >= CAPSULE.kg - CAPSULE.slack && roomFor(p, item) >= 1))
+    pack(state, p, true);
+}
+
+function pack(state, p, quiet = false) {
   let packed = 0,
     whole = 0;
   for (const item of DUST) {
@@ -190,6 +196,7 @@ function pack(state, p) {
   }
   state.stockChanged = true;
   state.events.push({ type: 'pack', n: packed });
+  if (quiet) return;
   const rest = packed < whole ? ' Your slots are full.' : '';
   state.notice = `Packed ${packed} ${packed === 1 ? 'capsule' : 'capsules'}.${rest}`;
 }

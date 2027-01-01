@@ -1,6 +1,6 @@
-// Multiplayer on the title screen: sign in, then join or return to a co-op world.
+// Joining a crew from the title screen: sign in, then type the invite code. The same form
+// signs a player in for anything else that needs an account.
 import { COOP } from '../data/coop.js';
-import { PLANETS } from '../data/planet.js';
 import { isDesktop } from '../desktop.js';
 
 const get = id => document.getElementById(id);
@@ -16,13 +16,12 @@ function field(label, props) {
   return element('label', { className: 'field' }, element('span', { textContent: label }), input);
 }
 
-export function createTogether({ account, servers, join, showPlay, onNewWorld }) {
+export function createTogether({ account, join, showPlay }) {
   const box = get('together');
   const status = element('p', { className: 'status' });
   status.setAttribute('role', 'status');
   let page = 'signIn';
   let busy = false;
-  let picked = null;
   let whenIn = null; // Somebody else is waiting for the sign-in, such as the Profile page.
   let popup = null; // The window the form sits in while a world is being played.
 
@@ -46,13 +45,13 @@ export function createTogether({ account, servers, join, showPlay, onNewWorld })
     busy = false;
     for (const button of buttons) button.disabled = false;
     if (failure) say(failure.message, true);
-    if (failure && !account.signedIn && page === 'worlds') show('signIn', failure.message, true);
+    if (failure && !account.signedIn && page === 'join') show('signIn', failure.message, true);
     return failure;
   }
 
-  // Signed in. Go back to whoever asked, or on to the worlds.
+  // Signed in. Go back to whoever asked, or on to the invite code.
   function arrived() {
-    if (!whenIn) return show('worlds');
+    if (!whenIn) return show('join');
     const go = whenIn;
     whenIn = null;
     popup?.close();
@@ -176,14 +175,7 @@ export function createTogether({ account, servers, join, showPlay, onNewWorld })
         if (!failure && account.signedIn) arrived();
       }),
     ],
-    worlds: () => {
-      const list = element('div', { className: 'worldList' });
-      run('Finding your worlds…', async () => {
-        const worlds = await servers.list();
-        list.replaceChildren(...worlds.sort((a, b) => b.online - a.online).map(card));
-        say(worlds.length ? '' : 'No co-op worlds yet. Make one, or join a friend with their code.');
-      });
-      get('bNewCoop').hidden = false;
+    join: () => {
       return [
         element(
           'div',
@@ -212,78 +204,24 @@ export function createTogether({ account, servers, join, showPlay, onNewWorld })
           'Join',
           ({ code }) => enter(code.trim().toUpperCase()),
         ),
-        element('p', { className: 'hint', textContent: 'Worlds you already belong to' }),
-        list,
+        element('p', {
+          className: 'hint',
+          textContent:
+            'Worlds you have joined stay in your list of worlds. To invite others, open one of yours for co-op.',
+        }),
       ];
     },
   };
 
   const enter = code => run('Travelling to Mars…', () => join(code));
 
-  function card({ code, name, size: planet, creative, finished, crew, online, mine }) {
-    const about = [
-      `${PLANETS[planet].name} planet`,
-      `${(100 * finished).toFixed(1)}% clean`,
-      creative && 'Creative',
-      `Code ${code}`,
-      online ? `${online} there now` : crew.join(', '),
-    ];
-    const pick = element(
-      'button',
-      {
-        type: 'button',
-        className: 'pick',
-        onclick() {
-          picked = code;
-          for (const button of box.querySelectorAll('.pick')) button.classList.toggle('on', button === pick);
-        },
-      },
-      element('b', { textContent: name }),
-      element('small', { textContent: about.filter(Boolean).join(' · ') }),
-    );
-    const joinButton = element('button', {
-      type: 'button',
-      className: 'on',
-      textContent: 'Join',
-      onclick: () => enter(code),
-    });
-    const node = element('article', {}, pick, joinButton);
-    if (mine) {
-      let armed = false;
-      const drop = element('button', { type: 'button', textContent: 'Delete' });
-      drop.onclick = () => {
-        if (!armed) {
-          armed = true;
-          drop.textContent = 'Delete it for everyone?';
-          return;
-        }
-        run('Deleting…', async () => {
-          await servers.remove(code);
-          node.remove();
-          say('Deleted.');
-        });
-      };
-      node.append(drop);
-    }
-    return node;
-  }
-
   function show(next, text = '', bad = false) {
-    // Leaving a world opens Multiplayer twice. A second draw would drop the list
-    // the first fetch is still filling, because run() ignores a call while busy.
-    if (busy && next === page && box.childElementCount) {
-      if (text) say(text, bad);
-      get('bNewCoop').hidden = next !== 'worlds';
-      return;
-    }
     page = next;
-    picked = null;
-    get('bNewCoop').hidden = next !== 'worlds';
     say(text, bad);
     box.replaceChildren(...pages[page](), status);
   }
 
-  // `then` runs once somebody has signed in, in place of the list of worlds. `over` shows
+  // `then` runs once somebody has signed in, in place of asking for an invite code. `over` shows
   // the form in a window of its own, for a player in the middle of a world.
   function open({ then = null, over = false } = {}) {
     whenIn = then;
@@ -291,7 +229,7 @@ export function createTogether({ account, servers, join, showPlay, onNewWorld })
     if (over) openPopup();
     else get('coopNote').hidden = true;
     if (then && account.signedIn) return arrived();
-    show(account.signedIn ? 'worlds' : account.guests ? 'guest' : 'signIn');
+    show(account.signedIn ? 'join' : account.guests ? 'guest' : 'signIn');
   }
 
   function openPopup() {
@@ -315,8 +253,6 @@ export function createTogether({ account, servers, join, showPlay, onNewWorld })
     popup.showModal();
   }
 
-  get('bNewCoop').onclick = () => onNewWorld?.();
-
   account
     .returnFromEmail()
     .then(type => {
@@ -331,18 +267,5 @@ export function createTogether({ account, servers, join, showPlay, onNewWorld })
       say(error.message, true);
     });
 
-  return {
-    open,
-    async create({ name, size, creative }) {
-      const failure = await run('Preparing the planet…', async () => {
-        const world = await servers.create({ name, size, creative: !!creative });
-        await join(world.code);
-      });
-      if (failure) throw failure;
-    },
-    back(reason) {
-      open();
-      if (reason) setTimeout(() => !busy && say(reason, true), 600);
-    },
-  };
+  return { open };
 }

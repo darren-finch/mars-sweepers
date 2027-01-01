@@ -17,6 +17,7 @@ import { careerReport } from '../src/sim/career.js';
 import { begin } from '../src/sim/commands.js';
 import { generate } from '../src/world/generate.js';
 import { cleanName, createAccounts } from './accounts.js';
+import { packForHome, unpackArrival } from './arrivals.js';
 import { createProfiles } from './profiles.js';
 import { beatMs, Room } from './room.js';
 import { openStore } from './worlds.js';
@@ -54,6 +55,8 @@ export async function startCoop({
   supabaseKey,
   serviceKey,
   guests = false,
+  // The code of a guest's world to give to the first real account that asks for anything.
+  adopt = '',
   // Tests can bring their own, and hurry the progress reports along.
   profiles = createProfiles({ url: supabaseUrl, serviceKey, guests }),
   reportEvery = ACCOUNT.roomReportEvery,
@@ -138,6 +141,7 @@ export async function startCoop({
         name: info.name,
         owner: info.owner,
         bans: info.bans ?? [],
+        place: info.origin && code,
         desk,
         // Stopping has already sent everyone's last report.
         left: player => closing || report(room, player),
@@ -166,10 +170,80 @@ export async function startCoop({
     return store.save(info, room.save());
   }
 
+  function checkSpace(who, spare = 0) {
+    if (store.owned(who.account).length - spare >= COOP.worldsPerAccount)
+      throw new Error(
+        `You already have ${COOP.worldsPerAccount} worlds open for co-op here. Close or delete one first.`,
+      );
+  }
+
+  // A world that was played alone moves here, with everything in it.
+  async function receive(who, req) {
+    checkSpace(who, 1);
+    const { state, players, name, origin } = await unpackArrival(await bytes(req, COOP.saveBytes), who);
+    // The same world again: the page never heard that it had arrived the first time.
+    const before = origin && store.owned(who.account).find(info => info.origin === origin);
+    checkSpace(who, before ? 1 : 0);
+    if (before) await close(before.code);
+    const code = before?.code ?? store.newCode();
+    const { world, colony } = state;
+    const info = {
+      code,
+      name: name.trim().slice(0, COOP.worldNameLength) || `${who.name}’s world`,
+      size: world.size,
+      creative: !!colony.creative,
+      owner: who.account,
+      origin: origin ?? randomUUID(),
+      members: players.map(player => ({ account: player.account, name: player.name })),
+      finished: colony.finished / world.count,
+      created: Date.now(),
+    };
+    Object.assign(state, { worldId: code, worldName: info.name });
+    await store.save(info, new Room(code, state, { absent: players }).save());
+    return info;
+  }
+
+  // Stops running a world that nobody is in, so its file can be read, replaced or removed.
+  async function close(code) {
+    const live = await rooms.get(code)?.ready.catch(() => null);
+    if (live?.room.size) throw new Error('Someone is still working there.');
+    rooms.delete(code);
+    return live;
+  }
+
+  // A world from a server that took guests belongs to nobody with a real account. Whoever
+  // runs this server can name one, and the first to sign in becomes the guest who owned it.
+  let adopting;
+  async function handOver(who, code) {
+    const guest = store.info(code)?.owner;
+    if (!guest?.startsWith('guest:')) return;
+    await close(code);
+    const { info, state } = await store.load(code);
+    const mine = row => (row.account === guest ? { ...row, account: who.account, name: who.name } : row);
+    const players = state.players.map(mine);
+    const handed = { ...info, owner: who.account, members: info.members.map(mine) };
+    const room = new Room(code, begin(state.world, { ...state, players: [] }), { absent: players });
+    await store.save(handed, room.save());
+    console.log(`${info.name} now belongs to ${who.name}.`);
+  }
+
+  // The owner takes a world home. It is only deleted here once their page has it safe.
+  async function handBack(who, code) {
+    ownedBy(who, code, 'Only the person who opened a world can take it home.');
+    const live = await close(code);
+    if (live) await save(live);
+    return packForHome(await store.load(code));
+  }
+
+  function ownedBy(who, code, refusal) {
+    const info = store.info(code);
+    if (!info) throw new Error('No world has that invite code.');
+    if (info.owner !== who.account) throw new Error(refusal);
+  }
+
   async function create(who, { name, size, creative }) {
     if (!PLANETS[size]) throw new Error('Choose a planet size.');
-    if (store.owned(who.account) >= COOP.worldsPerAccount)
-      throw new Error(`You already own ${COOP.worldsPerAccount} worlds here. Delete one first.`);
+    checkSpace(who);
     const code = store.newCode();
     const info = {
       code,
@@ -197,15 +271,12 @@ export async function startCoop({
   }
 
   async function remove(who, code) {
-    const info = store.info(code);
-    if (!info) throw new Error('No world has that invite code.');
-    if (info.owner !== who.account) throw new Error('Only the person who made a world can delete it.');
-    if (rooms.get(code)?.live?.room.size) throw new Error('Someone is still working there.');
-    rooms.delete(code);
+    ownedBy(who, code, 'Only the person who made a world can delete it.');
+    await close(code);
     await store.remove(code);
   }
 
-  const card = ({ code, name, size, creative, finished, members, owner }, who) => ({
+  const card = ({ code, name, size, creative, finished, members, owner, updated }, who) => ({
     code,
     name,
     size,
@@ -214,7 +285,19 @@ export async function startCoop({
     crew: members.map(m => m.name),
     online: rooms.get(code)?.live?.room.size ?? 0,
     mine: owner === who.account,
+    updated,
   });
+
+  async function bytes(req, longest) {
+    const parts = [];
+    let size = 0;
+    for await (const part of req) {
+      size += part.length;
+      if (size > longest) throw new Error('This world is too large to open for co-op.');
+      parts.push(part);
+    }
+    return new Uint8Array(Buffer.concat(parts));
+  }
 
   async function body(req, longest = 4096) {
     let text = '';
@@ -265,9 +348,12 @@ export async function startCoop({
       };
     }
     if (pathname === '/profile' || pathname === '/profile/report') return profileAnswer(req, pathname);
-    const match = pathname.match(/^\/worlds(?:\/([0-9A-Z]+))?$/);
-    if (!match) return null;
+    const match = pathname.match(/^\/worlds(?:\/([0-9A-Z]+)(\/save)?)?$/);
+    if (!match && pathname !== '/worlds/open') return null;
     const who = await identify(req.headers.authorization?.replace(/^Bearer /, ''));
+    if (adopt) await (adopting ??= handOver(who, adopt.toUpperCase()));
+    if (!match) return req.method === 'POST' ? card(await receive(who, req), who) : null;
+    if (match[2]) return req.method === 'GET' ? handBack(who, match[1]) : null;
     if (req.method === 'GET') return store.list(who.account).map(info => card(info, who));
     if (req.method === 'POST') return card(await create(who, await body(req)), who);
     if (req.method === 'DELETE' && match[1]) return (await remove(who, match[1])) ?? {};
@@ -283,6 +369,8 @@ export async function startCoop({
     if (req.method === 'OPTIONS') return res.writeHead(204).end();
     try {
       const result = await answer(req);
+      if (result instanceof Uint8Array)
+        return res.writeHead(200, { 'Content-Type': 'application/octet-stream' }).end(result);
       res.writeHead(result ? 200 : 404, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(result ?? { error: 'Not found' }));
     } catch (error) {
@@ -448,6 +536,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     supabaseKey: env.SUPABASE_KEY,
     serviceKey: env.SUPABASE_SERVICE_KEY,
     guests,
+    adopt: process.argv.find(arg => arg.startsWith('--adopt='))?.slice(8),
   });
   console.log(
     `Co-op server ${env.SERVER_ID || '1'} is on port ${coop.port}${guests ? ', guests allowed' : ''}.`,

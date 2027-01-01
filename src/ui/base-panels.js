@@ -74,29 +74,6 @@ export function createTransitPanel({ send, close }) {
   });
 }
 
-export function createRecallPanel({ send, close }) {
-  return createStation({
-    id: 'recallPanel',
-    title: 'Recall',
-    tabs: { stops: 'Stops' },
-    closeKey: 'recall',
-    pages: {
-      stops: ({ state, button }) =>
-        `<p>Recall works from anywhere on foot, then recharges for three minutes.</p>${stopsOf(
-          state.world,
-          state.colony,
-        )
-          .map(stop => row(stop.name, '', button('Go', { type: 'recall', to: stop.id })))
-          .join('')}`,
-    },
-    close,
-    async onCommand(command) {
-      await send(command);
-      close();
-    },
-  });
-}
-
 /* Records */
 
 function memos({ state }) {

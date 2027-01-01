@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { mk, YEL, cyl, tor, box, STEEL, WHITE, BLUE, GLOW } from './models.js';
+import { mk, YEL, cyl, tor, box, DARK, STEEL, WHITE, BLUE, GLOW } from './models.js';
 import { cargoModel } from './belt-goods.js';
 import { slots } from './belt-stream.js';
 import { kit, kitFigure, paintedMaterial } from './kit.js';
@@ -39,6 +39,12 @@ const STANDALONE = new Set([
 export const mouthGeometry = output => bake(mouth(output));
 export const depositGeometry = (output = false) => bake(deposit(output));
 export const gantryGeometry = () => bake(gantry());
+// Stone under a building, for ground that is not quite level. One metre in every direction.
+export function footingGeometry() {
+  const g = new T.Group();
+  mk(g, cyl(1, 1.06, 1, 8), DARK, 0, -0.49).rotation.y = PI / 8;
+  return bake(g);
+}
 
 // Where belts meet a machine: metres from its middle to the lip of a port.
 const lipOf = kind => Math.ceil(BUILDINGS[kind].size / 2) - 0.5;

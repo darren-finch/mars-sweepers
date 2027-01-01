@@ -93,7 +93,7 @@ Both are written to fail safely when missing. In the new build, use IndexedDB sa
 | Crew | The Crumbs that belong to one robot dock |
 | Logistics dock | Home for builder and logistics robots. Makes a logistics network with a logistics range and a larger builder range. See plan 29 |
 | Logistics crate | Field store on the logistics network. Builder robots take parts from it. Logistics robots restock it |
-| Ledger | Your BCI assistant. After plan 25 he has a body and a type-in dialogue box for memos, goals and the tutorial. Voice waits |
+| Ledger | Your BCI assistant. After plan 25 he has a body and a type-in dialogue box for memos, goals and the tutorial. His voice is one or two words of teasing gibberish |
 | Robot dock | Home for Crumb robots: slots, buffer, power, an output. Fleet size is limited by docks, not price |
 | Ability | A level's signature tool or suit module, such as Dust tether or Ground pound |
 | Suit module | An ability slotted into the suit. 1 slot at Foundry, +1 per later level |
@@ -127,14 +127,14 @@ Both are written to fail safely when missing. In the new build, use IndexedDB sa
 ### Performance budgets
 
 These are acceptance tests, not goals:
-- **Frame rate:** 60 fps desktop, 30 fps phone.
+- **Frame rate:** 60 fps in the Windows app.
 - **Simulation:** at most 4 ms per frame.
 - **Memory:** at most 500 MB on the large planet.
 - **Robots:** 2,000 without slowdown.
 - **Loading:** a large save opens in at most 3 s.
 
 ### Saves
-- **Format:** every save has a version number. Version 18 rebuilds the higher hills and grouped rocks from the seed and clears dust under their new solid shapes. Version 17 takes the dust out from under medium rocks, which are now solid. Version 16 is the BCI story and dust that never lies under anything solid. Version 15 clears unpaid building and belt plans. Version 14 adds achievements. Version 13 adds restored bases, satellites, memos and the ending. Version 12 adds power and launcher links. Version 11 adds robots. Version 10 migrates version 9 belts to exterior hub ports and adds open belts and discoveries. Version 9 rebuilt every region id, so only saves older than 9 are deleted when the game opens.
+- **Format:** every save has a version number. Version 19 swaps the Recall module for the Grapple line. Version 18 rebuilds the higher hills and grouped rocks from the seed and clears dust under their new solid shapes. Version 17 takes the dust out from under medium rocks, which are now solid. Version 16 is the BCI story and dust that never lies under anything solid. Version 15 clears unpaid building and belt plans. Version 14 adds achievements. Version 13 adds restored bases, satellites, memos and the ending. Version 12 adds power and launcher links. Version 11 adds robots. Version 10 migrates version 9 belts to exterior hub ports and adds open belts and discoveries. Version 9 rebuilt every region id, so only saves older than 9 are deleted when the game opens.
 - **No breaking changes** to the save format after Stage 1 without a migration in `src/save/migrate.js` and a test for it.
 - **Storage:** IndexedDB, compressed with the browser's `CompressionStream`. Each world has its own save. Autosave every 5 minutes overwrites that world's current save. From Stage 12, co-op worlds save on the dedicated server, using the same versioned format.
 
@@ -145,6 +145,7 @@ These are acceptance tests, not goals:
 - **Models are made by hand in code,** in `src/render/`, in the low-poly look of `plan/style-refs/plan-25/`: deliberate facets, separate paints, worn surfaces and lamps. `form.js` draws shapes with the storyboard's measurements, and `look.js` holds every paint and surface. Do not import model packs.
 - **Source sound packs** live in `assets/`, which Git ignores. Never commit or publish them, and never load them from the game. Import chosen sounds into `media/` with `tools/import-sound.js`. Do not use the Sonniss sounds with any AI audio tool; their licence forbids it.
 - **Tone:** dry comedy. Ledger is helpful and low-key insults you about half the time. See `plan/01-lore.md`.
+- **Never deny a dropped plan.** When the story changes, write the new story as if it had always been so. A line must not say what will not happen or what something is not, such as “it flies home, not to Venus”. The player never knew the old plan.
 
 ### Interface and look
 
@@ -159,9 +160,10 @@ Keep the current build's look:
 | Rust | `#b4481f` |
 | White | `#f4efe9` |
 
-- Panels are white cards with a rust header. The HUD is white text on translucent ink.
+- Every screen looks like the main menu: dark ink, square corners, a rust mark on the chosen row, and the game showing around it. The pause menu is split 40/60: controls on the left, and the open page over all the rest in see-through ink. Every other window in a world opens in the middle of the screen. Colours are variables at the top of `styles.css`, and `src/ui/panels.css` gives windows their look. The HUD is white text on translucent ink.
+- Nothing on screen can be highlighted, except text being typed.
 - Labels are in sentence case, written in plain words a player understands, with no developer jargon. HUD goals and look-at lines are short sentences. Control hints show a keycap icon for the bound key.
-- Buttons are at least 44 px tall. Everything must work by mouse and keyboard and on a phone touch screen.
+- Buttons are at least 44 px tall. Everything must work by mouse and keyboard in the Windows app. Phones and the web are no longer targets: do not design or test for them.
 - Respect `prefers-reduced-motion`.
 - Keep the plan 25 look: muted paint, flat facets, warm light and glowing lamps. Compare before and after with `npm run look`.
 - Dust meets cleanly at region edges, including pentagons. Biome colours blend across neighbouring regions. Hard hex colour steps are a fail.
@@ -189,12 +191,14 @@ Keep the current build's look:
 | `npm run coop-check` | Plays co-op in four Chrome windows with a slow network and a server restart | Run it after changing the simulation, the snapshot, the server or `src/net/` |
 | `npm run hands` | Photographs every tool in the player's hands, at rest and at work | Run it after changing a tool, a glove or `grip` in `src/render/cast.js` |
 | `npm run skins` | Photographs every account skin, the hidden ones and the name tags | Run it after changing a skin, `src/render/skins/` or the contractor in `src/render/cast.js` |
+| `npm run menus` | Photographs every menu and window, and reports text that runs off the screen or can be highlighted | Run it after changing any screen or its CSS. Use `-- --size=1280x720` and `-- --only=pause` |
 | `npm run closeup` | Photographs the contractor and every tool up close, on their own | Run it after changing a model in `src/render/hand-tools.js` or `cast.js`. Use `-- --only=figure,3,hammer` |
 | `npm run shapes` | Draws what the player bumps into over what the player sees | Run it after changing a rock, a dome, a building or `src/data/shapes.js` |
 | `npm run rocks` | Photographs a rock of every biome in dust and half swept | Run it after changing rocks, dust depth or `src/world/cover.js` |
 | `npm run story` | Photographs every shot of the opening and the promotion | Run it after changing a story scene, a character or Landfall |
 | `npm run weather` | Photographs the storm and the local weathers | Run it after changing weather or lighting |
 | `npm run listen` | Plays the game in Chrome and measures the loudness of each moment | Run it after changing any sound. It cannot judge how something sounds; `tools/audition.html` lets the owner do that |
+| `npm run import-voices` | Puts the finished voices from `media/dialogue/finished` into `media/voice/`. `node tools/voice-dialogue.js` makes them from `media/dialogue/exported`, and `node tools/ledger-voice.js --style=droid` makes Ledger's | Run it after changing a voice or a recording. Run `node tools/export-dialogue.js` first if an Audacity project changed. Use `--auditions` to compare strengths |
 | `npm run icon` | Photographs the globe and makes every app icon, the browser tab icon and the picture in the emails | Run it after changing the globe’s look |
 | `npm run emails` | Writes the account emails to `infra/supabase/emails/`. `-- --apply` sends them to Supabase | Words are in `tools/emails.js`. Never put a player’s chosen name in one |
 | `npm run desktop` | Opens the game in a Windows Tauri window | Needs Rust, MSVC and WebView2. `npm run desktop-build` makes the installer. Playtesting and interactive checks go through this window |
@@ -226,6 +230,11 @@ These are pitfalls the live roadmap does not spell out. Notes for finished stage
 - **Plan 24 is later worlds.** Do not add Venus or another planet until the Mars first release is playable and the owner asks. The owner asked on 30 December 2026 to start the Windows Tauri wrap in parallel. Keep the game in JavaScript. Steamworks is later.
 - **Plan 26 is the long game.** It lives in `plan/future/` and stays updated as the game progresses. First release later adds the Mars postgame, Still Holding, Overtime Issue, infinite research, and throughput records. Research caps lift and throughput records start in that postgame pass, after Super Senior Janitor. CEO waits for the full solar-system release. That release must not nerf a Mars save.
 - **Plan 30 is later wildlife.** Optional Martian wildlife, world-creation difficulty, campaign dormancy, and postgame factory raids. Do not build it during plan 27, plan 28, plan 29, OCI hosting, or the Mars postgame unless the owner asks. Cleaning stays the main loop. Existing saves stay wildlife-free.
+- **One kind of world.** A world lives on this computer, or is opened for co-op on a server and later taken home. The rules are in `src/net/shelf.js`, `server/arrivals.js` and `src/save/file.js`. A story scene must survive anyone joining, leaving or losing the connection: run `npm run coop-check` after changing one.
+- **Ground.** `src/world/bumps.js` cuts small hollows below the flat of each region, and never adds height. Buildings and belts use `levelHeight`; feet, wheels, litter and finds use `heightAt` or `bareHeight`. Tune it with `BUMPS` in `src/data/scenery.js`.
+- **Third person.** The camera on foot is `stepOut` in `src/render/view.js`, with its numbers in `OUTSIDE` in `src/data/interface.js`. The player's own model is `src/render/self.js`. It is posed by `pose.js`, the same as the crew, so change both together.
+- **Moving skins.** A skin’s `texture` in `src/data/skins.js` picks a moving texture from `src/render/skins/textures.js`. Its moving parts are in `moving.js`, and `motion.js` moves them. Everything repeats every 6 seconds, and holds still with reduced motion. Hair is the exception: `hair.js` simulates it from how the head moves, measured from the object marked `userData.ground`, so call `tick` only after the body is posed.
+- **Suit modules.** There are twelve, in `KIT.modules`. The travel, storm and rhythm ones are in `src/sim/modules.js`; the ones that sweep by themselves are in `suit()` in `src/sim/commands.js`. Anything that moves the contractor also runs in a co-op browser through `predict`, so it may only read the contractor, the ground and the research. What modules look like is in `src/render/suit-art.js`. A memo that is no longer sent moves to `RETIRED` in `src/data/memos.js`.
 - **Plan 27 is built.** Drawing and collision read the same shapes: domes in `src/data/domes.js`, everything else in `src/data/shapes.js`, rocks in `src/world/rocks.js` and solids in `src/world/solids.js`. Change a shape there, never in only one place, then run `npm run shapes`. Speech and scene timing are in `src/data/cinema.js`. Tools are built from `src/render/tool-shapes.js`. The contractor in third person matches the arms in first person, so change both together. Creative and testing worlds keep no score. Next: put plan 28 live, then plan 29, then plan 30.
 
 ## 8. Definition of done for any change
@@ -331,6 +340,17 @@ When the owner changes a design decision, record it here and update the matching
 | 31 Dec 2026 | The name tag in the promotion scene, and the first line of the credits, show the signed-in account's name. Without a sign-in they say Player | 25, 27, AGENTS |
 | 31 Dec 2026 | Built plan 27. Details settled while building: going back to an earlier phase in a testing world starts that world over; the Windows app always shows the Testing world button, and a browser shows it only on the same computer with `?testing` in the address; the title pages scroll on a phone held sideways | 00, 01, 02, 03, 09, 10, 25, 27, AGENTS |
 | 31 Dec 2026 | The app icon is a picture of the game’s own globe. Account emails carry the game’s look and are kept in the repo | 28, AGENTS |
+| 31 Dec 2026 | There is one kind of world. Any world can be opened for co-op and taken home again. `npm run desktop` uses the live servers unless `--local` is given. Story scenes hold when people join or leave, and Ledger waits until the player is on Mars | 16, 21, AGENTS |
+| 31 Dec 2026 | Every screen takes the main menu's look, replacing white cards with a rust header. The pause menu fills the screen, with its pages over the right side of the game. The Profile page shows a large skin that turns and can be dragged. Interface text cannot be highlighted | 16, 21, 28, AGENTS |
+| 31 Dec 2026 | The ground has small hollows, ridges and lumps between the hills. Buildings stand level on footings | 02, AGENTS |
+| 31 Dec 2026 | Only the Windows app will be released. Phones and the web are no longer targets. Existing support stays in the code for now. This replaces the rows that keep the browser game | 09, 24, AGENTS |
+| 31 Dec 2026 | The pause menu is split 40/60, and the see-through page covers its whole side. Every other window in a world opens in the middle of the screen. Vehicle wheels and tracks turn with the ground, and the mouse can be inverted in vehicles. A ground pound ends on a roof or a rock. The pause menu has Back to Landfall, free and at any time | 04, 21, AGENTS |
+| 31 Dec 2026 | Recall is replaced by the Grapple line, and six modules are added: Packing arm, Dust skates, Shadow shift, Storm coat, Domino and Overtime. That makes twelve, three for each level from Foundry. The suit still has at most four slots. Overtime stays at Frostline. Saves that own Recall get the Grapple line | 00, 04, 09, AGENTS |
+| 31 Dec 2026 | The story is voiced. The owner recorded the player and the boss in gibberish, and every story line plays the take acted for it. Ledger has short, teasing gibberish made in code, picked by mood for jokes, memos and achievements. This replaces the code-made gibberish and the chirp, which stay as the fallback. Which take goes with which line is in `src/data/voice.js`. Raw recordings stay in `media/dialogue/`, which Git ignores | 01, 11, 24, 25, 27, AGENTS |
+| 31 Dec 2026 | C changes the view on foot: behind, front, then first person. Building stays in first person | 04, 28, AGENTS |
+| 31 Dec 2026 | The Super Senior’s hair is driven by physics, not by a loop | 28, AGENTS |
+| 31 Dec 2026 | The ten rarest skins and the developer skin have moving textures and moving parts. The Firehose coat’s nozzle never sprays. The Super Senior is going bald, with a thin comb-over. A skin may go over 16 draws if its look needs it, and the owner is told | 28, AGENTS |
+| 31 Dec 2026 | The Windows app opens in full screen by default, and remembers if the player turns it off | 09, AGENTS |
 
 ## 10. Starting prompts
 

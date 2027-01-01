@@ -1,14 +1,14 @@
 // Ledger's memos and the survey crew's logs: when each one turns up, and which
 // have been read. The words are in data/memos.js.
 import { LANDING } from '../data/landing.js';
-import { LOG, LOGS, MEMO, MEMOS } from '../data/memos.js';
+import { LOG, LOGS, MEMO, MEMOS, RETIRED } from '../data/memos.js';
 import { regionAt } from '../world/grid.js';
 import { ruinIds } from '../world/props.js';
 import { direction, dot, mix, unit } from '../world/surface.js';
 import { measure } from './tally.js';
 
 const hz = LANDING.hz;
-const byKey = new Map(MEMOS.map(memo => [memo.key, memo]));
+const byKey = new Map([...MEMOS, ...RETIRED].map(memo => [memo.key, memo]));
 export const memoOf = key => byKey.get(key);
 
 const due = (state, { ask, n }) =>

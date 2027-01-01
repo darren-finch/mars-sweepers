@@ -10,6 +10,7 @@ Most Mk ranks can stay small. Each colony level, and later each new world, needs
 - **Backpack and hotbar:** Tab opens the backpack, including while building. The shop and research lab open only at the hub. It is a slot grid with the hotbar on the same screen, for moving tools and stacks between the two. A slot holds one tool, or up to 10 capsules or parts of one kind. Start with 10 backpack slots (upgrades to 20, 30 and 40) and two hotbar slots (up to nine), paid with hub resources. A tool cleared from the hotbar goes to the backpack, or to the shop rack if the backpack is full.
 - **Shop:** tools, suit modules, the resource monitor and vehicles are bought at the Landfall shop. A later wardrobe page lets the player change unlocked suits, including Overtime Issue. See plan 26. A carried tool can be put back on the shop rack. A bought vehicle parks outside the shop. Vehicles can be recalled to free pads in front of the shop and never stack on each other.
 - **Wildlife worlds, later:** combat kit is a separate shop line. Weapons sit on the hotbar. Left click fires while a weapon is in hand. Cleaning tools still sweep. Armour is personal kit. Detail is in plan 30.
+- **Seeing yourself:** C changes the view on foot, from behind, then from the front, then back to first person. Reach stays the same. Building always uses first person, and vehicles keep their own camera.
 - **Tanks:** every cleaning tool keeps its own tank and dust. The tank of the tool in hand shows bottom left, and each tool on the hotbar has a fill ring. The backpack screen never shows tanks.
 - **Capsules:** Q packs everything from the held tool tank into the backpack at once, as 1 kg capsules of one dust type. The pack action takes a short time, about 0.8 seconds at the start. Packing speed research shortens that delay. With a stack in hand, Q drops it. F picks up capsules and packages nearby.
 - **Region size:** tool widths are scaled for the new regions. The start takes a bit longer, because the toothbrush tank is tiny and each pack has a short delay. The hand scrubber is the first real step back toward a one-minute region. Campaign length stays close to today’s targets.
@@ -82,7 +83,7 @@ The four tools in each family get faster and wider, but the real reason to reach
 - Some abilities are **tools** you hold in your tool belt.
 - The rest are **suit modules** you slot into your suit.
   - **Slots:** you have 1 module slot from Foundry, and gain 1 more at each later level, for 4 by Frostline.
-  - **Choosing:** there are six modules, so by the end you pick 4 of them. Swapping is free at any hub.
+  - **Choosing:** there are twelve modules, three for every level from Foundry, so by the end you pick 4 of them. A creative suit holds all twelve. Swapping is free at any hub.
 - **Co-op:** abilities and modules are personal kit, so each player owns and slots their own.
 
 | Level | Ability | Kind | What it does | What it removes |
@@ -91,11 +92,17 @@ The four tools in each family get faster and wider, but the real reason to reach
 | Landing | Build hammer | Tool | Opens the build menu and builds anything you can afford | — |
 | Foundry | Dust tether | Module | Within 60 m of a hopper, dock or hub, a hose drains your tank as you work (80 m at Mk.3, 100 m at Mk.4, 120 m at Mk.5) | Walking back to empty your tank |
 | Foundry | Jump jets | Module | Climb high in Mars gravity: hold Jump to rise, steer in the air, hover with H. Plan 25 retunes this so it feels good and goes pretty high | Slow travel on foot, and reaching high ground |
+| Foundry | Packing arm | Module | Packs the tank into capsules while you keep sweeping, once it is half full, until the backpack is full. As fast as packing by hand | Stopping to pack |
 | Quarry | Ground pound | Module | Slam down from a jump to blast the dust off the whole region you land on, plus a ring of neighbours at higher levels. 20 s cooldown | Sweeping region by region |
 | Quarry | Tidy drone | Module | A small drone follows you and finishes any region you've swept past 80% | Chasing the last crumbs |
+| Quarry | Dust skates | Module | Up to 1.9 times faster on foot over bare ground, while the brush is at rest | Long walks over clean ground |
 | Glassworks | Sonic pulse | Tool | Charge for 2 s, then clear everything in a 15 m cone in front of you. 6 s cooldown | Narrow sweeping |
-| Glassworks | Recall | Module | Teleport to any online hub or transit pad. 3 min cooldown | Long walks home |
+| Glassworks | Grapple line | Module | Press R at a rock, ruin or building within 60 m and be pulled on top of it. R or Jump lets go. 5 s cooldown. Replaced Recall, whose job is done by transit pads and Back to Landfall | Going round things |
+| Glassworks | Shadow shift | Module | A hologram sweeps the lane on your right with the same hand tool, into the same tank | Every second lane |
+| Glassworks | Storm coat | Module | Storms put no dust back within 40 m. While you stand in one, 12 kg/s of the local dust goes in your tank. It is not counted as swept | Sweeping the same ground again |
 | Frostline | Heat aura | Module | Clears dust in a 2 m circle around you as you walk or drive, on top of your tool | Effort; you clean just by moving |
+| Frostline | Domino | Module | Each region you finish shakes 12% of a full layer off its neighbours, which can finish them too | Sweeping region by region |
+| Frostline | Overtime | Module | 30 seconds of sweeping by hand fills a meter, then 10 seconds at double speed and width. Pauses under 2 s and packing do not empty it | Nothing. It rewards a good rhythm |
 | Frostline | Orbital strike | Tool | Mark a region up to 200 m away; a satellite clears it and the two rings of regions around it, and fires the dust to the nearest catcher. 45 s cooldown, needs a Halo satellite in orbit | Reaching awkward far corners |
 
 - **Dust tiers:** abilities obey the Mk rule. Ground pound and Sonic pulse only clear dust up to your colony's current Mk.

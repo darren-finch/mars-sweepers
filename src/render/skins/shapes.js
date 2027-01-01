@@ -59,6 +59,48 @@ function on({ power, rings }, turn, z, lift) {
 }
 export const onTorso = (turn, z, lift = 0.012) => on(TORSO, turn, z, lift);
 export const onHelmet = (turn, z, lift = 0.01) => on(HELMET, turn, z, lift);
+
+// The middle of the helmet is 0.18 m up. How far its skin is from there in a direction.
+const MIDDLE = 0.18;
+function within(x, y, high) {
+  const { rings } = HELMET;
+  if (high >= rings[rings.length - 1][0]) return false;
+  let k = 0;
+  while (k < rings.length - 2 && high > rings[k + 1][0]) k++;
+  const [a, b] = [rings[k], rings[k + 1]];
+  const t = max(0, (high - a[0]) / (b[0] - a[0]));
+  const rx = a[2] + (b[2] - a[2]) * t;
+  const ry = a[3] + (b[3] - a[3]) * t;
+  return (x / rx) ** 2 + (y / ry) ** 2 < 1;
+}
+function reachOf(x, y, z) {
+  let [near, far] = [0, 0.4];
+  for (let i = 0; i < 16; i++) {
+    const middle = (near + far) / 2;
+    if (within(x * middle, y * middle, MIDDLE + z * middle)) near = middle;
+    else far = middle;
+  }
+  return near;
+}
+// How far a place is above the helmet. Below zero is inside it.
+export function aboveHelmet([x, y, z]) {
+  const far = Math.hypot(x, y, z - MIDDLE);
+  return far - reachOf(x / far, y / far, (z - MIDDLE) / far);
+}
+// Moves a place straight out until it is at least `lift` above the helmet.
+export function clearOfHelmet(at, lift) {
+  // Most places are clear, and one look settles that.
+  const far = Math.hypot(at[0], at[1], at[2] - MIDDLE);
+  const s = 1 - lift / far;
+  if (s > 0 && !within(at[0] * s, at[1] * s, MIDDLE + (at[2] - MIDDLE) * s)) return at;
+  const short = lift - aboveHelmet(at);
+  if (short <= 0) return at;
+  const grow = 1 + short / far;
+  at[0] *= grow;
+  at[1] *= grow;
+  at[2] = MIDDLE + (at[2] - MIDDLE) * grow;
+  return at;
+}
 export const onHips = (turn, z, lift = 0.012) => on(HIPS, turn, z, lift);
 export const onThigh = (turn, z, lift = 0.012) => on(THIGH, turn, z, lift);
 

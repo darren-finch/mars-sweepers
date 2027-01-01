@@ -8,8 +8,18 @@ export function gzip(blob) {
   return new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
 }
 
-function unpack(data) {
-  return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip')));
+// `most` is the largest a part may turn out to be. A few bytes can unpack to gigabytes.
+function unpack(data, most = Infinity) {
+  let size = 0;
+  const count = new TransformStream({
+    transform(chunk, out) {
+      size += chunk.byteLength;
+      if (size > most) throw new Error('This save is too large.');
+      out.enqueue(chunk);
+    },
+  });
+  const plain = new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Response(plain.pipeThrough(count));
 }
 
 // v3 world: one UTF-8 header line, then raw dust, flags and brush marks in LRU order.
@@ -28,8 +38,8 @@ export function snapshotWorld({ size, seed, count, remaining, flags, masks, bare
   return new Blob([header, '\n', remaining, flags, marks]);
 }
 
-export async function restoreWorld(data) {
-  const buffer = await unpack(data).arrayBuffer();
+export async function restoreWorld(data, most) {
+  const buffer = await unpack(data, most).arrayBuffer();
   const bytes = new Uint8Array(buffer);
   const newline = bytes.indexOf(10);
   const header = JSON.parse(new TextDecoder().decode(bytes.subarray(0, newline)));
@@ -83,12 +93,12 @@ export async function compress({ version, world, colony, players }) {
   };
 }
 
-export async function restoreState(record, extra = {}) {
+export async function restoreState(record, extra = {}, most) {
   const parts = checkVersion(record);
   const [world, colony, ...players] = await Promise.all([
-    restoreWorld(parts.world),
-    unpack(parts.colony).json(),
-    ...parts.players.map(player => unpack(player.data).json()),
+    restoreWorld(parts.world, most),
+    unpack(parts.colony, most).json(),
+    ...parts.players.map(player => unpack(player.data, most).json()),
   ]);
   return upgrade({ version: parts.version, world, colony, players, ...extra });
 }

@@ -6,6 +6,9 @@ tools/storyboards/out/
 # Source asset packs (7.5 GB). The game never loads these directly.
 /assets/
 
+# Raw voice recordings and work on them (150 MB). The game plays the copies in media/voice/.
+/media/dialogue/
+
 # Co-op: keys, worlds saved on this computer, and what Terraform keeps.
 .env
 /data/

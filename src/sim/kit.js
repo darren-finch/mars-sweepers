@@ -43,6 +43,10 @@ export function equipment(colony, player) {
   } else {
     kit.rate *= 1 + KIT.speed * (research.speed || 0);
     kit.width *= 1 + KIT.width * (research.width || 0);
+    if (player.rush > 0) {
+      kit.rate *= KIT.overtime.boost;
+      kit.width *= KIT.overtime.boost;
+    }
   }
   return kit;
 }
@@ -59,6 +63,9 @@ export function hubAt({ world, colony }, player) {
   });
 }
 
+// One for every colony level after Landing. A creative suit holds everything.
+export const suitSlots = colony => (colony.creative ? KIT.modules.length : colony.level);
+
 export function slot(state, player, module) {
   if (!KIT.modules.includes(module) || !player.abilities.includes(module))
     throw new Error('Buy this suit module first.');
@@ -66,8 +73,7 @@ export function slot(state, player, module) {
   const index = player.modules.indexOf(module);
   if (index !== -1) player.modules.splice(index, 1);
   else {
-    const slots = state.colony.creative ? KIT.modules.length : state.colony.level;
-    if (player.modules.length >= slots) throw new Error('Remove a suit module first.');
+    if (player.modules.length >= suitSlots(state.colony)) throw new Error('Remove a suit module first.');
     player.modules.push(module);
   }
 }

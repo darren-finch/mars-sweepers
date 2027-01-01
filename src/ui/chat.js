@@ -95,7 +95,17 @@ export function createChat({ send }) {
   };
   button.onclick = () => (form.hidden ? open() : close());
 
+  let since = null; // When the chat went out of sight behind a story scene.
+
   return {
+    // Lines that came while nobody could see them start fading when they can.
+    hide(on) {
+      if (on === (since !== null)) return;
+      const now = performance.now();
+      if (on) close();
+      else for (const line of lines) if (line.at >= since) line.at = now;
+      since = on ? now : null;
+    },
     show,
     open,
     close,

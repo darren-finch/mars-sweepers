@@ -215,6 +215,45 @@ export function block(world, from, next, mover = null, altitude = 0) {
 }
 export const blocked = (world, p, altitude = 0) => pushOut(world, p, null, altitude) !== p;
 
+/* ---------- Through the air ---------- */
+
+// How far something `size` metres round can go in a straight line before it meets the
+// ground, a wall, a rock or the skin of a dome. `from` is in metres from the middle of the
+// planet and `way` is one metre long. Only the camera uses this.
+const STRIDE = 0.12;
+export function clearAhead(world, from, way, far, size) {
+  const at = d => from.map((v, i) => v + way[i] * d);
+  const near = solidsNear(world, unit(from), null).filter(solid => heightOf(world, solid) !== -Infinity);
+  const under = solid => {
+    const top = domeAt(solid.dome, spot.x, spot.z);
+    return top !== null && spot.y < top;
+  };
+  const sheltered = near.map(
+    solid =>
+      solid.dome && under(inside(world, solid, unit(from), hypot(...from) - world.radius, spot) && solid),
+  );
+  const meets = d => {
+    const point = at(d);
+    const p = unit(point);
+    const altitude = hypot(...point) - world.radius;
+    if (altitude < walkingHeight(world, p) + size) return true;
+    return near.some((solid, i) => {
+      inside(world, solid, p, altitude, spot);
+      if (solid.dome) return under(solid) !== sheltered[i];
+      const reach = size / (solid.size ?? 1);
+      const { x, y, z } = spot;
+      if (hypot(x, z) > solid.reach + reach) return false;
+      return solid.pieces.some(piece => {
+        if (hypot(x - piece.x, z - piece.z) > piece.reach + reach) return false;
+        const ring = slice(piece, y - size, y + size);
+        return !!ring && gapTo(ring, x, z).d < reach;
+      });
+    });
+  };
+  for (let d = STRIDE; d < far; d += STRIDE) if (meets(d)) return d - STRIDE;
+  return meets(far) ? max(0, far - STRIDE) : far;
+}
+
 /* ---------- Over the top ---------- */
 
 // How far a climbing vehicle rises over the rocks and ruins under it, in metres. Only

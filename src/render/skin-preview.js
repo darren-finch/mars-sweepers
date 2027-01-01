@@ -1,6 +1,7 @@
 // Photographs account skins for the locker. Pictures are taken one at a time between
 // frames, so a menu never stutters, and each is taken once.
 import * as T from 'three';
+import { calm } from '../core/util.js';
 import { contractorFigure } from './cast.js';
 import { skyReflection } from './look.js';
 import { wearing } from './suits.js';
@@ -18,11 +19,11 @@ let studio = null,
 
 const nameOf = (key, hidden) => (hidden ? `${key}:hidden` : key);
 
-function openStudio() {
+function openStudio(options = { preserveDrawingBuffer: true }) {
   const canvas = document.createElement('canvas');
   canvas.width = WIDE;
   canvas.height = TALL;
-  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
+  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, ...options });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = T.SRGBColorSpace;
   const scene = new T.Scene();
@@ -38,13 +39,18 @@ function openStudio() {
   return { canvas, renderer, scene, camera, key };
 }
 
+function pack({ scene, renderer }) {
+  scene.environment.dispose();
+  renderer.dispose();
+  renderer.forceContextLoss();
+}
 function closeStudio() {
-  if (!studio) return;
-  studio.scene.environment.dispose();
-  studio.renderer.dispose();
-  studio.renderer.forceContextLoss();
+  if (studio) pack(studio);
   studio = null;
 }
+// Cooler light on a secret, so that its grey suit looks grey.
+const tint = hidden => (hidden ? 0xc4d6ff : 0xffead0);
+const discard = figure => figure.traverse(part => part.geometry?.dispose());
 
 // Arms a little away from the sides, so that sleeves and pockets can be seen.
 export function stance({ joints }) {
@@ -61,8 +67,7 @@ export function stance({ joints }) {
 async function photograph({ key, hidden }) {
   studio ??= openStudio();
   const { canvas, renderer, scene, camera } = studio;
-  // Cooler light on a secret, so that its grey suit looks grey.
-  studio.key.color.set(hidden ? 0xc4d6ff : 0xffead0);
+  studio.key.color.set(tint(hidden));
   const figure = wearing(key, () => contractorFigure({ secret: hidden }));
   stance(figure);
   scene.add(figure);
@@ -73,7 +78,7 @@ async function photograph({ key, hidden }) {
     return canvas.toDataURL('image/png');
   } finally {
     scene.remove(figure);
-    figure.traverse(part => part.geometry?.dispose());
+    discard(figure);
   }
 }
 
@@ -115,4 +120,113 @@ export function skinPicture(key, { hidden = false } = {}) {
 export function onSkinPictures(listener) {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+const TURN = 0.45; // Radians a second, while nobody is holding it.
+const TILT = 0.7;
+const LIVELY = 5;
+const FACING = -0.35;
+
+// One skin, large. It turns slowly by itself, and by dragging or the arrow keys.
+export function createSkinStage() {
+  let set = null,
+    figure = null,
+    shown = '',
+    frame = 0,
+    last = 0,
+    yaw = FACING,
+    pitch = 0,
+    held = null;
+  const pivot = new T.Group();
+  // Radians a second. Hair swings as if he were turned this much faster, so that it shows.
+  pivot.userData.lively = LIVELY;
+
+  function open(host) {
+    set = openStudio({});
+    const { canvas, scene, camera } = set;
+    canvas.tabIndex = 0;
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', 'The chosen skin. Drag, or use the arrow keys, to turn it.');
+    scene.add(pivot);
+    camera.position.set(0, 1.25, 5.4);
+    camera.lookAt(0, 0.98, 0);
+    canvas.addEventListener('pointerdown', event => {
+      held = [event.clientX, event.clientY];
+      canvas.setPointerCapture(event.pointerId);
+    });
+    canvas.addEventListener('pointermove', event => {
+      if (!held) return;
+      turn((event.clientX - held[0]) * 0.01, (event.clientY - held[1]) * 0.006);
+      held = [event.clientX, event.clientY];
+    });
+    for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, () => (held = null));
+    canvas.addEventListener('keydown', event => {
+      const step = { ArrowLeft: [-0.2, 0], ArrowRight: [0.2, 0], ArrowUp: [0, -0.12], ArrowDown: [0, 0.12] };
+      if (!step[event.key]) return;
+      event.preventDefault();
+      event.stopPropagation();
+      turn(...step[event.key]);
+    });
+    host.prepend(canvas);
+    last = performance.now();
+    frame = requestAnimationFrame(draw);
+  }
+  function turn(x, y) {
+    yaw += x;
+    pitch = Math.max(-TILT, Math.min(TILT, pitch + y));
+  }
+  function draw(now) {
+    frame = requestAnimationFrame(draw);
+    const { canvas, renderer, scene, camera } = set;
+    if (!calm && !held && document.activeElement !== canvas) yaw += (TURN * Math.min(100, now - last)) / 1000;
+    last = now;
+    const [w, h] = [Math.max(1, canvas.clientWidth), Math.max(1, canvas.clientHeight)];
+    const ratio = Math.min(2, devicePixelRatio);
+    if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio)) {
+      renderer.setPixelRatio(ratio);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      // Keep the shoulders in view when the space is narrow.
+      camera.fov = camera.aspect < 0.62 ? 26 * (0.62 / camera.aspect) : 26;
+      camera.updateProjectionMatrix();
+    }
+    pivot.rotation.set(pitch, yaw, 0);
+    if (!calm) figure?.tick?.(now / 1000);
+    renderer.render(scene, camera);
+  }
+  function clear() {
+    if (figure) {
+      pivot.remove(figure);
+      discard(figure);
+    }
+    figure = null;
+    shown = '';
+  }
+
+  return {
+    mount(host, key, { hidden = false } = {}) {
+      if (!set) open(host);
+      if (shown === nameOf(key, hidden)) return;
+      clear();
+      shown = nameOf(key, hidden);
+      set.key.color.set(tint(hidden));
+      figure = wearing(key, () => contractorFigure({ secret: hidden }));
+      stance(figure);
+      // Tilt about the middle, not the boots.
+      figure.position.y = -0.98;
+      pivot.position.y = 0.98;
+      pivot.add(figure);
+    },
+    stop() {
+      if (!set) return;
+      cancelAnimationFrame(frame);
+      clear();
+      set.canvas.remove();
+      pivot.removeFromParent();
+      pack(set);
+      set = held = null;
+      yaw = FACING;
+      pitch = 0;
+    },
+  };
 }

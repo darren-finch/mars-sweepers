@@ -1,12 +1,6 @@
-/* The Profile page. Light on the pause card, dark on the title panel. */
+/* The Profile page, on the right of the title screen and of the pause menu. */
 .profile {
-  --text: var(--ink);
-  --quiet: var(--soft);
-  --row: #faf3f1;
-  --rule: var(--line);
-  --stage: #efe2dc;
-  --note: #983c1b;
-  --bar: #e3d2cc;
+  --bar: var(--raise);
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -14,19 +8,22 @@
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
-#title .profile {
-  --text: #f4efe9;
-  --quiet: #c9b0aa;
-  --row: #3a1c22;
-  --rule: #ffffff22;
-  --stage: #1c0b0e;
-  --note: #ffb68f;
-  --bar: #5a343b;
-}
 #profilePage {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+}
+.profileWho {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 6px;
+  color: var(--quiet);
+}
+.profileWho[hidden] {
+  display: none;
 }
 .profileTabs {
   display: flex;
@@ -34,10 +31,6 @@
   flex-wrap: wrap;
   gap: 0 16px;
   margin: 0 0 10px;
-}
-/* Three short names, then the two long ones. */
-#title .profileTabs {
-  max-width: 340px;
 }
 .profile .profileTabs button,
 #title .profile .profileTabs button {
@@ -96,6 +89,8 @@
 .profile button.main,
 .profile .skin button,
 .profileStatus button,
+.profileWho button,
+#title .profile .profileWho button,
 #title .profile button.main,
 #title .profile .skin button,
 #title .profile .profileStatus button {
@@ -119,6 +114,8 @@
 .profile button.main:hover,
 .profile .skin button:hover,
 .profileStatus button:hover,
+.profileWho button:hover,
+#title .profile .profileWho button:hover,
 #title .profile button.main:hover,
 #title .profile .skin button:hover,
 #title .profile .profileStatus button:hover {
@@ -145,6 +142,65 @@
   -webkit-user-select: text;
 }
 
+/* The skin being looked at, large and turning, between the menu and the page. */
+.skinStage {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--menuSide) + 10px);
+  right: var(--pageSide);
+  background: radial-gradient(closest-side, #1c0b0ecc, #1c0b0e80 62%, transparent);
+  pointer-events: auto;
+}
+.skinStage[hidden] {
+  display: none;
+}
+.skinStage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+.skinStage canvas:active {
+  cursor: grabbing;
+}
+.skinStage p {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4vh;
+  margin: 0;
+  color: var(--quiet);
+  text-align: center;
+  text-shadow: 0 1px 6px #000;
+  pointer-events: none;
+}
+.skinStage b {
+  display: block;
+  color: #fff;
+  font:
+    700 34px/1.1 'Barlow Condensed',
+    sans-serif;
+}
+@media (max-width: 1000px) {
+  .skinStage {
+    position: relative;
+    inset: auto;
+    flex: none;
+    height: 36dvh;
+    min-height: 170px;
+    margin-bottom: 8px;
+  }
+  .skinStage p {
+    bottom: 4px;
+    font-size: 14px;
+  }
+  .skinStage b {
+    font-size: 22px;
+  }
+}
+
 /* The locker */
 .profileBody[data-page='skins'] {
   display: grid;
@@ -153,6 +209,7 @@
   gap: 8px;
 }
 .profile .skin {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -164,11 +221,20 @@
 .profile .skin.on {
   box-shadow: inset 6px 0 0 var(--rust);
 }
-.skin .figure {
+.profile .skin button.figure,
+#title .profile .skin button.figure {
   display: grid;
+  width: 100%;
+  margin: 0;
+  padding: 0;
   place-items: center;
   height: 150px;
-  background: var(--stage);
+  background: var(--well);
+}
+.profile .skin button.figure:hover,
+#title .profile .skin.shown button.figure,
+.profile .skin.shown button.figure {
+  background: #4a252c;
 }
 .skin .figure img {
   width: 100%;
@@ -193,13 +259,13 @@
   color: var(--note);
   font-weight: 600;
 }
-.profile .skin button,
-#title .profile .skin button {
+.profile .skin button:not(.figure),
+#title .profile .skin button:not(.figure) {
   margin-top: auto;
   background: var(--bar);
 }
-.profile .skin.on button,
-#title .profile .skin.on button {
+.profile .skin.on button:not(.figure),
+#title .profile .skin.on button:not(.figure) {
   background: var(--rust);
   color: #fff;
 }

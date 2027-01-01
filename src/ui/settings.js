@@ -1,11 +1,17 @@
 import { ACTIONS, QUALITY, RETIRED_KEYS, SETTINGS } from '../data/interface.js';
+import { isDesktop } from '../desktop.js';
 
 // Preferences for this device. They are separate from planet saves.
 const KEY = 'mars-sweepers-settings';
 const EARLIER_KEY = 'mars-sweepers-controls';
 const touch = matchMedia('(pointer: coarse)').matches;
 const fields = new Map(SETTINGS.flatMap(({ fields }) => fields).map(field => [field.id, field]));
-const initial = field => (touch && field.touch !== undefined ? field.touch : field.value);
+function initial(field) {
+  if (isDesktop() && field.desktop !== undefined) return field.desktop;
+  return touch && field.touch !== undefined ? field.touch : field.value;
+}
+// A browser can't start in full screen, so there it lasts only until the page closes.
+const forgotten = field => field.session && !isDesktop();
 const listeners = [];
 
 export const settings = { keys: {} };
@@ -34,13 +40,15 @@ function load() {
     stored = { lookSpeed: Number(sens), hints: tips, invert };
   }
   if (!stored) return;
-  for (const [id, field] of fields) if (!field.session && valid(field, stored[id])) settings[id] = stored[id];
+  for (const [id, field] of fields)
+    if (!forgotten(field) && valid(field, stored[id])) settings[id] = stored[id];
   // Migrate the old E / I defaults without resetting customized controls.
   const old = stored.keys && !stored.keys.interact;
   const used = new Set();
   const restored = new Set();
   for (const { id } of ACTIONS) {
-    const code = stored.keys?.[id];
+    // The Grapple line took over from Recall, along with its key.
+    const code = stored.keys?.[id] ?? (id === 'grapple' ? stored.keys?.recall : undefined);
     if (old && id === 'sweep' && code === 'KeyE') continue;
     if (!stored.keys?.pack && RETIRED_KEYS[id] === code) continue;
     // Ground pound moved from G to V, then to Ctrl. Keep a key the player chose.
@@ -60,9 +68,10 @@ function load() {
 load();
 
 function store() {
-  const { fullscreen, ...rest } = settings;
+  const kept = { ...settings };
+  for (const [id, field] of fields) if (forgotten(field)) delete kept[id];
   try {
-    localStorage.setItem(KEY, JSON.stringify(rest));
+    localStorage.setItem(KEY, JSON.stringify(kept));
     localStorage.removeItem(EARLIER_KEY);
   } catch {
     // Storage may be blocked. Settings still work until the page closes.
@@ -92,7 +101,7 @@ export function bind(action, code) {
 
 export function restore(page) {
   for (const field of SETTINGS.find(p => p.page === page).fields)
-    if (!field.session) settings[field.id] = initial(field);
+    if (!forgotten(field)) settings[field.id] = initial(field);
   if (page === 'Controls') for (const { id, key } of ACTIONS) settings.keys[id] = key;
   store();
 }
@@ -129,5 +138,7 @@ export function controlText(description) {
   const safeKey = id => keyName(settings.keys[id]).replace(/[<>&]/g, '');
   return description
     .replaceAll('Hold E ', `Hold ${safeKey('interact')} `)
-    .replaceAll('press B ', `press ${safeKey('build')} `);
+    .replaceAll('press B ', `press ${safeKey('build')} `)
+    .replaceAll('press H ', `press ${safeKey('hover')} `)
+    .replaceAll('press R.', `press ${safeKey('grapple')}.`);
 }

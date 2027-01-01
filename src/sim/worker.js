@@ -13,6 +13,7 @@ import { careerReport, signIn } from './career.js';
 import { createObserver } from './snapshot.js';
 
 let state;
+let absent = []; // Crew from when this world was open for co-op. They are kept for next time.
 const observe = createObserver();
 
 function bytes(value, seen = new Set()) {
@@ -35,6 +36,7 @@ async function handle(command) {
     if (!PLANETS[size]) throw new Error('Unknown planet');
     if (command.fresh) await deleteSave(id);
     const saved = command.preview || command.fresh ? null : await loadGame(id);
+    absent = saved?.players.splice(1) ?? [];
     const seed = saved ? undefined : (meta.seed ?? PLANETS[size].seed);
     state = begin(saved?.world ?? generate(size, seed), saved, {
       worldId: id,
@@ -49,7 +51,7 @@ async function handle(command) {
   }
   const { world, players, colony, changed, completed } = state;
   if (command.type === 'save') {
-    await saveGame(state);
+    await saveGame({ ...state, players: [...state.players, ...absent] });
     return {};
   }
   if (command.type === 'lap') return { result: walkLap(world) };

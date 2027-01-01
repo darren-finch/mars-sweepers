@@ -230,7 +230,16 @@ export const RECORDED = {
   },
   bomb: { keep: 0, play: [['blast', 0.6]] },
   pulse: { keep: 0, play: [['pulse', 0.55]] },
-  recall: { keep: 0, play: [['recall', 0.5]] },
+  grapple: {
+    keep: 0,
+    play: [
+      ['cut', 0.45],
+      ['ratchet', 0.4, 0.12],
+    ],
+  },
+  domino: { keep: 0, play: [['chips', 0.3]] },
+  // Going into Overtime: a whistle would be against policy.
+  overtime: { keep: 0, play: [['recall', 0.5]] },
   pound: {
     keep: 0,
     play: [
@@ -407,6 +416,7 @@ export const SOUNDSCAPE = {
   gravel: 0.42,
   vehicleBrush: 0.4,
   drone: 0.09,
+  skates: 0.3,
   jets: 0.75, // Climbing, and holding a height.
   hover: 0.4,
   room: 0.24,

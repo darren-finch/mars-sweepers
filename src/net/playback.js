@@ -60,7 +60,7 @@ export function createTrack(radius) {
       const a = points[i],
         b = points[i + 1];
       if (!a || !b || tick <= a.tick) return a;
-      // Recall and transit pods are arrivals, not a very fast walk.
+      // Transit pods and trips home are arrivals, not a very fast walk.
       if (Math.hypot(...a.p.map((n, k) => n - b.p[k])) * radius > COOP.travelMetres) return a;
       const t = (tick - a.tick) / (b.tick - a.tick);
       return {

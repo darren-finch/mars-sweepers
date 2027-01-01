@@ -1,5 +1,5 @@
 import { drawOf, POWER } from '../data/power.js';
-import { RAW_DUST, VEHICLES } from '../data/kit.js';
+import { KIT, RAW_DUST, VEHICLES } from '../data/kit.js';
 import { LANDING } from '../data/landing.js';
 import { DEPOT } from '../data/scenery.js';
 import { clearPlans, digFootings } from '../sim/construction.js';
@@ -15,7 +15,7 @@ import { rocksWithin } from '../world/rocks.js';
 // Version 9 rebuilt every region and put buildings on a 1 m grid. Nothing from
 // before it can be converted, so older saves are deleted when the game opens.
 // Later versions must convert from here instead.
-export const SAVE_VERSION = 18;
+export const SAVE_VERSION = 19;
 const OLDEST = 9;
 
 export const isRetired = ({ version }) => !(version >= OLDEST);
@@ -205,6 +205,19 @@ function moveRocks(state) {
   clearCovered(state);
 }
 
+// Version 19 swaps the Recall module for the Grapple line, which takes its place in the
+// suit and in the shop. A creative world owns every module, so it gets the new ones too.
+function swapRecall({ colony, players }) {
+  const swap = list => [...new Set((list ?? []).map(key => (key === 'recall' ? 'grapple' : key)))];
+  const all = colony.creative ? KIT.modules : [];
+  colony.advancements = [...new Set([...swap(colony.advancements), ...all])];
+  for (const player of players ?? []) {
+    player.abilities = [...new Set([...swap(player.abilities), ...all])];
+    player.modules = swap(player.modules);
+    if (player.readyAt) delete player.readyAt.recall;
+  }
+}
+
 export function upgrade(state) {
   if (state.version === 9) fitDeposits(state);
   if (state.colony.depotOffsets) state.world.depotOffsets = state.colony.depotOffsets;
@@ -219,6 +232,7 @@ export function upgrade(state) {
   if (state.version < 15) clearPlans(state);
   if (state.version < 18 && state.world.features) moveRocks(state);
   if (state.version < 16) startPosting(state);
+  if (state.version < 19) swapRecall(state);
   state.version = SAVE_VERSION;
   return state;
 }

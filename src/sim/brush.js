@@ -396,6 +396,28 @@ export function settleRegion(state, id) {
   return true;
 }
 
+// Shake a share of a full layer off a whole region and into a tank. A tank without room
+// for all of it leaves the region alone.
+export function knock(state, id, share, carrier, capacity) {
+  const { world } = state;
+  if (!world.remaining[id]) return 0;
+  const fresh = !world.masks.has(id);
+  const mask = touch(state, id);
+  const amount = Math.round(255 * share);
+  let units = 0;
+  for (let i = 0; i < cells; i++) units += Math.min(mask[i], amount);
+  const kg = units * kgPerUnit;
+  if (kg > capacity - carrier.tank) {
+    if (fresh) world.masks.delete(id);
+    return 0;
+  }
+  for (let i = 0; i < cells; i++) mask[i] -= Math.min(mask[i], amount);
+  const tier = world.biome[id];
+  update(state, id, mask);
+  collect(state, carrier, tier, kg);
+  return kg;
+}
+
 export function drift(state, id, fraction) {
   const { world } = state;
   const sheltered = FLAGS.building | FLAGS.fenced;

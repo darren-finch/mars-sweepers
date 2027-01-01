@@ -5,7 +5,7 @@ import { DOMES } from '../src/data/domes.js';
 import { SOLIDS } from '../src/data/shapes.js';
 import { BUILDINGS, isFixed } from '../src/data/factory.js';
 import { act, begin, predict } from '../src/sim/commands.js';
-import { blocked, standHeight } from '../src/sim/collide.js';
+import { blocked, clearAhead, standHeight } from '../src/sim/collide.js';
 import { depotPoint } from '../src/sim/fleet.js';
 import { basePoint } from '../src/world/bases.js';
 import { generate } from '../src/world/generate.js';
@@ -219,4 +219,32 @@ test('someone caught where nothing can free them is sent home, and only the serv
   assert.equal(s.notice, 'You were stuck, so you were sent back to Landfall.');
   assert.ok(s.events.some(e => e.type === 'rescued'));
   assert.ok(!blocked(s.world, player.p, player.altitude));
+});
+
+test('the camera stops at the ground, a wall and a dome, and is free in the open', () => {
+  const s = fresh();
+  const at = (p, height) => p.map(v => v * (s.world.radius + walkingHeight(s.world, p) + height));
+  const hall = depotPoint(s.world, 0, 0);
+  const from = at(hall, 1.6);
+  assert.ok(clearAhead(s.world, from, hall, 40, 0.25) < 12, 'goes out through the roof');
+  assert.ok(
+    clearAhead(
+      s.world,
+      from,
+      hall.map(v => -v),
+      5,
+      0.25,
+    ) < 1.6,
+    'goes under the floor',
+  );
+  const walls = Array.from({ length: 16 }, (_, i) => {
+    const way = toward(
+      hall,
+      depotPoint(s.world, Math.sin((i * Math.PI) / 8) * 9, Math.cos((i * Math.PI) / 8) * 9),
+    );
+    return clearAhead(s.world, from, way, 30, 0.25);
+  });
+  assert.ok(walls.filter(d => d < 14).length >= 8, `walls at ${walls.map(d => d.toFixed(1))}`);
+  const open = depotPoint(s.world, 60, 60);
+  assert.equal(clearAhead(s.world, at(open, 6), open, 3, 0.25), 3);
 });

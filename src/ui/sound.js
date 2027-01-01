@@ -7,6 +7,7 @@ import {
   MUSIC,
   RECORDED,
   SOUNDSCAPE,
+  SPEECH,
   VOICES,
 } from '../data/audio.js';
 import { createFactoryMix } from './factory-sound.js';
@@ -15,6 +16,7 @@ import { createSamples, loadSoundList } from './samples.js';
 import { onSettings } from './settings.js';
 import { createSoundscape } from './soundscape.js';
 import { babble } from './speech.js';
+import { createVoices } from './voices.js';
 
 // Short cues are layers of [kind, start Hz, end Hz, seconds, volume, delay].
 const CUES = {
@@ -231,6 +233,7 @@ export function createSound() {
   const listen = createSoundscape();
   const recordings = loadSoundList();
   const songs = loadPlaylist();
+  const voices = createVoices();
   const running = new Set();
   let samples;
   let playlist;
@@ -560,8 +563,18 @@ export function createSound() {
       ease(gusts.frequency, storm ? 520 : 260);
     },
     cue,
-    // The player or the boss says a line. Returns a way to cut it short.
-    speak: (who, text) => (audio ? babble(audio, effects, text, who) : () => {}),
+    // Somebody says a line. Returns how long the recording lasts, and a way to cut it
+    // short. Without a recording the line is made up in code, and lasts 0.
+    speak(line, { nonsense = true } = {}) {
+      const silent = { seconds: 0, stop() {} };
+      if (!audio) return silent;
+      const recorded = voices.say(audio, effects, line);
+      if (recorded) return recorded;
+      if (line.who === 'ledger') cue(line.greeted ? 'ledgerHello' : 'ledgerChirp');
+      else if (SPEECH.voices[line.who] && nonsense)
+        return { seconds: 0, stop: babble(audio, effects, line.text, line.who) };
+      return silent;
+    },
     // Capsules fired nearby. A busy fleet plays the two closest, not all of them.
     shots(shots, { world, players: [{ p }] }) {
       shots

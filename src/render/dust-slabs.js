@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { LANDING } from '../data/landing.js';
+import { BUMPS } from '../data/scenery.js';
 import { neighbours } from '../world/grid.js';
 import { centre, corners } from '../world/surface.js';
 
@@ -93,15 +94,16 @@ export function surfaceBatch(world, ids, palette, detailed) {
   return batch.finish();
 }
 
-// A dusty sheet just under the detailed ground. It backs the hairline gaps where
+// A dusty sheet just under the deepest hollow in the detailed ground. It backs the hairline gaps where
 // fine and coarse meshes meet.
+const UNDER = -0.1 - (BUMPS.wideDepth + BUMPS.scoopDepth + BUMPS.gritDepth) / LANDING.depth;
 export function underlay(world, ids, palette) {
   const batch = buffer(ids.length * 6 * 3);
   for (const id of ids) {
     const [o, poly] = polygon(world, id, palette);
     const dusty = world.remaining[id] ? 1 : 0;
     for (let i = 0; i < poly.length; i++)
-      for (const p of [o, poly[i], poly[(i + 1) % poly.length]]) batch.vertex(p, -0.1, 0.8, null, dusty);
+      for (const p of [o, poly[i], poly[(i + 1) % poly.length]]) batch.vertex(p, UNDER, 0.8, null, dusty);
   }
   return batch.finish();
 }

@@ -194,30 +194,6 @@ export const HATS = {
       f.blob(toe, [0.105, 0, 0.545], [0.07, 0.075, 0.06], 0, 0, 2);
     },
   },
-  noseCone: {
-    head(f) {
-      f.loft(
-        'cream',
-        [
-          [0, 0, 0.3, 0.182, 0.192],
-          [0, 0, 0.325, 0.176, 0.186],
-        ],
-        12,
-      );
-      f.loft(
-        'rust',
-        [
-          [0, 0, 0.325, 0.165, 0.175],
-          [0, 0, 0.4, 0.128, 0.134],
-          [0, 0, 0.49, 0.072, 0.074],
-          [0, 0, 0.56, 0.016, 0.016],
-        ],
-        12,
-      );
-      f.tube(STEEL, [0, 0, 0.55], [0, 0, 0.61], 0.007, 0.004, 5);
-      f.blob('redlamp', [0, 0, 0.615], 0.013, 0, 0, 1);
-    },
-  },
   // One of the hundred, on its break.
   crumbPassenger: {
     head(f) {
@@ -342,29 +318,6 @@ export const HATS = {
         leaf(f.at([0, 0, z], [0, 0, a]).at([0, 0, 0], [-up, 0, 0]), long, 0x62b84a);
     },
   },
-  // Bristles from brow to nape. Medium firm.
-  bristleCrest: {
-    head(f, { jets }) {
-      const n = 11;
-      // Behind the helmet it stops above the bottles of a jet pack.
-      const [from, to] = [-0.62, jets ? 1.7 : 1.95];
-      for (let i = 0; i < n; i++) {
-        const a = from + ((to - from) * i) / (n - 1);
-        const g = f.at([0, 0, 0.18], [-a, 0, 0]);
-        const long = 0.1 - abs(i - 4) * 0.005;
-        g.box('blue', [0, 0, 0.213], [0.082, 0.062, 0.03], 0.006);
-        for (const s of [-1, 1])
-          g.box(
-            i % 3 === 1 ? 0x2a78bd : i % 3 === 2 ? 0x8fe0c4 : 'white',
-            [s * 0.019, 0, 0.222 + long / 2],
-            [0.034, 0.047, long],
-            0.005,
-            [0, s * 0.07, 0],
-            [1.05, 1.18],
-          );
-      }
-    },
-  },
   souwester: {
     head(f, { look }) {
       const color = look.cloth;
@@ -486,39 +439,6 @@ export const HATS = {
         g.box(color, [0, 0, 0.055], [0.05, 0.02, 0.11], 0.007, [0, 0, 0], [1.75, 1]);
         g.box(dots, [0.012, -0.0105, 0.075], [0.02, 0.003, 0.02], 0);
       }
-    },
-  },
-  halo: {
-    head(f) {
-      const g = f.at([0, 0.03, 0.535], [0.16, 0.1, 0]);
-      g.ring('warm', [0, 0, 0], 0.185, 0.032, 0.03, 18, 'z');
-      // It is held up by a bracket. Everybody can see the bracket.
-      rope(
-        f,
-        STEEL,
-        [
-          [0, 0.2, 0.2],
-          [0, 0.262, 0.3],
-          [0, 0.27, 0.45],
-          [0, 0.236, 0.555],
-        ],
-        0.0095,
-        6,
-      );
-      f.box(STEEL, [0, 0.212, 0.2], [0.07, 0.03, 0.06], 0.008);
-    },
-  },
-  // The thing nobody looked up at.
-  moonlet: {
-    head(f) {
-      const g = f.at([0.2, -0.03, 0.548], [0.16, 0.1, -0.35]);
-      g.box(STEEL, [0, 0, 0], [0.05, 0.05, 0.055], 0.008);
-      for (const s of [-1, 1]) {
-        g.box(STEEL, [s * 0.036, 0, 0], [0.03, 0.01, 0.01], 0);
-        g.box('blue', [s * 0.082, 0, 0], [0.066, 0.008, 0.05], 0.002, [0.35, 0, 0]);
-      }
-      g.blob('redlamp', [0, -0.012, 0.04], 0.015, 0, 0, 1);
-      g.tube('white', [0, -0.025, 0], [0, -0.045, 0], 0.012, 0.026, 8);
     },
   },
   fireHelmet: {
@@ -668,30 +588,6 @@ export const HATS = {
         }
     },
   },
-  // It goes round once in eight seconds. Mars takes longer and complains less.
-  hatPlanet: {
-    head(f, { motion, look }) {
-      const at = [0, 0.005, 0.57];
-      f.tube(look.trim, [0, 0.005, 0.47], [0, 0.005, 0.52], 0.03, 0.02, 7);
-      const g = motion.spin(f, at, [0.3, 0, 0], 0.12);
-      g.blob('rust', [0, 0, 0], 0.062, 3, 0.03, 2, way =>
-        way.z > 0.044 ? 0xfdf4e6 : way.x * way.y > 0.0006 ? 0x8c4430 : 0xc4683c,
-      );
-      g.ring(look.trim, [0, 0, 0], 0.088, 0.012, 0.01, 16, 'z');
-      g.blob('warm', [0.095, 0, 0], 0.017, 0, 0, 1);
-      motion.lamps(f, 'run', 9, (lamps, i) => {
-        const a = (TAU * i) / 9;
-        lamps.blob(
-          'warm',
-          [cos(a) * 0.372, 0.005 + sin(a) * 0.372, 0.317 - sin(a) * 0.02 - 0.018 * cos(2 * a + PI)],
-          [0.014, 0.014, 0.01],
-          0,
-          0,
-          1,
-        );
-      });
-    },
-  },
   iceCap: {
     head(f) {
       f.loft(
@@ -750,48 +646,6 @@ export const HATS = {
             [0, 0, a],
           );
       });
-    },
-  },
-  // Management hair. It has been arranged with care.
-  combOver: {
-    head(f) {
-      const hair = 0x6b5344;
-      for (const s of [-1, 1])
-        drape(
-          f,
-          hair,
-          onHelmet,
-          [
-            [0.13, 0.1, 0.014],
-            [0.2, 0.125, 0.03],
-            [0.27, 0.115, 0.018],
-          ],
-          { steps: 6, middle: s * 0.36 },
-        );
-      drape(
-        f,
-        hair,
-        onHelmet,
-        [
-          [0.11, 0.16, 0.012],
-          [0.2, 0.18, 0.03],
-          [0.265, 0.17, 0.016],
-        ],
-        { steps: 8, middle: 0.5 },
-      );
-      for (let i = 0; i < 6; i++) {
-        const y = -0.1 + i * 0.038;
-        rope(
-          f,
-          i % 2 ? hair : 0x7d6250,
-          spots(8, t => {
-            const c = PI * (0.12 + 0.72 * t);
-            return [cos(c) * 0.2, y + 0.025 * sin(c * 2), 0.18 + sin(c) * (0.222 - abs(y) * 0.32)];
-          }),
-          0.0135,
-          4,
-        );
-      }
     },
   },
   hardHat: {

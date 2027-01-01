@@ -90,7 +90,8 @@ function crater(seed, x, y, z) {
 
 function shapeTerrain({ seed, radius, centres, count, height }) {
   const hills = radius / L.hillWidth,
-    ripples = radius / L.rippleWidth;
+    ripples = radius / L.rippleWidth,
+    knolls = radius / L.roughWidth;
   const spacing = radius / L.craterSpacing;
   const ox = hash(seed, 1, 0, 0),
     oy = hash(seed, 0, 1, 0),
@@ -104,9 +105,10 @@ function shapeTerrain({ seed, radius, centres, count, height }) {
     if (z >= start) continue;
     const broad = noise(seed, x * hills, y * hills, z * hills) * L.hillHeight;
     const fine = noise(~seed, x * ripples, y * ripples, z * ripples) * L.rippleHeight;
+    const rough = noise(seed ^ 0x51ab, x * knolls, y * knolls, z * knolls) * L.roughHeight;
     const bowl = crater(seed, x * spacing + ox, y * spacing + oy, z * spacing + oz);
     const fade = z <= end ? 1 : smooth((start - z) / (start - end));
-    height[id] = (broad + fine + bowl) * fade;
+    height[id] = (broad + fine + rough + bowl) * fade;
   }
 }
 

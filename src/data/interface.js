@@ -40,9 +40,26 @@ export const ACTIONS = [
   { id: 'map', label: 'Map', key: 'KeyM' },
   { id: 'pound', label: 'Ground pound', key: 'ControlLeft' },
   { id: 'hover', label: 'Hover, with jump jets', key: 'KeyH' },
-  { id: 'recall', label: 'Recall', key: 'KeyR' },
+  { id: 'grapple', label: 'Grapple line', key: 'KeyR' },
   { id: 'records', label: 'Colony records', key: 'KeyJ' },
+  { id: 'camera', label: 'See yourself from behind, then from the front', key: 'KeyC' },
 ];
+
+// Where the camera stands on foot. The camera key goes round these in order.
+export const VIEWS = ['own', 'behind', 'front'];
+// Metres from the contractor: `away` along the line of sight, then to the side and up.
+// `from` is the height of the place it looks past, and `to` the height in first person.
+export const OUTSIDE = {
+  behind: { from: 1.62, away: -3.1, side: 0.6, up: 0.3 },
+  front: { from: 1.15, away: 2.9, side: 0, up: 0.1 },
+  lowest: -0.08, // Looking further down than this does not sink the camera in front.
+  // With a wall in front of them, the camera tries further round, in radians.
+  turns: [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1],
+  room: 1.7, // Metres that make a turn good enough to use.
+  clear: 0.25, // Kept free around the camera.
+  nearest: 0.75, // Closer than this, the contractor would fill the screen, so is not drawn.
+  ease: 7, // How quickly it drifts back out once nothing is in the way.
+};
 
 // Defaults that changed when the backpack moved to Tab. A saved key that still
 // matches one of these was never chosen by the player.
@@ -76,7 +93,8 @@ export const SETTINGS = [
   {
     page: 'Display',
     fields: [
-      { id: 'fullscreen', label: 'Full screen', value: false, session: true },
+      // The Windows app starts in full screen and remembers a change. A browser does neither.
+      { id: 'fullscreen', label: 'Full screen', value: false, desktop: true, session: true },
       { id: 'fov', label: 'Field of view', value: 72, min: 60, max: 100, step: 2, text: v => `${v}°` },
       { id: 'brightness', label: 'Brightness', value: 100, min: 60, max: 150, step: 5, text: percent },
       { id: 'hints', label: 'Show hints and controls', value: true },
@@ -163,6 +181,7 @@ export const SETTINGS = [
         text: v => `${v.toFixed(1)}×`,
       },
       { id: 'invert', label: 'Invert up and down', value: false },
+      { id: 'invertDriving', label: 'Invert left and right in vehicles', value: false },
       { id: 'sweepMode', label: 'Sweep button', value: 'hold', options: holdOrPress },
       { id: 'runMode', label: 'Run button', value: 'hold', options: holdOrPress },
     ],

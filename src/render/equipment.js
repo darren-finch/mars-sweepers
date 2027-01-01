@@ -14,6 +14,7 @@ import { robotGeometry } from './robot-art.js';
 import { vehicleModel } from './vehicles.js';
 import { cam } from './renderer.js';
 import { polishHands, wearing } from './suits.js';
+import { createHologram, createLine } from './suit-art.js';
 
 // The Scuttle and the Dash have an open seat. The contractor in it wears
 // the same suit as the hands on the tools.
@@ -37,13 +38,20 @@ function rider(model) {
     figure.position.set(0, 0.52, -0.02);
     model.add(figure);
   }
+  return figure;
 }
 
 export function vehicle(kind, driven = true) {
   const model = vehicleModel(kind);
-  if ((kind === 'scuttle' || kind === 'dash') && driven) rider(model);
+  const driver = (kind === 'scuttle' || kind === 'dash') && driven ? rider(model) : null;
+  // A skin that moves keeps its own meshes. Any other is baked into the vehicle.
+  if (driver?.tick) {
+    driver.removeFromParent();
+    model.driver = driver;
+  }
   const legs = model.legs ?? [];
-  for (const leg of legs) {
+  const turning = [...legs, ...model.wheels];
+  for (const leg of turning) {
     leg.removeFromParent();
     // Batching bakes in where a group stands, so do it at the origin.
     const at = leg.position.clone();
@@ -59,22 +67,49 @@ export function vehicle(kind, driven = true) {
     for (const tooth of brush.children.slice()) teeth.add(tooth);
     brush.add(batchModel(teeth));
   }
+  for (const track of model.tracks) track.removeFromParent();
   batchModel(model);
   weatherModel(model, 1);
   for (const brush of model.spin) weatherModel(brush, 0.15);
   for (const leg of legs) weatherModel(leg, 0.15);
-  for (const part of [...model.spin, ...legs]) model.add(part);
+  for (const part of [...model.wheels, ...model.tracks]) weatherModel(part, 0.4);
+  for (const part of [...model.spin, ...turning, ...model.tracks]) model.add(part);
+  if (model.driver) model.add(model.driver);
   return model;
 }
 
-// The brushes, the crab's legs and the skimmer's float, for any vehicle being driven.
-export function drive(model, { lifted, time, moving, hovers }) {
+// How far the ground has passed under each side of a vehicle since the last picture, in
+// metres. Turning on the spot runs one side forward and the other back.
+const LEAP = 4; // Further than this in one picture is travel by some other means.
+const moved = new T.Vector3();
+const across = new T.Vector3();
+function roll(model, p, ahead, radius) {
+  const last = (model.userData.last ??= { p: p.clone(), ahead: ahead.clone() });
+  moved.subVectors(p, last.p).multiplyScalar(radius);
+  across.crossVectors(last.ahead, last.p);
+  const forward = moved.dot(last.ahead);
+  const turn = Math.atan2(ahead.dot(across), ahead.dot(last.ahead));
+  const leapt = moved.length() > LEAP;
+  last.p.copy(p);
+  last.ahead.copy(ahead);
+  if (leapt || (!forward && !turn)) return;
+  const under = x => forward - turn * x;
+  for (const wheel of model.wheels) wheel.rotation.x -= under(wheel.position.x) / wheel.r;
+  for (const track of model.tracks) track.run((track.ran = (track.ran ?? 0) + under(track.x)));
+  for (const brush of model.spin) if (brush.rolls) brush.rotation.y += forward / brush.rolls;
+}
+
+// The wheels, the brushes, the crab's legs and the skimmer's float, for any vehicle being
+// driven. `p` and `ahead` are directions from the middle of the planet.
+export function drive(model, { lifted, time, moving, hovers, p, ahead, radius }) {
+  if (!calm) roll(model, p, ahead, radius);
   for (const brush of model.spin) {
     brush.position.y = brush.userData.height + (lifted && !hovers ? 0.45 : 0);
-    if (!calm && !lifted) brush.rotation.y = time * (brush.roll ? 3 : 8);
+    if (!calm && !lifted && !brush.rolls) brush.rotation.y = time * (brush.roll ? 3 : 8);
   }
   if (calm) return;
   if (hovers) model.position.y = 0.12 * Math.sin(time * 2.4);
+  model.driver?.tick(time, performance.now() / 1000);
   // Three feet down, three in the air.
   model.legs?.forEach((leg, i) => {
     const phase = time * 9 + (i % 2) * Math.PI;
@@ -161,7 +196,11 @@ export function createEquipment(root, world) {
     rear = new T.Vector3();
   const frame = new T.Matrix4();
   const paint = paintedMaterial(0);
-  let tool, car, drone;
+  let tool, car, drone, shadow;
+  const line = createLine(root);
+  const glove = new T.Vector3();
+  const stroll = { walked: 0, speed: 0, altitude: 0 };
+  const last = new T.Vector3();
   let suit;
   let struck = -Infinity;
 
@@ -250,7 +289,8 @@ export function createEquipment(root, world) {
     }
   }
 
-  function update(state, input, hidden, building, feet) {
+  // `outside` means the camera has left the helmet, so the hands are on the whole contractor.
+  function update(state, input, hidden, building, feet, outside = false) {
     updateParked(state.colony.vehicles, hidden);
     const { colony, kit } = state,
       player = state.players[0];
@@ -258,11 +298,27 @@ export function createEquipment(root, world) {
     const id = building || player.tool === HAMMER ? 'hammer' : player.tool;
     const stack = kind ? null : player.hotbar[player.slot]?.item;
     const moving = input.move || input.strafe;
-    hand.visible = !hidden && !kind && (!!stack || id === 'hammer' || id >= 4);
+    hand.visible = !hidden && !outside && !kind && (!!stack || id === 'hammer' || id >= 4);
     if (hand.visible && stack) carry(stack, moving, colony.time);
     else if (hand.visible) pose(id, input.sweep, moving, colony.time);
     const active = player.modules.includes('drone');
-    convoy.visible = !hidden && !!(kind || active);
+    const lit =
+      player.modules.includes('shadow') &&
+      !kind &&
+      !building &&
+      id !== 'hammer' &&
+      id != null &&
+      !kit.special;
+    line.show(null);
+    convoy.visible = !hidden && !!(kind || active || lit);
+    if (!hidden && player.reel) {
+      if (outside) glove.fromArray(player.p).multiplyScalar(1.2).add(feet);
+      else {
+        glove.set(0.3 * Math.min(1, cam.aspect), -0.35, -0.6).applyQuaternion(cam.quaternion);
+        glove.sub(root.position);
+      }
+      line.show(glove, player.reel, world);
+    }
     if (!convoy.visible) return;
     const up = reach.fromArray(player.p);
     rear.fromArray(player.forward).negate();
@@ -280,8 +336,29 @@ export function createEquipment(root, world) {
       }
       car = cars.get(kind);
       car.visible = true;
-      drive(car, { lifted: input.run, time: colony.time, moving, hovers: VEHICLES[kind].floats });
+      drive(car, {
+        lifted: input.run,
+        time: colony.time,
+        moving,
+        hovers: VEHICLES[kind].floats,
+        p: up,
+        ahead: rear.clone().negate(),
+        radius: world.radius,
+      });
     }
+    // The hologram walks in step, and only takes up its tool when the real one is at work.
+    const step = last.distanceTo(up) * world.radius;
+    last.copy(up);
+    stroll.walked += step > 4 ? 0 : step;
+    stroll.speed += ((moving ? 3 : 0) - stroll.speed) * 0.2;
+    stroll.altitude = player.altitude;
+    if (lit) shadow ??= createHologram(convoy);
+    shadow?.update(
+      lit ? { ...player, sweeping: !!input.sweep, width: kit.width } : null,
+      stroll,
+      colony.time,
+      1,
+    );
     if (active && !drone) {
       drone = tidyDrone();
       convoy.add(drone);

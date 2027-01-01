@@ -1,6 +1,7 @@
 // Photographs the contractor and every tool up close, away from the game, on one sheet.
 //   npm run closeup
 //   npm run closeup -- --out=after --only=figure,3,hammer
+//   npm run closeup -- --only=modules
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,7 +35,8 @@ const { png, facts } = await page.evaluate(async only => {
   const { skyReflection } = await import('/src/render/look.js');
   const { contractorFigure } = await import('/src/render/cast.js');
   const { held } = await import('/src/render/equipment.js');
-  const { TOOLS, HAMMER } = await import('/src/data/kit.js');
+  const { kitModel } = await import('/src/render/kit-models.js');
+  const { KIT, TOOLS, HAMMER } = await import('/src/data/kit.js');
   window.marsSweepers.freeze(true);
   await new Promise(done => setTimeout(done, 400));
   const wanted = key => !only || only.includes(key);
@@ -47,6 +49,9 @@ const { png, facts } = await page.evaluate(async only => {
       shots.push([`Contractor, ${name}`, () => contractorFigure({ jets: name === 'back' }), way, 1]);
     shots.push(['Contractor, up close', () => contractorFigure(), [0.4, 0.1, 1], 0.42]);
   }
+  if (wanted('modules'))
+    for (const id of KIT.modules)
+      shots.push([`Module, ${id}`, () => kitModel(`suit:${id}`).model, [0.6, 0.45, 1], 0.8]);
   TOOLS.forEach((tool, id) => {
     const key = id === HAMMER ? 'hammer' : String(id);
     if (!tool || !wanted(key)) return;

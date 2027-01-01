@@ -67,7 +67,8 @@ export function liveConfig(env) {
   return { site, servers, supabaseUrl: projectUrl(env.SUPABASE_URL), supabaseKey: publicKey(env) };
 }
 
-// The Windows app uses the live game, unless DESKTOP_SERVER is local. While working on
-// it, npm run desktop uses this computer, unless DESKTOP_SERVER is live.
+// The Windows app uses the live game, unless DESKTOP_SERVER is local. So does npm run
+// desktop, but somebody without a live game of their own still gets a window that works.
 export const packedConfig = env => (env.DESKTOP_SERVER === 'local' ? localConfig(env) : liveConfig(env));
-export const devConfig = env => (env.DESKTOP_SERVER === 'live' ? liveConfig(env) : localConfig(env));
+export const devConfig = env =>
+  env.DESKTOP_SERVER !== 'live' && !liveSite(env) ? localConfig(env) : packedConfig(env);

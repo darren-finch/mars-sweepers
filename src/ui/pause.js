@@ -1,4 +1,5 @@
 import { ACTIONS, SETTINGS } from '../data/interface.js';
+import { canFullscreen, setFullscreen } from './fullscreen.js';
 import { cap } from './keycap.js';
 import { testingPage } from './testing-panel.js';
 import { bind, change, keyName, onSettings, restore, settings } from './settings.js';
@@ -12,13 +13,6 @@ function element(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);
   return node;
-}
-
-function setFullscreen(on) {
-  const request = on ? document.documentElement.requestFullscreen?.() : document.exitFullscreen?.();
-  request?.catch(() => {
-    // The browser refused. The fullscreenchange listener keeps the switch honest.
-  });
 }
 
 // One row for each entry in SETTINGS. Returns the row and a function that shows the current value.
@@ -69,6 +63,7 @@ export function createPauseMenu({
   onClose,
   save,
   quit,
+  goHome,
   erase,
   coop,
   testing,
@@ -141,7 +136,7 @@ export function createPauseMenu({
       ['Middle click', 'while building: copy what you’re aiming at'],
       [cap('rightClick'), 'while placing: cancel, or go back to the blueprints'],
       [cap('pound'), 'ground pound in midair with the module fitted'],
-      [cap('recall'), 'recall to Landfall or any other stop, with the module fitted'],
+      [cap('grapple'), 'fire the grapple line at a rock, a ruin or a building, with the module fitted'],
       [cap('records'), 'read memos, recordings and statistics'],
       [cap('scan'), 'scan for dust'],
       [cap('map'), 'see the planet from orbit'],
@@ -164,6 +159,7 @@ export function createPauseMenu({
     capture = null;
     shows = [];
     hideProfile();
+    get('pageTitle').textContent = name;
     const body = get('page');
     body.replaceChildren();
     body.scrollTop = 0;
@@ -177,7 +173,7 @@ export function createPauseMenu({
     if (name === PROFILE) return showProfile(body);
     if (name === 'Testing') return testingPage(body, { ...testing(), say });
     for (const field of SETTINGS.find(p => p.page === name).fields) {
-      if (field.id === 'fullscreen' && !document.fullscreenEnabled) continue;
+      if (field.id === 'fullscreen' && !canFullscreen()) continue;
       const [row, show] = settingRow(field);
       body.append(row);
       shows.push(show);
@@ -198,9 +194,43 @@ export function createPauseMenu({
     refresh();
   }
 
+  // A world nobody else can join yet.
+  function invitePage(body, { ready, signedIn, signIn, open: openUp }) {
+    body.append(
+      element('h3', { textContent: 'Play this world with others' }),
+      element('p', {
+        textContent:
+          'Open it, and up to three others can join with an invite code. Everything you have built comes along. It keeps going while you’re in this menu, and saves itself.',
+      }),
+    );
+    if (!ready)
+      return body.append(
+        element('p', { textContent: 'Co-op can’t be reached right now. You can keep playing alone.' }),
+      );
+    if (!signedIn)
+      return body.append(
+        element('p', { textContent: 'You need an account, so your crew knows whose world it is.' }),
+        element('button', {
+          textContent: 'Sign in',
+          onclick: () => signIn(() => showPage('Co-op'), { inGame: true }),
+        }),
+      );
+    body.append(
+      element('button', {
+        id: 'openWorld',
+        textContent: 'Open for co-op',
+        onclick: () => run(openUp, 'Opening your world…', error => error.message, ''),
+      }),
+      element('p', {
+        textContent: 'To play alone again, leave and choose Close to others in your list of worlds.',
+      }),
+    );
+  }
+
   function coopPage(body) {
     const info = coop?.();
     if (!info) return;
+    if (info.closed) return invitePage(body, info);
     const code = element('p', { textContent: `Invite code: ${info.code}` });
     const copy = element('button', {
       textContent: 'Copy invite code',
@@ -223,7 +253,9 @@ export function createPauseMenu({
       const row = element(
         'div',
         { className: 'set' },
-        element('span', { textContent: person.host ? `${person.name}, host` : person.name }),
+        element('span', {
+          textContent: `${person.name}${person.host ? ', host' : ''}${person.away ? ', watching the story' : ''}`,
+        }),
       );
       if (info.host && person.id !== info.self) {
         row.append(
@@ -283,7 +315,6 @@ export function createPauseMenu({
     },
     true,
   );
-  document.addEventListener('fullscreenchange', () => change('fullscreen', !!document.fullscreenElement));
   onSettings(refresh);
 
   // shared is what to say about a co-op world, which has no save or erase button.
@@ -293,6 +324,7 @@ export function createPauseMenu({
     get('menuTitle').textContent = shared ? 'Menu' : playing ? 'Paused' : 'Settings';
     get('save').hidden = !!shared;
     get('quit').textContent = shared ? 'Leave this world' : 'Save and quit to title';
+    get('goHome').hidden = !playing;
     get('resume').textContent = playing ? 'Resume' : 'Done';
     dialog.querySelector('footer').hidden = !playing;
     get('saved').textContent = shared ?? '';
@@ -314,17 +346,17 @@ export function createPauseMenu({
   }
 
   // Saving can take a moment. Keep the menu open and its buttons still until it ends.
-  async function run(action, before, failed) {
+  async function run(action, before, failed, done = 'Saved.') {
     if (busy) return;
     busy = true;
-    const buttons = [get('save'), get('quit'), get('resume')];
+    const buttons = [get('save'), get('quit'), get('resume'), get('goHome')];
     for (const button of buttons) button.disabled = true;
     get('saved').textContent = before;
     try {
       await action();
-      get('saved').textContent = 'Saved.';
-    } catch {
-      get('saved').textContent = failed;
+      get('saved').textContent = done;
+    } catch (error) {
+      get('saved').textContent = typeof failed === 'function' ? failed(error) : failed;
     } finally {
       busy = false;
       for (const button of buttons) button.disabled = false;
@@ -334,6 +366,13 @@ export function createPauseMenu({
   get('save').onclick = () => run(save, 'Saving…', unsaved);
   get('quit').onclick = () => run(quit, get('save').hidden ? 'Leaving…' : 'Saving…', unsaved);
   get('resume').onclick = () => {
+    close();
+    onClose(true);
+  };
+  // For anyone caught somewhere they can't walk out of.
+  get('goHome').onclick = async () => {
+    await run(goHome, 'Going back to Landfall…', error => error.message, '');
+    if (get('saved').textContent) return;
     close();
     onClose(true);
   };

@@ -45,6 +45,9 @@ export const LANDSCAPE = {
   hillHeight: 7.5,
   rippleWidth: 46,
   rippleHeight: 1.2,
+  // The finest shape that whole regions can hold. Anything smaller is in src/world/bumps.js.
+  roughWidth: 29,
+  roughHeight: 1,
   craterSpacing: 208,
   craterRadius: 79,
   craterDepth: 3.6,

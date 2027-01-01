@@ -11,6 +11,7 @@ import { regionAt } from '../world/grid.js';
 import { heightAt, walkingHeight } from '../world/surface.js';
 import {
   WHEELS,
+  aimForearm,
   bossModel,
   broom,
   contractorFigure,
@@ -452,45 +453,72 @@ const LIFTOFF = {
   ],
 };
 
+// Your hands stay on the helmet's ear pieces and your arms do the turning: it lies in your
+// lap with the visor up, and rolls forward until it looks where you look. `grip` is how far
+// the fingers point up, measured on the helmet; elbows go from your knees out to the sides.
+const ROLL = {
+  from: 2.15,
+  to: 0.12,
+  grip: 0.4,
+  ear: 0.069, // From the wrist to the middle of the palm.
+  elbows: { low: [0.38, 0.44, 0.38], high: [0.47, 0.12, 0.84], over: [0.44, 0.2, 1.8] },
+};
 const SUIT_UP = {
   set: 'earthView',
   secs: 6,
   wide: 90,
   out: 0.5,
-  eyes: t => [[0, 0, 1.4], lerp([0, 1.1, 1.1], [0, 1.2, 1.26], move(t, 0.8, 1.2))],
+  eyes: t => [[0, 0, 1.4], lerp([0, 0.95, 0.86], [0, 1.2, 1.26], move(t, 2.1, 1.5))],
   enter({ carry, add }) {
-    add(helmet(), 'helmet');
-    carry('inside', helmetInside(), true);
-    carry(
-      'hands',
-      held(g => {
-        for (const [s, side] of [
-          [-1, 'left'],
-          [1, 'right'],
-        ])
-          palm(g, [s * 0.235, 0.5, -0.245], [-s * 0.12, 0.6, 0.62], [s * 0.95, -0.1, 0.2], 'suit', side, {
-            curl: [14, 26, 20],
-          });
-      }),
+    const lift = new T.Group();
+    lift.shell = helmet();
+    lift.shell.scale.setScalar(0.8);
+    lift.shell.rotation.z = PI;
+    const { grip: up, ear } = ROLL;
+    lift.palms = [
+      [-1, 'left'],
+      [1, 'right'],
+    ].map(([s, side]) =>
+      held(g =>
+        palm(g, [s * 0.217, -ear * cos(up), -ear * sin(up)], [0, cos(up), sin(up)], [s, 0, 0], 'suit', side, {
+          curl: [30, 14, 10],
+          thumb: [0.034, 0.05, -0.034],
+          elbow: [s * 0.4, -0.36, -0.39],
+          bends: true,
+        }),
+      ),
     );
+    lift.add(lift.shell, ...lift.palms);
+    add(lift, 'helmet');
+    carry('inside', helmetInside(), true);
   },
   // The helmet comes up, over your eyes, and the view goes dark.
   frame({ props, hands, sets }, t) {
-    // Turn it round to check the visor, lift it clear over your head, and bring it down.
+    // Look it over, roll it to face forward, lift it clear over your head, and bring it down.
     // From inside you only ever see the edge of the visor, so nothing cuts through.
-    const turn = move(t, 1.1, 1.5);
+    const turn = move(t, 1.2, 1.6);
     const up = move(t, 3.4, 0.9);
     const down = move(t, 4.25, 0.9);
-    props.helmet.position.set(0, lerp(0.62, 0.5, up), lerp(1.055, 2.35, up));
-    props.helmet.rotation.set(lerp(-0.5, 0.15, up), 0, 0.15 + PI * turn);
-    props.helmet.scale.setScalar(0.8);
-    props.helmet.visible = up < 1;
+    const lift = props.helmet;
+    const look = (1 - turn) * smooth(t / 0.8);
+    const held = 0.92 + 0.1 * turn + 0.04 * sin(PI * turn);
+    lift.position.set(0, lerp(0.58, 0.5, up), lerp(held, 2.35, up));
+    lift.rotation.set(
+      lerp(ROLL.from, ROLL.to, turn) + 0.07 * look * sin(t * 2.6) + settle(t, 2.8),
+      0.08 * look * sin(t * 1.9),
+      0,
+    );
+    lift.visible = up < 1;
+    // Elbows stay with your body, so the wrists bend as the helmet rolls.
+    const { low, high, over } = ROLL.elbows;
+    const [out, ahead, height] = lerp(lerp(low, high, turn), over, up);
+    lift.updateMatrix();
+    const back = lift.matrix.clone().invert();
+    lift.palms.forEach((object, k) =>
+      aimForearm(object, v3(k ? out : -out, ahead, height).applyMatrix4(back)),
+    );
     hands.inside.visible = down > 0;
     hands.inside.position.set(0, 0, lerp(0.42, 0, down));
-    // Hands follow it up out of sight.
-    hands.hands.position.set(0, -0.1 * up, 1.25 * up);
-    hands.hands.rotation.z = 0.05 * sin(PI * turn);
-    hands.hands.visible = up < 1;
     sets.earthView.world.rotation.z += 0.0004;
   },
   cues: [[5, 'suitSeal']],
@@ -680,19 +708,28 @@ const ACT_THREE = [
     enter({ ledger, carry }) {
       ledger.show();
       const plan = sitePlan();
+      const sheet = axes([0.13, 0.56, -0.035], [1, 0, 0], [0, 0.42, 0.9], [0, -0.9, 0.42]);
+      // Each hand pinches one side of the sheet: fingers flat behind it, thumb in front.
       const paper = held(g => {
-        palm(g, [-0.225, 0.47, -0.175], [0.42, 0.62, 0.5], [-0.55, -0.5, 0.65], 'suit', 'left', {
-          curl: [20, 42, 34],
-          thumb: [-0.03, 0.05, -0.02],
-        });
-        palm(g, [0.5, 0.47, -0.185], [-0.42, 0.62, 0.5], [0.55, -0.5, 0.65], 'suit', 'right', {
-          curl: [20, 42, 34],
-          thumb: [-0.03, 0.05, -0.02],
-        });
+        for (const [s, side] of [
+          [-1, 'left'],
+          [1, 'right'],
+        ])
+          palm(
+            g,
+            v3(s * 0.415, -0.135, -0.03)
+              .applyMatrix4(sheet)
+              .toArray(),
+            v3(-s * 0.82, 0.57, 0)
+              .transformDirection(sheet)
+              .toArray(),
+            v3(0, 0, -1).transformDirection(sheet).toArray(),
+            'suit',
+            side,
+            { curl: [0, 2, 2], thumb: [0.026, 0.078, -0.05] },
+          );
       });
-      plan.applyMatrix4(
-        axes([0.13, 0.56, -0.035], [1, 0, 0], [0, 0.42, 0.9], [0, -0.9, 0.42]).scale(v3(0.86, 0.86, 0.86)),
-      );
+      plan.applyMatrix4(sheet.clone().scale(v3(0.86, 0.86, 0.86)));
       paper.add(plan);
       carry('plan', paper);
     },
@@ -1130,7 +1167,7 @@ function ghost(holder) {
 // cue(sound) and credits(). `out.busy` is true while a line is still being read.
 export function createStory({ story, state, view, out, name, frame }) {
   const shots = STORIES[story];
-  const { world } = state;
+  let { world } = state;
   const lens = new T.PerspectiveCamera(60, 1, 0.03, 4000);
   const sets = {};
   const boss = {};
@@ -1469,6 +1506,11 @@ export function createStory({ story, state, view, out, name, frame }) {
       tail = 0;
     },
     stop: finish,
+    // The same planet in a new copy, after a lost connection. The scene carries on in it.
+    move(to) {
+      ({ state, view } = to);
+      ({ world } = state);
+    },
     update(dt) {
       if (over) return;
       t += dt;

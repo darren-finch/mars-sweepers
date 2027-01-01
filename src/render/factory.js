@@ -1,8 +1,8 @@
 import * as T from 'three';
 import { BUILDINGS, isFixed } from '../data/factory.js';
 import { LANDING } from '../data/landing.js';
-import { SCENERY } from '../data/scenery.js';
-import { docksOf, endsOf } from '../sim/layout.js';
+import { BUMPS, SCENERY } from '../data/scenery.js';
+import { docksOf, endsOf, STILTS } from '../sim/layout.js';
 import { cellGround, cellPoint, cellRing, facing, pathPoints, regionOf, spacing } from '../world/lattice.js';
 import {
   BEND,
@@ -10,6 +10,7 @@ import {
   depositGeometry,
   factoryGeometry,
   factoryPaint,
+  footingGeometry,
   gantryGeometry,
   mouthGeometry,
   slotGeometry,
@@ -165,6 +166,7 @@ export function createFactory(world, root, relief) {
 
   const makers = {
     gantry: gantryGeometry,
+    footing: footingGeometry,
     deposit: () => depositGeometry(false),
     depositOut: () => depositGeometry(true),
     input: () => mouthGeometry(false),
@@ -267,7 +269,9 @@ export function createFactory(world, root, relief) {
       batches.get(key).matrices.push(matrix);
     }
     function legs(cell, heading, top, shade) {
-      for (let level = 0; level < top; level++) put('gantry', 1, shade, stand(cell, heading, level));
+      // One more below, into whatever hollow the ground has here.
+      for (let level = shade ? 0 : -1; level < top; level++)
+        put('gantry', 1, shade, stand(cell, heading, level));
     }
     function port(b, dock, output, shade, near) {
       const { cell, deck, inward } = dock;
@@ -305,6 +309,10 @@ export function createFactory(world, root, relief) {
       put(b.kind, b.mk, shade, matrix, live ? '' : shade ? 'still' : 'far');
       if (live) nearby.push({ id: b.id, kind: b.kind, matrix, aim: aimOf(colony, b, matrix) });
       if (raised) legs(b.cell, b.rotation, raised, shade);
+      else if (!preview) {
+        const wide = STILTS.includes(b.kind) ? 0.36 : BUILDINGS[b.kind].size / 2 - 0.08;
+        put('footing', 1, shade, matrix.clone().scale(new T.Vector3(wide, BUMPS.footing, wide)));
+      }
       if (!preview) continue;
       group.add(new T.Mesh(footprint(world, b.cells, b.colors), overlay));
     }

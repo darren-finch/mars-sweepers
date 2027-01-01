@@ -57,39 +57,10 @@
 #together button:hover {
   background: #3a1c22;
 }
-#together button[type='submit'],
-#together .worldList button.on {
+#together button[type='submit'] {
   background: #3a1c22;
   box-shadow: inset 6px 0 0 var(--rust);
   color: #fff;
-}
-#together .worldList {
-  display: grid;
-  gap: 6px;
-}
-#together .worldList:empty {
-  display: none;
-}
-#together article {
-  display: grid;
-  gap: 6px;
-}
-#together article > button.pick {
-  display: grid;
-  gap: 2px;
-  padding: 12px 14px;
-  background: #3a1c22;
-  font: inherit;
-  font-weight: 500;
-}
-#together article b {
-  font:
-    700 24px/1 'Barlow Condensed',
-    sans-serif;
-}
-#together article small {
-  display: block;
-  color: #c9b0aa;
 }
 #together .status {
   margin: 0;

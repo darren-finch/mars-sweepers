@@ -1,5 +1,13 @@
 # 16. Co-op
 
+**Changed on 31 December 2026: one kind of world.** There are no separate single-player and co-op worlds. Where the text below differs, this wins:
+
+- Any world can be opened from the pause menu's **Co-op** page. It goes to the server with everything in it, and this computer keeps a spare copy.
+- The owner can choose **Close to others** in the world list, which brings the world home to play alone, offline, with nothing lost.
+- The title screen has one list of worlds, and **Join a crew** takes an invite code.
+- Playing alone still needs no account or server. Opening a world does.
+- Story scenes belong to each player. Someone joining, leaving, being kicked or losing the connection never cuts another player's scene short. A host who is away for the flight home still gets the promotion.
+
 **Built on 29 December 2026.** Where it differs from the plan below:
 
 - The server owns the clock. Browsers send what their hands are doing, and move their own contractor at once with the same rules (`predict` in `src/sim/commands.js`). The server's answer corrects them.

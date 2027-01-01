@@ -3,6 +3,7 @@
 // and stays at the side, clear of what the player is doing.
 import { calm } from '../core/util.js';
 import { SPEECH } from '../data/audio.js';
+import { PACE } from '../data/voice.js';
 import { LOGS } from '../data/memos.js';
 import { SPEAKERS } from '../data/story.js';
 import { memoOf } from '../sim/memos.js';
@@ -32,7 +33,11 @@ export function createDialogue({ cue, speak }) {
     line = null,
     shown = 0,
     started = 0,
-    hush = null, // Cuts off whoever is talking.
+    voice = null, // Whoever is talking: how long for, and a way to cut them off.
+    voiceEnds = 0,
+    speed = SPEECH.type, // Letters a second.
+    held = false, // Nobody uses the radio during a story scene, or on the way to a world.
+    later = [], // What they wanted to say meanwhile.
     timer;
 
   function next() {
@@ -57,30 +62,32 @@ export function createDialogue({ cue, speak }) {
     node.style.animation = 'none';
     void node.offsetWidth;
     node.style.animation = '';
-    if (line.who === 'ledger') {
-      // A greeting is already a chirp of its own.
-      if (!line.greeted) cue('ledgerChirp');
-    } else if (SPEECH.voices[line.who] && !calm) hush = speak(line.who, line.text);
+    voice = speak(line, { nonsense: !calm });
+    voiceEnds = started + voice.seconds * 1000;
+    // Slow enough to keep up with the voice, and never too slow to read.
+    speed = voice.seconds
+      ? Math.min(SPEECH.type, Math.max(PACE.slowest, line.text.length / voice.seconds))
+      : SPEECH.type;
     type();
   }
   function quiet() {
-    hush?.();
-    hush = null;
+    voice?.stop();
+    voice = null;
+    voiceEnds = 0;
   }
   const typing = () => !!line && shown < line.text.length;
   function finish() {
     shown = line.text.length;
     words.textContent = line.text;
-    quiet();
+    // A recording is heard to its end. Nonsense stops with the letters.
+    if (!voice?.seconds) quiet();
     clearTimeout(timer);
-    timer = setTimeout(next, line.hold ?? readingTime(line.text));
+    const talking = voiceEnds - performance.now() + PACE.after;
+    timer = setTimeout(next, Math.max(talking, line.hold ?? readingTime(line.text)));
   }
   function type() {
     if (calm) return finish();
-    const reach = Math.min(
-      line.text.length,
-      Math.floor(((performance.now() - started) / 1000) * SPEECH.type),
-    );
+    const reach = Math.min(line.text.length, Math.floor(((performance.now() - started) / 1000) * speed));
     // Old logs are read off a page, so they tick instead of talking.
     if (line.who === 'log' && Math.floor(reach / 4) !== Math.floor(shown / 4) && line.text[reach - 1] !== ' ')
       cue('typeLog');
@@ -105,6 +112,7 @@ export function createDialogue({ cue, speak }) {
   });
 
   function say(entry) {
+    if (held) return void later.push(entry);
     queue.push({ place: 'radio', ...entry });
     if (!line) next();
   }
@@ -117,9 +125,19 @@ export function createDialogue({ cue, speak }) {
       if (!memo) return;
       say(
         type === 'memo'
-          ? { who: 'ledger', title: memo.title, text: memo.text }
+          ? { who: 'ledger', id: key, title: memo.title, text: memo.text }
           : { who: 'log', from: 'Survey log', title: memo.who, text: memo.text },
       );
+    },
+    // Keep the radio quiet, or let everyone who waited have their turn.
+    hold(on) {
+      if (on === held) return;
+      held = on;
+      if (on) later.push(...[line, ...queue].filter(entry => entry?.place === 'radio'));
+      else later.splice(0).forEach(say);
+    },
+    forget() {
+      later = [];
     },
     // Say this at once, in place of anything still waiting in the same spot.
     now(entries) {
@@ -131,7 +149,7 @@ export function createDialogue({ cue, speak }) {
     },
     // Whoever is in the middle of a line, or null.
     get speaker() {
-      return typing() ? line.who : null;
+      return line && (typing() || performance.now() < voiceEnds) ? line.who : null;
     },
     get place() {
       return line?.place;

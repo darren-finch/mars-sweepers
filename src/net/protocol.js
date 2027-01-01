@@ -4,7 +4,7 @@
 
 // Raise this when either side stops understanding the other. An old page is then
 // asked to reload instead of misreading the world.
-export const PROTOCOL = 10;
+export const PROTOCOL = 11;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();

@@ -1,6 +1,6 @@
 import { TOOLS, VEHICLES } from '../data/kit.js';
 import { STARTERS } from '../data/progression.js';
-import { equipment } from '../sim/kit.js';
+import { equipment, suitSlots } from '../sim/kit.js';
 import { rackOf } from '../sim/slots.js';
 import { createInspector } from '../render/kit-preview.js';
 import { robotCards, robotDetail } from './fleet-page.js';
@@ -133,6 +133,7 @@ export function createShop({ send, close }) {
     const { state, button } = context;
     const p = state.players[0];
     const { level } = state.colony;
+    const slots = suitSlots(state.colony);
     const cards = offers(state)
       .filter(row => row.ability)
       .map(row => {
@@ -148,12 +149,12 @@ export function createShop({ send, close }) {
           picture: kitIcon(row.key),
           locked: !owned && !!row.waits,
           ready: owned
-            ? !fitted && p.modules.length < level
+            ? !fitted && p.modules.length < slots
             : !row.waits && covers(row.cost, state.colony.hub),
           tag: fitted ? 'Fitted' : owned ? 'Yours' : price(row.cost),
         };
       });
-    const heading = `<div class="slots"><b>Suit slots: ${p.modules.length} of ${level} filled.</b><progress value="${p.modules.length}" max="${Math.max(1, level)}"></progress>
+    const heading = `<div class="slots"><b>Suit slots: ${p.modules.length} of ${slots} filled.</b><progress value="${p.modules.length}" max="${Math.max(1, slots)}"></progress>
       <span>${level < 4 ? 'Every colony level adds one.' : 'Your suit has every slot.'}</span></div>`;
     return wall(
       'suit',
@@ -162,7 +163,7 @@ export function createShop({ send, close }) {
         const { row, owned, fitted } = card;
         const html = `${about(card, fitted ? 'Fitted to your suit' : owned ? 'Not fitted' : 'Not yours yet')}<p>${controlText(row.description)}</p>`;
         if (!owned) return html + buy(card, context);
-        const full = !fitted && p.modules.length >= level;
+        const full = !fitted && p.modules.length >= slots;
         return `${html}${full ? '<p class="waits">Your slots are full. Remove a module first.</p>' : ''}${button(
           fitted ? 'Remove' : 'Fit to suit',
           { type: 'slot', module: row.ability },

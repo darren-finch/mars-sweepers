@@ -29,7 +29,7 @@ Ledger, your BCI assistant, talks you through the job. The first release is Mars
 | Technology | Every tool, vehicle, robot and building comes in Mk.1 to Mk.5, one Mk per dust tier | 03 |
 | Between levels | Smaller advancements unlock buildings and systems; the shop sells tools, vehicles and suit modules; research adds speed and efficiency. Upgrades happen at the hub. A handheld monitor tool can show stock and production from the field | 03, 13 |
 | Tools | A required tool family for every dust, four sizes per family | 04 |
-| Abilities | Two per colony level that each remove a chore (Dust tether, Ground pound, Recall, Heat aura and more); suit modules in limited slots | 04 |
+| Abilities | Two per colony level that each remove a chore (Dust tether, Ground pound, Grapple line, Heat aura and more); suit modules in limited slots | 04 |
 | Buried bases | Westgate in the basalt flats, Eastreach in the glass dunes, the Vault under the south frost cap. BCI survey ruins | 02, 01 |
 | Robots | No limit on numbers; flat costs; limited by logistics (robot docks, catchers, power, belts); no upkeep; upgraded with the colony and never before | 05 |
 | Mother Mop and Orbital sweepers | Fire dust capsules at catcher hoppers over long ranges; Orbital sweepers only at Frostline | 05 |

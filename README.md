@@ -22,7 +22,7 @@ npm install
 npm run desktop
 ```
 
-`npm run desktop` uses the co-op server on this computer. Add `-- --live` to use the live one. `npm run desktop-build` writes an installer that signs in to the live game, so set `LIVE_SITE` in `.env` to its address first. Add `-- --local` to build one for this computer only. Single-player saves stay in that app. The browser game is unchanged. If a terminal still cannot see `cargo`, the desktop scripts look in the usual Cargo folder.
+`npm run desktop` and the installer from `npm run desktop-build` both sign in to the live game, so set `LIVE_SITE` in `.env` to its address first. Add `-- --local` to either one to use the co-op server on this computer instead. Worlds you play alone are saved in that app. The browser game is unchanged. If a terminal still cannot see `cargo`, the desktop scripts look in the usual Cargo folder.
 
 ## Surveying Mars and building a factory
 
@@ -41,7 +41,7 @@ Choose a small, medium or large planet. A new Contract world opens with the stor
 - Far from Landfall, hold E at a hopper to empty every tool and your backpack. A belt carries the goods home. A storage crate takes only the tool in hand.
 - Landfall has six outside belt stations. Rust ports take goods in, blue ports send them out. Start a belt at a blue port, an orange port, the ground, the end of a belt, or the start of a belt. Goods always run towards the orange port. On the ground, the wheel or R turns it. Open ends hold cargo. Place a splitter or merger directly on a clear stretch to connect it.
 - Demolition packs the refunded materials and cargo. Anything that won’t fit stays in a package. Press F to take what fits, and come back after depositing.
-- With Jump jets fitted, hold Space to climb, steer with the move keys, and press H to hover. Ctrl uses Ground pound in midair and R uses Recall when those modules are fitted. Hold Shift when driving to lift the brushes.
+- With Jump jets fitted, hold Space to climb, steer with the move keys, and press H to hover. Ctrl uses Ground pound in midair and R fires the Grapple line when those modules are fitted. Hold Shift when driving to lift the brushes.
 - G turns the scanner on and off. It shows the survey lines and bearings to the five biomes. M or the depot map opens a globe. Drag to spin, scroll to zoom, and toggle **Regions** for cleaning progress.
 - Tap E at the coffee counter for a 90-second speed boost or at the bunk to sleep until morning. Adjust the background score under Sound → Music.
 - Sweep around large rocks to uncover lost property, then walk up to collect it. The shelf has room for 20, 40 or 80 finds depending on planet size. Chase and sweep local weather for extra salvage.
@@ -59,7 +59,9 @@ npm run server -- --guests
 npm start
 ```
 
-Open http://localhost:8000 in two windows, choose **Multiplayer**, and give each a different name. One makes a co-op world, and the invite code appears on the HUD. The other joins with that code. `--guests` skips real accounts and is only for testing here.
+Open http://localhost:8000 in two windows, and give each a different name. In one, start or continue a world, press Escape, and choose **Co-op**, then **Open for co-op** to get an invite code. In the other, choose **Join a crew** on the title screen and enter it. `--guests` skips real accounts and is only for testing here.
+
+To keep a guest's world once you use real accounts, start the server with `npm run server -- --adopt=CODE` and open the game with `npm run desktop -- --local`. The first person to sign in owns that world, and can choose **Close to others** to take it home. Then open it for co-op on the live servers.
 
 ### Friends on another computer
 
@@ -124,26 +126,26 @@ After that, every push to `main` is live about a minute later. Worlds are saved 
 
 ## Tools
 
-| Command | What it does |
-|---|---|
-| `npm test` | Grid topology, biomes, masks, movement, storms, saves, equipment, progression, construction, recovery, factory flow, stations and goals |
-| `npm run sim` | Progression timeline, unlock gaps and resource budgets |
-| `npm run autopilot` | Chromium checks laps, active frame times, memory estimates, sweeping and reloads on all sizes. Options: `-- --planet=large`, `-- --shots` (contact sheets), `-- --mobile` (emulation), `-- --headed`, `-- --offline`. Reports and images go to `tools/autopilot/out/` |
-| `npm run coop-check` | Plays co-op in Chrome windows with a slow network and a server restart. Options: `-- --players=2`, `-- --planet=2`, `-- --lag=100`, `-- --headed` |
-| `npm run look` | Photographs every building and the main places from fixed spots. Options: `-- --tag=name`, `-- --only=gallery,factory`. Pictures go to `tools/autopilot/out/look/` |
-| `npm run hands` | Photographs every tool in the player's hands |
-| `npm run skins` | Photographs every skin, front and back, the locker’s hidden ones and the name tags |
-| `npm run rocks` | Photographs a rock of every biome, in dust and half swept |
-| `npm run story` | Photographs every shot of the story scenes. Options: `-- --only=opening:3`, `-- --play=opening` |
-| `npm run weather` | Photographs a crossing storm and the five local weathers |
-| `node tools/model-sheet.js` | Photographs one set of models, such as `--set=vehicles` |
-| `npm run import-sound` | Rebuilds `media/sound/` from the recordings in `assets/`. Needs [ffmpeg](https://ffmpeg.org). Only needed after changing `tools/sound-manifest.js` |
-| `npm run listen` | Plays the game in Chrome and measures how loud each moment is |
-| `npm run desktop` | Opens the game in a Windows Tauri window |
-| `npm run desktop-build` | Builds the Windows installer |
-| `npm run icon` | Photographs the globe and makes the app icons from it. `-- --try` only shows a few views |
-| `npm run emails` | Writes the account emails and a preview. `-- --apply` sends them to Supabase |
-| `npm run format` | Formats the code with Prettier |
+| Command                     | What it does                                                                                                                                                                                                                                                          |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm test`                  | Grid topology, biomes, masks, movement, storms, saves, equipment, progression, construction, recovery, factory flow, stations and goals                                                                                                                               |
+| `npm run sim`               | Progression timeline, unlock gaps and resource budgets                                                                                                                                                                                                                |
+| `npm run autopilot`         | Chromium checks laps, active frame times, memory estimates, sweeping and reloads on all sizes. Options: `-- --planet=large`, `-- --shots` (contact sheets), `-- --mobile` (emulation), `-- --headed`, `-- --offline`. Reports and images go to `tools/autopilot/out/` |
+| `npm run coop-check`        | Plays co-op in Chrome windows with a slow network and a server restart. Options: `-- --players=2`, `-- --planet=2`, `-- --lag=100`, `-- --headed`                                                                                                                     |
+| `npm run look`              | Photographs every building and the main places from fixed spots. Options: `-- --tag=name`, `-- --only=gallery,factory`. Pictures go to `tools/autopilot/out/look/`                                                                                                    |
+| `npm run hands`             | Photographs every tool in the player's hands                                                                                                                                                                                                                          |
+| `npm run skins`             | Photographs every skin, front and back, the locker’s hidden ones and the name tags                                                                                                                                                                                    |
+| `npm run rocks`             | Photographs a rock of every biome, in dust and half swept                                                                                                                                                                                                             |
+| `npm run story`             | Photographs every shot of the story scenes. Options: `-- --only=opening:3`, `-- --play=opening`                                                                                                                                                                       |
+| `npm run weather`           | Photographs a crossing storm and the five local weathers                                                                                                                                                                                                              |
+| `node tools/model-sheet.js` | Photographs one set of models, such as `--set=vehicles`                                                                                                                                                                                                               |
+| `npm run import-sound`      | Rebuilds `media/sound/` from the recordings in `assets/`. Needs [ffmpeg](https://ffmpeg.org). Only needed after changing `tools/sound-manifest.js`                                                                                                                    |
+| `npm run listen`            | Plays the game in Chrome and measures how loud each moment is                                                                                                                                                                                                         |
+| `npm run desktop`           | Opens the game in a Windows Tauri window                                                                                                                                                                                                                              |
+| `npm run desktop-build`     | Builds the Windows installer                                                                                                                                                                                                                                          |
+| `npm run icon`              | Photographs the globe and makes the app icons from it. `-- --try` only shows a few views                                                                                                                                                                              |
+| `npm run emails`            | Writes the account emails and a preview. `-- --apply` sends them to Supabase                                                                                                                                                                                          |
+| `npm run format`            | Formats the code with Prettier                                                                                                                                                                                                                                        |
 
 Before the first autopilot run, install the test browser once:
 
@@ -153,25 +155,25 @@ npx playwright install chromium
 
 ## Project layout
 
-| Path | What it holds |
-|---|---|
-| `index.html`, `styles.css` | The page and its styles |
-| `src/main.js` | Page loop, worker messages, autosaving and the `window.marsSweepers` test hook |
-| `src/data/` | Planet, biome, equipment, recipes, progression, movement, weather, scenery and UI settings |
-| `src/world/` | Seeded generation, Goldberg grid, the 1 m build lattice and shared surface math |
-| `src/render/` | Camera-relative terrain, dust, sky, models, depot and orbit |
-| `src/sim/` | Worker, fixed ticks, player commands, brushes and storms |
-| `src/ui/` | Controls, HUD, goals, milestones, station and building panels, scanner, title, pause menu, settings and sound |
-| `media/` | Recorded sounds that the game loads |
-| `src/save/` | Packing worlds, versioned IndexedDB storage and migration checks |
-| `src/net/` | Accounts, the co-op connection and its message format |
-| `server/` | The co-op server: rooms, saved worlds, sign-in checks and player profiles |
-| `infra/` | Terraform for the live machine, the scripts that run on it, and the profiles table |
-| `tests/` | Node unit tests |
-| `src-tauri/` | Windows Tauri shell. The game itself stays in `src/` |
-| `tools/` | Static server, balance simulator, autopilot, desktop wrap |
-| `plan/` | Design and build plan |
-| `legacy/` | The previous single-file build, kept for comparison |
+| Path                       | What it holds                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `index.html`, `styles.css` | The page and its styles                                                                                       |
+| `src/main.js`              | Page loop, worker messages, autosaving and the `window.marsSweepers` test hook                                |
+| `src/data/`                | Planet, biome, equipment, recipes, progression, movement, weather, scenery and UI settings                    |
+| `src/world/`               | Seeded generation, Goldberg grid, the 1 m build lattice and shared surface math                               |
+| `src/render/`              | Camera-relative terrain, dust, sky, models, depot and orbit                                                   |
+| `src/sim/`                 | Worker, fixed ticks, player commands, brushes and storms                                                      |
+| `src/ui/`                  | Controls, HUD, goals, milestones, station and building panels, scanner, title, pause menu, settings and sound |
+| `media/`                   | Recorded sounds and voices the game loads                                                                           |
+| `src/save/`                | Packing worlds, versioned IndexedDB storage and migration checks                                              |
+| `src/net/`                 | Accounts, the co-op connection and its message format                                                         |
+| `server/`                  | The co-op server: rooms, saved worlds, sign-in checks and player profiles                                     |
+| `infra/`                   | Terraform for the live machine, the scripts that run on it, and the profiles table                            |
+| `tests/`                   | Node unit tests                                                                                               |
+| `src-tauri/`               | Windows Tauri shell. The game itself stays in `src/`                                                          |
+| `tools/`                   | Static server, balance simulator, autopilot, desktop wrap                                                     |
+| `plan/`                    | Design and build plan                                                                                         |
+| `legacy/`                  | The previous single-file build, kept for comparison                                                           |
 
 To hear every recorded sound, run `npm start` and open http://localhost:8000/tools/audition.html.
 

@@ -54,24 +54,47 @@ function totals({ colony }, player) {
 // Things that only count when they are done without a break.
 const freshStreaks = ticks => ({ quiet: ticks, night: null, back: null, hose: 0, belt: null, sky: null });
 
+const newCareer = ticks => ({
+  ticks: 0,
+  kg: 0,
+  regions: 0,
+  weather: 0,
+  dusts: [],
+  senior: 0,
+  earned: [],
+  mystery: {},
+  caught: {}, // When each biome's weather was last caught.
+  streaks: freshStreaks(ticks),
+  at: ticks,
+});
+
+/* A world keeps two sets of careers: what was done alone, and what was done with a crew.
+   Each is reported to the account by itself, so nothing is ever counted twice. */
+
+// The world moves to a co-op server. Only what happens there counts as co-op. How far
+// its owner had come with a mystery carries over, because the account keeps the best one.
+export function careersTogether(colony, owner) {
+  const mine = Object.hasOwn(colony.careers ?? {}, owner) ? colony.careers[owner] : null;
+  colony.careersAlone = colony.careers ?? {};
+  colony.careers = {};
+  if (mine) colony.careers[owner] = { ...newCareer(colony.ticks), mystery: { ...mine.mystery } };
+}
+
+// And back again. The server has already reported what was done together.
+export function careersAlone(colony) {
+  const crew = colony.careers ?? {};
+  colony.careers = colony.careersAlone ?? {};
+  delete colony.careersAlone;
+  for (const [account, career] of Object.entries(colony.careers))
+    for (const [key, n] of Object.entries(crew[account]?.mystery ?? {}))
+      career.mystery[key] = Math.max(career.mystery[key] || 0, n);
+}
+
 export function startCareer(state, player) {
   const { colony } = state;
   if (!player.account || offRecord(colony)) return;
   const careers = (colony.careers ??= {});
-  if (!careerOf(state, player.account))
-    careers[player.account] = {
-      ticks: 0,
-      kg: 0,
-      regions: 0,
-      weather: 0,
-      dusts: [],
-      senior: 0,
-      earned: [],
-      mystery: {},
-      caught: {}, // When each biome's weather was last caught.
-      streaks: freshStreaks(colony.ticks),
-      at: colony.ticks,
-    };
+  if (!careerOf(state, player.account)) careers[player.account] = newCareer(colony.ticks);
   const career = careers[player.account];
   // Loading a save is no break. Being away while the world carried on is.
   if (colony.ticks - career.at > hz) career.streaks = freshStreaks(colony.ticks);

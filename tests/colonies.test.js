@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BASE, BASE_STATIONS, BASES, HOMEBOUND } from '../src/data/colonies.js';
-import { HAMMER, VEHICLES } from '../src/data/kit.js';
+import { HAMMER, KIT, VEHICLES } from '../src/data/kit.js';
 import { LANDING } from '../src/data/landing.js';
 import { LOGS, MEMOS } from '../src/data/memos.js';
 import { ADVANCEMENTS } from '../src/data/progression.js';
@@ -236,20 +236,6 @@ test('pods run between bases and pads, take 20 to 40 seconds and predict the sam
   assert.throws(() => act(s, { type: 'ride', id: 1, to: stops[0].id }), /no power/);
 });
 
-test('recall goes to any stop, but only with the module', () => {
-  const s = setup();
-  const [player] = s.players;
-  restore(s, 2);
-  const stop = stopsOf(s.world, s.colony)[1];
-  stand(s, [0, 0, -1]);
-  assert.throws(() => act(s, { type: 'recall', id: 1, to: stop.id }), /module/);
-  player.abilities.push('recall');
-  player.modules.push('recall');
-  act(s, { type: 'recall', id: 1, to: stop.id });
-  assert.equal(stopNear(s, player).name, 'Eastreach');
-  assert.throws(() => act(s, { type: 'recall', id: 1, to: 1 }), /Recharging/);
-});
-
 test('six new vehicles drive, and the crab and the skimmer ignore rocks', () => {
   const s = setup();
   const [player] = s.players;
@@ -420,12 +406,12 @@ test('the Earth rocket stands on clear ground by Landfall and flies once Mars is
   s.events.length = 0;
   act(s, { id: 1, type: 'flyHome' });
   assert.equal(colony.promoted.by, 1);
-  assert.deepEqual(s.events.at(-1), { type: 'flight', first: true, all: true });
+  assert.deepEqual(s.events.at(-1), { type: 'flight', first: true, lead: 1, all: true });
   // Asking again only replays the story, and only for whoever asked.
   const { promoted } = colony;
   act(s, { id: 1, type: 'flyHome' });
   assert.equal(colony.promoted, promoted);
-  assert.deepEqual(s.events.at(-1), { type: 'flight', first: false, player: 1 });
+  assert.deepEqual(s.events.at(-1), { type: 'flight', first: false, lead: 1, player: 1 });
   const back = begin(...reopen(await restoreState(await compress(snapshotState(s)))));
   assert.deepEqual(back.colony.promoted, promoted);
   assert.equal(back.colony.buildings.filter(b => b.kind === 'earth').length, 1);
@@ -496,7 +482,7 @@ test('looking for a base is a goal with a distance, a direction and progress', (
     .filter(row => !row.base)
     .map(row => row.key);
   player.owned = Array.from({ length: 26 }, (_, i) => i);
-  player.abilities = ['tether', 'jets', 'pound', 'drone', 'recall', 'aura'];
+  player.abilities = [...KIT.modules];
   player.modules = ['tether', 'jets'];
   player.goal = null;
   const goal = goalView(s, player);

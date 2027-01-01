@@ -2,10 +2,10 @@
   width: min(940px, 96vw);
   height: min(720px, 94dvh);
   padding: 0;
-  color: var(--ink);
-  background: #faf6f3;
+  color: var(--text);
+  background: var(--panel);
   border: 0;
-  border-radius: 16px;
+  border-radius: 0;
   box-shadow: 0 14px 70px #2b121680;
   overflow: hidden;
   font-variant-numeric: tabular-nums;
@@ -40,7 +40,7 @@
 }
 .station nav {
   padding: 8px 14px;
-  background: white;
+  background: var(--row);
   overflow-x: auto;
 }
 .station button {
@@ -48,18 +48,18 @@
 }
 .station header button,
 .station nav button {
-  color: var(--ink);
-  background: white;
+  color: var(--text);
+  background: var(--row);
 }
 .station nav button {
   flex: 1 0 auto;
 }
 .station nav button:hover {
-  background: #f4efe9;
+  background: var(--row);
 }
 .station nav button[aria-pressed='true'] {
   color: white;
-  background: var(--blue);
+  background: var(--rust);
 }
 .station section {
   overflow: auto;
@@ -68,14 +68,14 @@
   outline: none;
 }
 .station p {
-  color: var(--soft);
+  color: var(--quiet);
   margin: 5px 0;
 }
 .station article,
 .station .stock div {
-  background: white;
-  border-radius: 10px;
-  border: 1px solid var(--line);
+  background: var(--row);
+  border-radius: 0;
+  border: 1px solid var(--rule);
   padding: 14px 16px;
   margin: 9px 0;
 }
@@ -86,13 +86,13 @@
   font-size: 14px;
   font-weight: 600;
   padding: 3px 8px;
-  background: #f4efe9;
-  color: var(--rust);
-  border-radius: 5px;
+  background: var(--row);
+  color: var(--note);
+  border-radius: 0;
 }
 .station progress {
   width: 100%;
-  accent-color: var(--blue);
+  accent-color: var(--rust);
 }
 .station .stock {
   display: grid;
@@ -135,13 +135,13 @@
 }
 .station small {
   display: block;
-  color: var(--soft);
+  color: var(--quiet);
 }
 .station .up {
-  color: #12547c;
+  color: var(--sky);
 }
 .station .down {
-  color: #983c1b;
+  color: var(--note);
 }
 
 /* Progress toward a price */
@@ -157,11 +157,11 @@
   grid-template-columns: 24px 1fr auto;
   align-items: center;
   gap: 0 7px;
-  color: #983c1b;
+  color: var(--note);
   font-weight: 600;
 }
 .needs .met {
-  color: #12547c;
+  color: var(--sky);
 }
 .needs :is(svg, img) {
   width: 24px;
@@ -170,7 +170,7 @@
   grid-column: 1 / -1;
 }
 .station .waits {
-  color: #983c1b;
+  color: var(--note);
   font-weight: 600;
 }
 
@@ -212,10 +212,10 @@
   height: 138px;
   padding: 0;
   overflow: hidden;
-  border: 2px solid #dcc7bf;
-  border-radius: 10px;
-  background: #efe2dc;
-  color: var(--ink);
+  border: 2px solid var(--raise);
+  border-radius: 0;
+  background: var(--stage);
+  color: var(--text);
 }
 .wall button > svg,
 .wall button > img {
@@ -243,31 +243,31 @@
   opacity: 0.45;
 }
 .wall .locked > b {
-  background: #8d7a78;
+  background: #4a3337;
 }
 .station .wall [aria-pressed='true'] {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 2px var(--blue);
+  border-color: var(--rust);
+  box-shadow: 0 0 0 2px var(--rust);
 }
 .wall [aria-pressed='true'] > b {
-  background: var(--blue);
+  background: var(--rust);
 }
 .shop aside {
   display: grid;
   align-content: start;
   gap: 8px;
   padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--row);
   overflow-y: auto;
 }
 .shop .inspect {
   display: grid;
   grid-template-rows: 1fr auto;
   height: 220px;
-  border-radius: 10px;
-  background: #efe2dc;
+  border-radius: 0;
+  background: var(--stage);
   overflow: hidden;
 }
 .shop .inspect canvas {
@@ -283,7 +283,7 @@
 .shop .inspect p {
   margin: 0;
   padding: 4px 8px 8px;
-  color: #6b4a46;
+  color: var(--note);
   font-size: 13px;
   text-align: center;
 }
@@ -307,8 +307,8 @@
   display: flex;
   justify-content: space-between;
   padding: 5px 10px;
-  border-radius: 6px;
-  background: #f4efe9;
+  border-radius: 0;
+  background: var(--row);
 }
 .shop .facts dd {
   margin: 0;
@@ -316,11 +316,11 @@
 }
 .shop .facts i {
   margin-left: 7px;
-  color: #983c1b;
+  color: var(--note);
   font-style: normal;
 }
 .shop .facts .up {
-  color: #12547c;
+  color: var(--sky);
 }
 .station .big {
   min-height: 52px;
@@ -342,8 +342,8 @@
   display: grid;
   gap: 3px;
   padding: 9px 11px;
-  border-radius: 8px;
-  background: #f4efe9;
+  border-radius: 0;
+  background: var(--row);
 }
 .shop .docks button {
   margin-top: 4px;
@@ -368,8 +368,8 @@
 }
 .station footer {
   padding: 8px 20px;
-  background: white;
-  color: var(--rust);
+  background: var(--row);
+  color: var(--note);
 }
 .station footer:empty {
   display: none;

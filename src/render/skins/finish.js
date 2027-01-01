@@ -9,8 +9,11 @@ const FINISH = {
 };
 const made = new Map();
 
+// A new material of this finish, for a skin that changes it further.
+export const finished = finish => Object.assign(paintedMaterial(0), FINISH[finish]);
+
 function materialFor(finish) {
-  if (!made.has(finish)) made.set(finish, Object.assign(paintedMaterial(0), FINISH[finish]));
+  if (!made.has(finish)) made.set(finish, finished(finish));
   return made.get(finish);
 }
 

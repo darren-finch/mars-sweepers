@@ -14,15 +14,15 @@ import { createObserver } from '../src/sim/snapshot.js';
 // to the room, and jumping to a survey point is a testing tool.
 const COMMANDS = new Set(
   (
-    'brew bed ride recall slot drive store take select equip unequip moveItem pack drop pickUp upgradeBag ' +
+    'brew bed ride slot drive store take select equip unequip moveItem pack drop pickUp upgradeBag ' +
     'advance research upgradeKit project pauseItem recallVehicle ' +
     'build route remove move copy paste configure upgrade link ' +
-    'buyRobot upgradeFleet fleetAuto moveCrew paint flyHome seen heard'
+    'buyRobot upgradeFleet fleetAuto moveCrew paint flyHome home seen heard'
   ).split(' '),
 );
 
 const number = (value, limit) => (Number.isFinite(value) ? Math.max(-limit, Math.min(limit, value)) : 0);
-const HELD = ['jump', 'holdJump', 'hover', 'pound', 'recall', 'interact', 'sweep', 'run'];
+const HELD = ['jump', 'holdJump', 'hover', 'pound', 'grapple', 'interact', 'sweep', 'run'];
 
 // Nothing from a browser reaches the simulation without passing through here.
 function cleanInput(raw) {
@@ -49,10 +49,13 @@ function seen(client, owner) {
     altitude: player.altitude,
     burning: !!player.burning,
     jets: !!player.modules?.includes('jets'),
+    reel: player.reel,
+    shadow: !!player.modules?.includes('shadow'),
     tool: player.tool,
     suit: player.suit,
     skin: player.skin,
     dev: player.dev,
+    away: !!client.away,
     vehicle: player.vehicle,
     vehicleKind: player.vehicleKind,
     sweeping: !!turn?.sweep && player.tool != null && !!TOOLS[player.tool].tank,
@@ -64,12 +67,13 @@ export class Room {
   // desk(player, type, args) resolves when an account request is done. It answers later
   // than everything else here, because profiles live somewhere else.
   // left(player) is told just before somebody goes, for any reason.
-  constructor(code, state, { absent = [], name, owner, bans = [], desk, left } = {}) {
+  constructor(code, state, { absent = [], name, owner, bans = [], desk, left, place } = {}) {
     this.code = code;
     this.state = state;
     this.name = name;
     this.owner = owner;
     this.bans = bans;
+    this.place = place; // For a world that was played alone first. See mergeRecord.
     this.absent = absent;
     this.desk = desk;
     this.left = left;
@@ -127,12 +131,15 @@ export class Room {
     this.broadcast();
 
     const { state } = this;
-    const index = this.absent.findIndex(p => p.account === account);
+    let index = this.absent.findIndex(p => p.account === account);
+    // A test server on someone's own computer knows people by name only. When such a world
+    // moves to real accounts, the first crew member with that name gets their contractor back.
+    if (index < 0) index = this.absent.findIndex(p => p.account === `guest:${name.toLowerCase()}`);
     const player =
       index >= 0
         ? this.absent.splice(index, 1)[0]
         : { id: 1 + Math.max(0, ...this.everyone.map(p => p.id)), account };
-    Object.assign(player, { name, skin, dev: !!developer });
+    Object.assign(player, { account, name, skin, dev: !!developer });
     enlist(state, player);
     const client = {
       player,
@@ -194,9 +201,15 @@ export class Room {
     return [...this.clients.values()].find(client => client.player.account === account);
   }
 
+  // The host, if they are here. The story of the promotion is theirs.
+  get lead() {
+    return this.clientOf(this.owner)?.player.id;
+  }
+
   // What only the server knows about somebody's time here.
   company(account) {
-    return { coop: true, host: account === this.owner, crew: this.crews.get(account) ?? 0 };
+    const { place } = this;
+    return { coop: true, host: account === this.owner, crew: this.crews.get(account) ?? 0, place };
   }
 
   // Shows a changed profile to everyone on the next beat.
@@ -258,8 +271,10 @@ export class Room {
     this.leave(other);
   }
 
-  queueInput(client, { steps, watch }) {
+  queueInput(client, { steps, watch, away }) {
     if (!Array.isArray(steps)) return;
+    // Watching a story scene. The others don't see them standing about meanwhile.
+    client.away = away === true;
     client.watch = Number.isInteger(watch) || watch === 'achievements' ? watch : undefined;
     for (const { seq, ticks, input } of steps.slice(0, COOP.maxQueue)) {
       if (!Number.isInteger(seq) || seq <= (client.queue.at(-1)?.seq ?? client.ack.seq)) continue;
@@ -298,7 +313,8 @@ export class Room {
       if (type === 'kick' || type === 'ban' || type === 'unban') this.moderate(client, type, args);
       else {
         if (!COMMANDS.has(type)) throw new Error('That is not something a contractor can do.');
-        act(this.state, { ...args, type, id: client.player.id });
+        const { lead } = this;
+        act(this.state, { ...args, type, id: client.player.id, ...(type === 'flyHome' && { lead }) });
       }
     } catch (failure) {
       error = this.explain(type, failure);

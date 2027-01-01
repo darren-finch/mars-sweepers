@@ -1,6 +1,7 @@
 import { neighbours, regionAt } from './grid.js';
 import { LANDING } from '../data/landing.js';
 import { DEPOT } from '../data/scenery.js';
+import { dip } from './bumps.js';
 import { coverOf } from './cover.js';
 import { dustDepth } from './drifts.js';
 
@@ -105,7 +106,7 @@ export function maskPoints(world, id) {
 }
 
 // Intersect a radial line with a triangle of the dual fan. Returns the height of
-// the bare ground and the brush cell on top of it.
+// the region's flat facet and the brush cell on top of it.
 function groundUnder(world, id, p) {
   const o = centre(world, id),
     poly = corners(world, id);
@@ -135,14 +136,26 @@ function groundUnder(world, id, p) {
   return { value, cell };
 }
 
-export const bareHeight = (world, id, p) => groundUnder(world, id, p).value;
+// The flat of a region, which buildings are set on, and the ground that is cut into it.
+export const levelHeight = (world, id, p) => groundUnder(world, id, p).value;
+export const bareHeight = (world, id, p) => levelHeight(world, id, p) - dip(world, id, unit(p));
+
+// How much of its dust one brush cell still has, from 0 to 1.
+function shareOf(world, id, cell) {
+  const mask = world.masks?.get(id);
+  if (mask) return mask[cell] / 255;
+  const share = world.remaining[id] / 65535;
+  return share && coverOf(world, id)?.covered[cell] ? 0 : share;
+}
+export const dustShare = (world, id, p) =>
+  world.remaining[id] ? shareOf(world, id, groundUnder(world, id, p).cell) : 0;
 
 export function heightAt(world, id, p) {
   const { value, cell } = groundUnder(world, id, p);
-  const mask = world.masks?.get(id);
-  let share = mask ? mask[cell] / 255 : world.remaining[id] / 65535;
-  if (share && !mask && coverOf(world, id)?.covered[cell]) share = 0;
-  return share ? value + share * dustDepth(world, id, unit(p)) : value;
+  const up = unit(p);
+  const ground = value - dip(world, id, up);
+  const share = shareOf(world, id, cell);
+  return share ? ground + share * dustDepth(world, id, up) : ground;
 }
 
 // What feet, wheels and loose cargo stand on: the dust, or Landfall's flat deck, which

@@ -7,8 +7,12 @@ import { CLOTHES } from './clothes.js';
 import { polished } from './finish.js';
 import { HATS } from './hats.js';
 import { Motion } from './motion.js';
+import { MOVING } from './moving.js';
+import { textured } from './textures.js';
 
-const PARTS = { ...HATS, ...CLOTHES };
+const PARTS = { ...HATS, ...CLOTHES, ...MOVING };
+// Seconds into the loop. Pictures, and players who asked for less motion, see this moment.
+const STILL = 1.2;
 // How far each joint is above the ground, for colours that run up the whole suit.
 const HEIGHT = {
   hips: 0.86,
@@ -87,7 +91,8 @@ export function dressing({ jets = false, secret = false } = {}) {
         for (const name of Object.keys(paints))
           if (!kept.includes(name === 'boot' ? 'boots' : name)) paints[name] = SECRET[name];
       }
-      return { ...paints, grey: !inColour(joint), jets, chest: look.chest !== false || !!shows };
+      const has = name => look[name] !== false || !!shows;
+      return { ...paints, grey: !inColour(joint), jets, chest: has('chest'), crown: has('crown') };
     },
     form(joint, { suit, boot }) {
       if (!look.patterns || !inColour(joint)) return new Form();
@@ -110,8 +115,18 @@ export function dressing({ jets = false, secret = false } = {}) {
     },
     finish(figure) {
       if (!secret) polished(figure, look.finish);
-      const tick = motion.ticker();
-      if (tick) figure.tick = tick;
+      const move = motion.ticker();
+      if (!move && !look.texture) return figure;
+      motion.settle();
+      const paint = look.texture && textured(figure, look.texture, look.finish, inColour);
+      // `time` runs the loop. `clock` is for what has weight, and never waits for the server.
+      const tick = (time, clock = time) => {
+        move?.(time, clock);
+        paint?.(time);
+      };
+      tick(STILL);
+      // A secret keeps still, so that it gives nothing else away.
+      if (!secret) figure.tick = tick;
       return figure;
     },
   };

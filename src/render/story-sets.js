@@ -601,7 +601,16 @@ export function bossOfficeSet() {
       'navy',
     ),
   );
-  poster(g, [3.98, 3.2, 1.95], [0.95, 1.25], -TAU / 4, 'MARS', 'Somebody has to.', 'mars', 'navy');
+  poster(
+    g,
+    [3.98, 3.2, 1.95],
+    [0.95, 1.25],
+    -TAU / 4,
+    'BCI OFF-WORLD',
+    'Still hiring anyone.',
+    'mars',
+    'navy',
+  );
   g.box('darkwood', [3.6, 5.6, 0.95], [0.7, 1.5, 1.9], 0.02);
   for (let k = 0; k < 3; k++) {
     g.box('dark', [3.28, 5.6, 0.45 + k * 0.55], [0.1, 1.36, 0.46], 0);

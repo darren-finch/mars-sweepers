@@ -2,12 +2,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BUILDINGS, buildCost, goods, ITEMS, RECIPES, ROOFS, isFixed } from '../src/data/factory.js';
 import { TOOLS, VEHICLES } from '../src/data/kit.js';
-import { ACTIONS, pickSplash, SPLASHES } from '../src/data/interface.js';
+import { ACTIONS, BUILD_KEYS, pickSplash, SPLASHES } from '../src/data/interface.js';
 import { BIOMES, PLANETS } from '../src/data/planet.js';
 import { ORBIT, SCENERY } from '../src/data/scenery.js';
 
 test('ground pound defaults to Ctrl', () => {
   assert.equal(ACTIONS.find(action => action.id === 'pound').key, 'ControlLeft');
+});
+
+test('no two actions on foot start on the same key, and the camera key is free while building', () => {
+  const keys = ACTIONS.map(action => action.key);
+  assert.equal(new Set(keys).size, keys.length);
+  const camera = ACTIONS.find(action => action.id === 'camera').key;
+  assert.ok(!Object.values(BUILD_KEYS).includes(camera));
 });
 
 test('the title screen has a pile of splash jokes and never repeats the last one', () => {
@@ -98,6 +105,5 @@ test('every building except a belt has a height a contractor can stand on', () =
 });
 
 test('every vehicle has a height a contractor can stand on', () => {
-  for (const [kind, car] of Object.entries(VEHICLES))
-    assert.ok(car.roof > 0, `${kind} has no stand height`);
+  for (const [kind, car] of Object.entries(VEHICLES)) assert.ok(car.roof > 0, `${kind} has no stand height`);
 });

@@ -243,6 +243,13 @@ export const MEMOS = [
   ),
   memo(
     'has',
+    'packer',
+    1,
+    'Packing arm',
+    'A third arm that only packs. It has already asked me about its break. I like it more than you.',
+  ),
+  memo(
+    'has',
     'solar',
     1,
     'Solar power',
@@ -464,6 +471,13 @@ export const MEMOS = [
     'Tidy drone',
     'It follows you about, finishing what you started. Try not to take it personally.',
   ),
+  memo(
+    'has',
+    'skates',
+    1,
+    'Dust skates',
+    'You go faster where it is clean. This is the first incentive scheme here that has ever worked.',
+  ),
   memo('has', 'crusher', 1, 'Crusher vac', 'The rocks have filed a complaint. It was brief and gravelly.'),
   memo(
     'phase',
@@ -597,17 +611,31 @@ export const MEMOS = [
   ),
   memo(
     'has',
-    'recall',
+    'grapple',
     1,
-    'Recall',
-    'You can now return to a base instantly. Commuting is officially dead. I sent flowers.',
+    'Grapple line',
+    'It holds rocks, ruins and buildings. It also holds me, so please check what you are aiming at.',
   ),
   memo(
     'mine',
-    'recalls',
+    'grapples',
     10,
-    'Recall log',
-    'Ten recalls. On paper you have been in two places at once. I have paid neither of you.',
+    'Rope log',
+    'Ten times over the furniture on a string. The insurer has asked whether you are a cat.',
+  ),
+  memo(
+    'has',
+    'shadow',
+    1,
+    'Shadow shift',
+    'There are two of you now. Payroll can only see one. I recommend you do not raise it.',
+  ),
+  memo(
+    'has',
+    'coat',
+    1,
+    'Storm coat',
+    'You are now dressed for the weather. The weather was told, and is coming anyway.',
   ),
   memo('phase', null, 10, 'Melt test', 'The melt test passed. The ice is now wet, as designed.'),
   memo(
@@ -682,6 +710,20 @@ export const MEMOS = [
     1,
     'Heat aura',
     'Dust now melts away as you approach. I know somebody in accounts like that.',
+  ),
+  memo(
+    'has',
+    'domino',
+    1,
+    'Domino',
+    'Finish one region and the next one flinches. Management has always wanted to be you.',
+  ),
+  memo(
+    'has',
+    'overtime',
+    1,
+    'Overtime',
+    'Work without stopping and you go twice as fast. There is no extra pay. It is named after the feeling.',
   ),
   memo(
     'has',
@@ -831,7 +873,7 @@ export const MEMOS = [
     'earthRocket',
     1,
     'Ride home',
-    'The Earth rocket is standing outside Landfall. It flies home, not to Venus. Clean the planet, then we can collect that promotion.',
+    'The Earth rocket is standing outside Landfall. Clean the planet, then go home and collect that promotion. I have packed your broom.',
   ),
   memo(
     'share',
@@ -846,6 +888,24 @@ export const MEMOS = [
     1,
     'Super Senior Janitor',
     'I have updated the name plate on your locker. You do not have a locker. I have updated the paperwork for the locker.',
+  ),
+];
+
+// No longer sent. A colony that was sent one can still read it in its records.
+export const RETIRED = [
+  memo(
+    'has',
+    'recall',
+    1,
+    'Recall',
+    'You can now return to a base instantly. Commuting is officially dead. I sent flowers.',
+  ),
+  memo(
+    'mine',
+    'recalls',
+    10,
+    'Recall log',
+    'Ten recalls. On paper you have been in two places at once. I have paid neither of you.',
   ),
 ];
 

@@ -212,6 +212,25 @@ export const FEEDS = {
   walk: 4, // Metres before the fade is worked out again.
 };
 
+// The small shape of the ground, in metres: how wide each kind of hollow is and how deep.
+export const BUMPS = {
+  wide: 6.5,
+  wideDepth: 0.55,
+  scoop: 2.7,
+  scoopDepth: 0.34,
+  grit: 0.9,
+  gritDepth: 0.13,
+  // Level ground: Landfall's yard, the outer bases, and how soon the bumps begin beyond.
+  yard: 31,
+  site: 24,
+  ease: 3.5,
+  // Seen from the ground they flatten out between these distances.
+  near: 34,
+  far: 45,
+  // Under a building or a belt post, a footing reaches down this far.
+  footing: 1.1,
+};
+
 // Detailed dust around the player. Distances in metres.
 export const DUST = {
   range: 52,

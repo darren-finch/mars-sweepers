@@ -27,7 +27,7 @@ export function createCinema({ dialogue, cue, onEnd }) {
       shade.style.opacity = level;
     },
     cue,
-    say: id => dialogue.now([{ ...LINES[id], place: 'scene' }]),
+    say: id => dialogue.now([{ ...LINES[id], id, place: 'scene' }]),
     credits() {
       roll = performance.now();
       cue('founding');
@@ -115,6 +115,11 @@ export function createCinema({ dialogue, cue, onEnd }) {
       skip.blur();
     },
     stop: () => story?.stop(),
+    // Ends it without doing what should have come after.
+    cancel() {
+      after = null;
+      story?.stop();
+    },
     update() {
       if (!story) return false;
       const now = performance.now();

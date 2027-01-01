@@ -1,5 +1,6 @@
 // Title-screen settings use the left menu panel. Pause in a world keeps the card.
 import { ACTIONS, SETTINGS } from '../data/interface.js';
+import { canFullscreen, setFullscreen } from './fullscreen.js';
 import { bind, change, keyName, onSettings, restore, settings } from './settings.js';
 
 const get = id => document.getElementById(id);
@@ -10,11 +11,6 @@ function element(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);
   return node;
-}
-
-function setFullscreen(on) {
-  const request = on ? document.documentElement.requestFullscreen?.() : document.exitFullscreen?.();
-  request?.catch(() => {});
 }
 
 export function createTitleSettings() {
@@ -109,7 +105,7 @@ export function createTitleSettings() {
       return;
     }
     for (const field of SETTINGS.find(p => p.page === name).fields) {
-      if (field.id === 'fullscreen' && !document.fullscreenEnabled) continue;
+      if (field.id === 'fullscreen' && !canFullscreen()) continue;
       const [row, show] = settingRow(field);
       body.append(row);
       shows.push(show);

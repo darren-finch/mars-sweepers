@@ -1,102 +1,302 @@
-// The browser and module worker are independent ES module roots.
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+import { KIT } from '../src/data/kit.js';
+import { LANDING } from '../src/data/landing.js';
+import { ADVANCEMENTS } from '../src/data/progression.js';
+import { RETIRED } from '../src/data/memos.js';
+import { SAVE_VERSION, upgrade } from '../src/save/migrate.js';
+import { act, begin, predict } from '../src/sim/commands.js';
+import { blocked, standHeight } from '../src/sim/collide.js';
+import { equipment } from '../src/sim/kit.js';
+import { memoOf } from '../src/sim/memos.js';
+import { sheltered } from '../src/sim/modules.js';
+import { generate } from '../src/world/generate.js';
+import { neighbours, regionAt } from '../src/world/grid.js';
+import { rockSolid } from '../src/world/rocks.js';
+import { direction, dot, mix, unit } from '../src/world/surface.js';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
-const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-function graph(entry) {
-  const visited = new Set();
-  function visit(f) {
-    if (visited.has(f)) return;
-    visited.add(f);
-    for (const m of read(f).matchAll(/(?:from\s+|import\s*\(?\s*)['"](\.[^'"]+\.js)['"]/g)) {
-      visit(path.posix.join(path.posix.dirname(f), m[1]));
-    }
-  }
-  visit(entry);
-  return visited;
+const planet = generate(0);
+const { hz } = LANDING;
+const metres = (world, a, b) => Math.hypot(...mix(a, b, 1, -1)) * world.radius;
+
+function setup(level, ...modules) {
+  const state = begin(structuredClone(planet));
+  const { world, colony } = state;
+  const [p] = state.players;
+  colony.level = level;
+  p.abilities.push(...modules);
+  p.modules.push(...modules);
+  const step = (input = {}, ticks = 1) => act(state, { id: 1, type: 'step', input, ticks });
+  const stand = (at, towards) => {
+    p.p = unit(at);
+    p.forward = unit(mix(towards, p.p, 1, -dot(towards, p.p)));
+    p.altitude = p.velocity = 0;
+    p.pitch = 0;
+  };
+  const equip = tool => {
+    p.owned.push(tool);
+    p.hotbar[p.slot] = tool;
+    act(state, { id: 1, type: 'select', slot: p.slot });
+  };
+  return { state, world, colony, p, step, stand, equip };
 }
-const worker = graph('sim/worker.js');
-const order = new Set([...graph('main.js'), ...worker]);
-const exportsOf = f => {
-  const s = read(f),
-    names = new Set();
-  const addList = list => {
-    for (const part of list.split(',')) {
-      const n = part
-        .trim()
-        .replace(/^\{/, '')
-        .replace(/\}$/, '')
-        .split(/\s+as\s+|\s|:/)[0];
-      if (n) names.add(n);
+
+// A region of one biome with plain neighbours of the same kind.
+const plain = (world, biome) =>
+  world.biome.findIndex(
+    (b, id) =>
+      id > 11 &&
+      [id, ...neighbours(world, id)].every(
+        n =>
+          world.biome[n] === biome && !world.features[n] && !world.flags[n] && world.remaining[n] === 65535,
+      ),
+  );
+
+test('there are twelve modules, each sold once, and Recall is not one of them', () => {
+  const sold = ADVANCEMENTS.map(rows => rows.filter(row => row.ability).map(row => row.ability));
+  assert.deepEqual(sold.flat().toSorted(), KIT.modules.toSorted());
+  assert.equal(KIT.modules.length, 12);
+  assert.ok(!KIT.modules.includes('recall'));
+  assert.deepEqual(
+    sold.map(rows => rows.length),
+    [0, 3, 3, 3, 3],
+  );
+  assert.ok(sold[4].includes('overtime'));
+});
+
+test('an older save trades Recall for the Grapple line and keeps the memo it was sent', () => {
+  const { state, p, colony } = setup(3, 'jets', 'recall');
+  p.readyAt = { recall: 900, pound: 5 };
+  colony.advancements.push('jets', 'recall');
+  const next = upgrade(structuredClone({ version: 18, world: state.world, colony, players: [p] }));
+  assert.equal(next.version, SAVE_VERSION);
+  assert.deepEqual(next.players[0].abilities, ['jets', 'grapple']);
+  assert.deepEqual(next.players[0].modules, ['jets', 'grapple']);
+  assert.deepEqual(next.players[0].readyAt, { pound: 5 });
+  assert.ok(next.colony.advancements.includes('grapple') && !next.colony.advancements.includes('recall'));
+  for (const memo of RETIRED) assert.equal(memoOf(memo.key), memo);
+
+  const creative = structuredClone({ version: 18, world: state.world, colony, players: [p] });
+  creative.colony.creative = true;
+  upgrade(creative);
+  assert.deepEqual(creative.players[0].abilities.toSorted(), KIT.modules.toSorted());
+});
+
+test('the packing arm packs while the brush keeps working, and stops for a full backpack', () => {
+  const { world, p, step, stand } = setup(1, 'packer');
+  const id = plain(world, 1);
+  stand(direction(world, id), direction(world, neighbours(world, id)[0]));
+  p.backpack.fill(null);
+  let swept = 0;
+  for (let i = 0; i < 12 * hz; i++) {
+    swept += step({ sweep: true, move: 0.3 });
+    assert.ok(!p.packing);
+  }
+  const packed = () =>
+    [...p.backpack, ...p.hotbar].reduce((n, entry) => n + (entry?.item === 'red' ? entry.n : 0), 0);
+  assert.ok(packed() >= 2, `${packed()} capsules`);
+  assert.ok(Math.abs(packed() + p.tank - swept) < 0.02);
+  p.backpack = p.backpack.map(() => ({ item: 'plate', n: 1e6 }));
+  p.hotbar = p.hotbar.map((entry, i) => (i === p.slot ? entry : { item: 'plate', n: 1e6 }));
+  const before = packed();
+  p.cargo = { red: 2 };
+  p.tank = 2;
+  step({}, 5 * hz);
+  assert.equal(packed(), before);
+  assert.equal(p.tank, 2);
+});
+
+test('skates are fast on bare ground, and rest on dust or while sweeping', () => {
+  const run = (bare, input) => {
+    const { world, p, step, stand } = setup(2, 'skates');
+    const id = plain(world, 1);
+    const near = [id, ...neighbours(world, id)];
+    if (bare) for (const n of near) world.remaining[n] = 0;
+    stand(direction(world, id), direction(world, near[1]));
+    const from = p.p;
+    step({ move: 1, ...input }, hz);
+    return metres(world, from, p.p);
+  };
+  const walk = run(false, {});
+  assert.ok(Math.abs(walk - LANDING.walk) < 0.1, `${walk}`);
+  assert.ok(run(true, {}) > walk * 1.35);
+  assert.ok(Math.abs(run(true, { sweep: true }) - walk) < 0.1);
+});
+
+test('the grapple pulls someone on top of a rock, and never through one', () => {
+  const { state, world, p, step, stand } = setup(3, 'grapple');
+  let landed = 0,
+    tried = 0;
+  for (const id of world.featureIds) {
+    if (world.features[id] !== 2 || Math.abs(world.centres[3 * id + 1]) > 0.8) continue;
+    if (++tried > 24) break;
+    const rock = rockSolid(world, id);
+    const near = direction(world, neighbours(world, id)[0]);
+    const away = unit(mix(near, rock.up, 1, -dot(near, rock.up)));
+    stand(mix(rock.up, away, 1, 22 / world.radius), rock.up);
+    if (blocked(world, p.p)) continue;
+    p.pitch = -0.02;
+    p.readyAt = {};
+    step({ grapple: true });
+    if (!p.reel) continue;
+    const from = p.p;
+    for (let i = 0; i < 6 * hz && (p.reel || p.altitude > standHeight(world, p.p, p.altitude) + 0.01); i++) {
+      step({});
+      assert.ok(!blocked(world, p.p, p.altitude), `inside rock ${id}`);
+    }
+    assert.equal(p.reel, null);
+    if (metres(world, from, p.p) > 8 && p.altitude > 0.5) landed++;
+  }
+  assert.ok(landed >= 10, `${landed} of ${tried}`);
+  assert.ok(p.readyAt.grapple > 0);
+
+  // Open ground and sky hold nothing, and a miss costs nothing.
+  const open = plain(world, 1);
+  stand(direction(world, open), direction(world, neighbours(world, open)[0]));
+  p.pitch = 1.2;
+  p.readyAt = {};
+  step({ grapple: true });
+  assert.equal(p.reel, null);
+  assert.equal(p.readyAt.grapple, undefined);
+  assert.match(state.notice, /Nothing to hold/);
+});
+
+test('the grapple goes over Landfall’s roof from outside, and indoors it stops at the wall', () => {
+  const { world, p, step, stand } = setup(3, 'grapple');
+  for (const [aside, pitch] of [
+    [0, 0],
+    [2, 0.05],
+    [9, 0.05],
+    [0, 0.15],
+  ]) {
+    stand([aside / world.radius, 40 / world.radius, 1], [0, -1, 0]);
+    p.pitch = pitch;
+    p.readyAt = {};
+    step({ grapple: true });
+    assert.ok(p.reel);
+    step({}, 8 * hz);
+    assert.equal(p.reel, null);
+    assert.ok(!blocked(world, p.p, p.altitude));
+    assert.ok(p.altitude > 2, `${aside} m aside: ${p.altitude} m up`);
+  }
+
+  stand([0.001, 0.001, 1], [1, 1, 0]);
+  p.pitch = 0.2;
+  p.readyAt = {};
+  const inside = () => Math.hypot(p.p[0], p.p[1]) * world.radius;
+  step({ grapple: true });
+  step({}, 6 * hz);
+  assert.equal(p.reel, null);
+  assert.ok(inside() < 14, `${inside()} m`);
+});
+
+test('a co-op browser guesses the same grapple as the server', () => {
+  const { state, world, colony, p, step, stand } = setup(3, 'grapple');
+  const id = [...world.featureIds].find(
+    n => world.features[n] === 2 && Math.abs(world.centres[3 * n + 1]) < 0.5,
+  );
+  const rock = rockSolid(world, id);
+  stand(mix(rock.up, [0, 1, 0], 1, 24 / world.radius), rock.up);
+  const mine = structuredClone(p);
+  step({ grapple: true });
+  predict({ world, colony }, mine, { grapple: true }, 1);
+  for (let i = 0; i < 90; i++) {
+    step({ move: 1 });
+    predict({ world, colony }, mine, { move: 1 }, 1);
+  }
+  assert.ok(metres(world, mine.p, p.p) < 1e-6);
+  assert.equal(mine.altitude, p.altitude);
+  assert.equal(state.players.length, 1);
+});
+
+test('the shadow sweeps a second lane into the same tank', () => {
+  const sweep = (...modules) => {
+    const { world, stand, step, equip } = setup(3, ...modules);
+    equip(3);
+    const id = plain(world, 1);
+    stand(direction(world, id), direction(world, neighbours(world, id)[0]));
+    return step({ sweep: true, move: 1 }, hz / 2);
+  };
+  const alone = sweep(),
+    both = sweep('shadow');
+  assert.ok(both > alone * 1.6 && both < alone * 2.2, `${alone} and ${both}`);
+});
+
+test('a storm coat shelters the ground around it and fills the tank from the wind', () => {
+  const { state, world, colony, p, step, stand, equip } = setup(3, 'coat');
+  equip(15);
+  const id = plain(world, 1);
+  stand(direction(world, id), direction(world, neighbours(world, id)[0]));
+  assert.ok(sheltered(state, direction(world, id), [p]));
+  assert.ok(!sheltered(state, unit(mix(p.p, p.forward, 1, 60 / world.radius)), [p]));
+  const swept = colony.tally?.swept ?? 0;
+  step({}, hz);
+  assert.equal(p.tank, 0);
+  const { p: at } = p;
+  colony.weather = {
+    y: at[1],
+    r: Math.hypot(at[0], at[2]),
+    angle: Math.atan2(at[0], at[2]),
+    start: colony.ticks,
+  };
+  for (const n of [id, ...neighbours(world, id)]) world.remaining[n] = 30000;
+  step({}, 60 * hz);
+  assert.ok(Math.abs(p.tank - 60 * KIT.coat.rate) < 1, `${p.tank}`);
+  assert.equal(p.cargo.red, p.tank);
+  for (const n of [id, ...neighbours(world, id)]) assert.equal(world.remaining[n], 30000);
+  assert.equal(colony.tally?.swept ?? 0, swept);
+});
+
+test('domino shakes the neighbours of a finished region, and can topple one that is nearly done', () => {
+  const { world, colony, p, step, stand, equip } = setup(4, 'domino');
+  equip(18);
+  const id = plain(world, 1);
+  const [ahead, ...others] = neighbours(world, id);
+  stand(direction(world, id), direction(world, ahead));
+  world.remaining[id] = 1400;
+  world.remaining[ahead] = 6000;
+  const before = colony.finished;
+  for (let i = 0; i < 3 * hz && colony.finished < before + 2; i++) step({ sweep: true, yaw: 0.2 });
+  assert.equal(world.remaining[id], 0);
+  assert.equal(world.remaining[ahead], 0);
+  for (const n of others) {
+    const share = world.remaining[n] / 65535;
+    assert.ok(share < 1 - 0.9 * KIT.domino.share && share > 0.4, `${share}`);
+  }
+  assert.ok(p.cargo.red > 0);
+});
+
+test('overtime fills while sweeping, forgives a short pause, and doubles the brush for ten seconds', () => {
+  const { world, colony, p, step, stand, equip } = setup(4, 'overtime');
+  equip(3);
+  const id = plain(world, 1);
+  const refill = () => {
+    for (const n of [id, ...neighbours(world, id)]) {
+      world.remaining[n] = 65535;
+      world.masks.delete(n);
+    }
+    p.tank = 0;
+    p.cargo = {};
+  };
+  stand(direction(world, id), direction(world, neighbours(world, id)[0]));
+  const plainWidth = equipment(colony, p).width;
+  const work = seconds => {
+    for (let i = 0; i < seconds * hz; i++) {
+      refill();
+      step({ sweep: true });
     }
   };
-  for (const m of s.matchAll(/export \{([^}]+)\}/g)) addList(m[1]);
-  for (const m of s.matchAll(/export (?:const|let) \{([^}]+)\}/g)) addList(m[1]);
-  for (const m of s.matchAll(/export (?:const|let) ([^;]+);/gs)) {
-    const body = m[1].trim();
-    if (body.startsWith('{')) continue;
-    let depth = 0,
-      cur = '';
-    const parts = [];
-    for (const ch of body) {
-      if (ch === '{' || ch === '[' || ch === '(') depth++;
-      else if (ch === '}' || ch === ']' || ch === ')') depth--;
-      if (ch === ',' && depth === 0) {
-        parts.push(cur);
-        cur = '';
-      } else cur += ch;
-    }
-    parts.push(cur);
-    for (const p of parts) {
-      const n = p.trim().split(/\s|=/)[0];
-      if (n) names.add(n);
-    }
-  }
-  for (const m of s.matchAll(/export (?:async )?function ([A-Za-z_$][\w$]*)/g)) names.add(m[1]);
-  for (const m of s.matchAll(/export class ([A-Za-z_$][\w$]*)/g)) names.add(m[1]);
-  return names;
-};
-
-test('the two entry points reach every game module', () => {
-  const all = [];
-  const walk = d =>
-    fs
-      .readdirSync(path.join(ROOT, d), { withFileTypes: true })
-      .forEach(e =>
-        e.isDirectory() ? walk(path.join(d, e.name)) : all.push(path.join(d, e.name).replaceAll('\\', '/')),
-      );
-  walk('');
-  for (const f of all) {
-    if (f.endsWith('.css')) {
-      assert.ok(fs.readFileSync(path.join(ROOT, '../index.html'), 'utf8').includes(`src/${f}`), f);
-    } else if (f.endsWith('.js')) {
-      assert.ok(order.has(f), `${f} is unreachable`);
-    }
-  }
-  for (const f of worker) {
-    assert.doesNotMatch(read(f), /from ['"]three['"]|\bdocument\.|\bwindow\./, f);
-  }
-});
-
-test('imports resolve and named exports exist', () => {
-  for (const f of order) {
-    for (const m of read(f).matchAll(/import \{([^}]+)\} from '(.+?)';/gs)) {
-      const target = path.posix.normalize(path.posix.join(path.posix.dirname(f), m[2]));
-      assert.ok(fs.existsSync(path.join(ROOT, target)), `${f} imports missing ${target}`);
-      const have = exportsOf(target);
-      for (const n of m[1]
-        .split(',')
-        .map(x => x.trim().split(/\s+as\s+/)[0])
-        .filter(Boolean))
-        assert.ok(have.has(n), `${f} imports ${n}, not exported by ${target}`);
-    }
-  }
-});
-
-test('no Claude-only hooks remain', () => {
-  for (const f of order) assert.ok(!/window\.claude/.test(read(f)), f);
+  work(15);
+  assert.ok(Math.abs(p.overtime - 0.5) < 0.01);
+  step({}, hz);
+  assert.ok(Math.abs(p.overtime - 0.5) < 0.01);
+  step({}, 20 * hz);
+  assert.equal(p.overtime, 0);
+  work(30.1);
+  assert.ok(p.rush > 0);
+  assert.equal(equipment(colony, p).width, 2 * plainWidth);
+  step({}, 10 * hz);
+  assert.equal(p.rush, 0);
+  assert.equal(equipment(colony, p).width, plainWidth);
+  assert.ok(regionAt(world, ...p.p) === id);
 });

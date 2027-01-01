@@ -5,7 +5,8 @@ import { DEPOT, DUST, HALL, ORBIT, STATIONS, WALL } from '../data/scenery.js';
 import { HAMMER, VEHICLES } from '../data/kit.js';
 import { BASE, BASE_STATIONS, LANDFALL_POD, LAST_REGIONS, ROCKET } from '../data/colonies.js';
 import { baseDocks, baseNear, baseSpot } from '../world/bases.js';
-import { climbHeight } from '../sim/collide.js';
+import { clearAhead, climbHeight } from '../sim/collide.js';
+import { OUTSIDE } from '../data/interface.js';
 import { createBases } from './bases.js';
 import { createHome } from './home.js';
 import { createRide } from './ride.js';
@@ -32,6 +33,7 @@ import { createStorm } from './storm.js';
 import { createWake } from './wake.js';
 import { createFinds } from './finds.js';
 import { createCrew } from './crew.js';
+import { createSelf } from './self.js';
 import { createRobots } from './robots.js';
 
 // How far apart to look along the line of sight, and how tall things are.
@@ -70,6 +72,7 @@ const PICK = {
 
 export function createView(world) {
   const root = new T.Group();
+  root.userData.ground = true; // Hair and the like measure their own movement from here.
   scene.add(root);
   const planet = createPlanet(world, root);
   const scenery = createScenery(world, root);
@@ -86,6 +89,7 @@ export function createView(world) {
   const finds = createFinds(world, root);
   const pins = globePins(world, root, planet.relief);
   const crew = createCrew(world, root, pins);
+  const self = createSelf(root, world);
   const robots = createRobots(world, root, planet.relief);
   const bases = createBases(world, root);
   const skyWorks = createSkyWorks(world, root);
@@ -135,6 +139,14 @@ export function createView(world) {
   let floor, floorTime, lastPlayer;
   let perch = 0,
     lag = 0;
+  let angle = 'own', // One of VIEWS: where the player wants the camera.
+    boom = null, // How far out it is, or null while it is in the helmet.
+    boomTime = 0,
+    swung = 0; // Radians the front view has gone round to find room.
+  const ahead = new T.Vector3(),
+    gaze = new T.Vector3(),
+    arm = new T.Vector3(),
+    along = new T.Vector3();
 
   function orbitAt(player) {
     longitude = Math.atan2(player.p[0], player.p[2]);
@@ -169,7 +181,8 @@ export function createView(world) {
     feet.copy(up).multiplyScalar(radius + floor + player.altitude + lag);
     cam.up.copy(up);
     forward.fromArray(player.forward);
-    if (player.glance) forward.applyAxisAngle(up, player.glance);
+    // Positive is to the right, the same as turning on foot.
+    if (player.glance) forward.applyAxisAngle(up, -player.glance);
     if (kit.kind && VEHICLES[kit.kind].climbs) feet.addScaledVector(up, climbHeight(world, p));
     if (kit.kind && !building) {
       const size = VEHICLES[kit.kind].camera;
@@ -184,10 +197,62 @@ export function createView(world) {
       );
     } else {
       eye.copy(feet).addScaledVector(up, LANDING.eye);
+      ahead.copy(forward);
       forward.multiplyScalar(Math.cos(player.pitch));
       cam.lookAt(forward.addScaledVector(up, Math.sin(player.pitch)));
+      if (angle !== 'own' && !building && !staged) return stepOut(now, player.pitch);
     }
+    boom = null;
     ring.visible = false;
+  }
+  // Move the camera from the helmet to behind the contractor, or round to the front. It
+  // comes in close rather than go through a wall, and drifts out again afterwards.
+  function stepOut(now, pitch) {
+    const { from, away, side, up: lift } = OUTSIDE[angle];
+    const tilt = angle === 'front' ? Math.max(OUTSIDE.lowest, pitch) : pitch;
+    gaze.copy(ahead).multiplyScalar(Math.cos(tilt)).addScaledVector(up, Math.sin(tilt));
+    arm.crossVectors(ahead, up).multiplyScalar(side).addScaledVector(gaze, away).addScaledVector(up, lift);
+    const far = arm.length();
+    arm.divideScalar(far);
+    eye.copy(feet).addScaledVector(up, from);
+    const reach = turn =>
+      clearAhead(
+        world,
+        eye.toArray(),
+        along.copy(arm).applyAxisAngle(up, turn).toArray(),
+        far,
+        OUTSIDE.clear,
+      );
+    let clear = reach(angle === 'front' ? swung : 0);
+    if (angle === 'front') {
+      // Stay put while there is some room, so that the picture does not jump about.
+      if (clear < OUTSIDE.room * (swung ? 1 : 0.8) || (swung && reach(0) > OUTSIDE.room * 1.2)) {
+        const found = OUTSIDE.turns.map(turn => ({ turn, clear: reach(turn) }));
+        const best = found.find(f => f.clear > OUTSIDE.room) ?? found.sort((a, b) => b.clear - a.clear)[0];
+        if (best.turn !== swung) boom = null;
+        ({ turn: swung, clear } = best);
+      }
+      arm.applyAxisAngle(up, swung);
+      gaze.applyAxisAngle(up, swung);
+    }
+    const share = 1 - Math.exp((-OUTSIDE.ease * Math.min(100, now - boomTime)) / 1000);
+    boomTime = now;
+    boom = Math.min(clear, boom === null || calm ? clear : boom + (clear - boom) * share);
+    eye.addScaledVector(arm, boom);
+    if (angle === 'front') cam.lookAt(gaze.negate());
+    ring.visible = false;
+  }
+  // Where the line of sight starts. From behind it passes the contractor first, so that
+  // nothing at their back is ever in reach. From the front they look out of their own eyes.
+  function sight() {
+    const ray = raycaster.ray;
+    raycaster.setFromCamera(pointer.set(0, 0), cam);
+    if (boom === null) return ray.direction;
+    if (angle === 'front') {
+      ray.direction.copy(forward).normalize();
+      ray.origin.copy(feet).addScaledVector(up, LANDING.eye).sub(eye);
+    } else ray.origin.addScaledVector(ray.direction, Math.max(0, -arm.dot(ray.direction) * boom));
+    return ray.direction;
   }
   function inspectSite() {
     up.fromArray(focus.p);
@@ -223,16 +288,15 @@ export function createView(world) {
     if (inOrbit) return null;
     const hub = cellOf(world, world.sites[0].id);
     const deck = radius + world.height[world.sites[0].id];
-    raycaster.setFromCamera(pointer.set(0, 0), cam);
+    const ray = sight();
     // Landfall's hub is part of the depot, not a factory instance. A level
     // first-person ray into the chute should select it, not the ground beyond.
     intake.min.set(-1.45, -1.45, deck).add(root.position);
     intake.max.set(1.45, 1.45, deck + 2).add(root.position);
     const chute = raycaster.ray.intersectBox(intake, sample)?.length() ?? Infinity;
-    const ray = raycaster.ray.direction;
     let p, altitude;
     function look(distance) {
-      sample.copy(eye).addScaledVector(ray, distance);
+      sample.copy(eye).add(raycaster.ray.origin).addScaledVector(ray, distance);
       altitude = sample.length() - radius;
       p = sample.normalize().toArray();
     }
@@ -392,7 +456,7 @@ export function createView(world) {
   }
   // Inside a pod there is only the tunnel.
   function rideAlong(player) {
-    const inside = !inOrbit && ride.update(player.ride);
+    const inside = !inOrbit && ride.update(staged ? null : player.ride);
     root.visible = !inside;
     if (!inside) {
       cover(false);
@@ -431,7 +495,12 @@ export function createView(world) {
     paintDepot(state.colony.paint);
     root.position.copy(eye).negate();
     observer.p = focus?.p ?? player.p;
-    crew.update(state, orbit);
+    // A scene was staged for one. The crew would walk through the shot.
+    crew.update(state, orbit || !!staged);
+    const outside = !orbit && !focus && boom !== null;
+    if (outside && boom > OUTSIDE.nearest)
+      self.show(player, { feet, up, ahead, sweeping: !!input.sweep, time: state.colony.time });
+    else self.hide();
     bases.update(state, orbit, observer);
     home.update(state, orbit, talking, !!staged);
     const share = state.colony.finished / world.count;
@@ -444,7 +513,7 @@ export function createView(world) {
     planet.update(observer.p, orbit, regions);
     pins.update(orbit && !title ? state : null, eye, regions);
     scenery.update(
-      building || focus || state.kit.kind ? observer : player,
+      building || focus || outside || state.kit.kind ? observer : player,
       state.colony.time,
       orbit,
       storm.update(state, orbit),
@@ -452,7 +521,7 @@ export function createView(world) {
       !!(input.move || input.strafe),
       { skyOffset: state.colony.skyOffset, restored: bases.online, built: state.colony.buildings },
     );
-    equipment.update(state, input, orbit || !!focus, building, feet);
+    equipment.update(state, input, orbit || !!focus, building, feet, outside);
     if (!orbit && !title) {
       effects.update(state, feet);
       wake.update(state);
@@ -513,6 +582,12 @@ export function createView(world) {
     focus(id) {
       focus = id == null ? null : { id, p: unit(direction(world, id)) };
     },
+    // Where the player wants to see from: one of VIEWS.
+    watch(from) {
+      angle = from;
+      boom = null;
+      swung = 0;
+    },
     hammer(enabled) {
       building = enabled;
     },
@@ -551,6 +626,7 @@ export function createView(world) {
     dispose() {
       for (const { mesh } of flashes) disposeMesh(mesh);
       crew.dispose();
+      self.dispose();
       robots.dispose();
       bases.dispose();
       skyWorks.dispose();

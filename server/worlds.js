@@ -4,37 +4,11 @@ import { randomInt } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { COOP } from '../src/data/coop.js';
+import { fromFile, readHeader, toFile } from '../src/save/file.js';
 import { compress, restoreState } from '../src/save/pack.js';
 
 const EXTENSION = '.world';
 const isFile = name => /^[1-9A-Z]{4,12}\.world$/.test(name);
-
-// One JSON line, then the packed parts one after another.
-function toFile(info, packed) {
-  const parts = [packed.world, packed.colony, ...packed.players.map(p => p.data)].map(part =>
-    Buffer.from(part),
-  );
-  const header = {
-    ...info,
-    version: packed.version,
-    playerIds: packed.players.map(p => p.id),
-    sizes: parts.map(part => part.length),
-  };
-  return Buffer.concat([Buffer.from(`${JSON.stringify(header)}\n`), ...parts]);
-}
-
-function readHeader(file) {
-  return JSON.parse(file.subarray(0, file.indexOf(10)).toString());
-}
-
-function fromFile(file) {
-  const header = readHeader(file);
-  let at = file.indexOf(10) + 1;
-  const [world, colony, ...rest] = header.sizes.map(size => file.subarray(at, (at += size)));
-  if (at !== file.length) throw new Error('This world file is incomplete.');
-  const players = rest.map((data, i) => ({ id: header.playerIds[i], data }));
-  return { header, record: { version: header.version, world, colony, players } };
-}
 
 export async function openStore({ dir, serverId, backupUrl = '' }) {
   await fs.mkdir(dir, { recursive: true });
@@ -89,7 +63,7 @@ export async function openStore({ dir, serverId, backupUrl = '' }) {
     newCode,
     info: code => index.get(code) ?? null,
     list: account => [...index.values()].filter(info => info.members.some(m => m.account === account)),
-    owned: account => [...index.values()].filter(info => info.owner === account).length,
+    owned: account => [...index.values()].filter(info => info.owner === account),
 
     async load(code) {
       if (!index.has(code)) return null;

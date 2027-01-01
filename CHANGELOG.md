@@ -1,5 +1,102 @@
 # Changelog
 
+## 31 December 2026: Opens in full screen
+
+- The Windows app opens in full screen. Turn it off under Settings, Display, and the app remembers.
+- Full screen now belongs to the app window, so Escape opens the menu without leaving it.
+- Nothing changes in a browser, which can't start in full screen.
+- Tested: all 475 unit tests, one of them new, the co-op check, and the real app window: opening, Escape, turning full screen off, opening again, and turning it back on.
+
+## 31 December 2026: Sign out on the Profile page
+
+- The Profile page says who is signed in, with a Sign out button, on the title screen and in the pause menu. Before, it was only on the Join a crew page.
+- In a world on this computer, your figures are written down before you are signed out. In a co-op world, leave first.
+- Tested: all 475 unit tests, the co-op check, and signing out from the pause menu in Chrome at two screen sizes. Both checks now cover it.
+
+## 31 December 2026: Hair with weight
+
+- The Super Senior's hair is simulated. It streams back when he runs or drives, swings on when he stops, whips round when he turns, hangs when he looks down, lifts when he falls, and settles back into its comb-over. It lies on his head and shoulders and never goes into them.
+- It works for you in third person, for the crew in co-op, in an open vehicle, and on the Profile page, where turning him swings it. Slow turns are made livelier there, so that it shows. With reduced motion it stays combed.
+- Tested: all 474 unit tests, two of them new and about the hair, the co-op check, and in Chrome walking, stopping, strafing and jumping in a real world, and dragging and tilting him in the Profile page’s preview. Driving, jets and fast turns were filmed on a test stage. The simulation takes about 0.4 ms a frame for each person in this skin. Not yet played in the Windows app.
+
+## 31 December 2026: The rarest skins move
+
+- The ten rarest skins and the developer skin have moving textures and moving parts: toothpaste stripes, running rain, a passing day, hose water, a turning planet, creeping dust, a parade sash, regions turning clean, a rocket launch, running pinstripes and a debug view.
+- The Firehose coat's nozzle hangs still and never sprays.
+- The Super Senior has a receding hairline and a thin comb-over. It lies on top of his head, without going into his scalp.
+- The large skin on the Profile page moves too. With reduced motion, every skin holds still.
+- A hidden mystery skin stays grey and still, so it gives nothing away.
+- Every moving skin stays within the limit of 16 draws. The most is 15.
+- Pictures and a film are in `plan/style-refs/rare-skins/`.
+- In an open vehicle, a driver in one of these skins keeps moving too. This costs about 12 more draws while they drive. Other skins are still baked into the vehicle.
+- Tested: all 473 unit tests, the co-op check, and in Chrome every one of these skins in third person, flying, working and driving, and two of them on the Profile page’s preview. Drawing took under 2 ms a frame on the large planet. One sign-in test failed once and then passed every time; the likely cause is a random port that `fetch` refuses, which is not proven. Not yet played in the Windows app.
+
+## 31 December 2026: See yourself
+
+- C changes the view on foot: from behind, then from the front, then back to your own eyes. Your skin, your tool and your jets show as the crew sees them. The key can be changed in the pause menu.
+- The camera stays out of walls, rocks, domes and the ground. With a wall in front of you, the front view moves round to find room.
+- The dot still marks what you use, and your reach is the same. Building goes back to first person while you place things. Vehicles keep their own camera.
+- Tested: all 471 unit tests, the co-op check, and the three views in Chrome on foot, sweeping, jumping, inside Landfall, with the hammer, and in and out of a vehicle. Not yet played in the Windows app.
+
+## 31 December 2026: Story fixes
+
+- The HUD stays hidden for the whole of every story scene. Closing the pause menu could bring it back, and could also hand the controls back during a scene.
+- The poster the boss points to at the promotion is the BCI Off-World one from the opening, now “Still hiring anyone.”
+- Ledger's memo about the Earth rocket no longer mentions Venus, and one achievement no longer says you are not paid.
+- Tested: all 469 unit tests, and the three scenes started from the pause menu in Chrome. Not yet played in the Windows app.
+
+## 31 December 2026: Recorded voices
+
+- You, the boss and Ledger have voices. Each of the 31 story lines plays its own recording every time. Ledger's jokes, memos and achievement remarks pick a take that fits their mood, never the same one twice in a row.
+- You and the boss are the owner's recordings, pitched to suit. Ledger's short, teasing gibberish is made in code.
+- Lines type slowly enough to keep up with the voice, and a line waits for its voice to finish. The first press shows the whole line, and the next one cuts the voice and moves on.
+- If a recording can't be played, the old code-made gibberish and chirp still work.
+- `npm run import-voices` puts finished takes into `media/voice/`. The raw recordings in `media/dialogue/` stay out of Git and out of the Windows app.
+- Tested: all 468 unit tests, both story scenes played through in Chrome with every recording checked, the co-op check and the loudness check. Not yet played in the Windows app.
+
+## 31 December 2026: Twelve suit modules
+
+- Recall is gone. **Grapple line** takes its place and its key: press R at a rock, ruin or building within 60 m and it pulls you on top. Saves that own Recall get it free.
+- Six more modules: **Packing arm** (Foundry), **Dust skates** (Quarry), **Shadow shift** and **Storm coat** (Glassworks), **Domino** and **Overtime** (Frostline). The suit still has at most four slots.
+- The shop now lets a creative suit hold every module, as the rules already did.
+- Hints for a module’s key follow the key you chose.
+- Save version 19. `npm run closeup -- --only=modules` photographs the modules.
+- The boss’s watch stays on his wrist. In the opening you look at your helmet’s visor, then your arms roll it forward and lift it on.
+- A co-op world from a test server on this computer can move to real accounts. Crew who sign in with the same name get their old contractor back, and `npm run server -- --adopt=CODE` gives the world itself to the first person who signs in.
+- Tested: unit tests, co-op check, autopilot on all three planets, balance simulator and menu pictures. Not yet played in the Windows app.
+
+## 31 December 2026: One kind of world, one look, and rougher ground
+
+**Worlds and co-op**
+- Single-player and co-op worlds are the same thing. Open any world for co-op from the pause menu, and close it to others from the world list to take it home. This computer keeps a spare copy.
+- `npm run desktop` uses the live servers. Add `-- --local` for the ones on this computer.
+- Story scenes carry on when someone joins, leaves, is kicked or loses the connection. Ledger waits until you are on Mars.
+- In the opening, hands hold the helmet and the fingers stay on the edge of the site plan.
+- `PROTOCOL` is 11.
+
+**Screens**
+- The pause menu fills the screen, with the controls on the left 40% and the open page over all the rest. Every other window has the same look, in the middle of the screen.
+- A large skin stands beside the Profile page. It turns slowly, and you can drag it.
+- Fixed the huge capsule and salvage icons on things you can't buy yet.
+- Nothing in the interface can be highlighted, except text you are typing.
+- `npm run menus` photographs every screen.
+
+**Ground**
+- Hollows, ridges and lumps up to about a metre deep between the hills. Buildings stand level on footings. Landfall, bases, rocks and landmarks keep level ground.
+
+**Getting stuck, and vehicles**
+- Ground pound onto a roof or a rock never ended, so you could not walk, jump or fly. It now ends when you land.
+- The pause menu has **Back to Landfall**. It works from anywhere, in co-op too, and leaves your vehicle where it is.
+- Wheels, the Dune roller's drum and the Titan's tracks turn with the ground, and opposite ways when turning on the spot.
+- The mouse panned the wrong way in vehicles. Fixed, with **Invert left and right in vehicles** under Controls.
+
+**Direction**
+- Only the Windows app will be released. Phones and the web are no longer targets.
+
+**Tested:** all unit tests, `npm run coop-check` with four windows, the autopilot on all three sizes, the balance simulator, and pictures of the menus, story, factory, robots and vehicles. A full large world of 11 MB opens for co-op in about a second on this computer.
+
+**Left over:** the live servers need this version before anyone can open or join worlds on them. The balance simulator still reports campaigns longer than the targets, which waits for Stage 9.
+
 ## 31 December 2026: Sign-in address, account emails and the app icon
 
 - Signing in on the live site failed because its settings held the database address, ending in `/rest/v1`. The game, the servers and the tools now accept either address.

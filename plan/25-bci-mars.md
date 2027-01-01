@@ -206,7 +206,7 @@ Sample lines, for tone only:
 
 > Plot one is clean. Only the rest of the planet to go. I believe in you. On paper.
 
-> The Earth rocket is a Frostline form. It flies home, not to Venus. Clean the planet, then we can collect that promotion.
+> The Earth rocket is a Frostline form. Clean the planet, then go home and collect that promotion. I have packed your broom.
 
 ### Talking to Ledger
 
@@ -222,7 +222,7 @@ Ledger types his lines. The player and the boss do the same in the opening and i
 
 Write the line list first, in `src/data/`, with a stable id for every line. Opening, landing, co-op welcome, first goal, first region, first storm, colony levels, Earth rocket ready, takeoff, Super Senior Janitor, Hear the briefing. Later, add milestone lines in batches. A postgame mining line can be written now, even if that scene ships later.
 
-A later pass may voice Ledger. ElevenLabs was the earlier plan for that. The owner may also record him. Keep the ids stable. Do not generate voice clips in this pass. Plan 27 later adds gibberish speech for people and a short Ledger chirp. That still is not recorded voice acting.
+The story is voiced since 31 December 2026: see `src/data/voice.js`. A later pass may voice Ledger. ElevenLabs was the earlier plan for that. The owner may also record him. Keep the ids stable. Do not generate voice clips in this pass. Plan 27 later adds gibberish speech for people and a short Ledger chirp. That still is not recorded voice acting.
 
 The Sonniss bundle must not go through any AI voice or AI audio tool. Its licence forbids that.
 

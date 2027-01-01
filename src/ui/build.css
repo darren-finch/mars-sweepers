@@ -41,9 +41,9 @@
   transform: translate(-50%, -50%);
   display: flex;
   flex-direction: column;
-  background: #faf6f3;
-  color: var(--ink);
-  border-radius: 14px;
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 0;
   box-shadow: 0 16px 70px #2b121680;
   overflow: hidden;
 }
@@ -79,8 +79,8 @@
   background: #ffffff26;
 }
 .b-window nav button[aria-pressed='true'] {
-  background: #fff;
-  color: var(--ink);
+  background: var(--row);
+  color: var(--text);
 }
 .b-columns {
   flex: 1;
@@ -105,18 +105,18 @@
   height: 148px;
   padding: 0;
   overflow: hidden;
-  background: #efe2dc;
-  color: var(--ink);
-  border: 2px solid #dcc7bf;
-  border-radius: 10px;
+  background: var(--stage);
+  color: var(--text);
+  border: 2px solid var(--raise);
+  border-radius: 0;
 }
 .b-cards button:hover {
-  border-color: var(--blue);
+  border-color: var(--rust);
 }
 .b-cards button[aria-pressed='true'] {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 2px var(--blue);
-  background: #e5f4ff;
+  border-color: var(--rust);
+  box-shadow: 0 0 0 2px var(--rust);
+  background: var(--raise);
 }
 .b-cards button > img {
   height: 98px;
@@ -135,14 +135,14 @@
     sans-serif;
 }
 .b-cards button[aria-pressed='true'] > b {
-  background: var(--blue);
+  background: var(--rust);
 }
 .b-cards .locked :is(img, svg) {
   filter: grayscale(1);
   opacity: 0.5;
 }
 .b-cards .locked > b {
-  background: #8d7a78;
+  background: #4a3337;
 }
 .b-tag {
   position: absolute;
@@ -153,10 +153,18 @@
   align-items: center;
   gap: 2px;
   padding: 0 6px 0 3px;
-  border-radius: 6px;
-  background: #fffc;
+  border-radius: 0;
+  background: #1c0b0ed9;
   font-size: 13px;
   font-weight: 600;
+}
+/* A price is a picture as tall as its number, wherever the tag is shown. */
+.b-tag :is(svg, img) {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  filter: none;
+  opacity: 1;
 }
 .b-tag:empty {
   display: none;
@@ -169,8 +177,8 @@
   flex-direction: column;
   gap: 10px;
   padding: 14px 16px;
-  background: #fff;
-  border-left: 1px solid var(--line);
+  background: var(--row);
+  border-left: 1px solid var(--rule);
   overflow-y: auto;
 }
 .b-about {
@@ -181,8 +189,8 @@
   display: grid;
   place-items: center;
   height: 148px;
-  border-radius: 10px;
-  background: #efe2dc;
+  border-radius: 0;
+  background: var(--stage);
 }
 .b-picture img {
   height: 140px;
@@ -210,29 +218,29 @@
   gap: 2px 14px;
 }
 .b-about dt {
-  color: var(--soft);
+  color: var(--quiet);
 }
 .b-about dd {
   text-align: right;
   font-weight: 600;
 }
 .b-locked {
-  color: #983c1b;
+  color: var(--note);
   font-weight: 600;
 }
 .b-cost h4 {
   font-size: 14px;
-  color: var(--soft);
+  color: var(--quiet);
 }
 .b-cost span {
   display: flex;
   align-items: center;
   gap: 7px;
   padding: 3px 0;
-  color: #983c1b;
+  color: var(--note);
 }
 .b-cost .met {
-  color: #12547c;
+  color: var(--sky);
 }
 .b-cost :is(svg, img) {
   width: 24px;
@@ -252,7 +260,7 @@
   justify-content: center;
   gap: 10px;
   padding: 8px 14px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
 }
 .b-window footer button {
   display: flex;
@@ -267,8 +275,8 @@
   flex: 1;
 }
 .b-sheet header button {
-  background: #fff;
-  color: var(--ink);
+  background: var(--row);
+  color: var(--text);
 }
 .b-sheet > div {
   display: grid;
@@ -287,10 +295,10 @@
   padding: 6px 9px;
   font: inherit;
   font-size: 16px;
-  color: var(--ink);
-  background: #fff;
-  border: 1px solid #cfb9b4;
-  border-radius: 8px;
+  color: var(--text);
+  background: var(--row);
+  border: 1px solid var(--raise);
+  border-radius: 0;
 }
 .b-row {
   display: flex;
@@ -321,7 +329,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--row);
   box-shadow: 0 0 0 1px var(--ink);
 }
 .b-note {
@@ -336,7 +344,7 @@
   color: #fff;
   background: var(--visor);
   border-left: 4px solid var(--signal);
-  border-radius: 6px 12px 12px 6px;
+  border-radius: 0;
 }
 .b-note i {
   flex: none;
@@ -344,8 +352,8 @@
   height: 58px;
   display: grid;
   place-items: center;
-  border-radius: 8px;
-  background: #f4efe9;
+  border-radius: 0;
+  background: var(--row);
 }
 .b-note :is(img, svg) {
   width: 54px;
@@ -399,7 +407,7 @@
   height: 88px;
   padding: 4px;
   border: 2px solid #fff;
-  border-radius: 22px;
+  border-radius: 0;
   background: var(--rust);
   font-size: 17px;
   touch-action: none;
@@ -459,7 +467,7 @@
   }
   .b-window aside {
     border-left: 0;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--rule);
     padding: 10px 12px;
     gap: 6px;
   }

@@ -24,7 +24,19 @@ import { count } from './tally.js';
 import { dressCommand, initAchievements, tickAchievements } from './achievements.js';
 import { noteWork } from './deeds.js';
 import { hearLedger, noteDeed, settleCareers, signIn, startCareer } from './career.js';
-import { arrival, ride, rideOn, stopsOf } from './transit.js';
+import {
+  catchStorm,
+  clockOvertime,
+  coatsOut,
+  fireGrapple,
+  reelIn,
+  runPacker,
+  shadowPoint,
+  sheltered,
+  skate,
+  topple,
+} from './modules.js';
+import { ride, rideOn } from './transit.js';
 import { drive, initFleet, park } from './fleet.js';
 import { throwLoad } from './robots.js';
 import { initFinds, updateFinds } from './finds.js';
@@ -155,11 +167,13 @@ function weather(state) {
   }
   const longitude = front.angle + (rules.stormTravel * tick) / span;
   front.axis = [front.r * Math.sin(longitude), front.y, front.r * Math.cos(longitude)];
+  const coats = coatsOut(state);
   // Visit each id at most once per crossing. This bounds work per tick
   // even after thousands of partially swept regions, including after load.
   for (let id = tick; id < world.count; id += span) {
     if (world.remaining[id] === 65535 || !world.remaining[id]) continue;
-    if (dot(direction(world, id), front.axis) > rules.stormDot)
+    const p = direction(world, id);
+    if (dot(p, front.axis) > rules.stormDot && !(coats.length && sheltered(state, p, coats)))
       drift(state, id, random(colony) * rules.drift);
   }
 }
@@ -170,6 +184,7 @@ function place(player, p, forward, pitch) {
   player.pitch = pitch;
   player.altitude = player.velocity = 0;
   player.pounding = player.hovering = player.burning = false;
+  player.reel = null;
 }
 
 // Inspection locations are selected from the generated world, never
@@ -272,12 +287,16 @@ function walk(world, player, input, speed = rules.walk, solid = true) {
   if (length) {
     const { p, forward } = player;
     const t = mix(forward, cross(forward, p), move / length, strafe / length);
-    const angle = (Math.min(1, length) * speed * dt) / world.radius;
-    let next = walls(world, p, unit(rotate(p, t, angle)), player.altitude);
-    if (solid) next = block(world, p, next, null, player.altitude);
-    player.forward = unit(mix(forward, mix(p, next, 1, 1), 1, -dot(forward, next) / (1 + dot(p, next))));
-    player.p = next;
+    slide(world, player, t, (Math.min(1, length) * speed * dt) / world.radius, solid);
   }
+}
+
+function slide(world, player, way, angle, solid = true) {
+  const { p, forward } = player;
+  let next = walls(world, p, unit(rotate(p, way, angle)), player.altitude);
+  if (solid) next = block(world, p, next, null, player.altitude);
+  player.forward = unit(mix(forward, mix(p, next, 1, 1), 1, -dot(forward, next) / (1 + dot(p, next))));
+  player.p = next;
 }
 
 // Throttle, reverse and steer. A and D turn the vehicle; they do not slide it.
@@ -335,31 +354,39 @@ export function aim(world, player, kit = VEHICLES[player.vehicleKind] ?? TOOLS[p
   return rotate(player.p, player.forward, distance / world.radius);
 }
 
-function goHome({ world, colony }, player) {
-  const home = rotate([0, 0, 1], [0, 1, 0], KIT.recallDistance / world.radius);
-  place(player, home, [0, -1, 0], 0.04);
-  recharge(colony, player, 'recall');
+// Being pulled along the grapple line. Pressing the key or Jump again lets go, and so
+// does a ground pound.
+function hang(state, player, input, pressed) {
+  const { world } = state;
+  if (pressed && (input.jump || input.grapple || input.pound)) {
+    player.reel = null;
+    player.velocity = input.jump ? rules.jump : 0;
+    return false;
+  }
+  const lintel = underLintel(world, player.p);
+  const ceiling = Math.min(
+    roomAbove(world, player.p, player.altitude),
+    player.altitude <= lintel ? lintel : Infinity,
+  );
+  reelIn(world, player, (way, angle) => slide(world, player, way, angle), ceiling);
+  return true;
 }
 
-// Recall to a chosen stop. The key alone always means Landfall.
-function recall(state, player, to) {
-  if (!player.modules.includes('recall')) throw new Error('Fit the Recall module first.');
-  if (player.vehicle != null) throw new Error('Recall only works on foot.');
-  const stop = stopsOf(state.world, state.colony).find(s => s.id === to);
-  if (!stop) throw new Error('Choose a base or a transit pad.');
-  if (!ready(state, player, 'recall')) throw new Error(state.notice);
-  if (stop.site === 0) goHome(state, player);
-  else {
-    const { p, forward } = arrival(state, to);
-    place(player, p, forward, 0.04);
-    recharge(state.colony, player, 'recall');
+function throwLine(state, player) {
+  if (!ready(state, player, 'grapple')) return false;
+  if (!fireGrapple(state, player, (from, to, altitude) => walls(state.world, from, to, altitude))) {
+    state.notice = 'Nothing to hold there. Aim at a rock, a ruin or a building.';
+    return false;
   }
-  count(player, 'recalls');
-  state.notice = `Welcome back to ${stop.name}.`;
+  recharge(state.colony, player, 'grapple');
+  // A co-op browser guesses ahead, but only the server keeps count.
+  if (state.events) count(player, 'grapples');
+  return true;
 }
 
 function move(state, player, input, kit, pressed) {
   const { world, colony } = state;
+  if (player.ride || kit.kind) player.reel = null;
   if (player.ride) return rideOn(player);
   if (kit.kind) {
     let speed = kit.speed;
@@ -375,8 +402,9 @@ function move(state, player, input, kit, pressed) {
     return;
   }
   const { modules } = player;
-  if (pressed && input.recall && modules.includes('recall') && ready(state, player, 'recall'))
-    return goHome(state, player);
+  if (player.reel) {
+    if (hang(state, player, input, pressed)) return;
+  } else if (pressed && input.grapple && modules.includes('grapple') && throwLine(state, player)) return;
   const jets = modules.includes('jets');
   const floor = standHeight(world, player.p, player.altitude);
   const onRoof = floor > 0 && player.altitude >= floor - 0.05 && player.altitude <= floor + 0.05;
@@ -398,10 +426,15 @@ function move(state, player, input, kit, pressed) {
   let speed = (input.run ? rules.run : rules.walk) * (1 + KIT.servos * (colony.research.servos || 0));
   if (player.coffeeUntil > colony.time) speed *= 1 + rules.coffeeBoost;
   if (airborne) speed = Math.max(speed, input.run ? JETS.airRun : JETS.air);
+  if (player.glide || modules.includes('skates')) speed *= skate(world, player, input, grounded);
   if (!player.pounding) walk(world, player, input, speed);
   if (jets) fly(world, player, input, pressed, colony.research.jets || 0);
   else player.burning = player.hovering = false;
   fall(world, player, jets);
+  // A pound that lands on a roof or a rock is over. There is no dust there to clear, and
+  // nobody can walk until it ends. Taking the module out ends one too.
+  const landed = player.altitude > 0 && !player.velocity;
+  if (player.pounding && (landed || !modules.includes('pound'))) player.pounding = false;
   unstick(state, player);
 }
 
@@ -560,14 +593,31 @@ function sweep(state, player, carrier, input, kit) {
     return 0;
   }
   if (kit.special) return special(state, player, kit);
-  return brush(state, player, aim(world, player, kit), kit);
+  return stroke(state, player, kit);
 }
+
+// One tick of an ordinary hand tool, and of the hologram beside it.
+function stroke(state, player, kit, visual = false) {
+  const target = aim(state.world, player, kit);
+  const kg = brush(state, player, target, kit, undefined, visual);
+  // A co-op browser guesses the tank too, or a small one would go on sweeping after it
+  // has filled up on the server.
+  if (visual) player.tank += kg;
+  const beside = shadowPoint(state.world, player, target, kit);
+  if (!beside) return kg;
+  const more = brush(state, player, beside, kit, undefined, visual);
+  if (visual) player.tank += more;
+  return kg + more;
+}
+
+// Modules clear the dust the colony can handle, whatever the tool in hand.
+const suitMk = colony => (colony.creative ? 5 : colony.level + 1);
 
 function suit(state, player, carrier, kit) {
   const { world, colony } = state;
   const { modules } = player;
   if (player.altitude || !modules.length || player.ride) return 0;
-  const mk = colony.creative ? 5 : colony.level + 1;
+  const mk = suitMk(colony);
   let kg = 0;
   if (player.pounding) {
     const depth = Math.round(KIT.poundRings[colony.level] * radiusBonus(colony));
@@ -602,6 +652,7 @@ function harvest(state, player, vehicle) {
 function unload(state, player, input) {
   if (player.ride) return;
   keepPacking(state, player);
+  runPacker(state, player, equipment(state.colony, player));
   if (player.shipment?.tank) ship(state, player.shipment);
   const vehicle = carrierOf(state.colony, player);
   if (VEHICLES[vehicle.kind]?.shot) harvest(state, player, vehicle);
@@ -654,10 +705,12 @@ export function act(state, command) {
       return hearLedger(state, player);
     case 'ride':
       return ride(state, player, command.to);
-    case 'recall':
-      return recall(state, player, command.to);
     case 'flyHome':
-      flyHome(state, player);
+      flyHome(
+        state,
+        player,
+        players.find(p => p.id === command.lead),
+      );
       return settleCareers(state);
     case 'seen':
       // Which scenes this contractor has watched or skipped, so none plays twice.
@@ -669,6 +722,14 @@ export function act(state, command) {
       return breakRoom(state, player, command.type);
     case 'visit':
       return visit(world, player, command.label);
+    case 'home':
+      // The way out of anywhere, from the pause menu. A vehicle stays where it was left.
+      if (player.vehicle != null) drive(state, player, null);
+      player.ride = null;
+      player.stuck = 0;
+      visit(world, player, 'landfall');
+      state.notice = 'You are back at Landfall.';
+      return;
     case 'slot':
       return slot(state, player, command.module);
     case 'wear':
@@ -713,9 +774,7 @@ export function predictSweep(state, player, input) {
     if (!input.run)
       brush(state, carrier, aim(state.world, player, kit), { ...kit, rate: Infinity }, undefined, true);
   } else if (player.tool != null && !kit.special && !state.full && player.altitude < kit.reach - rules.eye) {
-    // Guess the tank as well, or a small one goes on sweeping here after it has filled up
-    // on the server. The next message replaces the whole contractor.
-    player.tank += brush(state, player, aim(state.world, player, kit), kit, undefined, true);
+    stroke(state, player, kit, true);
   }
   const ids = [...state.changed];
   state.changed.clear();
@@ -746,7 +805,11 @@ export function tick(state, turns) {
     const work = { kg: turn.kg, finished: completed.length - before, blast: player.shipment?.tool };
     turn.kg += advanceBlast(state, player.shipment);
     work.blasted = completed.length - before - work.finished;
+    clockOvertime(state, player, kit, turn.kg);
     turn.kg += suit(state, player, carrier, kit);
+    const mk = suitMk(colony);
+    turn.kg += topple(state, player, carrier, kit, mk, before);
+    catchStorm(state, player, carrier, kit, mk);
     noteWork(state, player, kit, work);
     kg += turn.kg;
     state.tell?.(player);

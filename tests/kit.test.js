@@ -261,6 +261,47 @@ test('a ground pound works from a hover, and nobody lands inside a rock', () => 
   assert.ok(metres(world, p.p, direction(world, rock)) < 0.2, 'the landing slid off the rock');
 });
 
+test('a ground pound onto a roof or a rock ends there, and leaves you free to walk', () => {
+  const { p, world, step } = setup(3);
+  p.modules.push('jets', 'pound');
+  const rock = world.features.findIndex((f, i) => f === 2 && world.biome[i] === 1);
+  for (const spot of [unit([5 / world.radius, 3 / world.radius, 1]), direction(world, rock)]) {
+    const roof = standHeight(world, spot);
+    assert.ok(roof > 1);
+    p.readyAt = {};
+    Object.assign(p, { p: spot, altitude: roof + 6, velocity: 0, fuel: 1 });
+    p.forward = unit([0, 1, 0].map((v, i) => v - spot[i] * spot[1]));
+    step({ pound: true });
+    assert.ok(p.pounding);
+    step({}, 2 * hz);
+    assert.ok(!p.pounding && p.altitude > 1, 'landed on top');
+    const from = [...p.p];
+    step({ move: 1 }, hz);
+    assert.ok(metres(world, p.p, from) > 1, 'free to walk');
+  }
+});
+
+test('Back to Landfall works from a roof, in the air and at the wheel', () => {
+  const { p, colony, world, step, command } = setup(3);
+  const home = () => {
+    command('home');
+    assert.ok(metres(world, p.p, [0, 0, 1]) < 40 && !p.altitude && p.vehicle == null && !p.pounding);
+    const from = [...p.p];
+    step({ move: 1 }, hz);
+    assert.ok(metres(world, p.p, from) > 1);
+  };
+  Object.assign(p, { p: unit([0.5, 0.5, 1]), altitude: 9, velocity: -3, pounding: true });
+  home();
+  colony.vehicles = [
+    { kind: 'scuttle', id: 1, mk: 1, driver: null, tank: 5, cargo: { red: 5 }, p: p.p, forward: p.forward },
+  ];
+  command('drive', { vehicle: 1 });
+  step({ move: 1 }, 3 * hz);
+  const [vehicle] = colony.vehicles;
+  home();
+  assert.ok(vehicle.driver == null && vehicle.p && vehicle.tank >= 5, 'the vehicle keeps its load');
+});
+
 test('the leaf blower icon and help text describe a hopper delivery', async () => {
   const { toolIcon, describeSlot } = await import('../src/ui/icons.js');
   const picture = toolIcon(20);
@@ -386,10 +427,9 @@ test('a vacuum bomb fills the nearest hopper, then ships the rest to the hub', (
   assert.equal(world.remaining[next], 0);
 });
 
-test('sonic pulse needs a continuous two-second charge; recall returns to Landfall once', () => {
+test('sonic pulse needs a continuous two-second charge', () => {
   const { p, world, visit, step, equip } = setup(3);
   equip(22);
-  p.modules.push('recall');
   visit('dust');
   const id = regionAt(world, ...p.p);
   step({ sweep: true }, hz);
@@ -398,9 +438,4 @@ test('sonic pulse needs a continuous two-second charge; recall returns to Landfa
   assert.equal(world.remaining[id], 65535);
   step({ sweep: true });
   assert.ok(world.remaining[id] < 65535);
-  step({ recall: true });
-  assert.ok(p.p[2] > Math.cos(LANDING.deposit / world.radius));
-  visit('dust');
-  step({ recall: true });
-  assert.equal(regionAt(world, ...p.p), id);
 });

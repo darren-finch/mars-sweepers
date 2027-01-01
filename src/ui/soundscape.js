@@ -8,7 +8,7 @@ import { bareHeight, heightAt } from '../world/surface.js';
 import { LANDING } from '../data/landing.js';
 import { robotSpot } from '../sim/robot-motion.js';
 
-const ACTIONS = ['bomb', 'pulse', 'recall'];
+const ACTIONS = ['bomb', 'pulse', 'grapple'];
 
 // What is underfoot: deep dust, frost, or the bare ground.
 export function surfaceAt(world, p) {
@@ -48,7 +48,7 @@ export function createSoundscape() {
       if (!loops[name] || loops[name].volume < volume) loops[name] = { volume, rate };
     };
 
-    // A new planet, a visit or a recall moves the player without any footsteps.
+    // A new planet, a visit or a pod moves the player without any footsteps.
     const moved =
       last?.world === world ? Math.hypot(p[0] - last.p[0], p[1] - last.p[1], p[2] - last.p[2]) * radius : 0;
     const elapsed = last?.world === world ? time - last.time : 0;
@@ -75,6 +75,11 @@ export function createSoundscape() {
           falling = false;
         }
         if (!altitude && !jumped) travelled += moved;
+        const gliding = !altitude && player.glide > 0.4;
+        if (gliding) {
+          travelled = 0;
+          loop('gravel', MIX.skates * player.glide, 1.7);
+        }
         if (travelled > MIX.stride + MIX.reach * speed) {
           travelled = 0;
           hits.push({ name: surfaceAt(world, p), volume: Math.min(1, 0.55 + speed * 0.06) });

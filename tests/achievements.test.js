@@ -476,7 +476,7 @@ test('close is not enough', () => {
   }
 });
 
-test('a pod or a recall does not count towards a lap', () => {
+test('a pod or a trip home does not count towards a lap', () => {
   const { stand, wait, player } = setup();
   stand([0, 0.001, 1]);
   wait(1);

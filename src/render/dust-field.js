@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { LANDING } from '../data/landing.js';
-import { DUST } from '../data/scenery.js';
+import { BUMPS, DUST } from '../data/scenery.js';
+import { dip } from '../world/bumps.js';
 import { bankOf, coverOf } from '../world/cover.js';
 import { dustDepth } from '../world/drifts.js';
 import { centre, corners, maskPoints, tiles, cross, unit } from '../world/surface.js';
@@ -24,7 +25,10 @@ export const dustGLSL = `
   float dustHeight(float s) { return smoothstep(${DUST.bare.toFixed(3)},${DUST.full.toFixed(3)},s); }
 `;
 
-const stride = 9;
+// The bumps in the ground flatten out before the plain slabs beyond begin.
+export const bumpGLSL = `(1.-smoothstep(${BUMPS.near.toFixed(1)},${BUMPS.far.toFixed(1)},length(dustUv-.5)*2.*dustHalf))`;
+
+const stride = 10;
 function patch(world, id, n, palette) {
   const o = centre(world, id);
   o.push(...palette[world.biome[id] - 1], 1, 0);
@@ -44,7 +48,9 @@ function patch(world, id, n, palette) {
         data[i + 7] = Math.max(x, y) / n;
         // How high the dust stands here when nobody has swept it.
         const long = Math.hypot(data[i], data[i + 1], data[i + 2]);
-        data[i + 8] = dustDepth(world, id, [data[i] / long, data[i + 1] / long, data[i + 2] / long]);
+        const up = [data[i] / long, data[i + 1] / long, data[i + 2] / long];
+        data[i + 8] = dustDepth(world, id, up);
+        data[i + 9] = dip(world, id, up);
       }
   });
   return data;
@@ -165,6 +171,7 @@ export function createDustField(world, palette) {
     geometry.setAttribute('tint', new T.InterleavedBufferAttribute(buffer, 4, 3));
     geometry.setAttribute('border', new T.InterleavedBufferAttribute(buffer, 1, 7));
     geometry.setAttribute('lift', new T.InterleavedBufferAttribute(buffer, 1, 8));
+    geometry.setAttribute('sunk', new T.InterleavedBufferAttribute(buffer, 1, 9));
     geometry.setIndex(new T.BufferAttribute(index, 1));
     return geometry;
   }

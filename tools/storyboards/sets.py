@@ -358,7 +358,7 @@ def boss_office():
     # Employees of the month: the same mop.
     for i in range(3):
         poster(g, (-3.98, 2.6 + i * 0.95, 1.95), (0.6, 0.8), TAU / 4, ('JANUARY', 'FEBRUARY', 'MARCH')[i], 'Employee of the month: Mop', 'mop', 'navy')
-    poster(g, (3.98, 3.2, 1.95), (0.95, 1.25), -TAU / 4, 'MARS', 'Somebody has to.', 'mars', 'navy')
+    poster(g, (3.98, 3.2, 1.95), (0.95, 1.25), -TAU / 4, 'BCI OFF-WORLD', 'Still hiring anyone.', 'mars', 'navy')
     g.box('darkwood', (3.6, 5.6, 0.95), (0.7, 1.5, 1.9), 0.02)
     for k in range(3):
         g.box('dark', (3.28, 5.6, 0.45 + k * 0.55), (0.1, 1.36, 0.46), 0)

@@ -49,11 +49,22 @@ export const POSES = {
 
 // Fingers point along +Y and the back of the hand faces +Z. The wrist is the origin.
 // The forearm runs from the wrist to the elbow, a place in the parent's axes. With `live`,
-// each finger is a part of its own that can bend at the knuckle: see `fingersOf`.
+// each finger is a part of its own that can bend at the knuckle: see `fingersOf`. With
+// `bends`, so is the forearm, at the wrist: see `aimForearm`.
 export function hand(
   parent,
   matrix,
-  { wear = 'suit', side = 'right', curl = 'rest', thumb, elbow, scale = 1, wrap, live = false } = {},
+  {
+    wear = 'suit',
+    side = 'right',
+    curl = 'rest',
+    thumb,
+    elbow,
+    scale = 1,
+    wrap,
+    live = false,
+    bends = false,
+  } = {},
 ) {
   const [glove, cuff, sleeve, stripe] = WEAR[wear]();
   const bulk = BULK[wear] * scale;
@@ -122,26 +133,45 @@ export function hand(
   const back = v3(...elbow).applyMatrix4(whole.clone().invert());
   const arm = back.length();
   back.normalize();
+  let f = g;
+  if (bends) {
+    const part = g.joint(g.matrix.clone());
+    const { userData, quaternion } = part.object;
+    userData.forearm = quaternion.clone();
+    userData.way = back.clone().applyQuaternion(quaternion);
+    f = part;
+  }
   if (wear === 'earth') {
     // A rubber gauntlet with a rolled edge, over a sleeve that creases where it bends.
-    sleeveOf(g, cuff, back, [-0.012, 0.034], [0.03, 0.0365], [0.055, 0.0415], [0.098, 0.052]);
-    sleeveOf(g, cuff, back, [0.094, 0.053], [0.098, 0.0565], [0.11, 0.0565], [0.115, 0.053]);
+    sleeveOf(f, cuff, back, [-0.012, 0.034], [0.03, 0.0365], [0.055, 0.0415], [0.098, 0.052]);
+    sleeveOf(f, cuff, back, [0.094, 0.053], [0.098, 0.0565], [0.11, 0.0565], [0.115, 0.053]);
     const folds = [0.0485, 0.051, 0.0495, 0.055, 0.0535, 0.059].map((r, i) => [0.11 + i * 0.045, r]);
-    sleeveOf(g, sleeve, back, ...folds.filter(([d]) => d < arm - 0.03), [arm, 0.068]);
-    sleeveOf(g, stripe, back, [0.148, 0.0535], [0.153, 0.0555], [0.174, 0.0555], [0.179, 0.0535]);
+    sleeveOf(f, sleeve, back, ...folds.filter(([d]) => d < arm - 0.03), [arm, 0.068]);
+    sleeveOf(f, stripe, back, [0.148, 0.0535], [0.153, 0.0555], [0.174, 0.0555], [0.179, 0.0535]);
   } else {
     // Padded cloth: soft rolls below a stiff cuff, smooth again by the elbow.
-    sleeveOf(g, sleeve, back, [-0.01, 0.035], [0.02, 0.0405], [0.045, 0.043], [0.07, 0.048]);
-    sleeveOf(g, cuff, back, [0.052, 0.054], [0.059, 0.059], [0.1, 0.0615], [0.107, 0.0565]);
+    sleeveOf(f, sleeve, back, [-0.01, 0.035], [0.02, 0.0405], [0.045, 0.043], [0.07, 0.048]);
+    sleeveOf(f, cuff, back, [0.052, 0.054], [0.059, 0.059], [0.1, 0.0615], [0.107, 0.0565]);
     const rolls = [0.055, 0.0605, 0.0575, 0.0635, 0.0635, 0.068, 0.0655, 0.0715].map((r, i) => [
       0.1 + i * 0.027,
       r,
     ]);
     const end = max(0.12, arm);
-    sleeveOf(g, sleeve, back, ...rolls.filter(([d]) => d < end - 0.02), [end, 0.078]);
-    sleeveOf(g, stripe, back, [0.166, 0.0645], [0.172, 0.0685], [0.203, 0.07], [0.209, 0.066]);
+    sleeveOf(f, sleeve, back, ...rolls.filter(([d]) => d < end - 0.02), [end, 0.078]);
+    sleeveOf(f, stripe, back, [0.166, 0.0645], [0.172, 0.0685], [0.203, 0.07], [0.209, 0.066]);
   }
   return g;
+}
+
+// Points the forearm of a hand built with `bends` at an elbow, in the axes of `object`.
+export function aimForearm(object, elbow) {
+  object.traverse(part => {
+    const rest = part.userData.forearm;
+    if (!rest) return;
+    const { way } = part.userData;
+    const goal = elbow.clone().sub(part.position).normalize();
+    part.quaternion.setFromUnitVectors(way, goal).multiply(rest);
+  });
 }
 
 // The fingers of hands built with `live`, each with the turn it was made in.
@@ -638,7 +668,16 @@ const PIECES = {
   },
   head(
     f,
-    { suit, accent, visor = 'visor', lamp = 'headlamp', alarm = 'redlamp', belt = 'gray', grey = false },
+    {
+      suit,
+      accent,
+      visor = 'visor',
+      lamp = 'headlamp',
+      alarm = 'redlamp',
+      belt = 'gray',
+      grey = false,
+      crown = true,
+    },
   ) {
     f.loft(suit, HELMET, 24);
     visorGlass(f, visor, suit);
@@ -652,9 +691,11 @@ const PIECES = {
     // A short aerial, for a signal that is always bad.
     f.tube(belt, [0.226, 0.045, 0.2], [0.232, 0.062, 0.3], 0.006, 0.0035, 8);
     f.blob(alarm, [0.232, 0.063, 0.304], 0.0085, 0, 0, 1);
-    f.box(grey ? 'gray' : 'orange', [0, -0.03, 0.392], [0.09, 0.08, 0.03], 0.008);
-    f.box(belt, [0, -0.068, 0.392], [0.066, 0.012, 0.026], 0.004);
-    f.box(lamp, [0, -0.075, 0.392], [0.05, 0.014, 0.018], 0.003);
+    if (crown) {
+      f.box(grey ? 'gray' : 'orange', [0, -0.03, 0.392], [0.09, 0.08, 0.03], 0.008);
+      f.box(belt, [0, -0.068, 0.392], [0.066, 0.012, 0.026], 0.004);
+      f.box(lamp, [0, -0.075, 0.392], [0.05, 0.014, 0.018], 0.003);
+    }
   },
   upperArm(f, { suit, band = 'rust' }) {
     // A cap over the shoulder, with a hem where the sleeve comes out.
@@ -942,6 +983,7 @@ const MOODS = {
 };
 
 const WRIST = 1.1; // Radians.
+const WATCH = 0.045; // How far up the forearm he wears it.
 // The cup's handle: how thick it is, and how far it stands from the middle of the cup.
 const HANDLE = { r: 0.0085, out: 0.083 };
 
@@ -1136,10 +1178,24 @@ export function bossModel({ mug = false, board = false } = {}) {
         curl: curl === 'hold' ? 'rest' : curl,
         wrap: curl === 'hold' ? { r: HANDLE.r, lean: 0 } : undefined,
       });
-      if (s < 0) palm.box('dark', [0, -0.035, 0], [0.072, 0.03, 0.05], 0.006);
       hands[name][curl] = palm.object;
     }
-    parts[name] = { s, upper: upper.object, sleeve: sleeve.object, fore: fore.object, knob: knob.object };
+    // A watch, strapped to the forearm just short of the wrist.
+    let watch;
+    if (s < 0) {
+      watch = chest.joint();
+      watch.tube('dark', [0, -0.013, 0], [0, 0.013, 0], 0.0385, 0.0375, 12, 0.003);
+      watch.tube('steel', [0, 0, 0.033], [0, 0, 0.0445], 0.0195, 0.0185, 12, 0.002);
+      watch.tube('paper', [0, 0, 0.044], [0, 0, 0.0452], 0.015, 0.015, 12);
+    }
+    parts[name] = {
+      s,
+      watch: watch?.object,
+      upper: upper.object,
+      sleeve: sleeve.object,
+      fore: fore.object,
+      knob: knob.object,
+    };
   }
   let clip, cup;
   if (mug) {
@@ -1183,7 +1239,7 @@ export function bossModel({ mug = false, board = false } = {}) {
     part.scale.set(1, 1, way.length());
   };
   // `way` is where the fingers point. A wrist only turns so far from its forearm.
-  function arm({ s, upper, sleeve, fore, knob }, target, curl, palm, way) {
+  function arm({ s, watch, upper, sleeve, fore, knob }, target, curl, palm, way) {
     const shoulder = v3(s * 0.225, 0, 1.375);
     // Elbows hang down and a little out, and never lead behind his back.
     const { joint, tip } = bend(shoulder.toArray(), target, [0.29, 0.26], [s * 0.6, 0.2, -1]);
@@ -1192,6 +1248,17 @@ export function bossModel({ mug = false, board = false } = {}) {
     stretch(fore, joint, tip);
     knob.position.copy(joint);
     const ahead = tip.clone().sub(joint).normalize();
+    if (watch) {
+      // It rolls with the hand, but never bends or slides with it.
+      const face = v3(...palm);
+      face.addScaledVector(ahead, -face.dot(ahead)).normalize();
+      const spot = tip.clone().addScaledVector(ahead, -WATCH);
+      axes(spot, ahead.clone().cross(face), ahead, face).decompose(
+        watch.position,
+        watch.quaternion,
+        watch.scale,
+      );
+    }
     if (way) {
       const goal = v3(...way).normalize();
       const angle = ahead.angleTo(goal);

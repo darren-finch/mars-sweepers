@@ -178,7 +178,20 @@ export const KIT = {
   hubRange: 25,
   // How close the player must be to climb into a vehicle, from its edge.
   boardRange: 5.5,
-  modules: ['tether', 'jets', 'pound', 'drone', 'recall', 'aura'],
+  modules: [
+    'tether',
+    'jets',
+    'packer',
+    'pound',
+    'drone',
+    'skates',
+    'grapple',
+    'shadow',
+    'coat',
+    'aura',
+    'domino',
+    'overtime',
+  ],
   tetherRange: [0, 60, 80, 100, 120],
   poundSpeed: 24,
   poundRings: [0, 0, 0, 1, 1],
@@ -186,8 +199,31 @@ export const KIT = {
   pulseCharge: 2,
   blastBatch: 37, // One Mk.2 footprint per tick, even for a fully upgraded charge.
   auraRadius: 2,
-  recallDistance: 7,
-  cooldown: { bomb: 20, pound: 20, recall: 180, pulse: 6, strike: 45 },
+  // The Packing arm starts once the tank is this full.
+  packer: { from: 0.5 },
+  // Top speed over bare ground, and the seconds it takes to get there.
+  skates: { boost: 1.9, spin: 0.8 },
+  grapple: {
+    range: 60,
+    step: 0.5, // Metres between looks along the line of sight.
+    nearest: 3,
+    inward: [0.8, 0.4], // Metres in from the edge to come down, whichever has a top.
+    body: 0.9, // How far below the line someone hangs when it is checked for room.
+    speed: 26,
+    climb: 18,
+    over: 0.4, // Metres above the top before letting go.
+    hop: 2,
+    seconds: 5,
+  },
+  // Metres kept free of storm dust, and kilograms a second caught from the wind.
+  coat: { radius: 40, rate: 12 },
+  // The share of a full layer each finished region shakes off its neighbours, and the
+  // most regions one tick may topple.
+  domino: { share: 0.12, most: 40 },
+  // Seconds of sweeping to fill the meter, to lose it again, and to pause before that
+  // starts. Then the rush: how long, and how much faster and wider.
+  overtime: { fill: 30, drain: 12, grace: 2, seconds: 10, boost: 2 },
+  cooldown: { bomb: 20, pound: 20, grapple: 5, pulse: 6, strike: 45 },
   tuning: 0.1,
 };
 

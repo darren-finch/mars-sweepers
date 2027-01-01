@@ -18,6 +18,7 @@ Do not add Venus, Steamworks, postgame storms, wildlife, or the old per-map skin
 | Steam | Steamworks stays later. Reserve a Steam id on the account so a later link can attach |
 | Developer tag | A boolean `is_developer` on the account. You flip it in Supabase. Developers keep `[DEV]` even when wearing another skin |
 | Developer skins | A developer account can wear every skin on the Profile page, including locked release skins, without earning the achievements. Trying a skin does not grant the deed or a permanent unlock |
+| Skin preview | A large skin stands beside the Profile page, in the main menu and the pause menu. It turns slowly, and dragging turns it by hand. In a world, C shows the player from behind and from the front |
 | Question 33 | Still the suggested default: a co-op world stays on the server that created it |
 
 ## How it was built
@@ -472,24 +473,24 @@ Twenty-five release skins, unique, a little comical, plan 25 look. Default sugge
 | Quarry grit | Reach Quarry on any signed-in world |
 | Basalt scholar | Nothing Left to Teach About Dust, reported to the account |
 | Lost sock | Lost Property, Unclaimed |
-| Ride-home gold | One Seat, One Direction, reported to the account, animated lamps |
+| Ride-home gold | One Seat, One Direction, reported to the account. Moving: a launch texture, a turning nose cone, lamps and heel rockets |
 | Crumb crew | A Hundred Quiet Colleagues |
 | Night shift | All Night, No Flicker, No Thanks, reported to the account |
 | Glasshouse | Reach Glassworks on any signed-in world |
-| Toothbrush hero | Heritage Brush, After Hours. Mystery skin. About 5 hours of straight toothbrushing |
-| Storm slicker | All Five Kinds of Weather. Mystery skin |
+| Toothbrush hero | Heritage Brush, After Hours. Mystery skin. About 5 hours of straight toothbrushing. Moving: toothpaste stripes and a brushing crest with foam |
+| Storm slicker | All Five Kinds of Weather. Mystery skin. Moving: running rain and a private storm cloud |
 | Pole parka | Both Poles, No Tea, reported to the account |
 | Mother’s helper | She Is Disappointed in the Floor, reported to the account |
-| Halo ring | Nobody Looked Up. Mystery skin |
-| Firehose coat | The Wall Held, Somehow, animated spray trim. Mystery skin |
+| Halo ring | Nobody Looked Up. Mystery skin. Moving: a day that passes over the suit, a halo and a small moon |
+| Firehose coat | The Wall Held, Somehow. Mystery skin. Moving: water surging through the hose, light along the tape and a turning beacon. The nozzle hangs still and never sprays |
 | Diary clerk | The Full Story, Sadly |
-| Small warden | Small: Clean Until Further Notice |
-| Medium warden | Medium: Clean Until Further Notice |
-| Large legend | Large: Clean Until Further Notice, animated |
-| Belt planet | A Belt After Hours, animated belt-light trim. Mystery skin |
-| Super Senior | Three Promotions, Same Broom, animated name-tag lamp |
+| Small warden | Small: Clean Until Further Notice. Moving: dust that creeps back, and a broom that sweeps the hat brim |
+| Medium warden | Medium: Clean Until Further Notice. Moving: a parade sash, swaying fringe and a robot crew on the brim |
+| Large legend | Large: Clean Until Further Notice. Moving: regions that turn clean, a turning planet and swinging medals |
+| Belt planet | A Belt After Hours. Mystery skin. Moving: a turning planet, a cargo strap and a robot in orbit |
+| Super Senior | Three Promotions, Same Broom. Moving: running pinstripes, coffee steam, a tie, and a comb-over with real weight that follows how he moves. He is going bald: bare scalp in front, a few thin strands over the top |
 
-Developer skin, exclusive: hi-vis BCI playtest suit with a clipboard mark, animated badge. Only `is_developer` accounts can wear it. It does not count toward the 25.
+Developer skin, exclusive: hi-vis BCI playtest suit with a clipboard mark. Moving: a debug texture that flips between test views, a loading ring and a known bug. Only `is_developer` accounts can wear it. It does not count toward the 25.
 
 A developer account can also wear every one of the 25 release skins without earning their unlocks, so the owner can check the look in the Profile page, in a world, and in co-op. That includes the five mystery skins, shown in full. The same try-every-skin rule later covers Overtime Issue and any other account skin.
 
