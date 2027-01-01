@@ -273,10 +273,6 @@ function arm(s, joints, now, [side, k], share, to, dt) {
   const foreX = -0.3 - (0.35 + 0.85 * quick + 0.25 * swing) * now.walking - 0.25 * float;
   free[0].setFromEuler(euler.set(upX - now.pitch * 0.5, 0, upZ));
   free[1].setFromEuler(euler.set(foreX, 0, 0));
-  if (now.wave && k < 0) {
-    free[0].slerp(upper.setFromEuler(euler.set(-0.25, 0, -2.25)), now.wave);
-    free[1].slerp(lower.setFromEuler(euler.set(-0.5, 0, 0.45 * sin(now.time * 9))), now.wave);
-  }
   if (share > 0.001) {
     const [elbow, thumb] = s.elbows.get(side);
     const follow = s.fresh || !elbow.lengthSq() ? 1 : 1 - exp(-dt * (s.settling > 0 ? 9 : 16));
@@ -496,7 +492,6 @@ function limbs(member, player, time) {
     flying: blend(s.flying, air ? 1 : 0),
   };
   now.hop = min(BODY.bounce.most, BODY.bounce.least + BODY.bounce.each * speed) * 2 * now.walking;
-  now.wave = calm ? 0 : clamp(player.wave ?? 0, 0, 1);
   s.work = working ? s.work + dt : now.working > 0.01 ? s.work + dt : 0;
   stroke(calm ? null : style, s.work, s.stroke);
   s.settling = max(0, s.settling - dt);
@@ -620,6 +615,10 @@ function limbs(member, player, time) {
         .invert()
         .multiply(aimTool(back, aim.yaw, 0));
     if (tool.hose) hang(s, now, tool, hand, dt);
+    if (tool.works) {
+      const { away } = tool.works.tick(player, working, time, now.walking);
+      for (const part of tool.body) part.visible = !away;
+    }
     if (tool.disc && !calm) {
       s.spin += ((working ? 1 : 0) - s.spin) * (1 - exp(-dt * 3));
       tool.disc.rotation.y += s.spin * 14 * dt;

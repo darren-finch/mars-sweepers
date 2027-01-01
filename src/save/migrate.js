@@ -15,7 +15,7 @@ import { rocksWithin } from '../world/rocks.js';
 // Version 9 rebuilt every region and put buildings on a 1 m grid. Nothing from
 // before it can be converted, so older saves are deleted when the game opens.
 // Later versions must convert from here instead.
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 const OLDEST = 9;
 
 export const isRetired = ({ version }) => !(version >= OLDEST);
@@ -207,14 +207,15 @@ function moveRocks(state) {
 
 // Version 19 swaps the Recall module for the Grapple line, which takes its place in the
 // suit and in the shop. A creative world owns every module, so it gets the new ones too.
-function swapRecall({ colony, players }) {
-  const swap = list => [...new Set((list ?? []).map(key => (key === 'recall' ? 'grapple' : key)))];
+// Version 20 swaps Domino for the Cheese wire and Overtime for Return to sender.
+function swapModules({ colony, players }, trades) {
+  const swap = list => [...new Set((list ?? []).map(key => trades[key] ?? key))];
   const all = colony.creative ? KIT.modules : [];
   colony.advancements = [...new Set([...swap(colony.advancements), ...all])];
   for (const player of players ?? []) {
     player.abilities = [...new Set([...swap(player.abilities), ...all])];
     player.modules = swap(player.modules);
-    if (player.readyAt) delete player.readyAt.recall;
+    if (player.readyAt) for (const key of Object.keys(trades)) delete player.readyAt[key];
   }
 }
 
@@ -232,7 +233,12 @@ export function upgrade(state) {
   if (state.version < 15) clearPlans(state);
   if (state.version < 18 && state.world.features) moveRocks(state);
   if (state.version < 16) startPosting(state);
-  if (state.version < 19) swapRecall(state);
+  if (state.version < 19) swapModules(state, { recall: 'grapple' });
+  if (state.version < 20) {
+    swapModules(state, { domino: 'wire', overtime: 'sender' });
+    for (const player of state.players ?? [])
+      for (const key of ['overtime', 'rush', 'rest']) delete player[key];
+  }
   state.version = SAVE_VERSION;
   return state;
 }

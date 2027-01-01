@@ -10,6 +10,7 @@ import {
   SPEECH,
   VOICES,
 } from '../data/audio.js';
+import { STREAK } from '../data/skill.js';
 import { EMOTE_RULES } from '../data/emote-rules.js';
 import { createEmoteSound } from './emote-sound.js';
 import { createFactoryMix } from './factory-sound.js';
@@ -106,6 +107,24 @@ const CUES = {
     ['noise', 180, 520, 5.5, 0.55],
     ['sawtooth', 38, 62, 5, 0.18],
     ['noise', 900, 2600, 3.5, 0.12, 1.5],
+  ],
+  cave: [
+    ['noise', 260, 70, 0.7, 0.6],
+    ['sine', 84, 38, 0.6, 0.45],
+    ['noise', 1500, 380, 0.9, 0.2, 0.1],
+  ],
+  posted: [
+    ['noise', 520, 2600, 0.35, 0.2],
+    ['sine', 240, 620, 0.3, 0.16],
+  ],
+  throw: [
+    ['square', 2100, 2500, 0.04, 0.06],
+    ['noise', 900, 2200, 0.22, 0.14, 0.1],
+  ],
+  // The pull cord of the leaf blower: a ratchet, and a motor that thinks about it.
+  cord: [
+    ['noise', 1900, 3300, 0.12, 0.3],
+    ['sawtooth', 62, 118, 0.3, 0.14, 0.12],
   ],
   strike: [
     ['sine', 1900, 240, 0.55, 0.16],
@@ -275,12 +294,12 @@ export function createSound() {
   const outdoors = new Set(['breeze', 'storm', 'static', 'iceDrift']);
 
   // Play a cue's recordings. Returns how much of its code-made version to keep.
-  function playRecorded(name, volume = 1) {
+  function playRecorded(name, volume = 1, pitch = 1) {
     const cue = samples && RECORDED[name];
     if (!cue) return 1;
     let heard = false;
     for (const [sound, level, delay, rate] of cue.play)
-      heard = samples.play(sound, effects, level * volume, { delay, rate }) || heard;
+      heard = samples.play(sound, effects, level * volume, { delay, rate: (rate ?? 1) * pitch }) || heard;
     return heard ? cue.keep : 1;
   }
 
@@ -609,14 +628,16 @@ export function createSound() {
         .slice(0, 2)
         .forEach(({ name, metres }) => cue(name, 0.8 * Math.max(0, 1 - metres / SOUNDSCAPE.fireRange) ** 2));
     },
-    chime() {
+    // `step` is how many regions have been finished in a row. Each one chimes higher.
+    chime(step = 0) {
       if (!audio) return;
-      const keep = playRecorded('region');
+      const higher = 2 ** (STREAK.steps[Math.min(step, STREAK.steps.length - 1)] / 12);
+      const keep = playRecorded('region', 1, higher);
       const note = audio.createOscillator(),
         gain = audio.createGain(),
         now = audio.currentTime;
-      note.frequency.setValueAtTime(660, now);
-      note.frequency.setValueAtTime(990, now + 0.095);
+      note.frequency.setValueAtTime(660 * higher, now);
+      note.frequency.setValueAtTime(990 * higher, now + 0.095);
       gain.gain.setValueAtTime(0.13 * keep, now);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
       note.connect(gain).connect(effects);

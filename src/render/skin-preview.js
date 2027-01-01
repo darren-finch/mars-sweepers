@@ -7,7 +7,6 @@ import { LANDING } from '../data/landing.js';
 import { contractorFigure } from './cast.js';
 import { skyReflection } from './look.js';
 import { pose } from './pose.js';
-import { smooth } from './springs.js';
 import { wearing } from './suits.js';
 
 const WIDE = 240,
@@ -131,7 +130,7 @@ const TILT = 0.7;
 const LIVELY = 5;
 const FACING = -0.35;
 const AGAIN = 0.9; // Seconds between one showing of an emote and the next.
-const HELLO = [0.5, 2.6]; // Seconds after a skin is chosen, while it waves.
+const HELLO = 0.5; // Seconds after a skin is chosen, before it gives the Wave emote, once.
 
 // One skin, large. It turns slowly by itself, and by dragging or the arrow keys.
 export function createSkinStage() {
@@ -204,14 +203,18 @@ export function createSkinStage() {
     // A broom is taller than whoever holds it.
     camera.position.set(0, 1.25, emote ? 7.2 * (EMOTES[emote.key].wide ?? 1) : 5.4);
     if (member) {
-      const t = (now - since) / 1000;
-      const [from, to] = HELLO;
-      const wave = smooth(from, from + 0.35, t) * (1 - smooth(to - 0.4, to, t));
+      const start = since / 1000 + HELLO;
+      const hello = { key: 'wave', tick: start * LANDING.hz };
+      const greets = !emote && now / 1000 > start && now / 1000 < start + lengthOf(hello);
       if (emote && now / 1000 - emote.tick / LANDING.hz > lengthOf(emote) + AGAIN)
         emote = { ...emote, tick: (now / 1000) * LANDING.hz };
       // With reduced motion nothing moves, except into the pose of an emote.
       if (!calm || emote)
-        pose(member, { id: 0, tool: null, pitch: 0, modules: [], wave: emote ? 0 : wave, emote }, now / 1000);
+        pose(
+          member,
+          { id: 0, tool: null, pitch: 0, modules: [], emote: emote ?? (greets ? hello : null) },
+          now / 1000,
+        );
     }
     renderer.render(scene, camera);
   }

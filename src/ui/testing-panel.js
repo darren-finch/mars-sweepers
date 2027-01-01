@@ -1,6 +1,6 @@
 // The Testing page of the pause menu, and who may open a testing world. See plan 27.
 import { LEVELS, PROJECTS } from '../data/progression.js';
-import { PHASES } from '../data/testing.js';
+import { PHASES, SKILLS } from '../data/testing.js';
 import { homebound } from '../sim/bases.js';
 import { nextUnlock, phaseIndex } from '../sim/testing.js';
 
@@ -97,6 +97,13 @@ export function testingPage(body, { state, order, restart, watch, say }) {
         () => run(() => order('level')),
         !later,
       ),
+      element('h3', { textContent: 'Sweeping' }),
+      ...SKILLS.map(({ key, name }) => {
+        const off = colony.without?.includes(key);
+        return row(`${name} ${off ? 'off' : 'on'}`, off ? 'Turn on' : 'Turn off', () =>
+          run(() => order('skill', { key })),
+        );
+      }),
       element('h3', { textContent: 'Jump to' }),
       jumps(now),
       element('p', {

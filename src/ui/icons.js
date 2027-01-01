@@ -153,10 +153,9 @@ const kitArt = {
   shadow:
     '<circle fill="#fff" cx="15" cy="12" r="6"/><path fill="#b4481f" d="M7 20h16v16H7z"/><circle fill="#7cc8ff" cx="30" cy="12" r="6"/><path fill="#7cc8ff" d="M25 20h13v16H25z"/>',
   coat: '<path fill="#b4481f" d="m15 5 6 5 6-5 9 9-4 5-2-2v20H12V17l-2 2-4-5z"/><path fill="none" stroke="#7cc8ff" stroke-width="3" d="M21 12v24"/>',
-  domino:
-    '<path fill="#fff" d="M5 9h8v26H5z"/><path fill="#0b6fc4" d="m16 13 7-3 9 23-7 3z"/><path fill="#b4481f" d="m24 18 5-5 9 14-3 6z"/>',
-  overtime:
-    '<circle fill="#fff" cx="21" cy="23" r="15"/><path fill="#b4481f" d="M17 3h8v6h-8z"/><path fill="#f2b632" d="M21 23V11a12 12 0 0 1 11 16z"/><path fill="none" stroke="#0b6fc4" stroke-width="3" d="M21 12v11l8 5"/>',
+  wire: '<path fill="#b4481f" d="m5 9 7-2 4 17-7 2zm32 0-7-2-4 17 7 2z"/><path fill="none" stroke="#ff8a3c" stroke-width="3" d="M11 28h20"/><path fill="#f2b632" d="M8 32h26v6H8z"/>',
+  sender:
+    '<path fill="#0b6fc4" d="M5 32V19a9 9 0 0 1 9-9h14a9 9 0 0 1 9 9v13z"/><path fill="#fff" d="M5 32V19a9 9 0 0 1 18 0v13z"/><path fill="#b4481f" d="M27 4h10v6h-7v9h-3z"/>',
   aura: '<circle fill="#ffb35c" cx="21" cy="21" r="16"/><circle fill="#b4481f" cx="21" cy="21" r="10"/><circle fill="#fff" cx="21" cy="21" r="4"/>',
   scuttle:
     '<path fill="#0b6fc4" d="M8 17h22l5 9H6z"/><path fill="#fff" d="M14 8h8l3 9H12z"/><circle fill="#33272e" cx="13" cy="30" r="6"/><circle fill="#33272e" cx="29" cy="30" r="6"/>',

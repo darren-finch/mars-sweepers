@@ -2,7 +2,9 @@ import { calm } from './core/util.js';
 import { PLANETS, BIOMES } from './data/planet.js';
 import { ACHIEVEMENTS } from './data/achievements.js';
 import { ACCOUNT, ACCOUNT_ACHIEVEMENTS } from './data/account.js';
+import { BLAST } from './data/effects.js';
 import { LANDING } from './data/landing.js';
+import { STREAK } from './data/skill.js';
 import { HAMMER, MONITOR } from './data/kit.js';
 import { createWorld, deleteOldSaves, deleteRetiredSaves, renameWorld } from './save/save.js';
 import { createView } from './render/view.js';
@@ -95,9 +97,28 @@ onSettings(({ fps }) => {
 });
 
 // Everything the player does with their hands gets a sound, and the hammer gets a burst.
+// What somebody else does a long way off is neither seen nor heard.
 function feedback(event) {
-  sound.cue(event.type);
+  const near = event.by == null ? 1 : nearness(event);
+  if (near <= 0) return;
+  sound.cue(HEARD_AS[event.type] ?? event.type, near);
   view?.react(event);
+}
+const HEARD_AS = { blast: 'bomb', pulsed: 'none' };
+function nearness({ by, p }) {
+  const [me] = state.players;
+  if (by === me.id || !p) return 1;
+  const metres = Math.hypot(...p.map((v, i) => v - me.p[i])) * state.world.radius;
+  return 1 - metres / BLAST.heard;
+}
+
+// Regions finished one after another.
+let streak = 0,
+  streakAt = -Infinity;
+function countStreak(time) {
+  streak = time - streakAt < STREAK.seconds && time >= streakAt ? streak + 1 : 0;
+  streakAt = time;
+  return streak;
 }
 
 function apply(snapshot) {
@@ -128,8 +149,9 @@ function apply(snapshot) {
     view.changed(id);
   }
   if (completed.length) {
-    completed.slice(0, 12).forEach(view.flash);
-    if (!ui.cinema.playing) sound.chime();
+    const step = countStreak(state.colony.time);
+    completed.slice(0, 12).forEach(id => view.flash(id, step));
+    if (!ui.cinema.playing) sound.chime(step);
     const salvage = completed.reduce((n, id) => n + state.world.biome[id], 0);
     ui.message(`Survey complete. ${salvage} salvage delivered to the hub.`);
   }

@@ -1048,7 +1048,7 @@
   }
 }
 
-/* Jump jet fuel and the Overtime meter, beside the tank. */
+/* Jump jet fuel, beside the tank. */
 .gauge {
   grid-column: 1 / -1;
   display: flex;
@@ -1082,10 +1082,6 @@
 .gauge progress::-webkit-progress-value {
   background: var(--sky);
 }
-#overtime.on {
-  color: #ffb35c;
-}
-#overtime.on progress::-webkit-progress-value,
 #jets.low progress::-webkit-progress-value {
   background: #ff9b6a;
 }

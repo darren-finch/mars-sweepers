@@ -184,6 +184,21 @@ export const HANDS = {
   spinUp: 3.2, // How fast a disc gets up to speed, and runs down.
 };
 
+// The parts of a tool that move by themselves. Times are in seconds.
+export const WORKS = {
+  late: 0.4, // Out of sight for this long, and it has been put away.
+  blend: 7, // How fast a tool gets to work, and stops.
+  spin: 11, // Radians a second, for rollers and jaws.
+  fan: 34,
+  idle: 0.16, // A motor that is only turning over, as a share of full speed.
+  coils: 1.6, // Waves of light a second along a row of coils.
+  trend: 6, // How often the monitor draws its line again.
+  // The pull cord of the leaf blower: when it is first pulled, how often, and how many times.
+  cord: { first: 0.55, every: 0.42, pulls: 3 },
+  // When the pin is out, when the bomb leaves the hand, and when the next one comes up.
+  bomb: { pin: 0.3, gone: 0.42, back: 1.5 },
+};
+
 // Someone in an open seat.
 export const SEAT = {
   lean: 0.13, // Against a turn, for each radian a second.

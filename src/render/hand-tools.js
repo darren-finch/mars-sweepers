@@ -27,16 +27,52 @@ export const AXIS = 0.05; // Height of the handle.
 const SIDES = [-1, 1];
 const times = (n, make) => Array.from({ length: n }, (_, i) => make(i));
 
+// Light or flame that hangs in the air in front of a tool. tool-motion.js sizes it.
+const haze = (color, opacity) =>
+  new T.MeshBasicMaterial({
+    color,
+    transparent: true,
+    opacity,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+    toneMapped: false,
+  });
+const FLAME = haze(0xff7a2c, 0.5);
+const FLAME_HEART = haze(0xffe2a8, 0.6);
+
 function kitOf(g) {
   const h = (g.head = new T.Group());
   g.add(h);
   const kit = {
     h,
+    // A piece that moves by itself. What is put in it keeps the coordinates of `to`, and
+    // turns about `pivot`. See tool-motion.js, which also dims and brightens the lit ones.
+    part(name, pivot = [0, 0, 0], { lit = false, to = h } = {}) {
+      const group = new T.Group();
+      Object.assign(group.userData, { pivot, lit });
+      to.add(group);
+      (g.moving ??= new Map()).set(name, group);
+      return group;
+    },
+    // A tongue of flame from a nozzle, pointing ahead or down.
+    flare(name, at, r, long, down = false) {
+      const group = kit.part(name, at);
+      for (const [share, paint] of [
+        [1, FLAME],
+        [0.55, FLAME_HEART],
+      ]) {
+        const cone = new T.ConeGeometry(r * share, long * share, 12, 1, true);
+        cone.translate(0, (long * share) / 2, 0);
+        cone.rotateX(down ? PI : -PI / 2);
+        mk(group, cone, paint, ...at);
+      }
+      return group;
+    },
     // A part from the lathe, on the line of the handle.
     turn: (color, profile, { sides, light, x = 0, y = AXIS, z = 0, to = h } = {}) =>
       mk(to, turned(profile, sides), color, x, y, z, light),
     rod: (r, length, color, z = 0, y = AXIS, x = 0) => mk(g, drum(r, r, length), color, x, y, z),
-    ring: (r, t, color, z, light) => mk(h, loop(r, t), color, 0, AXIS, z, light),
+    ring: (r, t, color, z, light, to = h) => mk(to, loop(r, t), color, 0, AXIS, z, light),
     // A clamp around a pipe, with its screw on top.
     clamp(r, z, color = STEEL, y = AXIS) {
       kit.turn(color, bandOf(r, 0.03), { y, z: z - 0.015, to: g });
@@ -148,8 +184,29 @@ export const viewScale = (id, reach) =>
 // The first-person hands: the right one at the end of the handle with the thumb towards
 // the business end. Anything long gets the left hand too, further up and from below.
 function addHands(g, id, z, r) {
-  const f = new Form();
   const big = HAND / viewScale(id, z);
+  // An arm that only comes in to pull something, held where it pulls. See tool-motion.js.
+  const helper = (name, elbow, way, back, r) => {
+    const f = new Form();
+    fist(
+      f,
+      [0, 0, 0],
+      way,
+      elbow.map(v => v * big),
+      back,
+      { side: 'left', scale: big, exact: true, r },
+    );
+    const arm = stand(f);
+    arm.userData.hand = true;
+    const group = new T.Group();
+    Object.assign(group.userData, { pivot: [0, 0, 0] });
+    group.add(arm);
+    g.add(group);
+    g.moving.set(name, group);
+  };
+  if (id === 20) helper('cordArm', [-0.5, -0.4, -0.34], [1, 0, 0], [0, 0.5, 0.8], 0.012);
+  if (id === 21) helper('pinArm', [-0.4, -0.3, -0.6], [0, 1, 0], [-0.5, 0, 0.87], 0.006);
+  const f = new Form();
   // Form axes: x is right, y is ahead and z is up. A tool's own +z runs back to the hand.
   const put = (at, side, elbow, back, { way = 1, ...more }) => {
     const from = [0, -at, AXIS];
@@ -246,7 +303,8 @@ const SUNK = 0.03;
 const NECK = { brush: [0.15, 0.5], wide: [0.3, 0.66] };
 const fallOff = t => 1 - t * t * (3 - 2 * t);
 function bendNeck(g, [from, to], long) {
-  let low = 0;
+  // What moves by itself has been taken off already, and may hang lower than the rest.
+  let low = min(0, g.lowest ?? 0);
   const meshes = [];
   g.updateMatrixWorld(true);
   g.traverse(part => part.isMesh && meshes.push(part));
@@ -303,7 +361,11 @@ function bendNeck(g, [from, to], long) {
     geometry.computeBoundingSphere();
     geometry.computeBoundingBox();
   }
-  return { down: a, height: height(a), long: long - (from + to) / 2 };
+  // Where the head has gone, for the parts that are put back on it.
+  const [y, z] = line[0];
+  const head = new T.Matrix4().makeTranslation(0, y, z).multiply(new T.Matrix4().makeRotationX(a));
+  head.multiply(new T.Matrix4().makeTranslation(0, -AXIS, -from));
+  return { down: a, height: height(a), long: long - (from + to) / 2, head };
 }
 const HOSED = new Set([7, 11, 14, 15, 19]);
 // Once the parts have been joined into one mesh.
@@ -634,13 +696,19 @@ function wideHead(g, kit, id) {
     0.25,
   );
 
+  // Tines and chisels work in two sets, turn about. The magnets are all one roller.
+  const sets = id === 5 || id === 10 ? times(2, k => kit.part(`set${k}`, [0, 0.08, -0.1])) : null;
+  const roller = id === 6 ? kit.part('roller', [0, -0.012, -0.05]) : null;
+  const lamps =
+    id === 13 || id === 18 ? times(3, k => kit.part(`lamps${k}`, [0, 0, 0], { lit: true })) : null;
   for (const k of times(n, i => i)) {
     const x = (k - (n - 1) / 2) * 0.145;
+    const works = sets?.[k % 2] ?? h;
     if (id === 5) {
       // Sprung tines, with a magnet on the end of each.
       mk(h, block(0.07, 0.05, 0.06), DARK, x, 0.075, -0.115);
       mk(
-        h,
+        works,
         bar(
           [
             [x, 0.08, -0.1],
@@ -654,22 +722,22 @@ function wideHead(g, kit, id) {
         ),
         STEEL,
       );
-      for (const z of [0, 1, 2]) mk(h, loop(0.02, 0.005, 12), BRIGHT, x, 0.086, -0.145 - z * 0.013);
-      mk(h, block(0.052, 0.1, 0.05), RUST, x, -0.04, -0.36);
-      mk(h, block(0.056, 0.034, 0.054), BRIGHT, x, -0.098, -0.36);
+      for (const z of [0, 1, 2]) mk(works, loop(0.02, 0.005, 12), BRIGHT, x, 0.086, -0.145 - z * 0.013);
+      mk(works, block(0.052, 0.1, 0.05), RUST, x, -0.04, -0.36);
+      mk(works, block(0.056, 0.034, 0.054), BRIGHT, x, -0.098, -0.36);
     } else if (id === 6) {
       // One long roller of magnets, red to blue and back again.
-      mk(h, drum(0.082, 0.082, 0.128, { axis: 'x' }), k % 2 ? BLUE : RUST, x - 0.064, -0.012, -0.05);
+      mk(roller, drum(0.082, 0.082, 0.128, { axis: 'x' }), k % 2 ? BLUE : RUST, x - 0.064, -0.012, -0.05);
       for (const a of times(6, i => (i * TAU) / 6))
         mk(
-          h,
+          roller,
           box(0.12, 0.014, 0.022),
           BRIGHT,
           x,
           -0.012 + 0.082 * cos(a),
           -0.05 + 0.082 * sin(a),
         ).rotation.x = a;
-      mk(h, turned(bandOf(0.082, 0.016, 0.008), 18, 'x'), DARK, x + 0.0645, -0.012, -0.05);
+      mk(roller, turned(bandOf(0.082, 0.016, 0.008), 18, 'x'), DARK, x + 0.0645, -0.012, -0.05);
     } else if (id === 10) {
       // Chisels in sockets. The springs forgive the rock, up to a point.
       mk(
@@ -695,7 +763,7 @@ function wideHead(g, kit, id) {
         coil.rotation.x = PI / 2 + 0.12;
       }
       mk(
-        h,
+        works,
         turned(
           [
             [0.004, -0.225],
@@ -713,7 +781,7 @@ function wideHead(g, kit, id) {
         -0.04,
       );
       mk(
-        h,
+        works,
         turned(
           [
             [0, -0.232],
@@ -749,7 +817,7 @@ function wideHead(g, kit, id) {
           ];
       mk(h, turned(flare, 14, 'y'), hot ? STEEL : BLUE, x, 0, 0);
       mk(
-        h,
+        lamps[k % 3],
         turned(
           [
             [0, -0.118],
@@ -777,9 +845,12 @@ function wideHead(g, kit, id) {
           mk(h, box(0.012, 0.045, 0.006), DARK, x + 0.0585 * sin(a), -0.085, 0.0585 * cos(a)).rotation.y = a;
       else
         for (const y of [0.012, 0.03])
-          mk(h, loop(0.037, 0.005, 14), LAMP, x, y, 0, light).rotation.x = PI / 2;
+          mk(lamps[k % 3], loop(0.037, 0.005, 14), LAMP, x, y, 0, light).rotation.x = PI / 2;
     }
   }
+  if (id === 18)
+    for (const k of times(n, i => i))
+      kit.flare(`flame${k}`, [(k - (n - 1) / 2) * 0.145, -0.13, 0], 0.045, 0.16, true);
   if (id === 6)
     mk(
       h,
@@ -1006,12 +1077,13 @@ function vacuum(g, kit, id) {
       ],
       { sides: 28 },
     );
+    const jaw = kit.part('jaw', [0, AXIS, 0]);
     for (const k of times(12, i => i)) {
       const a = (TAU * k) / 12;
       const tooth = new T.Group();
       tooth.position.set(0.24 * sin(a), AXIS + 0.24 * cos(a), -0.14);
       tooth.rotation.z = -a;
-      h.add(tooth);
+      jaw.add(tooth);
       mk(
         tooth,
         turned(
@@ -1065,7 +1137,7 @@ function vacuum(g, kit, id) {
       const r = 0.253 - k * 0.028;
       const z = -0.025 + k * 0.07;
       ring(r, 0.014, trim, z);
-      ring(r - 0.006, 0.0125, LAMP, z + 0.021, light);
+      ring(r - 0.006, 0.0125, LAMP, z + 0.021, light, kit.part(`coil${k}`, [0, 0, 0], { lit: true }));
       for (const a of times(4, i => ((i + 0.5) * TAU) / 4))
         mk(h, box(0.03, 0.03, 0.05), STEEL, cos(a) * r, AXIS + sin(a) * r, z + 0.008).rotation.z = a;
     }
@@ -1565,7 +1637,7 @@ const BUILD = {
     return 2.25;
   },
   // The leaf blower: a round engine with a pull cord and a long nozzle.
-  20(g, { h, turn, clamp, handle }) {
+  20(g, { h, part, turn, clamp, handle }) {
     turn(
       YEL,
       [
@@ -1661,8 +1733,9 @@ const BUILD = {
       -0.1,
       0.55,
     ).rotation.y = PI;
+    const fan = part('fan', [-0.17, -0.1, 0.55], { to: g });
     for (const a of times(6, i => (i * PI) / 6))
-      mk(g, box(0.006, 0.16, 0.009), STEEL, -0.173, -0.1, 0.55).rotation.x = a;
+      mk(fan, box(0.006, 0.16, 0.009), a ? STEEL : YEL, -0.173, -0.1, 0.55).rotation.x = a;
     mk(
       g,
       turned(
@@ -1710,8 +1783,9 @@ const BUILD = {
       DARK,
     );
     // A pull cord that starts it on the ninth try.
+    const cord = part('cord', [-0.17, -0.06, 0.6], { to: g });
     mk(
-      g,
+      cord,
       cable(
         [
           [-0.17, -0.06, 0.6],
@@ -1722,7 +1796,8 @@ const BUILD = {
       ),
       WHITE,
     );
-    mk(g, drum(0.012, 0.012, 0.07, { sides: 10, axis: 'x' }), RUST, -0.185, 0.05, 0.692);
+    const pull = part('pull', [-0.15, 0.05, 0.692], { to: g });
+    mk(pull, drum(0.012, 0.012, 0.07, { sides: 10, axis: 'x' }), RUST, -0.185, 0.05, 0.692);
     mk(g, block(0.13, 0.09, 0.09), WHITE, 0, -0.1, 0.755);
     mk(g, drum(0.026, 0.024, 0.02, { sides: 12, axis: 'y' }), RUST, 0.03, -0.056, 0.755);
     mk(g, block(0.09, 0.02, 0.05), DARK, 0, 0.135, 0.48);
@@ -1733,8 +1808,10 @@ const BUILD = {
     return 0.95;
   },
   // The vacuum bomb: a ribbed ball with a fuse light, a lever and a pin.
-  21(g, { h }) {
+  21(g, { h, part }) {
     const y = 0.1;
+    const ports = part('ports', [0, 0, 0], { lit: true });
+    const pin = part('pin', [0, 0.306, -0.02]);
     mk(h, ball(0.166), BLUE, 0, y);
     const upright = (profile, sides) => turned(profile, sides, 'y');
     mk(
@@ -1785,7 +1862,7 @@ const BUILD = {
           STEEL,
         );
         mk(
-          port,
+          ports,
           turned(
             [
               [0.02, 0.006],
@@ -1795,11 +1872,9 @@ const BUILD = {
             12,
           ),
           LAMP,
-          0,
-          0,
-          0,
+          ...port.position.toArray(),
           k % 4 ? GLOW : AMBER,
-        );
+        ).rotation.y = a;
       }
     }
     // Four little mouths underneath, where everything goes.
@@ -1867,14 +1942,14 @@ const BUILD = {
       YEL,
     );
     mk(h, bolt(0.012), STEEL, 0, 0.335, 0);
-    mk(h, drum(0.005, 0.005, 0.13, { sides: 8, axis: 'x' }), BRIGHT, -0.05, 0.306, -0.02);
-    mk(h, loop(0.03, 0.0045, 18), BRIGHT, 0.106, 0.292, -0.02).rotation.y = 0.5;
-    mk(h, block(0.034, 0.05, 0.004), RUST, 0.118, 0.24, -0.02).rotation.z = 0.2;
-    mk(h, box(0.024, 0.004, 0.005), WHITE, 0.117, 0.25, -0.02).rotation.z = 0.2;
+    mk(pin, drum(0.005, 0.005, 0.13, { sides: 8, axis: 'x' }), BRIGHT, -0.08, 0.306, -0.02);
+    mk(pin, loop(0.03, 0.0045, 18), BRIGHT, -0.106, 0.292, -0.02).rotation.y = -0.5;
+    mk(pin, block(0.034, 0.05, 0.004), RUST, -0.118, 0.24, -0.02).rotation.z = -0.2;
+    mk(pin, box(0.024, 0.004, 0.005), WHITE, -0.117, 0.25, -0.02).rotation.z = -0.2;
     return 0.2;
   },
   // The steam lance: a long insulated barrel, a boiler and a pressure dial.
-  17(g, { h, turn, clamp, handle }) {
+  17(g, { h, part, turn, clamp, handle }) {
     turn(
       WHITE,
       [
@@ -2044,7 +2119,8 @@ const BUILD = {
         0.0235,
       ).rotation.z = -a;
     }
-    mk(dial, box(0.005, 0.046, 0.003), LAMP, 0.014, 0.013, 0.026, RED).rotation.z = -0.95;
+    const needle = part('needle', [0, 0, 0.026], { to: dial });
+    mk(needle, box(0.005, 0.046, 0.003), LAMP, 0.014, 0.013, 0.026, RED).rotation.z = -0.95;
     mk(dial, drum(0.007, 0.006, 0.01, { sides: 10 }), DARK, 0, 0, 0.022);
     // The valve, painted red like all important valves.
     mk(g, drum(0.009, 0.009, 0.06, { sides: 10, axis: 'x' }), STEEL, 0.1, low + 0.03, 0.62);
@@ -2052,8 +2128,10 @@ const BUILD = {
     wheel.position.set(0.165, low + 0.03, 0.62);
     wheel.rotation.y = PI / 2;
     g.add(wheel);
-    mk(wheel, loop(0.045, 0.008, 18), RUST);
-    for (const a of [0, PI / 3, -PI / 3]) mk(wheel, box(0.084, 0.009, 0.007), RUST).rotation.z = a;
+    const valve = part('valve', [0, 0, 0], { to: wheel });
+    mk(valve, loop(0.045, 0.008, 18), RUST);
+    for (const a of [0, PI / 3, -PI / 3])
+      mk(valve, box(0.084, 0.009, 0.007), a ? RUST : WHITE).rotation.z = a;
     turn(
       DARK,
       [
@@ -2067,7 +2145,7 @@ const BUILD = {
     return 0.95;
   },
   // The resource monitor: a slate with its screen turned back toward the contractor.
-  24(g, { h, handle }) {
+  24(g, { h, part, handle }) {
     const slate = new T.Group();
     slate.position.set(0, 0.16, 0.02);
     slate.rotation.x = -0.32;
@@ -2077,7 +2155,8 @@ const BUILD = {
       Object.assign(mk(slate, block(w, thick, tall, { round: 0.12 }), color, x, y, z, light).rotation, {
         x: PI / 2,
       });
-    const lamp = (w, tall, x, y, light, z = 0.0335) => mk(slate, box(w, tall, 0.004), LAMP, x, y, z, light);
+    const lamp = (w, tall, x, y, light, z = 0.0335, to = slate) =>
+      mk(to, box(w, tall, 0.004), LAMP, x, y, z, light);
     panel(0.52, 0.35, 0.05, WHITE);
     panel(0.53, 0.36, 0.014, DARK, 0, 0, -0.004);
     for (const x of SIDES) {
@@ -2096,7 +2175,9 @@ const BUILD = {
       mk(slate, box(0.225, 0.002, 0.002), RUBBER, -0.075, -0.08 + k * 0.045, 0.033);
     for (const k of times(6, i => i)) {
       const tall = 0.035 + [0, 0.028, 0.02, 0.05, 0.068, 0.085][k];
-      lamp(0.026, tall, -0.17 + k * 0.038, -0.08 + tall / 2, k === 2 ? AMBER : GLOW);
+      const x = -0.17 + k * 0.038;
+      const bar = part(`bar${k}`, [x, -0.08, 0], { to: slate });
+      lamp(0.026, tall, x, -0.08 + tall / 2, k === 2 ? AMBER : GLOW, 0.0335, bar);
     }
     const trend = [
       [-0.17, 0.02],
@@ -2106,10 +2187,11 @@ const BUILD = {
       [-0.018, 0.088],
       [0.02, 0.108],
     ];
+    const line = part('trend', [-0.17, 0.02, 0], { to: slate });
     for (const [i, [x, y]] of trend.slice(1).entries()) {
       const [px, py] = trend[i];
-      lamp(Math.hypot(x - px, y - py) + 0.003, 0.004, (x + px) / 2, (y + py) / 2, GREEN, 0.034);
-      slate.children.at(-1).rotation.z = Math.atan2(y - py, x - px);
+      lamp(Math.hypot(x - px, y - py) + 0.003, 0.004, (x + px) / 2, (y + py) / 2, GREEN, 0.034, line);
+      line.children.at(-1).rotation.z = Math.atan2(y - py, x - px);
     }
     lamp(0.125, 0.014, 0.125, 0.112, AMBER);
     for (const k of times(6, i => i)) {
@@ -2149,8 +2231,9 @@ const BUILD = {
     // An aerial that folds, and a battery on the back.
     mk(slate, drum(0.017, 0.014, 0.035, { sides: 12, axis: 'y' }), DARK, 0.2, 0.17, -0.01);
     mk(slate, drum(0.0085, 0.0085, 0.08, { sides: 10, axis: 'y' }), STEEL, 0.2, 0.2, -0.01);
-    mk(slate, drum(0.0055, 0.0055, 0.075, { sides: 10, axis: 'y' }), BRIGHT, 0.2, 0.275, -0.01);
-    mk(slate, ball(0.016), LAMP, 0.2, 0.355, -0.01, AMBER);
+    const aerial = part('aerial', [0.2, 0.2, -0.01], { to: slate });
+    mk(aerial, drum(0.0055, 0.0055, 0.075, { sides: 10, axis: 'y' }), BRIGHT, 0.2, 0.275, -0.01);
+    mk(aerial, ball(0.016), LAMP, 0.2, 0.355, -0.01, AMBER);
     panel(0.26, 0.17, 0.05, DARK, 0, 0.02, -0.045);
     panel(0.1, 0.05, 0.012, YEL, 0.05, 0.055, -0.072);
     for (const k of times(5, i => i)) mk(slate, box(0.2, 0.006, 0.005), STEEL, 0, -0.045 + k * 0.014, -0.071);
@@ -2163,7 +2246,10 @@ const BUILD = {
     return 0.2;
   },
   // The strike designator: a folding dish, a feed horn and a covered switch.
-  25(g, { h, turn, rod, handle }) {
+  25(g, { h: body, part, turn, rod, handle }) {
+    // The dish turns as it looks for the satellite, with everything that is fixed to it.
+    let h = part('dish', [0, AXIS, 0]);
+    const dished = { sides: 32, to: h };
     // Eight petals, dished on both sides.
     turn(
       WHITE,
@@ -2175,7 +2261,7 @@ const BUILD = {
         [0.055, 0.02],
         [0.05, 0.05],
       ],
-      { sides: 32 },
+      dished,
     );
     turn(
       STEEL,
@@ -2185,7 +2271,7 @@ const BUILD = {
         [0.18, -0.066],
         [0.258, -0.117],
       ],
-      { sides: 32 },
+      dished,
     );
     turn(
       RUST,
@@ -2196,7 +2282,7 @@ const BUILD = {
         [0.272, -0.108],
         [0.252, -0.098],
       ],
-      { sides: 32 },
+      dished,
     );
     for (const a of times(8, i => (i * TAU) / 8)) {
       const petal = new T.Group();
@@ -2243,9 +2329,10 @@ const BUILD = {
         [0.014, -0.24],
         [0, -0.238],
       ],
-      { sides: 14 },
+      { sides: 14, to: h },
     );
     mk(h, ball(0.022), LAMP, 0, AXIS, -0.312, RED);
+    h = body;
     rod(0.043, 0.42, WHITE, 0);
     for (const z of [0.06, 0.36]) turn(BLUE, bandOf(0.043, 0.03, 0.007), { z, to: g });
     turn(DARK, [
@@ -2268,9 +2355,12 @@ const BUILD = {
     mk(h, box(0.006, 0.004, 0.006), LAMP, 0, 0.2095, 0.265, RED);
     // The switch has a lid, for all the good it does.
     hazard(h, 0, 0.1975, 0.145, 0.12, 0.05).rotation.x = -PI / 2;
-    mk(h, drum(0.011, 0.007, 0.024, { sides: 10, axis: 'y' }), BRIGHT, 0, 0.198, 0.145);
+    const toggle = part('toggle', [0, 0.196, 0.145]);
+    mk(toggle, drum(0.011, 0.007, 0.024, { sides: 10, axis: 'y' }), BRIGHT, 0, 0.198, 0.145).rotation.x =
+      0.35;
+    const lid = part('lid', [0, 0.202, 0.112]);
     mk(
-      h,
+      lid,
       bar(
         [
           [0, 0.202, 0.112],
@@ -2290,14 +2380,15 @@ const BUILD = {
       wing.rotation.z = s * 0.12;
       h.add(wing);
       mk(wing, drum(0.012, 0.012, 0.13, { sides: 10 }), STEEL, 0, 0, -0.065);
-      mk(wing, block(0.22, 0.012, 0.15), WHITE, s * 0.12);
+      const fold = part(s < 0 ? 'wingL' : 'wingR', [0, 0, 0], { to: wing });
+      mk(fold, block(0.22, 0.012, 0.15), WHITE, s * 0.12);
       for (const i of times(3, k => k))
         for (const j of SIDES) {
-          mk(wing, box(0.062, 0.006, 0.062), 0x1f3f78, s * (0.05 + i * 0.07), 0.0055, j * 0.0345);
-          mk(wing, box(0.062, 0.007, 0.002), BRIGHT, s * (0.05 + i * 0.07), 0.0055, j * 0.0345);
+          mk(fold, box(0.062, 0.006, 0.062), 0x1f3f78, s * (0.05 + i * 0.07), 0.0055, j * 0.0345);
+          mk(fold, box(0.062, 0.007, 0.002), BRIGHT, s * (0.05 + i * 0.07), 0.0055, j * 0.0345);
         }
       mk(
-        wing,
+        fold,
         bar(
           [
             [s * 0.01, -0.006, 0],
@@ -2430,12 +2521,13 @@ const BUILD = {
 };
 
 // The wands: a coil of rings around a barrel. Sonic, heat and pulse.
-function wand(g, { h, turn, rod, ring, handle }, id) {
+function wand(g, { h, part, flare, turn, rod, ring, handle }, id) {
   const heat = id === 16,
     pulse = id === 22;
   const light = heat ? HEAT : GLOW;
   const trim = heat ? RUST : BLUE;
   rod(0.05, 0.6, WHITE, -0.02);
+  if (heat) flare('flame', [0, AXIS, -0.11], 0.05, 0.3);
   // The tip: a glowing eye between three prongs.
   turn(
     DARK,
@@ -2492,7 +2584,7 @@ function wand(g, { h, turn, rod, ring, handle }, id) {
       ],
       { sides: 28 },
     );
-    ring(r - 0.004, 0.0125, LAMP, z + 0.033, light);
+    ring(r - 0.004, 0.0125, LAMP, z + 0.033, light, part(`coil${k}`, [0, 0, 0], { lit: true }));
     // Stays from the barrel, so the rings float on something.
     for (const a of times(4, i => ((i + 0.5) * TAU) / 4)) {
       const stay = mk(

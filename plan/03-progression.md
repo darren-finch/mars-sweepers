@@ -93,11 +93,12 @@ Costs below are small-planet first-pass numbers. Medium multiplies by 4 and larg
 | Foundry | Smelter and press · **Dust tether** · **Packing arm** · Reclaimer and dust trap · Magnet rake · **Jump jets** · Solar power (panels, battery, pylon) · Vacuum bomb · Filter splitter · Dash buggy · Capsule launcher · Magnetic backpack vac · Twin-brush quad |
 | Quarry | Spinner and assembler · **Ground pound** · Belt bridge · Dune roller · Skim plow · Silo · Logistics network (plan 29) · **Westgate online** (after finding it) · Mother Mop · **Tidy drone** · **Dust skates** · Crusher vac |
 | Glassworks | Refinery · **Sonic pulse** · Sonic broom · Long-shot sonic vac · Olympus hauler · Crater crab · **Eastreach online** · **Grapple line** · **Shadow shift** · **Storm coat** · Transmission tower · Buildable transit pad · Long-range launcher |
-| Frostline | Melter, electrolyzer and mixer · **Heat aura** · **Domino** · **Overtime** · Steam lance · Fabricator · Hover skimmer · Titan harvester · **Vault online** · Rocket works · Satellite launch · **Orbital strike** · Orbital sweeper · **Earth rocket** (Landfall pad, ride home) |
+| Frostline | Melter, electrolyzer and mixer · **Heat aura** · **Cheese wire** · **Return to sender** · Steam lance · Fabricator · Hover skimmer · Titan harvester · **Vault online** · Rocket works · Satellite launch · **Orbital strike** · Orbital sweeper · **Earth rocket** (Landfall pad, ride home) |
 
 ## Research
 
 - **Rules:** levels of speed and efficiency, bought with goods of the current tier and the one below. Each line has a level cap that rises with the colony level, and every research takes effect immediately. Research lives at the research lab. Tool unlocks that used to sit on the Research tab are bought in the shop.
+- **Sweeping skills:** two lines make the player better at sweeping, with two more ranks at each colony level. **Flow** builds while dust keeps coming up, over about 14 seconds, and makes a hand tool faster and a little wider. Stopping loses it. It shows in the dust, the ring and the sound, and never as a meter. **Cave-in** brings down everything inside a cleaned loop at once. The loop has to go round an area at least one region across, and research allows bigger ones.
 - **Campaign:** research stays capped per colony level, as it is today.
 - **Postgame:** caps lift in the postgame pass, after Super Senior Janitor. Infinite research and throughput records start then. Still Holding is the suit finish. Detail is in plan 26. The postgame also adds pit and recovery unlocks.
 - **Steady steps:** research is the smallest step and is tuned so the next affordable research is usually 3 to 8 minutes away.

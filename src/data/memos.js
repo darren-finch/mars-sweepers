@@ -713,17 +713,17 @@ export const MEMOS = [
   ),
   memo(
     'has',
-    'domino',
+    'wire',
     1,
-    'Domino',
-    'Finish one region and the next one flinches. Management has always wanted to be you.',
+    'Cheese wire',
+    'You now trail a hot wire behind you. Please do not hug anyone. I am told this will not come up.',
   ),
   memo(
     'has',
-    'overtime',
+    'sender',
     1,
-    'Overtime',
-    'Work without stopping and you go twice as fast. There is no extra pay. It is named after the feeling.',
+    'Return to sender',
+    'Your dust now posts itself. I tried the same with your complaints, and they came back.',
   ),
   memo(
     'has',
@@ -893,6 +893,20 @@ export const MEMOS = [
 
 // No longer sent. A colony that was sent one can still read it in its records.
 export const RETIRED = [
+  memo(
+    'has',
+    'domino',
+    1,
+    'Domino',
+    'Finish one region and the next one flinches. Management has always wanted to be you.',
+  ),
+  memo(
+    'has',
+    'overtime',
+    1,
+    'Overtime',
+    'Work without stopping and you go twice as fast. There is no extra pay. It is named after the feeling.',
+  ),
   memo(
     'has',
     'recall',

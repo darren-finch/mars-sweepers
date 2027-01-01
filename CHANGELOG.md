@@ -1,5 +1,19 @@
 # Changelog
 
+## 1 January 2027: Better sweeping, and tools that come to life
+
+- **Flow:** sweep without stopping and the tool gets faster and a little wider. The dust rolls ahead of the brush, the ring warms and the brush sings higher. There is no meter.
+- **Cave-ins:** sweep a loop round a whole region and everything inside comes down at once. Small circles do not count.
+- Both are research lines with two more ranks at each colony level. A testing world has a switch for each, under Sweeping.
+- Finishing regions close together plays a rising chime and a bigger ring of light.
+- **Suit modules:** Domino and Overtime are replaced by the Cheese wire, which cuts dust where you run, and Return to sender, which posts a full tank to the nearest hopper or hub. Saves are changed over when they load. This is save version 20.
+- **Vacuum bomb:** it clears 2 regions around it instead of 3, and needs a hopper or a hub in range before it can be thrown. The pin is pulled, the bomb is thrown and its ports flash before the dust rushes in.
+- Tools work while you hover.
+- **Tool animation:** the pulse charges ring by ring and kicks, the strike dish unfolds and looks about, the resource monitor is raised to be read, the leaf blower starts on the third pull, the steam lance steams, and rollers, tines, coils, jaws and burners all move. Dust streams into the vacs. The crew see the same. Everything holds still with reduced motion.
+- The contractor in the skin picker gives the real Wave emote, so the arm is no longer twisted.
+- `npm run moments` films all of it.
+- Tested with the unit tests, and by looking at film strips of every tool in the real game.
+
 ## 1 January 2027: Bug reports from playtesters
 
 - A bug report form on GitHub asks for a heading, a short description, and an image or a ticked Not applicable.

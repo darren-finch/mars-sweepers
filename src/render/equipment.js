@@ -16,6 +16,7 @@ import { vehicleModel } from './vehicles.js';
 import { cam } from './renderer.js';
 import { polishHands, wearing } from './suits.js';
 import { createHologram, createLine } from './suit-art.js';
+import { castsShadow, putBack, takeApart } from './tool-motion.js';
 import { hookHand, travel } from './pose.js';
 
 export function vehicle(kind, driven = true) {
@@ -127,15 +128,18 @@ export function held(id, hands = true) {
     part.position.copy(part.userData.at);
   }
   if (!crew) polishHands(tool);
+  const moving = takeApart(tool);
   batchModel(tool);
   if (level) tool.add(level);
   if (disc) (level ?? tool).add(disc);
   if (crew) {
+    tool.body = [...tool.children];
     finishCrewTool(tool, id);
     polishHands(tool);
   }
+  if (moving) putBack(tool, id, moving, tool.floor?.head);
   tool.traverse(part => {
-    part.castShadow = crew && part.isMesh;
+    part.castShadow = crew && castsShadow(part);
     part.receiveShadow = false;
   });
   return tool;
@@ -218,7 +222,7 @@ export function createEquipment(root, world) {
     tool.scale.setScalar(0.36);
   }
 
-  function pose(id, sweeping, handling) {
+  function pose(id, sweeping, handling, player, time, moving) {
     if (!tools.has(id)) {
       const model = wearing(suit, () => held(id));
       tools.set(id, model);
@@ -231,6 +235,7 @@ export function createEquipment(root, world) {
     const width = Math.min(1, cam.aspect);
     const scale = viewScale(id, tool.grip) * (hammer ? width : 1);
     const now = handling.hold(id, sweeping);
+    const own = tool.works?.tick(player, !!sweeping && !player.packing, time, moving ? 1 : 0).hand;
     // Keep the hammer clear of the centre of the construction site.
     if (hammer) {
       tool.position.set(0.36 * width, -0.25, -0.52);
@@ -249,6 +254,12 @@ export function createEquipment(root, world) {
     tool.position.z += now.z;
     reach.x += now.tx * width;
     reach.y += now.ty;
+    if (own) {
+      tool.position.x += own.x * width;
+      tool.position.y += own.y;
+      tool.position.z += own.z;
+      reach.y -= own.tip;
+    }
     reach.normalize();
     tool.quaternion.setFromUnitVectors(axis, reach);
     tool.rotateZ((hammer || SWUNG.has(id) ? -0.1 : 0) + now.roll * (tool.disc ? 0.12 : 1));
@@ -297,7 +308,7 @@ export function createEquipment(root, world) {
     const moving = input.move || input.strafe;
     hand.visible = !hidden && !outside && !kind && (!!stack || id === 'hammer' || id >= 4);
     if (hand.visible && stack) carry(stack, handling);
-    else if (hand.visible) pose(id, input.sweep, handling);
+    else if (hand.visible) pose(id, input.sweep, handling, player, colony.time, moving);
     const active = player.modules.includes('drone');
     const lit =
       player.modules.includes('shadow') &&
@@ -393,6 +404,8 @@ export function createEquipment(root, world) {
       }
       tool = car = undefined;
     },
+    // Where the business end of the tool in hand is, from the middle of the planet.
+    nozzle: at => (hand.visible && tool ? tool.getWorldPosition(at).sub(root.position) : null),
     strike() {
       struck = performance.now();
     },

@@ -4,7 +4,7 @@
 import { BASES, HOMEBOUND } from '../data/colonies.js';
 import { PACKS, TOOL_BELTS } from '../data/inventory.js';
 import { ADVANCEMENTS, DUST, LEVELS, PROJECTS } from '../data/progression.js';
-import { BAGS, PHASES } from '../data/testing.js';
+import { BAGS, PHASES, SKILLS } from '../data/testing.js';
 import { cellPoint } from '../world/lattice.js';
 import { direction, dot, mix, unit } from '../world/surface.js';
 import { discover, homebound, isFound } from './bases.js';
@@ -185,6 +185,13 @@ const ORDERS = {
     return null;
   },
   jump: (state, player, { to }) => jump(state, player, to),
+  // Turn flow or cave-ins off and on, to feel what each one adds.
+  skill({ colony }, player, { key }) {
+    if (!SKILLS.some(skill => skill.key === key)) throw new Error('Unknown skill.');
+    const off = new Set(colony.without);
+    if (!off.delete(key)) off.add(key);
+    colony.without = [...off];
+  },
 };
 
 export function testingCommand(state, player, command) {

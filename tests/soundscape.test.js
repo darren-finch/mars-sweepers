@@ -125,11 +125,11 @@ test('teleports, flying and driving make no footsteps', () => {
 test('abilities sound once, and Ground pound waits for the landing', () => {
   const listen = createSoundscape();
   const names = (player, time) => listen({ ...scene(north(12), player), time }).hits.map(h => h.name);
-  assert.deepEqual(names({ readyAt: { bomb: 500 } }, 0), [], 'a loaded cooldown is old news');
-  assert.deepEqual(names({ readyAt: { bomb: 900 } }, 0.1), ['bomb']);
-  assert.deepEqual(names({ readyAt: { bomb: 900 } }, 0.2), []);
-  assert.deepEqual(names({ altitude: 3, readyAt: { bomb: 900, pound: 700 } }, 0.3), []);
-  assert.deepEqual(names({ readyAt: { bomb: 900, pound: 700 } }, 0.4), ['pound']);
+  assert.deepEqual(names({ readyAt: { pulse: 500 } }, 0), [], 'a loaded cooldown is old news');
+  assert.deepEqual(names({ readyAt: { pulse: 900 } }, 0.1), ['pulse']);
+  assert.deepEqual(names({ readyAt: { pulse: 900 } }, 0.2), []);
+  assert.deepEqual(names({ altitude: 3, readyAt: { pulse: 900, pound: 700 } }, 0.3), []);
+  assert.deepEqual(names({ readyAt: { pulse: 900, pound: 700 } }, 0.4), ['pound']);
 });
 
 test('the hall muffles the weather, and a pause silences everything', () => {
@@ -140,4 +140,18 @@ test('the hall muffles the weather, and a pause silences everything', () => {
   assert.ok(!outside.room && inside.room.volume === SOUNDSCAPE.room);
   const paused = listen({ ...scene(north(3)), playing: false, sweeping: true });
   assert.deepEqual(paused, { hits: [], loops: {} });
+});
+
+test('the leaf blower is started again each time it is taken out', () => {
+  const listen = createSoundscape();
+  const pulls = (from, to, tool) => {
+    let n = 0;
+    for (let time = from; time < to; time += 0.05)
+      n += listen({ ...scene(undefined, { tool }), time }).hits.filter(hit => hit.name === 'cord').length;
+    return n;
+  };
+  assert.equal(pulls(0, 4, 20), 3);
+  assert.equal(pulls(4, 6, 20), 0);
+  assert.equal(pulls(6, 7, 3), 0);
+  assert.equal(pulls(7, 11, 20), 3);
 });

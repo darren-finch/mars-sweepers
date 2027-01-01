@@ -11,7 +11,7 @@ import { equipment } from '../src/sim/kit.js';
 import { memoOf } from '../src/sim/memos.js';
 import { sheltered } from '../src/sim/modules.js';
 import { generate } from '../src/world/generate.js';
-import { neighbours, regionAt } from '../src/world/grid.js';
+import { neighbours } from '../src/world/grid.js';
 import { rockSolid } from '../src/world/rocks.js';
 import { direction, dot, mix, unit } from '../src/world/surface.js';
 
@@ -61,7 +61,7 @@ test('there are twelve modules, each sold once, and Recall is not one of them', 
     sold.map(rows => rows.length),
     [0, 3, 3, 3, 3],
   );
-  assert.ok(sold[4].includes('overtime'));
+  assert.deepEqual(sold[4].toSorted(), ['aura', 'sender', 'wire']);
 });
 
 test('an older save trades Recall for the Grapple line and keeps the memo it was sent', () => {
@@ -247,56 +247,68 @@ test('a storm coat shelters the ground around it and fills the tank from the win
   assert.equal(colony.tally?.swept ?? 0, swept);
 });
 
-test('domino shakes the neighbours of a finished region, and can topple one that is nearly done', () => {
-  const { world, colony, p, step, stand, equip } = setup(4, 'domino');
+test('the cheese wire cuts a lane behind a runner, and a loop of it brings down a region', () => {
+  const { state, world, p, step, stand, equip } = setup(4, 'wire');
   equip(18);
   const id = plain(world, 1);
-  const [ahead, ...others] = neighbours(world, id);
-  stand(direction(world, id), direction(world, ahead));
-  world.remaining[id] = 1400;
-  world.remaining[ahead] = 6000;
-  const before = colony.finished;
-  for (let i = 0; i < 3 * hz && colony.finished < before + 2; i++) step({ sweep: true, yaw: 0.2 });
-  assert.equal(world.remaining[id], 0);
-  assert.equal(world.remaining[ahead], 0);
-  for (const n of others) {
-    const share = world.remaining[n] / 65535;
-    assert.ok(share < 1 - 0.9 * KIT.domino.share && share > 0.4, `${share}`);
+  const middle = direction(world, id);
+  const north = unit(mix([0, 1, 0], middle, 1, -dot([0, 1, 0], middle)));
+  const east = unit(mix(direction(world, neighbours(world, id)[0]), middle, 1, -1));
+  const side = unit(mix(east, north, 1, -dot(east, north)));
+  const at = angle =>
+    unit(
+      mix(
+        mix(middle, side, 1, (7 * Math.cos(angle)) / world.radius),
+        north,
+        1,
+        (7 * Math.sin(angle)) / world.radius,
+      ),
+    );
+  stand(at(0), at(0.2));
+  step({}, hz / 2);
+  assert.equal(p.tank, 0); // It only cuts on the move.
+  for (let angle = 0; angle < 2 * Math.PI + 0.3; angle += 0.012) {
+    stand(at(angle), at(angle + 0.1));
+    step({ move: 1, run: true });
   }
-  assert.ok(p.cargo.red > 0);
+  step({}, hz);
+  assert.ok(state.events.some(event => event.type === 'cave'));
+  assert.equal(world.remaining[id], 0);
 });
 
-test('overtime fills while sweeping, forgives a short pause, and doubles the brush for ten seconds', () => {
-  const { world, colony, p, step, stand, equip } = setup(4, 'overtime');
-  equip(3);
-  const id = plain(world, 1);
-  const refill = () => {
-    for (const n of [id, ...neighbours(world, id)]) {
-      world.remaining[n] = 65535;
-      world.masks.delete(n);
-    }
-    p.tank = 0;
-    p.cargo = {};
+test('a full tank is posted to a hub in range, then waits to recharge', () => {
+  const { world, colony, p, step, stand, equip } = setup(4, 'sender');
+  equip(18);
+  const home = direction(world, world.sites[0].id);
+  const metresAway = far => unit([Math.sin(far / world.radius), 0, Math.cos(far / world.radius)]);
+  assert.ok(dot(home, metresAway(0)) > 0.99);
+  const fill = () => {
+    p.tank = equipment(colony, p).tank;
+    p.cargo = { red: p.tank };
   };
-  stand(direction(world, id), direction(world, neighbours(world, id)[0]));
-  const plainWidth = equipment(colony, p).width;
-  const work = seconds => {
-    for (let i = 0; i < seconds * hz; i++) {
-      refill();
-      step({ sweep: true });
-    }
-  };
-  work(15);
-  assert.ok(Math.abs(p.overtime - 0.5) < 0.01);
-  step({}, hz);
-  assert.ok(Math.abs(p.overtime - 0.5) < 0.01);
-  step({}, 20 * hz);
-  assert.equal(p.overtime, 0);
-  work(30.1);
-  assert.ok(p.rush > 0);
-  assert.equal(equipment(colony, p).width, 2 * plainWidth);
-  step({}, 10 * hz);
-  assert.equal(p.rush, 0);
-  assert.equal(equipment(colony, p).width, plainWidth);
-  assert.ok(regionAt(world, ...p.p) === id);
+  const before = colony.hub.red ?? 0;
+  const { range } = KIT.sender;
+  stand(metresAway(Math.min(range * 0.8, 2 * world.radius)), [0, 1, 0]);
+  fill();
+  const load = p.tank;
+  step();
+  assert.equal(p.tank, 0);
+  assert.ok(Math.abs(colony.hub.red - before - load) < 1e-6);
+  fill();
+  step({}, 2 * hz);
+  assert.equal(p.tank, load);
+  step({}, KIT.cooldown.sender * hz);
+  assert.equal(p.tank, 0);
+});
+
+test('an older save trades Domino and Overtime for the modules that replaced them', () => {
+  const { state, p, colony } = setup(4, 'domino', 'overtime');
+  Object.assign(p, { overtime: 0.4, rush: 20, rest: 3 });
+  colony.advancements.push('domino', 'overtime');
+  const next = upgrade(structuredClone({ version: 19, world: state.world, colony, players: [p] }));
+  const [player] = next.players;
+  assert.deepEqual(player.modules, ['wire', 'sender']);
+  assert.deepEqual(player.abilities, ['wire', 'sender']);
+  assert.ok(!('overtime' in player) && !('rush' in player) && !('rest' in player));
+  assert.ok(next.colony.advancements.includes('wire') && !next.colony.advancements.includes('domino'));
 });

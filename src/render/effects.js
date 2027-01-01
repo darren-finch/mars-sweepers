@@ -1,7 +1,8 @@
 import * as T from 'three';
 import { calm } from '../core/util.js';
-import { RAW_DUST, SWEEP_DUST } from '../data/kit.js';
+import { DRINKS, FUMES, RAW_DUST, SWEEP_DUST } from '../data/kit.js';
 import { LANDING } from '../data/landing.js';
+import { FLOW } from '../data/skill.js';
 import { BIOMES } from '../data/planet.js';
 import { aim } from '../sim/commands.js';
 import { depositSpot } from '../sim/colony.js';
@@ -10,7 +11,8 @@ import { cellGround, cellPoint, regionOf, siteOf } from '../world/lattice.js';
 import { heightAt } from '../world/surface.js';
 import { BLUE, RUST, STEEL, WHITE, YEL } from './models.js';
 
-const POOL = 224;
+const POOL = 320;
+const FASTEST = 20; // Metres a second. Anything faster is travel by some other means.
 const SITES = 6; // A pasted layout or a long belt only bursts at its first few regions.
 const looks = {
   place: { count: 26, up: 1.1, out: 3.6, size: 0.2, seconds: 0.7, from: 1.7 },
@@ -233,7 +235,7 @@ export function createEffects(world, root) {
   }
 
   // Only when dust really came up, so a brush on bare ground stays clean.
-  function flick(state, seconds) {
+  function flick(state, seconds, nozzle) {
     const { kit } = state;
     const player = state.players[0];
     if (kit.special === 'blower') {
@@ -245,8 +247,15 @@ export function createEffects(world, root) {
       flicked = 0;
       return;
     }
-    const sweep = kit.kind ? SWEEP_DUST.vehicle : SWEEP_DUST.hand;
-    flicked = Math.min(sweep.burst, flicked + seconds * Math.min(sweep.most, sweep.rate * (1 + kit.width)));
+    const mouth = !kit.kind && DRINKS.has(player.tool) ? nozzle : null;
+    const sweep = kit.kind ? SWEEP_DUST.vehicle : mouth ? SWEEP_DUST.vac : SWEEP_DUST.hand;
+    // With flow the dust no longer scatters. It rolls ahead of the brush in a wave.
+    const flow = kit.kind ? 0 : Math.max(0, ((player.flow ?? 0) - FLOW.shown) / (1 - FLOW.shown));
+    const more = 1 + FLOW.dust * flow;
+    flicked = Math.min(
+      sweep.burst * more,
+      flicked + seconds * more * Math.min(sweep.most, sweep.rate * (1 + kit.width)),
+    );
     if (flicked < 1) return;
     const spot = aim(world, player, kit);
     const region = regionAt(world, ...spot);
@@ -259,6 +268,14 @@ export function createEffects(world, root) {
       const angle = Math.random() * Math.PI * 2;
       const from = Math.sqrt(Math.random()) * 0.5 * kit.width;
       const out = side.clone().multiplyScalar(Math.cos(angle)).addScaledVector(front, Math.sin(angle));
+      if (mouth && Math.random() < SWEEP_DUST.vac.drunk) {
+        drink(mouth, {
+          from: up.clone().multiplyScalar(ground).addScaledVector(out, from),
+          up,
+          color: dust,
+        });
+        continue;
+      }
       const back = kit.kind ? front.clone().multiplyScalar(-0.4 - Math.random() * 0.8) : out;
       add({
         p: up
@@ -269,19 +286,71 @@ export function createEffects(world, root) {
         v: (kit.kind ? back : out)
           .clone()
           .multiplyScalar(sweep.out * (0.3 + Math.random()))
-          .addScaledVector(up, sweep.up * (0.4 + Math.random() * 0.9)),
+          .addScaledVector(front, FLOW.roll * flow * (0.6 + Math.random() * 0.8))
+          .addScaledVector(up, sweep.up * (1 + 0.5 * flow) * (0.4 + Math.random() * 0.9)),
         up: up.clone(),
         color: dust,
-        size: sweep.size * (0.5 + Math.random() * 1.1),
+        size: sweep.size * (1 + 0.6 * flow) * (0.5 + Math.random() * 1.1),
         seconds: sweep.seconds * (0.7 + Math.random() * 0.6),
       });
     }
   }
 
-  function update(state, feet) {
+  // A vac drinks it. What comes up streams to the nozzle from all over the ring.
+  function drink(mouth, { from, up, color }) {
+    const flight = 0.22 + Math.random() * 0.26;
+    add({
+      v: mouth
+        .clone()
+        .sub(from)
+        .divideScalar(flight)
+        .add(pace)
+        .addScaledVector(up, (LANDING.gravity * flight) / 2),
+      p: from,
+      up: up.clone(),
+      color,
+      size: 0.012 + 0.04 * Math.random() ** 2,
+      seconds: flight,
+    });
+  }
+
+  // Steam or sparks, straight out of the nozzle. They weigh nothing.
+  const weightless = new T.Vector3();
+  // How fast the player is moving, as whatever leaves or enters a nozzle goes along with it.
+  const pace = new T.Vector3(),
+    stood = new T.Vector3();
+  let fumed = 0;
+  function fume({ players: [player], kit }, sweeping, seconds, mouth) {
+    const row = kit.kind ? null : FUMES[player.tool];
+    if (calm || !row || !sweeping || !mouth) return void (fumed = 0);
+    up.fromArray(player.p);
+    front.fromArray(player.forward).addScaledVector(up, Math.tan(Math.min(0, player.pitch)) * 0.8);
+    front.normalize();
+    fumed = Math.min(6, fumed + seconds * row.rate);
+    for (; fumed >= 1; fumed--) {
+      const wide = new T.Vector3(spread(), spread(), spread()).multiplyScalar(0.34);
+      add({
+        p: mouth.clone().addScaledVector(front, 0.1),
+        v: front
+          .clone()
+          .add(wide)
+          .multiplyScalar(row.speed * (0.6 + 0.6 * Math.random()))
+          .add(pace),
+        up: weightless,
+        color: row.color,
+        size: row.size * (0.5 + Math.random()),
+        seconds: row.seconds * (0.6 + 0.6 * Math.random()),
+      });
+    }
+  }
+
+  function update(state, feet, nozzle, sweeping) {
     const now = performance.now();
     const seconds = Math.min(0.05, (now - previous) / 1000);
     previous = now;
+    pace.subVectors(feet, stood).divideScalar(Math.max(seconds, 0.001));
+    if (pace.length() > FASTEST) pace.set(0, 0, 0);
+    stood.copy(feet);
     const { action, hold } = state.inventory ?? {};
     const player = state.players[0];
     if (!calm && action && hold > 0 && hold < 1) {
@@ -291,7 +360,8 @@ export function createEffects(world, root) {
       pour(player, feet, action.cell, item, seconds);
     } else owed = 0;
     updateConfetti(seconds);
-    flick(state, seconds);
+    flick(state, seconds, nozzle);
+    fume(state, sweeping, seconds, nozzle);
     if (!live.length) {
       mesh.visible = false;
       return;

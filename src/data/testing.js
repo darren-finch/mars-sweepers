@@ -22,3 +22,9 @@ export const BAGS = [
   { pack: 3, belt: 6 },
   { pack: 3, belt: 7 },
 ];
+
+// What the Testing page can switch off, to feel what each one adds. See skill.js.
+export const SKILLS = [
+  { key: 'flow', name: 'Flow' },
+  { key: 'cave', name: 'Cave-ins' },
+];

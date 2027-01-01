@@ -19,6 +19,7 @@
     "hands": "node tools/hands.js",
     "motion": "node tools/motion.js",
     "menus": "node tools/menus.js",
+    "moments": "node tools/moments.js",
     "skins": "node tools/skins.js",
     "emotes": "node tools/emotes.js",
     "emote-play": "node tools/emote-play.js",

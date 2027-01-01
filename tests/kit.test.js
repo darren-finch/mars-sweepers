@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ACHIEVEMENTS } from '../src/data/achievements.js';
 import { LANDING } from '../src/data/landing.js';
-import { JETS, TOOLS, VEHICLES } from '../src/data/kit.js';
+import { JETS, KIT, TOOLS, VEHICLES } from '../src/data/kit.js';
 import { park } from '../src/sim/fleet.js';
 import { generate } from '../src/world/generate.js';
 import { neighbours, regionAt } from '../src/world/grid.js';
@@ -372,13 +372,19 @@ test('ground pound lands, finishes once and awards salvage through the colony', 
   assert.equal(p.cargo.red, LANDING.kg);
 });
 
+// A bomb only goes off within reach of somewhere that takes dust.
+const nearHub = (colony, region) =>
+  colony.buildings.push({ kind: 'hub', region, site: 1, id: 90, input: {}, output: {} });
+
 test('a large blast completes identically across a mid-flight save', () => {
   const { p, world, colony, step, visit, equip } = setup(4);
   p.specialMk.bomb = 5;
   colony.research.tuning = 6;
   equip(21);
   visit('dust');
+  nearHub(colony, regionAt(world, ...aim(world, p)));
   step({ sweep: true });
+  step({}, KIT.bombFuse * hz);
   assert.ok(p.shipment.pending.length > 0);
   const resumed = begin(structuredClone(world), structuredClone({ colony, players: [p] }));
   step({}, hz);
@@ -396,7 +402,15 @@ test('vacuum bomb respects tier, ships directly, and cannot fire while rechargin
   const id = regionAt(world, ...aim(world, p));
   const [other] = neighbours(world, id);
   world.biome[other] = 3;
+  // Nowhere in range could take the dust.
+  colony.buildings.length = 0;
+  step({ sweep: true }, 2 * hz);
+  assert.equal(world.remaining[id], 65535);
+  assert.equal(p.readyAt?.bomb, undefined);
+  nearHub(colony, id);
   step({ sweep: true });
+  assert.equal(world.remaining[id], 65535);
+  step({}, KIT.bombFuse * hz);
   assert.equal(world.remaining[id], 0);
   assert.equal(world.remaining[other], 65535);
   assert.equal(p.tank, 0);
@@ -413,7 +427,9 @@ test('a vacuum bomb fills the nearest hopper, then ships the rest to the hub', (
   const id = regionAt(world, ...aim(world, p));
   const hopper = { kind: 'hopper', region: id, mk: 1, output: {}, input: {}, id: 99, planned: false };
   colony.buildings.push(hopper);
+  nearHub(colony, id);
   step({ sweep: true });
+  step({}, KIT.bombFuse * hz);
   assert.equal(world.remaining[id], 0);
   assert.equal(hopper.output.red, 1000);
   assert.ok(colony.hub.red > 0);
@@ -422,7 +438,9 @@ test('a vacuum bomb fills the nearest hopper, then ships the rest to the hub', (
   visit('pentagon');
   const next = regionAt(world, ...aim(world, p));
   const before = world.remaining[next];
+  nearHub(colony, next);
   step({ sweep: true });
+  step({}, KIT.bombFuse * hz);
   assert.ok(before > 0);
   assert.equal(world.remaining[next], 0);
 });

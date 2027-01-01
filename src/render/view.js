@@ -3,6 +3,7 @@ import { calm } from '../core/util.js';
 import { LANDING } from '../data/landing.js';
 import { DEPOT, DUST, HALL, ORBIT, STATIONS, WALL } from '../data/scenery.js';
 import { HAMMER, VEHICLES } from '../data/kit.js';
+import { FLOW, STREAK } from '../data/skill.js';
 import { BASE, BASE_STATIONS, LANDFALL_POD, LAST_REGIONS, ROCKET } from '../data/colonies.js';
 import { baseDocks, baseNear, baseSpot } from '../world/bases.js';
 import { clearAhead, climbHeight } from '../sim/collide.js';
@@ -28,6 +29,7 @@ import { createParcels } from './parcels.js';
 import { createOrbitScenery } from './orbit-scenery.js';
 import { createFactory } from './factory.js';
 import { createEquipment } from './equipment.js';
+import { createBlasts } from './blasts.js';
 import { createEffects } from './effects.js';
 import { createLocalWeather } from './local-weather.js';
 import { createStorm } from './storm.js';
@@ -39,6 +41,7 @@ import { createSelf } from './self.js';
 import { createRobots } from './robots.js';
 
 // How far apart to look along the line of sight, and how tall things are.
+const WARM = new T.Color(0xffb35c); // The brush ring at full flow.
 const CROUCH = 13; // How quickly the eyes go down into a crouch.
 const PICK = {
   step: 0.3,
@@ -86,6 +89,7 @@ export function createView(world) {
   let lookId, gridId;
   const equipment = createEquipment(root, world);
   const effects = createEffects(world, root);
+  const blasts = createBlasts(world, root);
   const localWeather = createLocalWeather(world, root);
   const storm = createStorm(world, root);
   const wake = createWake(world, root);
@@ -143,6 +147,7 @@ export function createView(world) {
   let perch = 0,
     lag = 0;
   const handling = createHandling(radius);
+  const nozzle = new T.Vector3();
   let ducked = 0, // Metres the eyes are down in a crouch.
     crouchTime = 0;
   let angle = 'own', // One of VIEWS: where the player wants the camera.
@@ -319,6 +324,9 @@ export function createView(world) {
     const id = regionAt(world, ...point);
     const up = unit(point);
     ring.visible = true;
+    // The ring warms up as flow builds. There is no meter for it.
+    const flow = kit.kind ? 0 : Math.max(0, ((player.flow ?? 0) - FLOW.shown) / (1 - FLOW.shown));
+    ring.material.color.setHex(0xf4efe9).lerp(WARM, flow);
     ring.material.opacity = sweeping ? 0.95 : 0.55;
     ring.position.set(...up).multiplyScalar(world.radius + heightAt(world, id, point) + 0.08);
     east
@@ -459,7 +467,8 @@ export function createView(world) {
       return { cell, id: b?.id ?? null, p };
     }
   }
-  function flash(id) {
+  // `step` is how many were finished in a row. The light spreads further each time.
+  function flash(id, step = 0) {
     if (calm) return;
     const positions = [],
       o = new T.Vector3(...centre(world, id));
@@ -483,7 +492,8 @@ export function createView(world) {
       }),
     );
     root.add(mesh);
-    flashes.push({ mesh, start: performance.now() });
+    const grow = 0.7 * (1 + STREAK.spread * Math.min(step, STREAK.steps.length - 1));
+    flashes.push({ mesh, grow, start: performance.now() });
   }
   function disposeMesh(mesh) {
     root.remove(mesh);
@@ -585,7 +595,8 @@ export function createView(world) {
     );
     equipment.update(state, input, orbit || !!focus, building, feet, handling, outside);
     if (!orbit && !title) {
-      effects.update(state, feet);
+      effects.update(state, feet, outside ? self.nozzle(nozzle) : equipment.nozzle(nozzle), !!input.sweep);
+      blasts.update();
       wake.update(state);
     } else wake.show(false);
     const aiming = state.kit.special === 'strike' && !orbit && !focus && player.vehicle == null;
@@ -599,10 +610,10 @@ export function createView(world) {
     models.update(orbit && !regions, state, bases.online);
     halo.position.copy(root.position);
     for (let i = flashes.length - 1; i >= 0; i--) {
-      const { mesh, start } = flashes[i];
+      const { mesh, grow, start } = flashes[i];
       const t = (performance.now() - start) / 720;
       mesh.material.opacity = Math.max(0, 1 - t);
-      mesh.scale.setScalar(1 + (0.04 + t * 0.7) / radius);
+      mesh.scale.setScalar(1 + (0.04 + t * grow) / radius);
       if (t >= 1) {
         disposeMesh(mesh);
         flashes.splice(i, 1);
@@ -674,7 +685,21 @@ export function createView(world) {
       if (shot.by != null) factory.fired(shot.by);
     },
     // Show something the simulation just did.
-    react({ type, cells, cell, id, p }) {
+    react(event) {
+      const { type, cells, cell, id, p } = event;
+      const mine = event.by != null && event.by === lastPlayer?.id;
+      if (type === 'cave')
+        return blasts.cave(
+          event,
+          mine ? feet.clone().addScaledVector(up.fromArray(lastPlayer.p), 0.9) : null,
+        );
+      if (type === 'throw')
+        return blasts.throwBomb(event, mine ? at => self.nozzle(at) ?? equipment.nozzle(at) : null);
+      if (type === 'blast') return blasts.blast(event);
+      if (type === 'pulsed') {
+        if (mine) handling.knock(0.4);
+        return blasts.pulse(event);
+      }
       if (type === 'celebrate') return effects.celebrate(lastPlayer, feet);
       if (type === 'strike') return skyWorks.strike(p);
       if (type === 'liftoff') {
@@ -705,6 +730,7 @@ export function createView(world) {
       disposeMesh(ring);
       equipment.dispose();
       effects.dispose();
+      blasts.dispose();
       localWeather.dispose();
       storm.dispose();
       wake.dispose();

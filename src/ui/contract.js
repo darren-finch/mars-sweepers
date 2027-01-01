@@ -1473,10 +1473,6 @@ export function createUI({
     get('fuel').value = p.fuel ?? 1;
     get('jets').classList.toggle('low', (p.fuel ?? 1) < 0.2);
     get('tGrapple').hidden = !p.modules.includes('grapple');
-    const rush = p.rush > 0;
-    get('overtime').hidden = !p.modules.includes('overtime') || !!vehicle;
-    get('overtime').classList.toggle('on', rush);
-    get('shift').value = rush ? p.rush / (KIT.overtime.seconds * LANDING.hz) : (p.overtime ?? 0);
     updateTank(state, load);
     updateToolState(state);
     updatePrompts(state, vehicle);

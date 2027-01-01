@@ -1,5 +1,6 @@
 import { KIT, TOOLS, VEHICLES } from '../data/kit.js';
 import { LANDING } from '../data/landing.js';
+import { CAVE, FLOW } from '../data/skill.js';
 import { siteOf } from '../world/lattice.js';
 import { mix } from '../world/surface.js';
 
@@ -7,6 +8,16 @@ export const carrierOf = (colony, player) => colony.vehicles?.find(v => v.id ===
 
 export const radiusBonus = colony => 1 + KIT.tuning * (colony.research?.tuning || 0);
 export const tierBonus = (mk, tier) => 1 + KIT.overTier * (mk - tier);
+
+/* Flow and cave-ins. What they do is in skill.js. */
+
+export const skillRank = (colony, key) => colony.research?.[key] || 0;
+// A testing world can turn either of them off, to feel the difference.
+export const skillOn = (colony, key) => !(colony.testing && colony.without?.includes(key));
+// The largest patch that caves in, in square metres.
+export const caveArea = (colony, stretch = 1) => CAVE.area * CAVE.rank ** skillRank(colony, 'cave') * stretch;
+export const flowBonus = (colony, player) =>
+  skillOn(colony, 'flow') ? (player.flow || 0) * (FLOW.bonus + FLOW.rank * skillRank(colony, 'flow')) : 0;
 
 // A read-only calculation shared by the worker and renderer. The tank on a
 // returned kit is its capacity; the carrier owns the actual load.
@@ -43,10 +54,9 @@ export function equipment(colony, player) {
   } else {
     kit.rate *= 1 + KIT.speed * (research.speed || 0);
     kit.width *= 1 + KIT.width * (research.width || 0);
-    if (player.rush > 0) {
-      kit.rate *= KIT.overtime.boost;
-      kit.width *= KIT.overtime.boost;
-    }
+    const flow = 1 + flowBonus(colony, player);
+    kit.rate *= flow;
+    kit.width *= flow;
   }
   return kit;
 }

@@ -102,7 +102,7 @@ test('research is capped, shared and charged from the hub only once per command'
   assert.equal(line().cap, 5);
 });
 
-test('all nineteen research lines respect their starting level and final caps', () => {
+test('all twenty-one research lines respect their starting level and final caps', () => {
   const { colony, view } = setup();
   const ranks = () =>
     Object.fromEntries(
@@ -120,6 +120,8 @@ test('all nineteen research lines respect their starting level and final caps', 
   colony.capBonus = true;
   assert.deepEqual(ranks(), {
     speed: 16,
+    flow: 11,
+    cave: 11,
     width: 11,
     tank: 16,
     packing: 6,

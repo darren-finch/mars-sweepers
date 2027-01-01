@@ -16,12 +16,13 @@ const smooth = t => t * t * (3 - 2 * t);
 
 // Only cache sample positions in brush reach, never a grid of the planet.
 // Covered cells hold no dust, so there is nothing there to sweep.
-function samples(state, id) {
+export function samples(state, id) {
   const { samples: cache, world } = state;
   let entry = cache.get(id);
   if (entry) return entry;
   // Four contractors in different places each need their own neighbourhood.
-  if (cache.size >= 16 * Math.max(1, state.players?.length ?? 1)) cache.delete(cache.keys().next().value);
+  // A large patch that caves in reaches a second ring of regions.
+  if (cache.size >= 40 * Math.max(1, state.players?.length ?? 1)) cache.delete(cache.keys().next().value);
   const cover = coverOf(world, id);
   entry = { points: maskPoints(world, id), covered: cover?.covered ?? null, open: cover?.open ?? cells };
   cache.set(id, entry);
@@ -70,7 +71,7 @@ function finish(state, id) {
   state.completed.push(id);
 }
 
-function update(state, id, mask, visual = false) {
+export function update(state, id, mask, visual = false) {
   const { world, changed } = state;
   const open = openCells(world, id);
   const full = open * 255;
@@ -99,7 +100,7 @@ function residue(distance, radius) {
 }
 
 // Only contractors sweep into a carrier, so this is also where their dust is counted.
-function collect(state, carrier, tier, kg) {
+export function collect(state, carrier, tier, kg) {
   const item = RAW_DUST[tier];
   count(state.colony, 'swept', kg);
   count(state.colony, `swept ${item}`, kg);

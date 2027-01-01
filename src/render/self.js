@@ -54,6 +54,8 @@ export function createSelf(root, world) {
       besideOf(member, player, players, world, { up, ahead, left: side });
       pose(member, { ...player, sweeping }, time);
     },
+    // Where the business end of the tool is, from the middle of the planet.
+    nozzle: at => (member?.whole.visible ? member.hand.getWorldPosition(at).sub(root.position) : null),
     hide() {
       if (member) member.whole.visible = false;
     },

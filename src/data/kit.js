@@ -31,7 +31,7 @@ export const TOOLS = [
     range: 60,
     help: 'Hold Sweep and face a hopper or Landfall within 60 m. Dust goes there. There is no tank.',
   },
-  { ...tool('Vacuum bomb', 2, 0, 2, 0, 25), special: 'bomb', rings: 3 },
+  { ...tool('Vacuum bomb', 2, 0, 2, 0, 25), special: 'bomb', rings: 2 },
   { ...tool('Sonic pulse', 4, Infinity, 15, 700, 15), special: 'pulse', halfAngle: Math.PI / 6 },
   { ...tool('Build hammer', 0, 0, 0, 0), special: 'hammer' },
   { ...tool('Resource monitor', 0, 0, 0, 0), special: 'monitor' },
@@ -162,7 +162,16 @@ export const VEHICLES = {
 export const SWEEP_DUST = {
   hand: { rate: 62, most: 150, up: 1.35, out: 1.25, size: 0.03, seconds: 0.62, burst: 8 },
   vehicle: { rate: 96, most: 240, up: 0.8, out: 1.9, size: 0.046, seconds: 0.85, burst: 14 },
+  // Most of what a vac lifts goes up the nozzle.
+  vac: { rate: 150, most: 300, up: 1, out: 0.8, size: 0.024, seconds: 0.5, burst: 10, drunk: 0.8 },
 };
+// What the hot tools blow out in front of them.
+export const FUMES = {
+  16: { rate: 70, color: 0xff9a4a, speed: 5, size: 0.016, seconds: 0.3 },
+  17: { rate: 90, color: 0xf7f4ef, speed: 4.2, size: 0.045, seconds: 0.5 },
+};
+// The tools whose dust streams into the nozzle.
+export const DRINKS = new Set([7, 11, 14, 15, 19]);
 
 export const KIT = {
   overTier: 0.6,
@@ -189,8 +198,8 @@ export const KIT = {
     'shadow',
     'coat',
     'aura',
-    'domino',
-    'overtime',
+    'wire',
+    'sender',
   ],
   tetherRange: [0, 60, 80, 100, 120],
   poundSpeed: 24,
@@ -217,13 +226,17 @@ export const KIT = {
   },
   // Metres kept free of storm dust, and kilograms a second caught from the wind.
   coat: { radius: 40, rate: 12 },
-  // The share of a full layer each finished region shakes off its neighbours, and the
-  // most regions one tick may topple.
-  domino: { share: 0.12, most: 40 },
-  // Seconds of sweeping to fill the meter, to lose it again, and to pause before that
-  // starts. Then the rush: how long, and how much faster and wider.
-  overtime: { fill: 30, drain: 12, grace: 2, seconds: 10, boost: 2 },
-  cooldown: { bomb: 20, pound: 20, grapple: 5, pulse: 6, strike: 45 },
+  // Metres wide the Cheese wire cuts, how many times larger a patch it can bring down than
+  // a brush can, and how high it still reaches the ground.
+  wire: { width: 0.7, stretch: 1.3, height: 1.2 },
+  // The Return to sender fires a tank this full, this far.
+  sender: { from: 0.98, range: 1200 },
+  // How far a Vacuum bomb can fire its dust, by Mk, and the seconds from throwing it to the
+  // blast. Dust with nowhere to go waits this long, and then any hopper will do.
+  bombRange: [0, 0, 120, 160, 200, 240],
+  bombFuse: 1.1,
+  shipmentPatience: 45,
+  cooldown: { bomb: 20, pound: 20, grapple: 5, pulse: 6, strike: 45, sender: 20 },
   tuning: 0.1,
 };
 

@@ -2,13 +2,16 @@
 // It only looks at the state the page already has, and names sounds and levels.
 // Nothing here touches the audio system, so it can be tested without one.
 import { ENGINES, LOCAL_SOUND, SOUNDSCAPE as MIX, SWEEP_SOUND } from '../data/audio.js';
+import { WORKS } from '../data/motion.js';
+import { FLOW } from '../data/skill.js';
 import { HALL } from '../data/scenery.js';
 import { regionAt } from '../world/grid.js';
 import { bareHeight, heightAt } from '../world/surface.js';
 import { LANDING } from '../data/landing.js';
 import { robotSpot } from '../sim/robot-motion.js';
 
-const ACTIONS = ['bomb', 'pulse', 'grapple'];
+// A bomb goes off a moment after it is thrown, so the blast is an event of its own.
+const ACTIONS = ['pulse', 'grapple'];
 
 // What is underfoot: deep dust, frost, or the bare ground.
 export function surfaceAt(world, p) {
@@ -31,6 +34,7 @@ function nearestRobot({ world, nearRobots, colony }, p) {
 }
 
 export function createSoundscape() {
+  let cord = null; // The leaf blower: when it was taken in hand, and how often it was pulled.
   let last, travelled, peak, speed, readyAt, falling, nextHit;
   let robot = null,
     nextLook = 0,
@@ -94,9 +98,22 @@ export function createSoundscape() {
         if (!lifted && pace > 0.05) loop('broom', MIX.vehicleBrush, 0.8);
       }
 
+      if (vehicle != null || player.tool !== 20) cord = null;
+      else {
+        cord ??= { from: time, pulled: 0 };
+        const { first, every, pulls } = WORKS.cord;
+        if (cord.pulled < pulls && time >= cord.from + first + cord.pulled * every) {
+          cord.pulled++;
+          hits.push({ name: 'cord', volume: 0.5 + cord.pulled / (2 * pulls) });
+        }
+      }
+
       const brush = sweeping && vehicle == null && SWEEP_SOUND[player.tool];
       if (brush) {
-        if (brush.loop) loop(brush.loop, brush.volume, brush.rate);
+        // The brush sings a little higher and louder as flow builds.
+        const flow = Math.max(0, (player.flow ?? 0) - FLOW.shown) / (1 - FLOW.shown);
+        if (brush.loop)
+          loop(brush.loop, brush.volume * (1 + FLOW.louder * flow), brush.rate * (1 + FLOW.higher * flow));
         if (brush.hit && time >= nextHit) {
           hits.push({ name: brush.hit, volume: brush.hitVolume });
           nextHit = time + brush.every * (0.8 + 0.4 * ((Math.sin(time * 91.7) + 1) / 2));

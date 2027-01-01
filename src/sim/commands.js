@@ -15,7 +15,7 @@ import { regionAt, neighbours } from '../world/grid.js';
 import { direction, unit, cross, dot, mix } from '../world/surface.js';
 import { brush, clearRegions, drift, preparePulse, rings } from './brush.js';
 import { carrierOf, equipment, radiusBonus, ready, recharge, slot, tierBonus } from './kit.js';
-import { colonyCommand, deposit, initColony, ship, tickColony } from './colony.js';
+import { colonyCommand, deposit, depositSpot, initColony, ship, tickColony } from './colony.js';
 import { handleGoods, keepPacking } from './inventory.js';
 import { block, blocked, openBases, roomAbove, standHeight } from './collide.js';
 import { flyHome, initBases, tickBases } from './bases.js';
@@ -27,16 +27,17 @@ import { noteWork } from './deeds.js';
 import { hearLedger, noteDeed, settleCareers, signIn, startCareer } from './career.js';
 import {
   catchStorm,
-  clockOvertime,
   coatsOut,
   fireGrapple,
+  postTank,
   reelIn,
   runPacker,
   shadowPoint,
   sheltered,
   skate,
-  topple,
+  trailWire,
 } from './modules.js';
+import { caveIn, markCut, trackFlow } from './skill.js';
 import { ride, rideOn } from './transit.js';
 import { drive, initFleet, park } from './fleet.js';
 import { throwLoad } from './robots.js';
@@ -549,6 +550,8 @@ function special(state, player, kit) {
     }
     player.charge = 0;
     recharge(colony, player, 'pulse');
+    const { p, forward } = player;
+    state.events.push({ type: 'pulsed', all: true, by: player.id, p, forward, reach: kit.reach });
     return brush(state, player, player.p, kit, player.forward);
   }
   const target = aim(world, player, kit);
@@ -566,12 +569,22 @@ function special(state, player, kit) {
     return 0;
   }
   if (!ready(state, player, kit.special)) return 0;
-  if (player.shipment?.tank) {
+  if (player.shipment?.tank || player.shipment?.fuse) {
     state.notice = 'The last load is still waiting for a hopper or hub.';
+    return 0;
+  }
+  const bomb = kit.special === 'bomb';
+  const range = bomb ? KIT.bombRange[kit.mk] * radiusBonus(colony) : null;
+  if (bomb && !depositSpot(state, { ...player, p: target }, range, { noCrate: true })) {
+    state.notice = `The bomb needs a hopper or a hub within ${Math.round(range)} m of where it lands.`;
     return 0;
   }
   const ids = rings(world, regionAt(world, ...target), kit.rings);
   player.shipment = { tool: kit.special, p: target, cargo: {}, tank: 0, pending: ids, mk: kit.mk };
+  if (bomb) {
+    Object.assign(player.shipment, { range, rings: kit.rings, fuse: Math.round(KIT.bombFuse * rules.hz) });
+    state.events.push({ type: 'throw', all: true, by: player.id, from: player.p, p: target });
+  }
   recharge(colony, player, kit.special);
   count(player, kit.special === 'bomb' ? 'bombs' : 'strikes');
   count(colony, kit.special === 'bomb' ? 'bombs' : 'strikes');
@@ -581,8 +594,13 @@ function special(state, player, kit) {
 
 // Expand the blast outwards over a handful of ticks. Pending rings live in
 // the shipment so a save taken during the blast can't lose or replay a hit.
-function advanceBlast(state, shipment) {
+function advanceBlast(state, player) {
+  const { shipment } = player;
   if (!shipment?.pending?.length) return 0;
+  if (shipment.fuse > 0) {
+    if (--shipment.fuse) return 0;
+    state.events.push({ type: 'blast', all: true, by: player.id, p: shipment.p, rings: shipment.rings });
+  }
   const ids = shipment.pending.splice(0, KIT.blastBatch);
   return clearRegions(state, ids, shipment, shipment.mk, Infinity);
 }
@@ -595,7 +613,8 @@ function sweep(state, player, carrier, input, kit) {
     return brush(state, carrier, aim(world, player, kit), { ...kit, rate: Infinity });
   }
   const idle = player.tool == null || player.packing || kit.special === 'hammer' || kit.special === 'monitor';
-  if (idle || !input.sweep || input.interact || player.altitude >= kit.reach - rules.eye) {
+  // Anyone hovering can sweep too. Their reach is measured along the ground.
+  if (idle || !input.sweep || input.interact) {
     player.charge = 0;
     return 0;
   }
@@ -610,6 +629,7 @@ function stroke(state, player, kit, visual = false) {
   // A co-op browser guesses the tank too, or a small one would go on sweeping after it
   // has filled up on the server.
   if (visual) player.tank += kg;
+  else if (kg) markCut(player, target, kit.width, kit.mk);
   const beside = shadowPoint(state.world, player, target, kit);
   if (!beside) return kg;
   const more = brush(state, player, beside, kit, undefined, visual);
@@ -660,7 +680,13 @@ function unload(state, player, input) {
   if (player.ride) return;
   keepPacking(state, player);
   runPacker(state, player, equipment(state.colony, player));
-  if (player.shipment?.tank) ship(state, player.shipment);
+  if (player.shipment?.tank) {
+    const load = player.shipment;
+    load.wait = (load.wait ?? 0) + 1;
+    const patient = load.range && load.wait < KIT.shipmentPatience * rules.hz;
+    ship(state, load, patient ? load.range : Infinity);
+  }
+  postTank(state, player, equipment(state.colony, player));
   const vehicle = carrierOf(state.colony, player);
   if (VEHICLES[vehicle.kind]?.shot) harvest(state, player, vehicle);
   handleGoods(state, player, input.interact);
@@ -788,7 +814,7 @@ export function predictSweep(state, player, input) {
   if (kit.kind) {
     if (!input.run)
       brush(state, carrier, aim(state.world, player, kit), { ...kit, rate: Infinity }, undefined, true);
-  } else if (player.tool != null && !kit.special && !state.full && player.altitude < kit.reach - rules.eye) {
+  } else if (player.tool != null && !kit.special && !state.full) {
     stroke(state, player, kit, true);
   }
   const ids = [...state.changed];
@@ -817,14 +843,18 @@ export function tick(state, turns) {
     const { completed } = state;
     const before = completed.length;
     state.tiers = 0;
-    turn.kg = sweep(state, player, carrier, input, kit);
-    const work = { kg: turn.kg, finished: completed.length - before, blast: player.shipment?.tool };
-    turn.kg += advanceBlast(state, player.shipment);
-    work.blasted = completed.length - before - work.finished;
-    clockOvertime(state, player, kit, turn.kg);
-    turn.kg += suit(state, player, carrier, kit);
     const mk = suitMk(colony);
-    turn.kg += topple(state, player, carrier, kit, mk, before);
+    turn.kg = sweep(state, player, carrier, input, kit);
+    if (carrier === player && player.tool != null)
+      trackFlow(state, player, kit, aim(state.world, player, kit), turn.kg);
+    turn.kg += trailWire(state, player, input, kit, mk);
+    // What caves in was not swept by the tool in hand, so it does not count as its work.
+    const work = { kg: turn.kg, finished: completed.length - before, blast: player.shipment?.tool };
+    turn.kg += caveIn(state, player, kit);
+    const settled = completed.length;
+    turn.kg += advanceBlast(state, player);
+    work.blasted = completed.length - settled;
+    turn.kg += suit(state, player, carrier, kit);
     catchStorm(state, player, carrier, kit, mk);
     noteWork(state, player, kit, work);
     kg += turn.kg;

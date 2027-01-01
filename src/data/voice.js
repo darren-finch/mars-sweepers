@@ -70,7 +70,7 @@ export const MOODS = {
     ...['finished::1', 'finished::5', 'finished::25', 'hours::6', 'tally:storms:1'],
     ...['has:hammer:1', 'has:scrubber:1', 'has:monitor:1', 'has:logistics:1', 'has:packer:1'],
     ...['has:tether:1', 'has:jets:1', 'has:dash:1', 'has:quad:1', 'has:pound:1', 'has:magVac:1'],
-    ...['has:drone:1', 'has:shadow:1', 'has:aura:1', 'has:overtime:1'],
+    ...['has:drone:1', 'has:shadow:1', 'has:aura:1', 'has:sender:1'],
     ...['mine:pounds:10', 'mine:grapples:10'],
   ],
   smug: [

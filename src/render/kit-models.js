@@ -135,39 +135,31 @@ function stormCoat() {
   return group;
 }
 
-function dominoTiles() {
+// A cheese slicer with its wire still warm.
+function cheeseWire() {
   const group = new T.Group();
-  mk(group, box(0.6, 0.03, 0.22), DARK, 0, 0.015, 0);
-  [
-    [-0.22, 0, WHITE],
-    [-0.09, -0.16, WHITE],
-    [0.05, -0.4, BLUE],
-    [0.2, -0.72, RUST],
-  ].forEach(([x, lean, colour]) => {
-    const tile = new T.Group();
-    mk(tile, box(0.05, 0.3, 0.16), colour, 0, 0.15, 0);
-    mk(tile, box(0.054, 0.012, 0.14), DARK, 0, 0.15, 0);
-    tile.position.set(x, 0.03, 0);
-    tile.rotation.z = lean;
-    group.add(tile);
-  });
+  for (const s of [-1, 1]) {
+    mk(group, cyl(0.03, 0.035, 0.34, 8), RUST, s * 0.26, 0.24, 0).rotation.z = s * 0.16;
+    mk(group, cyl(0.045, 0.045, 0.03, 8), YEL, s * 0.235, 0.38, 0).rotation.z = s * 0.16;
+  }
+  const hot = { emissive: 0xff5717, emissiveIntensity: 1.8 };
+  mk(group, cyl(0.007, 0.007, 0.48, 6), YEL, 0, 0.11, 0, hot).rotation.z = Math.PI / 2;
+  mk(group, box(0.3, 0.14, 0.2), RUST, 0, 0.07, -0.16);
+  mk(group, box(0.3, 0.02, 0.2), WHITE, 0, 0.15, -0.16);
   return group;
 }
 
-function overtimeClock() {
+// A mailbox with its flag up, and a tank of dust already on its way out.
+function mailTube() {
   const group = new T.Group();
-  const face = (r, h, colour, z, extra) =>
-    (mk(group, cyl(r, r, h), colour, 0, 0.22, z, extra).rotation.x = Math.PI / 2);
-  face(0.2, 0.08, RUST, 0);
-  face(0.17, 0.02, WHITE, 0.045);
-  mk(group, box(0.02, 0.13, 0.012), DARK, 0, 0.28, 0.062);
-  mk(group, box(0.09, 0.02, 0.012), DARK, 0.04, 0.22, 0.062);
-  face(0.02, 0.02, YEL, 0.065);
-  for (const s of [-1, 1]) {
-    mk(group, sph(0.065), YEL, s * 0.12, 0.43, 0);
-    mk(group, box(0.035, 0.09, 0.05), DARK, s * 0.12, 0.03, 0).rotation.z = s * 0.4;
-  }
-  mk(group, cyl(0.02, 0.02, 0.09), STEEL, 0, 0.45, 0);
+  mk(group, box(0.06, 0.16, 0.06), STEEL, 0, 0.08, 0);
+  mk(group, box(0.24, 0.14, 0.4), BLUE, 0, 0.23, 0);
+  mk(group, cyl(0.12, 0.12, 0.4, 14), BLUE, 0, 0.3, 0).rotation.x = Math.PI / 2;
+  mk(group, cyl(0.1, 0.1, 0.02, 14), DARK, 0, 0.29, 0.205).rotation.x = Math.PI / 2;
+  mk(group, cyl(0.07, 0.07, 0.2, 12), RUST, 0, 0.29, 0.27).rotation.x = Math.PI / 2;
+  mk(group, cyl(0.074, 0.074, 0.03, 12), WHITE, 0, 0.29, 0.3).rotation.x = Math.PI / 2;
+  mk(group, box(0.015, 0.2, 0.03), YEL, 0.135, 0.42, -0.06);
+  mk(group, box(0.015, 0.07, 0.1), YEL, 0.135, 0.5, -0.01);
   return group;
 }
 
@@ -189,8 +181,8 @@ const MODULE_MODEL = {
   grapple: grappleGun,
   shadow: shadowLamp,
   coat: stormCoat,
-  domino: dominoTiles,
-  overtime: overtimeClock,
+  wire: cheeseWire,
+  sender: mailTube,
   aura: auraCollar,
 };
 

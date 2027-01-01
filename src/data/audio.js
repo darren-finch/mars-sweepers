@@ -237,9 +237,32 @@ export const RECORDED = {
       ['ratchet', 0.4, 0.12],
     ],
   },
-  domino: { keep: 0, play: [['chips', 0.3]] },
-  // Going into Overtime: a whistle would be against policy.
-  overtime: { keep: 0, play: [['recall', 0.5]] },
+  // A wall of dust giving way.
+  cave: {
+    keep: 0.8,
+    play: [
+      ['collapse', 0.75, 0, 0.8],
+      ['dustStep', 0.5, 0.12, 0.6],
+      ['slam', 0.35, 0.2, 0.8],
+    ],
+  },
+  // A tank of dust leaving for the nearest hopper by itself.
+  posted: {
+    keep: 0.6,
+    play: [
+      ['popper', 0.35, 0, 0.8],
+      ['recall', 0.3, 0.06, 1.2],
+    ],
+  },
+  // The pin coming out of a Vacuum bomb, and then the throw.
+  throw: {
+    keep: 0.6,
+    play: [
+      ['latch', 0.5, 0, 1.3],
+      ['cut', 0.3, 0.1, 0.8],
+    ],
+  },
+  cord: { keep: 0.7, play: [['ratchet', 0.5, 0, 1.4]] },
   pound: {
     keep: 0,
     play: [

@@ -3,11 +3,13 @@
 import { LANDING } from '../data/landing.js';
 import { KIT, RAW_DUST, TOOLS } from '../data/kit.js';
 import { HALL } from '../data/scenery.js';
-import { knock } from './brush.js';
+import { brush } from './brush.js';
 import { blocked, standHeight } from './collide.js';
 import { packQuietly, packSeconds } from './inventory.js';
-import { radiusBonus } from './kit.js';
-import { neighbours, regionAt } from '../world/grid.js';
+import { ship } from './colony.js';
+import { radiusBonus, recharge } from './kit.js';
+import { markCut } from './skill.js';
+import { regionAt } from '../world/grid.js';
 import { cross, dustShare, mix, unit, walkingHeight } from '../world/surface.js';
 
 const dt = 1 / LANDING.hz;
@@ -160,46 +162,43 @@ export function catchStorm({ world, colony }, player, carrier, kit, mk) {
   carrier.tank += kg;
 }
 
-/* Domino */
+/* Cheese wire */
 
-// Each region someone finishes shakes dust off its neighbours. One that this finishes
-// does the same, so a well-swept patch can fall all at once.
-export function topple(state, player, carrier, kit, mk, from) {
-  if (!wears(player, 'domino')) return 0;
-  const { completed, world, colony } = state;
-  const { share, most } = KIT.domino;
-  const amount = share * radiusBonus(colony);
-  const last = from + most;
-  let kg = 0;
-  for (let i = from; i < Math.min(completed.length, last); i++)
-    for (const id of neighbours(world, completed[i]))
-      if (world.biome[id] <= mk) kg += knock(state, id, amount, carrier, kit.tank);
-  if (kg) state.events.push({ type: 'domino' });
+// A hot wire trails behind someone who runs or flies low with their brush at rest. It cuts
+// a thin lane, and a patch with a lane all the way round it caves in.
+export function trailWire(state, player, input, kit, mk) {
+  const { width, stretch, height } = KIT.wire;
+  const cutting =
+    wears(player, 'wire') &&
+    player.vehicle == null &&
+    !input.sweep &&
+    (input.move || input.strafe) &&
+    !kit.special &&
+    kit.tank > 0 &&
+    player.altitude < height;
+  if (!cutting) return 0;
+  const wide = width * radiusBonus(state.colony);
+  const kg = brush(state, player, player.p, { mk, width: wide, tank: kit.tank, rate: Infinity });
+  if (kg) markCut(player, player.p, wide, mk, stretch);
   return kg;
 }
 
-/* Overtime */
+/* Return to sender */
 
-// Sweeping by hand without a long break fills the meter, and a full one starts a rush.
-export function clockOvertime(state, player, kit, kg) {
-  const { fill, drain, grace, seconds } = KIT.overtime;
-  if (!player.modules.includes('overtime')) {
-    player.overtime = player.rush = 0;
-    return;
-  }
-  if (player.rush > 0) {
-    player.rush--;
-    return;
-  }
-  const working = kg > 0 && !kit.kind && !kit.special;
-  player.rest = working ? 0 : (player.rest ?? 0) + dt;
-  let meter = player.overtime ?? 0;
-  if (working) meter += dt / fill;
-  // Packing a full tank is still work.
-  else if (player.rest > grace && !player.packing) meter -= dt / drain;
-  player.overtime = Math.max(0, meter);
-  if (meter < 1) return;
-  player.overtime = 0;
-  player.rush = Math.round(seconds * LANDING.hz);
-  state.events.push({ type: 'overtime' });
+// A full tank goes home by itself, to the nearest hopper or hub with room.
+export function postTank(state, player, kit) {
+  const { from, range } = KIT.sender;
+  const due =
+    wears(player, 'sender') &&
+    player.vehicle == null &&
+    !kit.special &&
+    kit.tank > 0 &&
+    player.tank >= kit.tank * from &&
+    (player.readyAt?.sender || 0) <= state.colony.ticks;
+  if (!due) return;
+  const load = { p: player.p, cargo: player.cargo, tank: player.tank };
+  if (!ship(state, load, range * radiusBonus(state.colony))) return;
+  player.tank = load.tank;
+  recharge(state.colony, player, 'sender');
+  state.events.push({ type: 'posted' });
 }
