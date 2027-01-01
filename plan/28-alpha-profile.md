@@ -17,6 +17,8 @@ Do not add Venus, Steamworks, postgame storms, wildlife, or the old per-map skin
 | Skins | 25 release skins, plus the developer skin. Game-wide, not per map. This replaces plan 26’s “one suit per map” rule. Five rare skins move onto mystery achievements |
 | Steam | Steamworks stays later. Reserve a Steam id on the account so a later link can attach |
 | Developer tag | A boolean `is_developer` on the account. You flip it in Supabase. Developers keep `[DEV]` even when wearing another skin |
+| Developer or player view | Developers get a switch on the Profile page. As a player, everything is as it would be without the flag, for them and their crew: no tag, locked skins and emotes, secrets hidden, and no testing worlds. It is kept in the account’s `stats` as `playerView`, and switching back restores what was worn |
+| Who gets a DEV account | The owner, and playtesters with more than 25 confirmed bugs and accepted suggestions. It opens skins, emotes and testing worlds only. It gives no say over what ships and no access to code, servers or other accounts |
 | Developer skins | A developer account can wear every skin on the Profile page, including locked release skins, without earning the achievements. Trying a skin does not grant the deed or a permanent unlock |
 | Skin preview | A large skin stands beside the Profile page, in the main menu and the pause menu. It turns slowly, and dragging turns it by hand. In a world, C shows the player from behind and from the front |
 | Question 33 | Still the suggested default: a co-op world stays on the server that created it |
@@ -532,7 +534,7 @@ The owner still needs to:
 - The live OCI site and the Windows app both sign in with real accounts and join the same co-op world.
 - A signed-in player can open Profile on the title screen and in a world, change an unlocked skin, and see lifetime stats and both achievement trees.
 - Unsigned single player still works with no account and keeps world colours.
-- A Supabase `is_developer` flag grants the exclusive skin, a permanent `[DEV]` tag, and the right to wear every other skin without earning its achievement.
+- A Supabase `is_developer` flag grants the exclusive skin, a `[DEV]` tag except in a player’s view, and the right to wear every other skin without earning its achievement.
 - A developer can try each of the 25 release skins, and the developer skin, from Profile. Those tries do not grant achievements. A normal account still cannot wear a locked skin.
 - The Profile page lists all 67 account achievements with progress, and all 25 release skins plus the developer skin.
 - Mystery achievements stay `???` until their gate achievements are earned, then show their criteria. Five mystery skins stay grayed in the locker until those criteria unlock, then show in full, and become wearable only after the mystery is earned.

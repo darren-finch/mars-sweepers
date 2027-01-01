@@ -93,7 +93,7 @@ A signed-in player has a profile: a crew name, lifetime figures, account achieve
 
 1. In Supabase, open the SQL Editor, paste `infra/supabase/profiles.sql` and run it. It is safe to run again.
 2. Put the secret key in `.env` as `SUPABASE_SERVICE_KEY`. Only the co-op servers read it. A local `npm run server` then writes to the same profiles as the live game.
-3. To make somebody a developer, let them sign in and open Profile once. Then set `is_developer` to true on their row in the Table Editor. They get the `[DEV]` tag and can try every skin.
+3. To make somebody a developer, let them sign in and open Profile once. Then set `is_developer` to true on their row in the Table Editor. See [Playtesters](#playtesters) for what that gives them.
 
 ### Account emails
 
@@ -104,6 +104,31 @@ A signed-in player has a profile: a crew name, lifetime figures, account achieve
 3. Run `npm run emails -- --apply`. Or paste each file into Authentication, Emails in Supabase by hand.
 
 With `npm run server -- --guests`, profiles live in memory and are forgotten when the server stops.
+
+## Playtesters
+
+Anyone with a GitHub account can [report a bug or suggest an improvement](https://github.com/darren-finch/mars-sweepers/issues/new/choose). More than 25 confirmed bugs and accepted suggestions, added together, earn a **DEV account** in the game.
+
+**What a DEV account gives you**
+
+- The DEV skin, which nobody can earn any other way, and a `[DEV]` tag by your name.
+- Every other skin and emote to try, without earning it first.
+- Testing worlds, where you can fill the hub, take any tool and jump to any part of the campaign. They keep no score, so nothing you do there counts towards achievements.
+- A switch on the Profile page between the developer’s view and the game every player gets.
+
+**What it does not change**
+
+- You suggest, and the owner decides what goes into the game.
+- It gives no access to the code, the servers, or other players’ accounts and worlds.
+- The owner can take it back if it is misused.
+
+**How it works**
+
+1. The owner marks each real bug `confirmed` and each suggestion worth doing `accepted`. Only those count, and one issue counts once.
+2. When you have more than 25, the owner replies on one of your issues and asks for your crew name. Sign in to the game and open Profile once before that. Never post your email address or password.
+3. Your DEV account works within about a minute. Nothing needs to be installed.
+
+**For the owner:** `npm run playtesters` shows who has earned one. Then set `is_developer` to true on their row, as described in [Accounts and profiles](#accounts-and-profiles). That flag opens only what is listed above. Crew names can be the same, so check the account with the person first. Do not add them to the GitHub repository, Supabase or the server.
 
 ## Putting it online
 

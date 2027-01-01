@@ -102,6 +102,7 @@ export function createProfileStore({ account, servers, session = () => null, onF
       memory.change(id, mine => {
         mine.skin = view.worn;
         mine.developer = view.developer;
+        mine.mayDevelop = view.mayDevelop;
         mine.wheel = view.wheel;
       });
     }
@@ -230,8 +231,13 @@ export function createProfileStore({ account, servers, session = () => null, onF
     get skin() {
       return owner && (view?.worn ?? memory.of(owner).skin ?? PLAIN);
     },
+    // Whether to show the game as a developer sees it.
     get developer() {
-      return !!owner && !!(view ? view.developer : memory.of(owner).developer);
+      return !!owner && !!(view ?? memory.of(owner)).developer;
+    },
+    // Whether this account is a developer's, whichever way it is looking now.
+    get mayDevelop() {
+      return !!owner && !!(view ?? memory.of(owner)).mayDevelop;
     },
     // Eight emotes to choose from, even before the server has answered. Somebody who has
     // not signed in has the four that everybody gets.
@@ -261,6 +267,17 @@ export function createProfileStore({ account, servers, session = () => null, onF
         answered = number;
         if (view) view = { ...view, worn: key };
         memory.change(id, mine => (mine.skin = key));
+      }),
+    // Developers can switch to the game every player gets, and back. It changes what is
+    // open, so the whole profile is asked for again.
+    seeAs: developer =>
+      attempt(async id => {
+        const world = session();
+        if (!world) return change(id, { developerView: developer });
+        await world.send('view', { developer });
+        // A request that left before the change would bring back the old view.
+        await looking?.done;
+        await refresh();
       }),
     // The server goes first, because it is the one that may refuse a name.
     rename: wish =>

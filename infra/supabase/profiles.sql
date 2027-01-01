@@ -9,6 +9,9 @@
 --   update public.profiles set is_developer = true
 --   where id = (select id from auth.users where email = 'them@example.com');
 --
+-- That gives them the DEV skin, the [DEV] tag, every skin and emote to try, and testing
+-- worlds. It gives no access to this database, the servers or the code.
+--
 -- Set it to false to take it away again. The game notices within about a minute.
 -- A row appears the first time somebody opens their profile or joins a co-op world,
 -- so ask them to sign in to the game once first.

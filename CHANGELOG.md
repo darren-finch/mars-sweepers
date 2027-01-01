@@ -1,5 +1,13 @@
 # Changelog
 
+## 1 January 2027: DEV accounts for playtesters, and a player’s view for developers
+
+- **Developer or Player:** developers have a switch at the top of the Profile page. As a player, the whole game is what any player gets: no `[DEV]` tag, locked skins and emotes, hidden secrets and no testing worlds. The crew sees the same. Switching back restores the skin and the emote wheel. The choice stays with the account.
+- **DEV accounts:** both forms on GitHub and a new Playtesters section in the README say what more than 25 confirmed bugs and accepted suggestions earn: the DEV skin and tag, every skin and emote to try, and testing worlds. They also say that the owner decides what goes into the game, and that it gives no access to code, servers or other accounts.
+- **Testing worlds** now need a DEV account. Before, the Windows app showed them to everyone. `?testing` in the address still works on this computer.
+- No change to saves, the database or the co-op protocol number. Live servers need this update before the switch appears.
+- Tested: 545 unit tests, five of them new, the co-op check, and switching on the title screen and in the pause menu of a testing world in Chrome. Not played in the Windows app. The forms can only be seen once they are on GitHub.
+
 ## 1 January 2027: Robot requests, receivers and the robot controller
 
 - **Robot requests:** each dock asks for a number of Crumbs, Mother Mops and Orbital sweepers, and has a high, normal or low priority. Spare robots go first. A high dock can take robots from docks below it, equal docks share a shortage fairly, and a clean dock lends its robots out until dust returns. This replaces the buttons that called Crumbs from another dock.

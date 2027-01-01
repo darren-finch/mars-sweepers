@@ -6,7 +6,17 @@ import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { cleanRecord, emotesOf, mayWear, mergeRecord, profileView, setWheel, wornBy } from './progress.js';
+import {
+  cleanRecord,
+  developing,
+  emotesOf,
+  mayWear,
+  mergeRecord,
+  profileView,
+  setDeveloperView,
+  setWheel,
+  wornBy,
+} from './progress.js';
 import { ACCOUNT, ACCOUNT_ACHIEVEMENTS } from '../src/data/account.js';
 import { COOP, PROFILES } from '../src/data/coop.js';
 import { LANDING } from '../src/data/landing.js';
@@ -46,8 +56,10 @@ function renaming(text) {
 }
 
 const arranging = keys => profile => setWheel(profile, keys);
-// What a player asked for: a skin, a wheel of emotes, or a name.
+const viewing = on => profile => setDeveloperView(profile, on === true);
+// What a player asked for: a skin, a wheel of emotes, a developer's or a player's view, or a name.
 function editFor(asked) {
+  if ('developerView' in asked) return viewing(asked.developerView);
   if ('skin' in asked) return wearing(asked.skin);
   return 'wheel' in asked ? arranging(asked.wheel) : renaming(asked.name);
 }
@@ -95,13 +107,18 @@ export async function startCoop({
   const lookOf = (profile, who) => ({
     name: profile.display_name || who.name,
     skin: wornBy(profile),
-    developer: profile.is_developer,
+    developer: developing(profile),
     emotes: emotesOf(profile),
   });
 
   // A contractor asking from inside a world.
   async function desk({ account, name }, type, args) {
-    const wish = { skin: { skin: args.key }, wheel: { wheel: args.keys }, rename: { name: args.name } };
+    const wish = {
+      skin: { skin: args.key },
+      wheel: { wheel: args.keys },
+      rename: { name: args.name },
+      view: { developerView: args.developer },
+    };
     await change({ account, name }, editFor(wish[type]));
   }
 

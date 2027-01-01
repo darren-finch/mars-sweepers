@@ -18,6 +18,7 @@ import {
   worldRule,
 } from '../src/ui/profile-text.js';
 import { milestoneText } from '../src/ui/goal.js';
+import { mayTest } from '../src/ui/testing-panel.js';
 
 const record = more => ({
   run: 'first',
@@ -53,6 +54,26 @@ test('a player sees 25 skins in order, and a developer sees 26 with theirs first
   assert.equal(own.length, 26);
   assert.equal(own[0].name, SKINS.developer.name);
   assert.ok(own.every(card => card.open && !card.hidden));
+});
+
+test('testing worlds are for developers, until they look as a player', t => {
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  t.after(() =>
+    before
+      ? Object.defineProperty(globalThis, 'location', before)
+      : Reflect.deleteProperty(globalThis, 'location'),
+  );
+  const at = (hostname, search = '') =>
+    Object.defineProperty(globalThis, 'location', { configurable: true, value: { hostname, search } });
+  const developer = { developer: true, mayDevelop: true };
+  const asPlayer = { developer: false, mayDevelop: true };
+  const player = { developer: false, mayDevelop: false };
+  at('example.com', '?testing');
+  assert.deepEqual([developer, asPlayer, player, null].map(mayTest), [true, false, false, false]);
+  at('localhost');
+  assert.deepEqual([player, null].map(mayTest), [false, false]);
+  at('localhost', '?testing');
+  assert.deepEqual([asPlayer, player, null].map(mayTest), [false, true, true]);
 });
 
 test('every skin says how it is unlocked, with nothing left to fill in', () => {

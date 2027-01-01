@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
-import { countReports, hasImageOrReason, imageAction, NEEDS_IMAGE } from '../tools/bug-reports.js';
+import { countReports, DEV_OVER, hasImageOrReason, imageAction, NEEDS_IMAGE } from '../tools/bug-reports.js';
 
 const form = fs.readFileSync(new URL('../.github/ISSUE_TEMPLATE/bug-report.yml', import.meta.url), 'utf8');
 const notApplicable = form.match(/- label: (Not applicable.*)/)[1].trim();
@@ -28,7 +28,7 @@ let number = 0;
 const reports = (id, login, n, type = 'User') =>
   Array.from({ length: n }, () => ({ number: ++number, id, login, type }));
 
-test('a DEV skin takes more than 25, bugs and suggestions together', () => {
+test('a DEV account takes more than 25, bugs and suggestions together', () => {
   const people = countReports(
     {
       bugs: [
@@ -53,4 +53,22 @@ test('an issue that is both confirmed and accepted counts once', () => {
   const [issue] = reports(1, 'tester', 1);
   const [person] = countReports({ bugs: [issue], suggestions: [issue] });
   assert.deepEqual(person, { login: 'tester', bugs: 1, suggestions: 0, count: 1, earned: false });
+});
+
+test('both forms and the README promise a DEV account for the number that is counted', () => {
+  for (const file of [
+    '.github/ISSUE_TEMPLATE/bug-report.yml',
+    '.github/ISSUE_TEMPLATE/suggestion.yml',
+    'README.md',
+  ]) {
+    const text = fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    assert.match(
+      text,
+      new RegExp(`more than ${DEV_OVER} confirmed bugs and accepted suggestions`, 'i'),
+      file,
+    );
+    assert.match(text, /DEV account/, file);
+  }
+  const readme = fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  assert.match(readme, /^## Playtesters$/m, 'the forms link to this heading');
 });

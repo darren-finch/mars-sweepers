@@ -293,6 +293,24 @@ export function createPauseMenu({
   );
   onSettings(refresh);
 
+  let inWorld = false;
+  // Returns whether the open page has just gone. Settings takes its place.
+  function drawTabs() {
+    let gone = false;
+    for (const tab of get('tabs').children) {
+      const has = sometimes[tab.textContent];
+      if (has) tab.hidden = !inWorld || !has();
+      if (!tab.hidden || page !== tab.textContent) continue;
+      page = SETTINGS_PAGE;
+      gone = true;
+    }
+    return gone;
+  }
+  // What an account may open can change while the menu is up.
+  function accountChanged() {
+    if (dialog.open && drawTabs()) showPage(page);
+  }
+
   // shared is what to say about a co-op world, which has no save or erase button.
   function open(playing, shared = null) {
     if (dialog.open) return;
@@ -304,11 +322,8 @@ export function createPauseMenu({
     get('resume').textContent = playing ? 'Resume' : 'Done';
     dialog.querySelector('footer').hidden = !playing;
     get('saved').textContent = shared ?? '';
-    for (const tab of get('tabs').children) {
-      const has = sometimes[tab.textContent];
-      if (has) tab.hidden = !playing || !has();
-      if (tab.hidden && page === tab.textContent) page = SETTINGS_PAGE;
-    }
+    inWorld = playing;
+    drawTabs();
     showPage(page);
     dialog.showModal();
     get('resume').focus();
@@ -371,6 +386,7 @@ export function createPauseMenu({
       return dialog.open;
     },
     say,
+    accountChanged,
     // Wipes this world, or null where that is not for this player to do.
     get startOver() {
       if (!inGame) return null;

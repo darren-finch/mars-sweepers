@@ -20,6 +20,7 @@ import { createServers, loadConfig } from './net/servers.js';
 import { joinWorld } from './net/session.js';
 import { createShelf } from './net/shelf.js';
 import { chatLine, createChat } from './ui/chat.js';
+import { mayTest } from './ui/testing-panel.js';
 import { createTogether } from './ui/together.js';
 import { bindDesktop, isDesktop } from './desktop.js';
 import { bindFullscreen } from './ui/fullscreen.js';
@@ -87,7 +88,8 @@ const ui = createUI({
   },
   // In a co-op world the server has the last word on what everyone is called.
   playerName: () => (coop && state.players[0].name) || profile?.name || null,
-  testing: more => (coop || !state?.colony.testing ? null : { ...testingTools, ...more }),
+  testing: more =>
+    coop || !state?.colony.testing || !mayTest(profile) ? null : { ...testingTools, ...more },
 });
 const sound = createSound();
 const chat = createChat({ send: text => coop?.talk(text) });
@@ -218,6 +220,7 @@ async function signOn(afresh = false) {
 }
 function accountChanged() {
   if (!profile.signedIn) deeds.length = 0;
+  ui.accountChanged();
   if (mode === 'play') signOn();
 }
 

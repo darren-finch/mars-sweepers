@@ -48,6 +48,15 @@ export function emptyProfile({ id, name = '' }) {
   };
 }
 
+// The owner decides who is a developer. A developer may still choose to get the game that
+// every player gets, and then nothing here treats them differently.
+export const developing = profile => !!profile.is_developer && !profile.stats.playerView;
+export function setDeveloperView(profile, on) {
+  if (!profile.is_developer) throw new Error('Only developers can change that.');
+  if (on) delete profile.stats.playerView;
+  else profile.stats.playerView = true;
+}
+
 /* World records */
 
 // The most of each number a planet of this size could ever have produced.
@@ -215,7 +224,7 @@ const ownsEmote = (profile, key) =>
   FREE_EMOTES.includes(key) || EMOTES[key].unlock.some(deed => metBy(profile, deed));
 
 export const mayEmote = (profile, key) =>
-  typeof key === 'string' && has(EMOTES, key) && (!!profile.is_developer || ownsEmote(profile, key));
+  typeof key === 'string' && has(EMOTES, key) && (developing(profile) || ownsEmote(profile, key));
 export const emotesOf = profile => EMOTE_KEYS.filter(key => mayEmote(profile, key));
 
 // Eight places, each with the key of an emote or null. Until somebody fills the wheel
@@ -244,18 +253,20 @@ function unlocked(profile, key) {
 }
 
 export const mayWear = (profile, key) =>
-  typeof key === 'string' && has(SKINS, key) && (!!profile.is_developer || unlocked(profile, key));
+  typeof key === 'string' && has(SKINS, key) && (developing(profile) || unlocked(profile, key));
 
 export const wornBy = profile => (mayWear(profile, profile.worn_skin) ? profile.worn_skin : PLAIN);
 
 /* What the Profile page is told */
 
 export function profileView(profile) {
-  const secret = row => !profile.is_developer && !revealed(profile, row);
+  const secret = row => !developing(profile) && !revealed(profile, row);
   return {
     id: profile.id,
     name: profile.display_name,
-    developer: !!profile.is_developer,
+    developer: developing(profile),
+    // Whether there is a developer's view to go back to.
+    mayDevelop: !!profile.is_developer,
     worn: wornBy(profile),
     stats: totalsOf(profile),
     deeds: ACCOUNT_ACHIEVEMENTS.map(row => {

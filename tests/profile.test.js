@@ -5,7 +5,9 @@ import { createProfiles, isSecretKey, keyHeaders } from '../server/profiles.js';
 import {
   cleanRecord,
   emptyProfile,
+  mayEmote,
   mayWear,
+  setDeveloperView,
   measure,
   mergeRecord,
   profileView,
@@ -17,6 +19,7 @@ import { ACHIEVEMENTS } from '../src/data/achievements.js';
 import { PROFILES } from '../src/data/coop.js';
 import { PERCENT } from '../src/data/percent.js';
 import { PLANETS } from '../src/data/planet.js';
+import { EMOTE_KEYS } from '../src/data/emotes.js';
 import { DEVELOPER, PLAIN, SKINS } from '../src/data/skins.js';
 
 const deed = key => ACCOUNT_ACHIEVEMENTS.find(row => row.key === key);
@@ -197,6 +200,27 @@ test('skins follow their achievements, and developers may try them all', () => {
   assert.equal(wornBy(profile), PLAIN);
 });
 
+test('a developer can look at the game as a player, and go back', () => {
+  const profile = account([record({ kg: 2 })]);
+  settle(profile, 1);
+  const plain = profileView(profile);
+  assert.throws(() => setDeveloperView(profile, true), /Only developers/);
+  assert.throws(() => setDeveloperView(profile, false), /Only developers/);
+
+  profile.is_developer = true;
+  profile.worn_skin = DEVELOPER;
+  const full = profileView(profile);
+  assert.ok(full.developer && full.mayDevelop);
+  setDeveloperView(profile, false);
+  // Exactly what the same account would be told if it were not a developer's.
+  assert.deepEqual(profileView(profile), { ...plain, mayDevelop: true });
+  assert.equal(mayWear(profile, DEVELOPER), false);
+  assert.ok(!EMOTE_KEYS.every(key => mayEmote(profile, key)));
+  // What was worn comes back too.
+  setDeveloperView(profile, true);
+  assert.deepEqual(profileView(profile), full);
+});
+
 test('sending a report twice, or late, changes nothing', () => {
   const early = record({ run: 'a', kg: 5, dusts: [1], earned: ['lap'], mystery: { quietSol: 10 } });
   const late = record({ run: 'a', kg: 9, seconds: 4, dusts: [2], earned: ['crumb'], senior: 1 });
@@ -269,6 +293,7 @@ test('the page gets the whole account in one shape', () => {
     'id',
     'name',
     'developer',
+    'mayDevelop',
     'worn',
     'stats',
     'deeds',

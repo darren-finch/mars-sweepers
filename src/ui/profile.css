@@ -25,6 +25,45 @@
 .profileWho[hidden] {
   display: none;
 }
+/* Developers only: the game as they see it, or as a player does. */
+.seeAs {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 10px;
+}
+.seeAs[hidden] {
+  display: none;
+}
+.seeAs p {
+  margin: 0;
+  color: var(--quiet);
+}
+.seeAs .options {
+  flex: none;
+}
+.profile .seeAs button,
+#title .profile .seeAs button {
+  min-width: 104px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font-weight: 600;
+  text-align: center;
+}
+.profile .seeAs button:hover,
+#title .profile .seeAs button:hover {
+  background: var(--raise);
+}
+.profile .seeAs button[aria-pressed='true'],
+#title .profile .seeAs button[aria-pressed='true'] {
+  background: var(--rust);
+  color: #fff;
+}
 .profileTabs {
   display: flex;
   flex: none;

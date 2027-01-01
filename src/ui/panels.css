@@ -143,18 +143,20 @@ body:has(#menu[open]) #banner {
 @media (max-width: 1000px) and (max-height: 520px) {
   .profile {
     display: grid;
-    grid-template: auto auto auto minmax(0, 1fr) / minmax(150px, 38%) minmax(0, 1fr);
+    grid-template: auto auto auto auto minmax(0, 1fr) / minmax(150px, 38%) minmax(0, 1fr);
     height: 100%;
   }
-  .profile > :is(.profileWho, .profileTabs, .profileStatus) {
+  .profile > :is(.profileWho, .seeAs, .profileTabs, .profileStatus) {
     grid-column: 1 / -1;
   }
   .profile > .skinStage {
+    grid-row: 5;
     height: auto;
     min-height: 0;
     margin: 0;
   }
   .profile > .profileBody {
+    grid-row: 5;
     grid-column: 2;
     overflow: auto;
   }
@@ -181,20 +183,20 @@ body:has(#menu[open]) #banner {
   /* The skin stands inside the page, beside the list. */
   #menu .profile {
     display: grid;
-    grid-template: auto auto auto minmax(0, 1fr) / minmax(220px, 42%) minmax(0, 1fr);
+    grid-template: auto auto auto auto minmax(0, 1fr) / minmax(220px, 42%) minmax(0, 1fr);
     column-gap: 20px;
   }
-  #menu .profile > :is(.profileWho, .profileTabs, .profileStatus) {
+  #menu .profile > :is(.profileWho, .seeAs, .profileTabs, .profileStatus) {
     grid-column: 1 / -1;
   }
   #menu .skinStage {
     position: relative;
     inset: auto;
-    grid-row: 4;
+    grid-row: 5;
     min-height: 0;
   }
   #menu .profileBody {
-    grid-row: 4;
+    grid-row: 5;
     grid-column: 2;
     min-height: 0;
     overflow: auto;

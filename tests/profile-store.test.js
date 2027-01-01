@@ -203,6 +203,33 @@ test('the last known skin is worn while offline, even after a restart', async t 
   assert.equal(store.developer, true);
 });
 
+test('a developer switches to a player’s view and back, alone and in a co-op world', async t => {
+  storage(t);
+  const servers = office();
+  servers.view = { developer: true, mayDevelop: true };
+  let world = null;
+  const store = createProfileStore({ account: person('ada'), servers, session: () => world });
+  await settle();
+  assert.deepEqual([store.developer, store.mayDevelop], [true, true]);
+
+  servers.view = { developer: false, mayDevelop: true };
+  await store.seeAs(false);
+  assert.deepEqual(servers.log.at(-1).slice(0, 2), ['change', { developerView: false }]);
+  assert.deepEqual([store.developer, store.mayDevelop], [false, true]);
+
+  const sent = [];
+  world = {
+    code: 'ABC',
+    send: async (...message) => {
+      sent.push(message);
+      servers.view = { developer: true, mayDevelop: true };
+    },
+  };
+  await store.seeAs(true);
+  assert.deepEqual(sent, [['view', { developer: true }]]);
+  assert.deepEqual([store.developer, store.mayDevelop], [true, true]);
+});
+
 test('blocked storage only loses what outlives the page', async t => {
   storage(t, { blocked: true });
   t.mock.timers.enable({ apis: ['setTimeout'] });

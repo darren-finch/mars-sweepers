@@ -797,6 +797,7 @@ export function createUI({
     get('settingsScreen').hidden = name !== 'settings';
     get('planetReadout').hidden = name !== 'create';
     if (name === 'home') paintHome();
+    if (name === 'new') paintNew();
     if (name === 'worlds') {
       // Newest first, and Continue should load the world that was just played.
       selected = newest();
@@ -810,6 +811,9 @@ export function createUI({
       showProfile(get('profilePage'));
       get('profilePage').querySelector('[aria-selected="true"], button:not([hidden])')?.focus();
     }
+  }
+  function paintNew() {
+    get('modeTesting').hidden = !mayTest(profile());
   }
   function goBack() {
     if (titlePage === 'home') return;
@@ -1008,7 +1012,6 @@ export function createUI({
   get('modeContract').onclick = () => choseMode('contract');
   get('modeCreative').onclick = () => choseMode('creative');
   get('modeTesting').onclick = () => choseMode('testing');
-  get('modeTesting').hidden = !mayTest();
   get('createKind').onclick = () => showScreen('new');
   get('bContinue').onclick = () => {
     const world = chosen();
@@ -1568,6 +1571,10 @@ export function createUI({
     showTitle,
     showPlay,
     showWorlds,
+    accountChanged() {
+      paintNew();
+      menu.accountChanged();
+    },
     panel,
     loading,
     play,

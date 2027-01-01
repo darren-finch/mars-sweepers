@@ -603,6 +603,13 @@ test('skins, names and achievements reach the crew and the account', async t => 
   assert.deepEqual([view.worn, view.developer, view.name], ['frostbite', true, 'Bo']);
   await until(() => ada.players[1].skin === 'frostbite');
 
+  // A developer can be seen as any player is, and change back, from inside or outside.
+  assert.match(await ada.ask('view', { developer: true }), /Only developers/);
+  assert.equal(await bo.ask('view', { developer: false }), undefined);
+  await until(() => !ada.players[1].dev && ada.players[1].skin === PLAIN);
+  assert.equal((await ask('POST', '/profile', 'Bo', { developerView: true })).data.developer, true);
+  await until(() => ada.players[1].dev && ada.players[1].skin === 'frostbite');
+
   ada.socket.close();
   bo.socket.close();
   await until(() => !room.size);

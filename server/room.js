@@ -23,6 +23,8 @@ const COMMANDS = new Set(
   ).split(' '),
 );
 
+// These change the account, not the world.
+const ERRANDS = new Set(['skin', 'rename', 'wheel', 'view']);
 const number = (value, limit) => (Number.isFinite(value) ? Math.max(-limit, Math.min(limit, value)) : 0);
 const HELD = ['jump', 'holdJump', 'hover', 'pound', 'grapple', 'interact', 'sweep', 'run', 'crouch'];
 
@@ -307,8 +309,8 @@ export class Room {
     while (client.queue.reduce((n, step) => n + step.left, 0) > COOP.maxQueue) client.queue.shift();
   }
 
-  // Skins, names and the wheel of emotes. The world carries on while the answer is on its way, and whoever
-  // asked may be gone when it comes.
+  // Changes to somebody's own profile. The world carries on while the answer is on its way,
+  // and whoever asked may be gone when it comes.
   async errand(client, { n, type, args }) {
     let error;
     try {
@@ -330,7 +332,7 @@ export class Room {
 
   command(client, message) {
     const { n, type, args } = message;
-    if (type === 'skin' || type === 'rename' || type === 'wheel') return void this.errand(client, message);
+    if (ERRANDS.has(type)) return void this.errand(client, message);
     let error;
     try {
       if (type === 'kick' || type === 'ban' || type === 'unban') this.moderate(client, type, args);

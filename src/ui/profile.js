@@ -206,6 +206,7 @@ export function createProfilePage({ store, state = () => null, inCoop = () => fa
   let notice = '';
   let bad = false;
   let saving = false;
+  let switching = false; // Between the developer's view and a player's.
 
   const part = name => root.querySelector(`.${name}`);
   const say = (text, isBad = false) => {
@@ -268,10 +269,23 @@ export function createProfilePage({ store, state = () => null, inCoop = () => fa
     button.hidden = inCoop();
   }
 
+  // Only developers get this switch, and they keep it while they look as a player.
+  function drawSeeAs(view) {
+    const box = part('seeAs');
+    box.hidden = !view?.mayDevelop;
+    if (box.hidden) return;
+    const text = view.developer ? 'You see the game as a developer.' : 'You see the game as a player.';
+    const words = box.querySelector('p');
+    if (words.textContent !== text) words.textContent = text;
+    for (const button of box.querySelectorAll('button'))
+      button.setAttribute('aria-pressed', String((button.dataset.see === 'developer') === view.developer));
+  }
+
   function draw() {
     if (!root) return;
     drawWho();
     const view = store?.signedIn ? store.view : null;
+    drawSeeAs(view);
     const body = part('profileBody');
     const active = root.contains(document.activeElement) ? document.activeElement : null;
     const { focus } = active?.dataset ?? {};
@@ -373,6 +387,24 @@ export function createProfilePage({ store, state = () => null, inCoop = () => fa
     draw();
   }
 
+  async function seeAs(developer) {
+    if (switching || developer === store.view?.developer) return;
+    switching = true;
+    // What was picked a moment ago may be locked or secret in the other view.
+    turn++;
+    wearing = looking = wheel = watching = null;
+    say('Switching…');
+    draw();
+    try {
+      await store.seeAs(developer);
+      say('');
+    } catch (error) {
+      say(error.message, true);
+    }
+    switching = false;
+    draw();
+  }
+
   async function leave() {
     draft = wearing = looking = wheel = watching = null;
     turn++;
@@ -413,6 +445,8 @@ export function createProfilePage({ store, state = () => null, inCoop = () => fa
     const node = document.createElement('div');
     node.className = 'profile';
     node.innerHTML = `<div class="profileWho" hidden><span></span><button type="button" data-sign-out>Sign out</button></div>
+      <div class="seeAs" hidden><p></p><div class="options" role="group" aria-label="See the game as">
+        <button type="button" data-see="developer">Developer</button><button type="button" data-see="player">Player</button></div></div>
       <div class="profileTabs" role="tablist" aria-label="Profile pages">${Object.entries(TABS)
         .map(
           ([key, text]) =>
@@ -426,6 +460,7 @@ export function createProfilePage({ store, state = () => null, inCoop = () => fa
       const button = event.target.closest('button');
       if (!button) return;
       if (button.dataset.tab) open(button.dataset.tab);
+      else if (button.dataset.see) seeAs(button.dataset.see === 'developer');
       else if (button.dataset.look) {
         looking = SKIN_KEYS[button.dataset.look];
         draw();

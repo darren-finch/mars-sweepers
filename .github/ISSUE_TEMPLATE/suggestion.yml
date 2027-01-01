@@ -8,6 +8,8 @@ body:
         Thank you for testing. Put a short heading in the **title** box above, such as "Make the belt preview easier to see".
         Please suggest one thing at a time. Everything here is public, so leave out anything private.
         If something is broken, use the bug report form instead.
+
+        **What you can earn:** more than 25 confirmed bugs and accepted suggestions, added together, earn a DEV account in the game. You get the DEV skin, a [DEV] tag by your name, every other skin and emote to try, and testing worlds where you can jump to any part of the campaign. You suggest, and the owner decides what goes into the game. [How it works](https://github.com/darren-finch/mars-sweepers#playtesters)
   - type: textarea
     id: description
     attributes:
