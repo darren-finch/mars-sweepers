@@ -558,6 +558,7 @@ export function createUI({
   const controls = createControls({
     emotes: wheel,
     orbit,
+    place: placeWaypoint,
     select,
     pack,
     pickUp,
@@ -928,6 +929,15 @@ export function createUI({
     document.body.classList.toggle('orbit', playing && inOrbit);
     controls.setMode(!playing || menu.isOpen || scene ? 'off' : inOrbit ? 'orbit' : 'ground');
     refresh = 0;
+  }
+
+  // Click the globe to set the waypoint, and click the waypoint to clear it.
+  function placeWaypoint(x, y) {
+    const at = view().globeAt(x, y);
+    if (!at) return;
+    const clear = at.waypoint || at.region === player().waypoint;
+    feedback({ type: 'rotate' });
+    attempt({ type: 'waypoint', region: clear ? null : at.region });
   }
 
   function setScan(value) {

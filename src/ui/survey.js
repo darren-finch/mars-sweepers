@@ -100,13 +100,22 @@ export function createSurvey() {
       previous.where === where &&
       previous.layout === colony?.layoutVersion &&
       previous.scanning === scanning &&
+      previous.waypoint === player.waypoint &&
       p.every((n, i) => n === previous.p[i] && forward[i] === previous.forward[i])
     ) {
       let dust = 0;
       for (const id of nearby) dust += remaining[id];
       if (dust === previous.dust) return;
     }
-    previous = { p: [...p], forward: [...forward], scanning, dust: 0, layout: colony?.layoutVersion, where };
+    previous = {
+      p: [...p],
+      forward: [...forward],
+      scanning,
+      dust: 0,
+      layout: colony?.layoutVersion,
+      where,
+      waypoint: player.waypoint,
+    };
     const here = regionAt(world, ...p);
     // Landfall, and every other base once it has been uncovered.
     const bases = [0, ...(colony?.basesFound ?? [])].map(site => ({
@@ -205,6 +214,7 @@ export function createSurvey() {
     );
     document.getElementById('home').textContent =
       here === base.id ? base.name : `${base.name} ${bearing(world, player, right, base.id)}`;
+    drawWaypoint(world, player, here, scale);
     // The others, or an arrow-side dot at the rim when they are further away.
     for (const { p: at, name } of crew) {
       if (dot(p, at, 0) < 0) continue;
@@ -232,6 +242,37 @@ export function createSurvey() {
     ctx.strokeStyle = '#2b1216';
     ctx.stroke();
     ctx.fillStyle = '#fff';
+    ctx.fill();
+  }
+
+  // How far the waypoint is, and a diamond on the map. It waits at the rim while the
+  // place itself is off the map.
+  function drawWaypoint(world, { p, forward, waypoint }, here, scale) {
+    const row = document.getElementById('waypoint');
+    row.hidden = waypoint == null;
+    if (row.hidden) return;
+    row.textContent =
+      waypoint === here ? 'Waypoint here' : `Waypoint ${bearing(world, { p, forward }, right, waypoint)}`;
+    const i = 3 * waypoint;
+    let x = dot(right, world.centres, i) * scale,
+      y = -dot(forward, world.centres, i) * scale;
+    const rim = half * 0.8;
+    const away = Math.hypot(x, y);
+    const behind = dot(p, world.centres, i) < 0; // On the other side of the planet.
+    if (away && (behind || away > rim)) {
+      x *= rim / away;
+      y *= rim / away;
+    }
+    ctx.beginPath();
+    ctx.moveTo(x, y - 22);
+    ctx.lineTo(x + 16, y);
+    ctx.lineTo(x, y + 22);
+    ctx.lineTo(x - 16, y);
+    ctx.closePath();
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = '#2b1216';
+    ctx.stroke();
+    ctx.fillStyle = '#ffda74';
     ctx.fill();
   }
 

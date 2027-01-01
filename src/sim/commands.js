@@ -723,11 +723,18 @@ function breakRoom(state, player, type) {
   state.events.push({ type: 'pickup' });
 }
 
+// A region to walk to, picked on the globe. Each contractor has one, and null clears it.
+function setWaypoint({ world }, player, region) {
+  if (region !== null && !(Number.isInteger(region) && region >= 0 && region < world.count))
+    throw new Error('Pick a place on the planet.');
+  player.waypoint = region;
+}
+
 // What does not put an end to an emote.
-const HANDS_FREE = ['step', 'account', 'heard', 'seen', 'emote', 'join', 'wear', 'paint', 'test'];
+const HANDS_FREE = ['step', 'account', 'heard', 'seen', 'emote', 'join', 'wear', 'paint', 'test', 'waypoint'];
 
 // What still works inside a transit pod.
-const IN_TRANSIT = ['step', 'account', 'heard'];
+const IN_TRANSIT = ['step', 'account', 'heard', 'waypoint'];
 
 export function act(state, command) {
   const { world, players, colony } = state;
@@ -742,6 +749,8 @@ export function act(state, command) {
       return playEmote(state, player, command.key);
     case 'join':
       return joinEmote(state, player, command.with);
+    case 'waypoint':
+      return setWaypoint(state, player, command.region);
     case 'heard':
       return hearLedger(state, player);
     case 'ride':

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1 January 2027: Waypoints
+
+- Click the globe to set a waypoint, and click the waypoint to clear it. Dragging still spins the planet.
+- A line under the small map says which way it is and how far, and a yellow diamond marks it on the map. The diamond waits at the rim while the place is off the map.
+- Each contractor has one. It is saved with the world, and in co-op the crew see each other’s on the globe.
+- The field on the contractor is optional, so saves stay at version 20.
+- Tested with four new unit tests, and by clicking, dragging and clearing on all three planets in Chrome, with Regions on and off. Not tried in the Windows app.
+
 ## 1 January 2027: Dust that looks like what it is
 
 - Each region keeps the colour of its own dust for most of the way to its edge, and blends with its neighbours only in a soft, uneven band along the border. Before, half of a border region already looked like the dust next door.
@@ -67,6 +75,7 @@
 - Every emote has sound effects from real recordings, and ten have music. The music is simple guide beats until the owner picks songs. Settings, Sound can turn it off.
 - Eight skins join in with one emote each.
 - With reduced motion, an emote is one still pose.
+- Fixed after review: in Wave, Briefly the elbow now stays still while the forearm rocks over it, and in The Raise the arms go straight up from the letter and straight back. `npm run emotes` now looks for elbows that swing against the hand, and `-- --film` makes a film of every emote.
 - No change to saves or the database. Co-op pages and servers must be the same version, because the protocol number went up.
 - Tested: all unit tests, 16 of them new and about emotes, the co-op check with four players and a slow network, and pictures of all 30 in the plain suit and the three bulkiest skins. In Chrome: the wheel by mouse and number keys, stopping by walking (about 20 ms), and one song for a minute without slipping. Posing four dancers takes about 0.8 ms a frame.
 - Left over: nobody has listened to the sounds in the game yet. A boot slides for a moment in High Five, The Other Way Up, The Raise and the conga. Not yet played in the Windows app.

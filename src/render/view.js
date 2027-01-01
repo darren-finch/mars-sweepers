@@ -346,6 +346,15 @@ export function createView(world) {
     if (sample.z > 1 || Math.abs(sample.x) > 1.05 || Math.abs(sample.y) > 1.05) return null;
     return [((sample.x + 1) / 2) * innerWidth, ((1 - sample.y) / 2) * innerHeight];
   }
+  // What is at this point of the window on the globe: the player's waypoint, a region,
+  // or nothing when it is only sky.
+  function globeAt(x, y) {
+    pointer.set((2 * x) / innerWidth - 1, 1 - (2 * y) / innerHeight);
+    raycaster.setFromCamera(pointer, cam);
+    if (pins.onWaypoint(raycaster)) return { waypoint: true };
+    const spot = planet.meet(raycaster);
+    return spot ? { region: regionAt(world, ...spot.sub(root.position).normalize().toArray()) } : null;
+  }
   function showRing(player, kit, sweeping) {
     const point = aim(world, player, kit);
     const id = regionAt(world, ...point);
@@ -737,6 +746,7 @@ export function createView(world) {
       building = enabled;
     },
     orbitAt,
+    globeAt,
     addMapPin: pins.add,
     // Survey lines on the ground, while the scanner is on.
     scan(enabled) {

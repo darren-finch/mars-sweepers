@@ -78,6 +78,14 @@
 #home {
   border-radius: 0 0 8px 8px;
 }
+#mini #waypoint {
+  margin-top: 5px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: var(--visor);
+  color: #ffda74;
+  white-space: nowrap;
+}
 .scanning #mini {
   --radar: circle(50%);
   width: min(300px, 48vw, 44vh);
@@ -228,6 +236,10 @@
   background: var(--visor);
   font-size: 14px;
   line-height: 1.35;
+}
+/* Make room for the waypoint under the map. */
+#mini:has(#waypoint:not([hidden])) ~ #goal {
+  margin-top: 30px;
 }
 #goal b {
   color: #ffac70;

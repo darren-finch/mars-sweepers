@@ -1,4 +1,4 @@
-import { CONTROLS, TAP_MS } from '../data/interface.js';
+import { CLICK_PIXELS, CONTROLS, TAP_MS } from '../data/interface.js';
 import { LANDING } from '../data/landing.js';
 import { settings } from './settings.js';
 
@@ -7,6 +7,7 @@ const axis = n => Math.max(-1, Math.min(1, n));
 
 export function createControls({
   orbit,
+  place, // A click on the globe, as opposed to a drag.
   select,
   pack,
   pickUp,
@@ -26,6 +27,7 @@ export function createControls({
   const stick = byId('stick');
   const held = new Set();
   const drags = new Map();
+  let poke = null; // A click on the globe that has not turned into a drag yet.
   let mode = 'off';
   let stickId, mouseId, interactId, onUnlock, onWheel;
   let pressed = -Infinity; // When the interact key or button last went down.
@@ -265,6 +267,8 @@ export function createControls({
       drags.set(e.pointerId, { x: e.clientX, y: e.clientY });
       view.setPointerCapture(e.pointerId);
     }
+    // A second finger is a pinch.
+    poke = mode === 'orbit' && e.button === 0 && drags.size === 1 ? { x: e.clientX, y: e.clientY } : null;
     if (mode === 'ground' && e.pointerType === 'mouse') {
       if (emotes?.click()) return;
       if (e.button === 0) {
@@ -281,6 +285,7 @@ export function createControls({
   view.addEventListener('pointermove', e => {
     const point = drags.get(e.pointerId);
     if (!point || locked()) return;
+    if (poke && Math.hypot(e.clientX - poke.x, e.clientY - poke.y) > CLICK_PIXELS) poke = null;
     if (mode === 'orbit' && drags.size === 2) {
       const [first, second] = drags.values();
       const anchor = first === point ? second : first;
@@ -295,6 +300,8 @@ export function createControls({
     point.y = e.clientY;
   });
   function release(e) {
+    if (poke && mode === 'orbit' && e.type === 'pointerup' && drags.has(e.pointerId)) place(poke.x, poke.y);
+    poke = null;
     drags.delete(e.pointerId);
     if (e.pointerId === mouseId) mouseId = undefined;
     if (e.pointerId === stickId) centreStick();
