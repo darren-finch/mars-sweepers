@@ -7,7 +7,7 @@ import { centre, corners } from '../world/surface.js';
 // Regions too far away to show brush marks. Each is a flat slab at its average
 // dust height, sharing exact corner positions with its neighbours.
 // Normal, colour, thickness and survey line data travel with each vertex.
-const stride = 11;
+const stride = 14;
 function buffer(vertices) {
   const data = new T.InterleavedBuffer(new Float32Array(vertices * stride), stride);
   const geometry = new T.BufferGeometry();
@@ -16,10 +16,12 @@ function buffer(vertices) {
     ['normal', 3, 3],
     ['tint', 4, 6],
     ['border', 1, 10],
+    ['own', 3, 11],
   ]) {
     geometry.setAttribute(name, new T.InterleavedBufferAttribute(data, size, offset));
   }
   let cursor = 0;
+  let own; // The colour of the region being drawn, before it blends at its edges.
   function vertex(p, h, shade = 1, normal = null, amount = h) {
     const len = Math.sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
     const s = 1 + (LANDING.depth * h) / len;
@@ -28,6 +30,8 @@ function buffer(vertices) {
       a[cursor + k] = p[k] * s;
       a[cursor + k + 3] = normal ? normal[k] : p[k] / len;
       a[cursor + k + 6] = p[k + 3] * shade;
+      // A wall stands on the border itself, so it is all blend.
+      a[cursor + k + 11] = (normal ? p[k + 3] : own[k]) * shade;
     }
     a[cursor + 9] = normal ? 1 : amount;
     a[cursor + 10] = normal ? 0 : p[6];
@@ -49,6 +53,9 @@ function buffer(vertices) {
     vertex(b, low, 0.52, normal);
   }
   return {
+    region(colour) {
+      own = colour;
+    },
     vertex,
     side,
     finish() {
@@ -78,6 +85,7 @@ export function surfaceBatch(world, ids, palette, detailed) {
   for (const id of ids) {
     const [o, poly] = polygon(world, id, palette);
     const h = world.remaining[id] / 65535;
+    batch.region(palette[world.biome[id] - 1]);
     neighbours(world, id, ring);
     for (let i = 0; i < poly.length; i++) {
       const a = poly[i],
@@ -102,6 +110,7 @@ export function underlay(world, ids, palette) {
   for (const id of ids) {
     const [o, poly] = polygon(world, id, palette);
     const dusty = world.remaining[id] ? 1 : 0;
+    batch.region(palette[world.biome[id] - 1]);
     for (let i = 0; i < poly.length; i++)
       for (const p of [o, poly[i], poly[(i + 1) % poly.length]]) batch.vertex(p, UNDER, 0.8, null, dusty);
   }

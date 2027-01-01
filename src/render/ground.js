@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { BIOMES } from '../data/planet.js';
 import { LANDING } from '../data/landing.js';
+import { BIOME_EDGE } from '../data/scenery.js';
 import { ntex } from './renderer.js';
 import { triangle } from '../world/grid.js';
 import { bumpGLSL, dustGLSL } from './dust-field.js';
@@ -68,7 +69,7 @@ export function groundMaterials(world) {
         varying vec3 groundPos;
         varying vec4 soil;
         varying float line;
-        ${far ? atlas + 'attribute vec2 region;' : 'attribute vec4 tint; attribute float border;'}
+        ${far ? atlas + 'attribute vec2 region;' : 'attribute vec4 tint; attribute float border; attribute vec3 own; varying vec3 plain;'}
         ${globe ? 'attribute float relief; varying float lie;' : ''}
         ${field ? dustGLSL + 'uniform vec3 dustEast,dustNorth; uniform float dustHalf; varying vec2 dustUv; attribute float lift,sunk; varying float deep,hollow;' : ''}
       `,
@@ -89,7 +90,7 @@ export function groundMaterials(world) {
           transformed+=normal*soil.a*${LANDING.depth};
           line=0.0;
         `
-            : `soil=tint;line=border;`
+            : `soil=tint;line=border;plain=own;`
         }
         ${globe ? 'lie=relief;' : ''}
         ${
@@ -128,7 +129,7 @@ export function groundMaterials(world) {
           }
           return vec3(pick(home+17.)*2.-1.,pick(home+5.).x);
         }
-        ${far ? atlas : ''}
+        ${far ? atlas : 'varying vec3 plain;'}
         ${globe ? 'varying float lie;' : ''}
         ${field ? dustGLSL + 'uniform vec3 dustEast,dustNorth; uniform float dustHalf; varying vec2 dustUv; varying float deep,hollow;' : ''}
         float tri(vec3 w,float s) {
@@ -150,11 +151,25 @@ export function groundMaterials(world) {
           vec2 cell=floor(lattice),q=fract(lattice);
           float signStep=1.;
           if(q.x+q.y>1.) { cell+=1.; q=1.-q; signStep=-1.; }
-          surface=sampleRegion(cell)*(1.-q.x-q.y)
-            +sampleRegion(cell+vec2(signStep,0.))*q.x
-            +sampleRegion(cell+vec2(0.,signStep))*q.y;
+          vec4 s0=sampleRegion(cell),s1=sampleRegion(cell+vec2(signStep,0.)),s2=sampleRegion(cell+vec2(0.,signStep));
+          vec3 part=vec3(1.-q.x-q.y,q.x,q.y);
+          surface=s0*part.x+s1*part.y+s2*part.z;
+          ${
+            globe
+              ? ''
+              : `// Each region keeps its own colour for most of the way out.
+          part=pow(max(part,0.),vec3(${BIOME_EDGE.far.toFixed(2)}));
+          surface.rgb=(s0.rgb*part.x+s1.rgb*part.y+s2.rgb*part.z)/(part.x+part.y+part.z);`
+          }
         `
-            : ''
+            : `
+          // The colour handed over mixes evenly from the middle to the edge. Hold it back
+          // until near the edge, where both sides still agree exactly.
+          float out1=clamp(line,0.,1.);
+          float wander=(n1-.5)*${BIOME_EDGE.ragged.toFixed(2)}+(n2-.5)*.25;
+          float mixed=smoothstep(${BIOME_EDGE.from.toFixed(2)},1.,out1+wander*(1.-out1)*out1*2.);
+          surface.rgb=plain+(soil.rgb-plain)*(out1>.001 ? mixed/out1 : 1.);
+        `
         }
         ${
           field

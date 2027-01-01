@@ -28,8 +28,9 @@ export const dustGLSL = `
 // The bumps in the ground flatten out before the plain slabs beyond begin.
 export const bumpGLSL = `(1.-smoothstep(${BUMPS.near.toFixed(1)},${BUMPS.far.toFixed(1)},length(dustUv-.5)*2.*dustHalf))`;
 
-const stride = 10;
+const stride = 13;
 function patch(world, id, n, palette) {
+  const own = palette[world.biome[id] - 1];
   const o = centre(world, id);
   o.push(...palette[world.biome[id] - 1], 1, 0);
   const poly = corners(world, id).map(p => {
@@ -51,6 +52,7 @@ function patch(world, id, n, palette) {
         const up = [data[i] / long, data[i + 1] / long, data[i + 2] / long];
         data[i + 8] = dustDepth(world, id, up);
         data[i + 9] = dip(world, id, up);
+        data.set(own, i + 10);
       }
   });
   return data;
@@ -172,6 +174,7 @@ export function createDustField(world, palette) {
     geometry.setAttribute('border', new T.InterleavedBufferAttribute(buffer, 1, 7));
     geometry.setAttribute('lift', new T.InterleavedBufferAttribute(buffer, 1, 8));
     geometry.setAttribute('sunk', new T.InterleavedBufferAttribute(buffer, 1, 9));
+    geometry.setAttribute('own', new T.InterleavedBufferAttribute(buffer, 3, 10));
     geometry.setIndex(new T.BufferAttribute(index, 1));
     return geometry;
   }

@@ -441,6 +441,44 @@ try {
     await page.keyboard.press('Escape');
   }
 
+  if (wanted('border')) {
+    // Where two kinds of dust meet, on foot and from above, for each pair of neighbours.
+    for (const [a, b] of [
+      [1, 2],
+      [2, 3],
+      [3, 4],
+      [1, 5],
+    ]) {
+      const found = await setup(
+        async ({ saved, surface: { unit, mix, dot }, value: [a, b] }) => {
+          const { neighbours } = await import('/src/world/grid.js');
+          const { world, players, colony } = saved;
+          const centre = id => unit(Array.from(world.centres.subarray(3 * id, 3 * id + 3)));
+          for (let id = 200; id < world.count; id++) {
+            if (world.biome[id] !== a) continue;
+            const next = neighbours(world, id).find(n => world.biome[n] === b);
+            if (next == null || [id, next].some(n => world.features[n])) continue;
+            const p = centre(id);
+            Object.assign(players[0], { p, pitch: -0.35, vehicle: null });
+            players[0].forward = unit(mix(centre(next), p, 1, -dot(centre(next), p)));
+            colony.time = 0;
+            const noon = Math.atan2(p[0], p[2]);
+            colony.skyOffset = ((noon / (2 * Math.PI) + 1) % 1) * 600;
+            return true;
+          }
+          return false;
+        },
+        [a, b],
+      );
+      if (!found) console.log(`${a} and ${b} never meet.`);
+      else {
+        await page.waitForTimeout(500);
+        await shoot(`border-${a}${b}`);
+        await photo(`border-${a}${b}-above`, [0, 34, -14], [0, 0, 8], 50);
+      }
+    }
+  }
+
   if (wanted('hammer')) {
     // What the player sees with the hammer out: port signs, belts snapping to a port, power
     // lines to a planned pylon, and upgrade mode.

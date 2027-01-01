@@ -1,5 +1,11 @@
 # Changelog
 
+## 1 January 2027: Dust that looks like what it is
+
+- Each region keeps the colour of its own dust for most of the way to its edge, and blends with its neighbours only in a soft, uneven band along the border. Before, half of a border region already looked like the dust next door.
+- Regions in the middle distance and on the horizon follow the same rule. The globe is unchanged.
+- The numbers are in `BIOME_EDGE` in `src/data/scenery.js`. `npm run look -- --only=border` photographs four kinds of border.
+
 ## 1 January 2027: Orders for docks and launchers, and night vision
 
 - **Dusts at a dock:** each robot dock has a list of dusts to sweep, and any number can be picked. Its Crumbs go to the nearest one. Crumbs on the way to a dust that was just switched off turn round.

@@ -203,6 +203,11 @@ export const LITTER = {
 };
 
 // Glowing lines from the sources of a grid to what they feed, while someone looks at it.
+// Where two kinds of dust meet. A region keeps its own colour up to `from`, as a share of
+// the way from its middle to its edge, and mixes with its neighbours from there. `ragged`
+// keeps the border from following the edge too neatly.
+export const BIOME_EDGE = { from: 0.68, ragged: 0.9, far: 2.5 };
+
 export const NIGHT_VISION = {
   light: 0xb9f2c8,
   air: 0x3c5a48,
