@@ -1,9 +1,14 @@
 // Photographs every emote on the game's own contractor, as strips of pictures, and looks at
-// every moment of each one for hands and handles inside a body, and for boots that slide.
+// every moment of each one for hands and handles inside a body, for elbows that swing against
+// the hand, and for boots that slide.
 //   npm run emotes
 //   npm run emotes -- --only=waltz,solo --skins=largeLegend,stormSlicker --frames=8
 //   npm run emotes -- --side=1.2      seen from further round, in radians
 //   npm run emotes -- --check         only looks, and takes no pictures
+//   npm run emotes -- --film          makes a silent film instead, from the front and the side.
+//                                     Needs ffmpeg
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +26,7 @@ const { values: options } = parseArgs({
     near: { type: 'string', default: '1' },
     times: { type: 'string', default: '' },
     check: { type: 'boolean', default: false },
+    film: { type: 'boolean', default: false },
   },
 });
 const out = fileURLToPath(new URL('./autopilot/out/emotes/', import.meta.url));
@@ -174,6 +180,51 @@ await page.evaluate(async asked => {
     return sheet.toDataURL('image/png').split(',')[1];
   };
 
+  /* The film. Each call gives the next second of pictures, and nothing once it is over. */
+
+  const FPS = 30;
+  const [W, H] = [640, 720];
+  const screen = document.createElement('canvas');
+  [screen.width, screen.height] = [W * 2, H];
+  let playing = null;
+  window.emoteFilm = (key, number, count) => {
+    const row = EMOTES[key];
+    if (!playing) {
+      playing = { show: company(key, asked.skins[0]), frame: 0 };
+      ren.setPixelRatio(1);
+      ren.setSize(W, H, false);
+      camera.aspect = W / H;
+      camera.updateProjectionMatrix();
+    }
+    const ctx = screen.getContext('2d');
+    const pictures = [];
+    const last = Math.round(row.long * FPS);
+    for (; pictures.length < FPS && playing.frame < last; playing.frame++) {
+      const t = playing.frame / FPS;
+      playing.show.at(t);
+      const pair = key === 'highFive';
+      const away = 5.6 * (pair ? 1.25 : (row.wide ?? 1));
+      [turn, turn - 1.25].forEach((side, i) => {
+        camera.position.set(away * Math.sin(side), 1.6, (pair ? 1 : 0) + away * Math.cos(side));
+        camera.lookAt(0, 1.05, pair ? 1 : 0);
+        ren.render(scene, camera);
+        ctx.drawImage(ren.domElement, i * W, 0);
+      });
+      ctx.fillStyle = '#2b1216';
+      ctx.fillRect(0, 0, W * 2, 52);
+      ctx.fillStyle = '#f4efe9';
+      ctx.font = '28px Arial';
+      ctx.fillText(`${number} of ${count}   ${row.name}`, 18, 36);
+      ctx.fillText(`${t.toFixed(1)} s`, W * 2 - 90, 36);
+      pictures.push(screen.toDataURL('image/jpeg', 0.9).split(',')[1]);
+    }
+    if (playing.frame >= last) {
+      playing.show.drop();
+      playing = null;
+    }
+    return { pictures, over: !playing };
+  };
+
   /* Looking for mistakes */
 
   // Helmet, chest and hips, as the middle and the half-size of an oval in a joint's axes.
@@ -189,6 +240,7 @@ await page.evaluate(async asked => {
       if (amount > (found[what]?.amount ?? 0)) found[what] = { amount: +amount.toFixed(3), t: +t.toFixed(2) };
     };
     const before = new Map();
+    const arms = new Map();
     const point = new T.Vector3();
     const long = EMOTES[key].long;
     for (let t = 0.25; t < long - 0.05; t += 1 / 30) {
@@ -205,6 +257,17 @@ await page.evaluate(async asked => {
         };
         for (const side of ['L', 'R']) {
           const { wrist } = member.emoteKit.hands[side];
+          // A raised hand that swings one way while its elbow swings the other.
+          const inChest = joint => joints.torso.worldToLocal(joint.getWorldPosition(new T.Vector3()));
+          const arm = { elbow: inChest(joints[`foreArm${side}`]), hand: inChest(wrist) };
+          const last = arms.get(`${who}${side}`);
+          if (last && arm.hand.y > arm.elbow.y + 0.08) {
+            const hand = arm.hand.clone().sub(last.hand);
+            const against = -arm.elbow.clone().sub(last.elbow).dot(hand.clone().normalize()) * 30;
+            if (hand.length() * 30 > 0.2 && against > 0.15)
+              note(`${side} elbow swings against the hand, in metres a second`, against, t);
+          }
+          arms.set(`${who}${side}`, arm);
           into(`${side} wrist`, wrist, [0, 0, 0], 0.02);
           into(`${side} palm`, wrist, [0, -0.085, 0], 0.02);
           into(`${side} fingers`, wrist, [0, -0.15, 0], 0.03);
@@ -233,7 +296,28 @@ for (const key of keys) {
   const notes = Object.entries(found).map(([what, { amount, t }]) => `${what} ${amount} at ${t} s`);
   console.log(`${key.padEnd(13)}${notes.join(', ') || 'clear'}`);
 }
-if (!options.check) {
+if (options.film) {
+  const file = path.join(out, `${options.out}.mp4`);
+  const input = '-y -loglevel error -f image2pipe -framerate 30 -c:v mjpeg -i -'.split(' ');
+  const output = '-c:v libx264 -crf 21 -preset veryfast -pix_fmt yuv420p -movflags +faststart'.split(' ');
+  const ffmpeg = spawn('ffmpeg', [...input, ...output, file], { stdio: ['pipe', 'inherit', 'inherit'] });
+  const closed = once(ffmpeg, 'close');
+  for (const [n, key] of keys.entries()) {
+    for (let over = false; !over; ) {
+      const part = await page.evaluate(
+        ([key, n, count]) => window.emoteFilm(key, n, count),
+        [key, n + 1, keys.length],
+      );
+      over = part.over;
+      for (const picture of part.pictures)
+        if (!ffmpeg.stdin.write(Buffer.from(picture, 'base64'))) await once(ffmpeg.stdin, 'drain');
+    }
+  }
+  ffmpeg.stdin.end();
+  const [code] = await closed;
+  if (code) errors.push(`ffmpeg stopped with ${code}`);
+  else console.log(`The film is ${file}`);
+} else if (!options.check) {
   for (const key of keys) {
     const png = await page.evaluate(([key, skins]) => window.emoteStrip(key, skins), [key, asked.skins]);
     await writeFile(path.join(out, `${options.out}-${key}.png`), Buffer.from(png, 'base64'));

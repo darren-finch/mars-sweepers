@@ -56,6 +56,30 @@ const grip = (side, broom, d, palm, aim) => {
     [`hand${side}`]: 'grip',
   };
 };
+// A raised right forearm that rocks over an elbow that stays still, as in a wave. `elbow` is
+// which way the upper arm points, and `lean` how far over the forearm is, in radians. Moving
+// the palm by itself would make the elbow swing the other way. `up` lifts the arm from the
+// side, with the forearm coming up in front.
+const SHOULDER = [-0.29, 0.31, 0];
+function rock(up, elbow, lean, flick = 0) {
+  const upper = v3(...mix([-0.15, -1, -0.1], elbow, up))
+    .normalize()
+    .multiplyScalar(0.27);
+  const lift = 0.25 + (PI - 0.4) * up;
+  const way = angle =>
+    v3(-0.4 * sin(lift) * (1 - up) - sin(angle), -cos(lift) * cos(angle), sin(lift)).normalize();
+  const hand = way(lean + flick);
+  const palm = v3(...SHOULDER)
+    .add(upper)
+    .addScaledVector(way(lean), 0.215)
+    .addScaledVector(hand, 0.085);
+  return {
+    R: mix(REST.R, palm.toArray(), ease(up, 0, 0.3)),
+    elbowR: upper.toArray(),
+    aimR: hand.toArray(),
+    bendR: ease(up, 0, 0.3),
+  };
+}
 /* ---------- The emotes ---------- */
 
 const UP = [0, 0, 1];
@@ -99,14 +123,15 @@ export const MOVES = {
   wave: {
     pose(t) {
       const up = bump(t, 0.1, 0.5, 2, 2.35);
-      const swing = sin(t * 11) * up;
+      // The hand trails a little behind the forearm.
+      const go = bump(t, 0.35, 0.6, 1.9, 2.1);
+      const lean = 0.08 * up + 0.36 * sin(t * 11) * go;
       return {
         hips: [-0.03 * up, 0, 0],
         torso: [0, 0.05, 0.07 * up],
         head: [0.02, 0, -0.14 * up],
-        R: mix(REST.R, [-0.46 - 0.1 * swing, 0.72, 0.12], up),
+        ...rock(up, [-0.82, -0.5, 0.28], lean, 0.2 * sin(t * 11 - 0.9) * go),
         palmR: mix([1, 0, 0], UP, up),
-        elbowR: [-0.8, -0.5, 0.1],
         handR: up > 0.3 ? 'open' : 'rest',
       };
     },
@@ -692,15 +717,18 @@ export const MOVES = {
     props: ['letter'],
     puffs: [[3.1, 0, 0.1, 0.2]],
     pose(t) {
-      const read = bump(t, 0.1, 0.5, 1.3, 1.5) + bump(t, 4.9, 5.3, 7.5, 7.9);
-      const party = bump(t, 1.4, 1.65, 4.5, 4.9);
+      // The letter goes straight up from being read, and straight back. By way of the hips, the
+      // elbows would snap round.
+      const held = bump(t, 0.1, 0.5, 1.7, 1.9) + bump(t, 4.2, 4.45, 7.5, 7.9);
+      const party = bump(t, 1.35, 1.65, 4.5, 4.9);
+      const read = held * (1 - party);
       const slump = bump(t, 6, 6.8, 7.5, 7.9);
       const beat = (t - 1.4) * 2 * PI;
       const pump = sin(beat);
       const leap = max(0, sin(clamp((t - 2.5) / 0.6) * PI));
       const spin = ease(t, 3.3, 4.1) * 2 * PI;
       const letter = mix(
-        mix([-0.36, 0.75, 0.12], [0, 1.28, 0.44], read),
+        mix([-0.36, 0.75, 0.12], [0, 1.28, 0.44], held),
         [-0.42, 1.68 + 0.1 * pump, 0.1],
         party,
       );
@@ -717,7 +745,7 @@ export const MOVES = {
         torso: [0.05 * read + 0.45 * slump, 0.14 * party * pump, 0.08 * party * pump],
         head: [0.25 * read - 0.2 * party + 0.35 * slump, 0.06 * read * sin(t * 7) * (1 - slump), 0],
         Rw: [drop[0] - 0.08, drop[1] - 0.06, drop[2] - 0.03],
-        Lw: mix(mix([0.36, 0.75, 0.07], [0.1, 1.22, 0.42], read), [0.42, 1.62 - 0.12 * pump, 0.1], party).map(
+        Lw: mix(mix([0.36, 0.75, 0.07], [0.1, 1.22, 0.42], held), [0.42, 1.62 - 0.12 * pump, 0.1], party).map(
           (v, i) => v + slump * ([0.3, 0.62, 0.3][i] - [0.1, 1.22, 0.42][i]),
         ),
         palmL: [-1, 0, 0.3],
