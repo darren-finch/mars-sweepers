@@ -2,8 +2,11 @@
 // is drawn in that joint's axes, so it bends with the walk. The back stays clear of the
 // jet pack, and the front stays flat enough for a broom handle.
 import { drape, onHips, onThigh, onTorso, plate, ribbon, rope, sheet, spots } from './shapes.js';
+import * as T from 'three';
 import { leaf } from './hats.js';
+import { joins } from './motion.js';
 
+const AHEAD = new T.Vector3(0, 1, 0);
 const TAU = 2 * Math.PI;
 const { PI, cos, sin } = Math;
 
@@ -24,6 +27,18 @@ const skirt = (f, color, top, low, [rx, ry]) =>
     12,
     2.5,
   );
+
+// The broom in a chest pocket.
+function small(g) {
+  g.tube('wood', [0, -0.004, 0.15], [0.004, -0.002, 0.25], 0.0085, 0.0085, 6);
+  g.box('rust', [0.004, -0.002, 0.256], [0.085, 0.024, 0.022], 0.005);
+  for (let i = 0; i < 6; i++)
+    g.box('straw', [0.004 + (i - 2.5) * 0.0145, -0.002, 0.29], [0.0125, 0.022, 0.056], 0, [
+      0,
+      (i - 2.5) * 0.06,
+      0,
+    ]);
+}
 
 export const CLOTHES = {
   /* ---------- Aprons, coats and cuffs ---------- */
@@ -299,18 +314,18 @@ export const CLOTHES = {
   /* ---------- Things worn on the chest ---------- */
 
   pocketBroom: {
-    torso(f) {
+    torso(f, { motion }) {
       const [x, y] = onTorso(-0.12, 0.13, 0.016);
-      const g = f.at([x, y, 0], [0, 0, -0.62]);
-      g.box(0x9b5a34, [0, 0, 0.13], [0.085, 0.026, 0.09], 0.008);
-      g.tube('wood', [0, -0.004, 0.15], [0.004, -0.002, 0.25], 0.0085, 0.0085, 6);
-      g.box('rust', [0.004, -0.002, 0.256], [0.085, 0.024, 0.022], 0.005);
-      for (let i = 0; i < 6; i++)
-        g.box('straw', [0.004 + (i - 2.5) * 0.0145, -0.002, 0.29], [0.0125, 0.022, 0.056], 0, [
-          0,
-          (i - 2.5) * 0.06,
-          0,
-        ]);
+      f.at([x, y, 0], [0, 0, -0.62]).box(0x9b5a34, [0, 0, 0.13], [0.085, 0.026, 0.09], 0.008);
+      // Loose in its pocket, because it likes a waltz.
+      const broom = motion.loose(f, form => small(form.at([0, 0, -0.13])), {
+        at: [x, y, 0.13],
+        turn: [0, 0, -0.62],
+      });
+      motion.join(act => {
+        const on = joins(act, 'waltz', [0, 0.3, 90, 91]);
+        broom.turnBy(AHEAD, on && 0.24 * on * sin((act.t * 138 * PI) / 180));
+      });
     },
   },
   raceBib: {

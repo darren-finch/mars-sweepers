@@ -7,6 +7,7 @@ import { BASE, BASE_STATIONS, LANDFALL_POD, LAST_REGIONS, ROCKET } from '../data
 import { baseDocks, baseNear, baseSpot } from '../world/bases.js';
 import { clearAhead, climbHeight } from '../sim/collide.js';
 import { OUTSIDE } from '../data/interface.js';
+import { EMOTES } from '../data/emotes.js';
 import { createBases } from './bases.js';
 import { createHome } from './home.js';
 import { createRide } from './ride.js';
@@ -148,6 +149,10 @@ export function createView(world) {
     boom = null, // How far out it is, or null while it is in the helmet.
     boomTime = 0,
     swung = 0; // Radians the front view has gone round to find room.
+  let showing = true, // Should the camera step out for an emote?
+    seen = 'own', // Where it is now: `angle`, or the front for as long as an emote lasts.
+    shot = null; // What the emote asks of it.
+  const meeting = new T.Vector3(); // From the contractor to the middle of the picture.
   const ahead = new T.Vector3(),
     gaze = new T.Vector3(),
     arm = new T.Vector3(),
@@ -173,7 +178,28 @@ export function createView(world) {
     if (title && cam.aspect > 1) cam.rotateY(0.3);
     if (title && cam.aspect <= 1) cam.rotateX(-0.2);
   }
-  function groundCamera(player, kit) {
+  // An emote is seen from the front, from a little further out if it needs room. Two people
+  // meeting are seen from the side, and a conga line by everybody from where it goes round.
+  function frameEmote(player, players) {
+    const { emote } = player;
+    const before = shot;
+    shot = emote && showing ? { key: emote.key, away: EMOTES[emote.key].wide ?? 1, turn: 0 } : null;
+    meeting.set(0, 0, 0);
+    const other = shot && emote.with != null && players.find(p => p.id === emote.with);
+    if (other) {
+      const meets = emote.key === 'highFive';
+      const spot = (other.shown ?? other).p;
+      meeting.set(...spot.map((v, i) => (v - player.p[i]) * radius * (meets ? 0.5 : 1)));
+      if (meets) Object.assign(shot, { turn: OUTSIDE.aside, away: 1.15 });
+    }
+    const next = shot ? 'front' : angle;
+    if (next !== seen || shot?.key !== before?.key || shot?.turn !== before?.turn) {
+      boom = null;
+      swung = 0;
+    }
+    seen = next;
+  }
+  function groundCamera(player, kit, players) {
     const p = player.p;
     // Ease over the step between dust and bare ground, or up onto a roof or a rock, but
     // jump when travelling. A jump or a fall is smooth already.
@@ -189,6 +215,7 @@ export function createView(world) {
     // Positive is to the right, the same as turning on foot.
     if (player.glance) forward.applyAxisAngle(up, -player.glance);
     if (kit.kind && VEHICLES[kit.kind].climbs) feet.addScaledVector(up, climbHeight(world, p));
+    frameEmote(player, players);
     if (kit.kind && !building) {
       const size = VEHICLES[kit.kind].camera;
       const lift = size * (6.6 - 2.65 * player.pitch);
@@ -210,7 +237,7 @@ export function createView(world) {
       ahead.copy(forward);
       forward.multiplyScalar(Math.cos(player.pitch));
       cam.lookAt(forward.addScaledVector(up, Math.sin(player.pitch)));
-      if (angle !== 'own' && !building && !staged) return stepOut(now, player.pitch);
+      if (seen !== 'own' && !building && !staged) return stepOut(now, player.pitch);
     }
     boom = null;
     ring.visible = false;
@@ -218,23 +245,34 @@ export function createView(world) {
   // Move the camera from the helmet to behind the contractor, or round to the front. It
   // comes in close rather than go through a wall, and drifts out again afterwards.
   function stepOut(now, pitch) {
-    const { from, away, side, up: lift } = OUTSIDE[angle];
-    const tilt = angle === 'front' ? Math.max(OUTSIDE.lowest, pitch) : pitch;
+    const { from, away, side, up: lift } = OUTSIDE[seen];
+    const tilt = seen === 'front' ? Math.max(OUTSIDE.lowest, pitch) : pitch;
     gaze.copy(ahead).multiplyScalar(Math.cos(tilt)).addScaledVector(up, Math.sin(tilt));
-    arm.crossVectors(ahead, up).multiplyScalar(side).addScaledVector(gaze, away).addScaledVector(up, lift);
+    arm
+      .crossVectors(ahead, up)
+      .multiplyScalar(side)
+      .addScaledVector(gaze, away * (shot?.away ?? 1))
+      .addScaledVector(up, lift);
+    const aside = shot?.turn ?? 0;
     const far = arm.length();
     arm.divideScalar(far);
-    eye.copy(feet).addScaledVector(up, from - ducked * OUTSIDE.duck);
+    eye
+      .copy(feet)
+      .add(meeting)
+      .addScaledVector(up, from - ducked * OUTSIDE.duck);
     const reach = turn =>
       clearAhead(
         world,
         eye.toArray(),
-        along.copy(arm).applyAxisAngle(up, turn).toArray(),
+        along
+          .copy(arm)
+          .applyAxisAngle(up, turn + aside)
+          .toArray(),
         far,
         OUTSIDE.clear,
       );
-    let clear = reach(angle === 'front' ? swung : 0);
-    if (angle === 'front') {
+    let clear = reach(seen === 'front' ? swung : 0);
+    if (seen === 'front') {
       // Stay put while there is some room, so that the picture does not jump about.
       if (clear < OUTSIDE.room * (swung ? 1 : 0.8) || (swung && reach(0) > OUTSIDE.room * 1.2)) {
         const found = OUTSIDE.turns.map(turn => ({ turn, clear: reach(turn) }));
@@ -242,14 +280,14 @@ export function createView(world) {
         if (best.turn !== swung) boom = null;
         ({ turn: swung, clear } = best);
       }
-      arm.applyAxisAngle(up, swung);
-      gaze.applyAxisAngle(up, swung);
+      arm.applyAxisAngle(up, swung + aside);
+      gaze.applyAxisAngle(up, swung + aside);
     }
     const share = 1 - Math.exp((-OUTSIDE.ease * Math.min(100, now - boomTime)) / 1000);
     boomTime = now;
     boom = Math.min(clear, boom === null || calm ? clear : boom + (clear - boom) * share);
     eye.addScaledVector(arm, boom);
-    if (angle === 'front') cam.lookAt(gaze.negate());
+    if (seen === 'front') cam.lookAt(gaze.negate());
     ring.visible = false;
   }
   // Where the line of sight starts. From behind it passes the contractor first, so that
@@ -258,7 +296,7 @@ export function createView(world) {
     const ray = raycaster.ray;
     raycaster.setFromCamera(pointer.set(0, 0), cam);
     if (boom === null) return ray.direction;
-    if (angle === 'front') {
+    if (seen === 'front') {
       ray.direction.copy(forward).normalize();
       ray.origin.copy(feet).addScaledVector(up, LANDING.eye).sub(eye);
     } else ray.origin.addScaledVector(ray.direction, Math.max(0, -arm.dot(ray.direction) * boom));
@@ -493,7 +531,7 @@ export function createView(world) {
       ring.visible = false;
     } else if (focus) inspectSite();
     else {
-      groundCamera(player, state.kit);
+      groundCamera(player, state.kit, state.players);
       if (!building && !title && state.kit.width > 0 && !(state.kit.kind && input.run))
         showRing(player, state.kit, state.kit.kind ? !input.run : !!input.sweep);
     }
@@ -509,7 +547,14 @@ export function createView(world) {
     crew.update(state, orbit || !!staged);
     const outside = !orbit && !focus && boom !== null;
     if (outside && boom > OUTSIDE.nearest)
-      self.show(player, { feet, up, ahead, sweeping: !!input.sweep, time: state.colony.time });
+      self.show(player, {
+        feet,
+        up,
+        ahead,
+        sweeping: !!input.sweep,
+        time: state.colony.time,
+        players: state.players,
+      });
     else self.hide();
     bases.update(state, orbit, observer);
     home.update(state, orbit, talking, !!staged);
@@ -604,6 +649,9 @@ export function createView(world) {
       angle = from;
       boom = null;
       swung = 0;
+    },
+    showEmotes(enabled) {
+      showing = enabled;
     },
     hammer(enabled) {
       building = enabled;

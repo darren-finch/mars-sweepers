@@ -17,6 +17,7 @@ export function createControls({
   panel,
   tap,
   rightClick,
+  emotes, // The wheel: it can borrow the mouse and the number keys.
   driving = () => false,
   aloft = () => false,
 }) {
@@ -65,6 +66,7 @@ export function createControls({
   }
 
   function reset() {
+    emotes?.shut();
     held.clear();
     drags.clear();
     centreStick();
@@ -95,6 +97,7 @@ export function createControls({
   }
 
   function look(dx, dy, scale) {
+    if (emotes?.steer(dx, dy)) return;
     const speed = scale * settings.lookSpeed;
     yaw += dx * speed * (settings.invertDriving && driving() ? -1 : 1);
     pitch += dy * speed * (settings.invert ? 1 : -1);
@@ -167,6 +170,7 @@ export function createControls({
     } else {
       if (code === keys.scan) return scan();
       if (code === keys.camera) return camera();
+      if (code === keys.emote) return emotes?.press();
       if (code === keys.inventory) return panel('inventory');
       if (code === keys.records) return panel('records');
       if (code === keys.build) return panel('build');
@@ -178,6 +182,7 @@ export function createControls({
       if (code === keys.grapple) grapple = true;
       if (/^Digit[1-9]$/.test(code)) {
         const index = Number(code[5]) - 1;
+        if (emotes?.number(index)) return;
         if (index < slotCount) select(index);
         return;
       }
@@ -196,6 +201,7 @@ export function createControls({
   window.addEventListener('keyup', e => {
     held.delete(e.code);
     if (e.code === settings.keys.interact) letGo();
+    if (e.code === settings.keys.emote) emotes?.release();
   });
   window.addEventListener('blur', () => {
     clearTimeout(captureTimer);
@@ -258,6 +264,7 @@ export function createControls({
       view.setPointerCapture(e.pointerId);
     }
     if (mode === 'ground' && e.pointerType === 'mouse') {
+      if (emotes?.click()) return;
       if (e.button === 0) {
         mouseId = e.pointerId;
         if (settings.sweepMode === 'toggle' && locked()) sweeping = !sweeping;

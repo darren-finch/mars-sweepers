@@ -274,6 +274,8 @@ test('the page gets the whole account in one shape', () => {
     'deeds',
     'badges',
     'skins',
+    'emotes',
+    'wheel',
   ]);
   assert.deepEqual(view.stats, {
     seconds: 5,

@@ -2,6 +2,7 @@
 // what their hands are doing, and everything that happens is decided here.
 import { COOP } from '../src/data/coop.js';
 import { LANDING } from '../src/data/landing.js';
+import { FREE_EMOTES } from '../src/data/emotes.js';
 import { TOOLS } from '../src/data/kit.js';
 import { PLAIN } from '../src/data/skins.js';
 import { encodeChanges, fingerprint, frame } from '../src/net/protocol.js';
@@ -17,7 +18,7 @@ const COMMANDS = new Set(
     'brew bed ride slot drive store take select equip unequip moveItem pack drop pickUp upgradeBag ' +
     'advance research upgradeKit project pauseItem recallVehicle ' +
     'build route remove move copy paste configure upgrade link ' +
-    'buyRobot upgradeFleet fleetAuto moveCrew paint flyHome home seen heard'
+    'buyRobot upgradeFleet fleetAuto moveCrew paint flyHome home seen heard emote join'
   ).split(' '),
 );
 
@@ -56,6 +57,7 @@ function seen(client, owner) {
     suit: player.suit,
     skin: player.skin,
     dev: player.dev,
+    emote: player.emote,
     away: !!client.away,
     vehicle: player.vehicle,
     vehicleKind: player.vehicleKind,
@@ -120,7 +122,7 @@ export class Room {
   }
 
   // send(frame) delivers bytes to one browser. close(reason) hangs up on it.
-  async join({ account, name, skin = PLAIN, developer = false }, { send, close }) {
+  async join({ account, name, skin = PLAIN, developer = false, emotes = FREE_EMOTES }, { send, close }) {
     const old = this.clientOf(account);
     if (old) {
       this.leave(old);
@@ -144,6 +146,7 @@ export class Room {
     enlist(state, player);
     const client = {
       player,
+      emotes, // What their account lets them play.
       send,
       close,
       observe: createObserver(),
@@ -214,10 +217,11 @@ export class Room {
   }
 
   // Shows a changed profile to everyone on the next beat.
-  dress(account, { name, skin, developer }) {
+  dress(account, { name, skin, developer, emotes = FREE_EMOTES }) {
     const client = this.clientOf(account);
     if (!client) return;
     Object.assign(client.player, { name, skin, dev: !!developer });
+    client.emotes = emotes;
     client.hurry = true;
   }
 
@@ -285,7 +289,7 @@ export class Room {
     while (client.queue.reduce((n, step) => n + step.left, 0) > COOP.maxQueue) client.queue.shift();
   }
 
-  // Skins and names. The world carries on while the answer is on its way, and whoever
+  // Skins, names and the wheel of emotes. The world carries on while the answer is on its way, and whoever
   // asked may be gone when it comes.
   async errand(client, { n, type, args }) {
     let error;
@@ -308,12 +312,14 @@ export class Room {
 
   command(client, message) {
     const { n, type, args } = message;
-    if (type === 'skin' || type === 'rename') return void this.errand(client, message);
+    if (type === 'skin' || type === 'rename' || type === 'wheel') return void this.errand(client, message);
     let error;
     try {
       if (type === 'kick' || type === 'ban' || type === 'unban') this.moderate(client, type, args);
       else {
         if (!COMMANDS.has(type)) throw new Error('That is not something a contractor can do.');
+        if (type === 'emote' && args?.key != null && !client.emotes.includes(args.key))
+          throw new Error('That emote is still locked.');
         const { lead } = this;
         act(this.state, { ...args, type, id: client.player.id, ...(type === 'flyHome' && { lead }) });
       }
@@ -430,7 +436,7 @@ export class Room {
 
   save() {
     // Skins and developer tags belong to the account, not to this world.
-    const players = this.everyone.map(({ skin, dev, ...player }) => player);
+    const players = this.everyone.map(({ skin, dev, emote, ...player }) => player);
     return snapshotState({ ...this.state, players });
   }
 }

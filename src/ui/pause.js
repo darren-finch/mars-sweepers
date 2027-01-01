@@ -1,11 +1,12 @@
 import { ACTIONS, SETTINGS } from '../data/interface.js';
 import { canFullscreen, setFullscreen } from './fullscreen.js';
-import { cap } from './keycap.js';
+import { createPageTabs } from './page-tabs.js';
 import { testingPage } from './testing-panel.js';
 import { bind, change, keyName, onSettings, restore, settings } from './settings.js';
 
 const get = id => document.getElementById(id);
-const GUIDE = 'Help';
+const GUIDE = 'Guide';
+const SETTINGS_PAGE = 'Settings';
 const PROFILE = 'Profile';
 const FIXED_KEYS = /^(Escape|Digit[1-9]|Arrow|Meta|F\d)/;
 
@@ -69,11 +70,13 @@ export function createPauseMenu({
   testing,
   showProfile,
   hideProfile,
+  guide,
 }) {
   const dialog = get('menu');
   let inGame = false;
   let busy = false;
-  let page = SETTINGS[0].page;
+  let page = SETTINGS_PAGE;
+  let part = SETTINGS[0].page; // Which kind of settings is open.
   let shows = [];
   let capture = null;
 
@@ -99,66 +102,12 @@ export function createPauseMenu({
     return element('div', { className: 'set' }, element('span', { textContent: label }), button);
   }
 
-  function guide(body) {
-    body.append(get('guide').content.cloneNode(true));
-    const { keys } = settings;
-    get('unload').textContent =
-      `Hold ${keyName(keys.interact)} by the deposit station inside Landfall, or inside any base you have restored, to unload every tool and everything in your backpack.`;
-    get('capsules').textContent =
-      `Each tool has its own tank. When it fills up, press ${keyName(keys.pack)} to pack the dust into 1 kg capsules. Ten of a kind fit in one slot of your hotbar or backpack. Hold a stack and press ${keyName(keys.pack)} to drop it, or ${keyName(keys.pickup)} to pick one up.`;
-    get('building').textContent =
-      `Take the build hammer in hand. Right click or ${keyName(keys.build)} opens the blueprints. V lays a belt, R moves or rotates a building, and X demolishes. Scroll rotates while placing or moving, and otherwise changes hotbar slots. ` +
-      `Start or end a belt on the ground, the end or start of a belt, or a port. Goods leave blue ports and enter orange ports. Drop a splitter or merger onto a straight run. A ramp tower changes a belt’s height by 1 m. A belt bridge lets one belt hop over another at the same height. ` +
-      `Hold ${keyName(keys.interact)} at a hopper to empty every tool and your backpack. Run a belt to one of the six deposits outside Landfall.`;
-    const walk = ['forward', 'left', 'back', 'right'].map(cap).join('');
-    for (const [key, text] of [
-      ['Mouse', 'look around'],
-      [cap('leftClick'), `sweep (or ${keyName(keys.sweep)})`],
-      [walk, 'walk'],
-      [cap('run'), 'run'],
-      [cap('jump'), 'jump'],
-      ['1 to 9', 'choose a hotbar slot, or scroll to cycle through them'],
-      [cap('inventory'), 'open your backpack and move things to or from your hotbar'],
-      [cap('pack'), 'pack dust into capsules, or drop the stack in your hand'],
-      [cap('pickup'), 'pick up capsules and packages'],
-      [
-        keyName(keys.interact),
-        'open the shop, the research lab, a machine or a crate, or climb into a vehicle',
-      ],
-      [cap('rightClick'), 'with the resource monitor in hand: check hub stock and production'],
-      [cap('build'), 'open blueprints, with the hammer in hand'],
-      [cap('rightClick'), 'with the hammer in hand: open blueprints'],
-      [cap('belt'), 'with the hammer in hand: lay a belt'],
-      [cap('demolish') + cap('move'), 'with the hammer in hand: demolish, or move and rotate'],
-      [cap('scroll'), 'while placing or moving a building: rotate. Otherwise: change hotbar slots'],
-      [cap('grade'), 'while building: change Mk or upgrade'],
-      [cap('lower') + cap('higher'), 'while laying belts: go lower or higher, from 1 to 4 m'],
-      ['Middle click', 'while building: copy what you’re aiming at'],
-      [cap('rightClick'), 'while placing: cancel, or go back to the blueprints'],
-      [cap('pound'), 'crouch. In midair, with the module fitted: ground pound'],
-      [cap('grapple'), 'fire the grapple line at a rock, a ruin or a building, with the module fitted'],
-      [cap('records'), 'read memos, recordings and statistics'],
-      [cap('scan'), 'scan for dust'],
-      [cap('map'), 'see the planet from orbit'],
-      [cap('esc'), 'pause, or go back'],
-    ])
-      get('controlList').append(element('dt', { innerHTML: key }), element('dd', { textContent: text }));
-    let armed = false;
-    const button = get('erase');
-    button.hidden = get('eraseNote').hidden = !inGame;
-    button.previousElementSibling.previousElementSibling.hidden = !inGame;
-    button.onclick = () => {
-      if (armed) return run(erase, 'Starting over…', 'Couldn’t start over. Please try again.');
-      armed = true;
-      button.textContent = 'Erase it all? Press again to confirm';
-    };
-  }
-
   function showPage(name) {
     page = name;
     capture = null;
     shows = [];
     hideProfile();
+    guide.hide();
     get('pageTitle').textContent = name;
     const body = get('page');
     body.replaceChildren();
@@ -168,10 +117,37 @@ export function createPauseMenu({
       tab.setAttribute('aria-selected', String(selected));
       tab.tabIndex = selected ? 0 : -1;
     }
-    if (name === GUIDE) return guide(body);
+    if (name === GUIDE) return guide.show(body);
     if (name === 'Co-op') return coopPage(body);
     if (name === PROFILE) return showProfile(body);
     if (name === 'Testing') return testingPage(body, { ...testing(), say });
+    settingsPage(body);
+  }
+
+  // One tab for each kind of setting.
+  function settingsPage(body) {
+    const fields = element('div');
+    fields.setAttribute('role', 'tabpanel');
+    const open = name => {
+      part = name;
+      tabs.choose(name);
+      fields.setAttribute('aria-labelledby', `settings-${name}`);
+      capture = null;
+      shows = [];
+      body.scrollTop = 0;
+      fields.replaceChildren();
+      settingsFields(fields, name);
+    };
+    const tabs = createPageTabs({
+      id: 'settings',
+      label: 'Settings pages',
+      tabs: SETTINGS.map(({ page: name }) => [name, name]),
+      open,
+    });
+    body.append(tabs.bar, fields);
+    open(part);
+  }
+  function settingsFields(body, name) {
     for (const field of SETTINGS.find(p => p.page === name).fields) {
       if (field.id === 'fullscreen' && !canFullscreen()) continue;
       const [row, show] = settingRow(field);
@@ -285,7 +261,7 @@ export function createPauseMenu({
 
   // Pages that only some worlds have, and how to tell.
   const sometimes = { Testing: () => testing?.(), 'Co-op': () => coop?.() };
-  for (const name of ['Testing', ...SETTINGS.map(p => p.page), 'Co-op', PROFILE, GUIDE]) {
+  for (const name of ['Testing', GUIDE, SETTINGS_PAGE, 'Co-op', PROFILE]) {
     const tab = element('button', { textContent: name, onclick: () => showPage(name) });
     tab.setAttribute('role', 'tab');
     get('tabs').append(tab);
@@ -331,7 +307,7 @@ export function createPauseMenu({
     for (const tab of get('tabs').children) {
       const has = sometimes[tab.textContent];
       if (has) tab.hidden = !playing || !has();
-      if (tab.hidden && page === tab.textContent) page = SETTINGS[0].page;
+      if (tab.hidden && page === tab.textContent) page = SETTINGS_PAGE;
     }
     showPage(page);
     dialog.showModal();
@@ -381,6 +357,7 @@ export function createPauseMenu({
   };
   dialog.onclose = () => {
     hideProfile();
+    guide.hide();
     onClose(false);
   };
 
@@ -394,5 +371,10 @@ export function createPauseMenu({
       return dialog.open;
     },
     say,
+    // Wipes this world, or null where that is not for this player to do.
+    get startOver() {
+      if (!inGame) return null;
+      return () => run(erase, 'Starting over…', 'Couldn’t start over. Please try again.');
+    },
   };
 }

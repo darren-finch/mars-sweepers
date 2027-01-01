@@ -1,5 +1,35 @@
 # Changelog
 
+## 31 December 2026: Emotes
+
+- 30 emotes. Hold T for a wheel of eight, and move the mouse or press a number to choose. Tap T to play the last one again. Walking, sweeping, jumping or opening a window stops it at once.
+- The camera steps out to show you from the front. Settings, Display can turn that off.
+- Four are free. The other 26 are opened by achievements that already exist, and older accounts have theirs at once. Three are secret.
+- The Profile page has an Emotes tab. The large contractor plays each one, and you choose what goes on the wheel.
+- In co-op, everyone nearby sees and hears them. Press E to answer a high five or join a conga line. The server refuses an emote the account has not earned.
+- Every emote has sound effects from real recordings, and ten have music. The music is simple guide beats until the owner picks songs. Settings, Sound can turn it off.
+- Eight skins join in with one emote each.
+- With reduced motion, an emote is one still pose.
+- No change to saves or the database. Co-op pages and servers must be the same version, because the protocol number went up.
+- Tested: all unit tests, 16 of them new and about emotes, the co-op check with four players and a slow network, and pictures of all 30 in the plain suit and the three bulkiest skins. In Chrome: the wheel by mouse and number keys, stopping by walking (about 20 ms), and one song for a minute without slipping. Posing four dancers takes about 0.8 ms a frame.
+- Left over: nobody has listened to the sounds in the game yet. A boot slides for a moment in High Five, The Other Way Up, The Raise and the conga. Not yet played in the Windows app.
+
+## 31 December 2026: Guide and arrival tutorial
+
+- **Guide** replaces Help in the pause menu. Its tabs are Mission briefing, Stages, Control cheat sheet, Upgrades, Buildings, Achievements, Skins and emotes, and Memos and finds. Start this world over is at the foot of the mission briefing.
+- **Settings** is one button in the pause menu now, with Display, Graphics, Sound and Controls as tabs on its page.
+- **Stages** explains what each colony level is for, lists what to do in it and ticks off what is done, then shows the colony project and everything to unlock as trees.
+- **Nothing is given away early.** Later stages, later project phases, the rest of a series of achievements, and secret skins and emotes stay hidden until the game would reveal them. The rules are in `src/ui/guide-text.js`.
+- **Tutorial:** after the opening, Ledger explains the game, the first steps and where the Guide is. E turns to the next line. Crew who join a world get a shorter one. Anyone who leaves partway through hears it again, as long as the world is still new.
+- The Guide on the title screen has only the briefing and the cheat sheet. The old Help page there had lost its key names and its list of controls.
+- `tools/unlock-tree.js` and the Guide share `src/ui/guide-tree.js` and `src/data/guide.js`.
+- Tested with the unit tests, the co-op check, photographs of every Guide page, and a play through the tutorial in Chrome. Not tried in the Windows app. The Guide pictures show a new world and a creative one, so the stages in between are covered only by unit tests.
+
+## 31 December 2026: Unlock tree for reference
+
+- `plan/unlock-tree.html` shows every unlock, achievement and milestone as a tree, with what each one takes. It gives away the secrets.
+- `node tools/unlock-tree.js` writes it from `src/data/`. It stops if anything is left out or a link leads nowhere. Nothing in the game changed.
+
 ## 31 December 2026: Lively movement, real grips and crouching
 
 - Everyone moves with weight. Steps bound and land, the body leans into speed and turns, and it breathes, looks about and settles when it stands still. This is the same for you in third person, the crew, the Shadow shift hologram and the large skin on the Profile page, who also waves.

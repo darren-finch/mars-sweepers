@@ -136,6 +136,83 @@ const look = page =>
   });
 const metres = (a, b, radius) => Math.hypot(...a.map((n, i) => n - b[i])) * radius;
 
+// A high five with E, one that loses its other half, a conga line, and one still locked.
+async function emotesTogether(pages, room, code, radius) {
+  const [ada, bo, ...rest] = pages;
+  // In the order of the windows. Whoever left and came back is last in the world's own list.
+  const order = () => names.map(name => room.state.players.find(p => p.name === name));
+  let crew = order();
+  // Everyone in a row, each facing the one in front.
+  const line = gap =>
+    crew.forEach((p, i) => {
+      const y = (-24 - (i ? 0.2 + gap * i : 0)) / radius;
+      p.p = [0, y, Math.sqrt(1 - y * y)];
+      p.forward = i ? [0, 1, 0] : [0, -1, 0];
+      p.pitch = 0;
+    });
+  const play = (page, key) => page.evaluate(key => window.marsSweepers.command({ type: 'emote', key }), key);
+  const doing = (page, name, key) =>
+    page.waitForFunction(
+      ([name, key]) =>
+        (window.marsSweepers.state.players.find(p => p.name === name)?.emote?.key ?? null) === key,
+      [name, key],
+    );
+  const offered = (page, words) =>
+    page.waitForFunction(words => {
+      const look = document.querySelector('#look');
+      return !look.hidden && look.textContent.includes(words);
+    }, words);
+  await assert.rejects(play(ada, 'raise'), /locked/);
+
+  for (const leaves of [false, true]) {
+    line(1.5);
+    await pause(700 + 2 * lag);
+    await play(ada, 'highFive');
+    await offered(bo, 'High five Ada');
+    await bo.keyboard.press('KeyE');
+    await Promise.all(pages.flatMap(page => ['Ada', 'Bo'].map(name => doing(page, name, 'highFive'))));
+    assert.deepEqual(
+      crew.slice(0, 2).map(p => p.emote.with),
+      [crew[1].id, crew[0].id],
+    );
+    await pause(700);
+    if (leaves) await leaveWorld(bo);
+    else {
+      await ada.screenshot({ path: path.join(out, 'coop-high-five.png') });
+      if (rest[0]) await rest[0].screenshot({ path: path.join(out, 'coop-high-five-seen.png') });
+    }
+    await doing(ada, 'Ada', null);
+  }
+  await joinWith(bo, code);
+  await playing(bo);
+  await bo.evaluate(() => (window.ignoreJolt = true));
+  await pause(500 + 2 * lag);
+  console.log('Ada and Bo high fived, and Ada managed when Bo left halfway through one.');
+
+  crew = order();
+  room.clientOf(crew[0].account).emotes = ['conga'];
+  line(1.1);
+  await pause(600 + 2 * lag);
+  await play(ada, 'conga');
+  for (const [i, page] of pages.slice(1).entries()) {
+    crew[i + 1].p = crew[1].p; // Close enough to join, one after the other.
+    await offered(page, 'Join the conga line');
+    await page.focus('#view');
+    await page.keyboard.press('KeyE');
+    await doing(ada, names[i + 1], 'conga');
+  }
+  assert.deepEqual(
+    crew.slice(1).map(p => p.emote.place),
+    crew.slice(1).map((_, i) => i + 1),
+  );
+  await pause(1500);
+  await ada.screenshot({ path: path.join(out, 'coop-conga.png') });
+  await bo.screenshot({ path: path.join(out, 'coop-conga-second.png') });
+  await ada.keyboard.press('Space');
+  await Promise.all(names.map(name => doing(bo, name, null)));
+  console.log(`${names.length} contractors danced one conga, and it broke up with its leader.`);
+}
+
 try {
   const pages = [];
   for (const name of names) pages.push(await openPage(name));
@@ -291,6 +368,7 @@ try {
   await pause(900 + 2 * lag);
   await ada.screenshot({ path: path.join(out, 'coop-crew.png') });
   for (const page of pages.slice(1)) await page.keyboard.up('KeyX');
+  await emotesTogether(pages, room, code, radius);
   room.state.players.at(-1).p = [0.5, 0.3, Math.sqrt(1 - 0.34)];
   await ada.keyboard.press('KeyM');
   await pause(1000);
@@ -379,12 +457,21 @@ try {
     await ada.screenshot({ path: path.join(out, 'coop-scene.png') });
     await ada.keyboard.press('Escape');
     await playing(ada);
+    // Ledger teaches first. What he was waiting to say comes after that.
+    await ada.waitForFunction(() =>
+      /Getting started/.test(document.querySelector('#talk .hidden').textContent),
+    );
+    for (let n = 0; n < 20 && (await said(ada)).includes('Getting started'); n++) {
+      await ada.evaluate(() => document.querySelector('#talk .more').click());
+      await pause(100);
+    }
     await ada.waitForFunction(
       title => document.querySelector('#talk .hidden').textContent.includes(title),
       MEMOS[0].title,
     );
     await pause(500 + 4 * lag);
     assert.equal(host().seen.opening, true);
+    assert.equal(host().seen.tutorial, true);
     assert.ok(
       (await drawnCrew(bo)).every(([, away]) => !away),
       'she is back among them',

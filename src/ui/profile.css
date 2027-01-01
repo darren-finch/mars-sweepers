@@ -270,6 +270,114 @@
   color: #fff;
 }
 
+/* Emotes: the eight places of the wheel stay in view above the list. */
+.profileBody .wheelRow {
+  position: sticky;
+  z-index: 1;
+  top: -4px;
+  display: grid;
+  gap: 8px;
+  margin: -4px -4px 0;
+  padding: 4px 4px 10px;
+  background: var(--deep);
+}
+.wheelRow > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.profile .wheelRow button,
+#title .profile .wheelRow button,
+.profile .emote button,
+#title .profile .emote button {
+  min-height: 48px;
+  padding: 6px 10px;
+  border-radius: 0;
+  background: var(--row);
+  color: var(--text);
+  text-align: left;
+  font:
+    600 18px/1.1 'Barlow Condensed',
+    sans-serif;
+}
+.profile .wheelRow button:hover,
+#title .profile .wheelRow button:hover,
+.profile .emote button:hover,
+#title .profile .emote button:hover {
+  background: var(--bar);
+}
+.profile .wheelRow button[aria-checked='true'],
+#title .profile .wheelRow button[aria-checked='true'] {
+  background: var(--rust);
+}
+.profile .wheelRow button.none:not([aria-checked='true']),
+#title .profile .wheelRow button.none:not([aria-checked='true']) {
+  color: var(--quiet);
+}
+.profile :is(.wheelRow, .emote) i {
+  color: var(--note);
+  font-style: normal;
+}
+.profile .wheelRow [aria-checked='true'] i {
+  color: #fff;
+}
+.profileBody .emotes h3 {
+  margin: 12px 0 6px;
+  font-size: 24px;
+}
+.profile .emote {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  background: var(--row);
+}
+.profile .emote button.watch,
+#title .profile .emote button.watch {
+  display: block;
+  padding: 10px 12px;
+  font:
+    500 15px/1.3 Barlow,
+    sans-serif;
+}
+.profile .emote h4 {
+  font:
+    700 20px/1.1 'Barlow Condensed',
+    sans-serif;
+}
+.profile .emote.shown,
+.profile .emote.shown button.watch,
+#title .profile .emote.shown button.watch {
+  background: #4a252c;
+}
+.profile .emote.on {
+  box-shadow: inset 6px 0 0 var(--rust);
+}
+.profile .emote.on button.watch,
+#title .profile .emote.on button.watch {
+  padding-left: 16px;
+  background: none;
+}
+.profile .emote button.put,
+#title .profile .emote button.put {
+  width: 104px;
+  text-align: center;
+}
+.profile .emote.locked h4,
+.profile .emote.secret h4 {
+  color: var(--quiet);
+}
+.profile .emote.secret {
+  padding: 10px 12px;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.profile .emote .rule {
+  margin-top: 4px;
+}
+.profile .emote .note {
+  color: var(--note);
+  font-weight: 600;
+}
+
 /* Figures and achievements */
 .profileBody .figures > div {
   display: flex;

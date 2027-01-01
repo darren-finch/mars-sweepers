@@ -48,7 +48,7 @@ Choose a small, medium or large planet. A new Contract world opens with the stor
 - Escape pauses and opens the menu, with display, graphics, sound and control settings. Every key can be changed there.
 - Touch controls include a movement stick, drag to look, a sweep toggle and pinch to zoom in orbit.
 
-Each planet has its own compressed IndexedDB save. Version 10 reroutes old Landfall belts when loading version 9; materials and cargo from any belt that cannot reconnect go into a package at your feet. Saves predating the version 9 grid are retired. The game saves automatically, or use the menu to save and quit. Keep using the same browser profile and server address. To wipe a planet, use **Start this planet over** under Help in the menu.
+Each planet has its own compressed IndexedDB save. Version 10 reroutes old Landfall belts when loading version 9; materials and cargo from any belt that cannot reconnect go into a package at your feet. Saves predating the version 9 grid are retired. The game saves automatically, or use the menu to save and quit. Keep using the same browser profile and server address. To wipe a planet, use **Start this planet over** at the foot of the mission briefing, under Guide in the menu.
 
 ## Playing together
 

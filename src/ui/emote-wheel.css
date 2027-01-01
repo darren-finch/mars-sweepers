@@ -1,0 +1,72 @@
+/* Eight square rows round the middle of the screen, like the hours on a clock. */
+#emoteWheel {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: radial-gradient(closest-side, #2b1216a6, #2b121600 92%);
+  --wide: clamp(190px, 21vw, 300px);
+  --high: clamp(150px, 27vh, 250px);
+}
+#emoteWheel[hidden] {
+  display: none;
+}
+#emoteWheel .place,
+#emoteWheel .middle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+#emoteWheel .place {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: clamp(190px, 17vw, 250px);
+  min-height: 52px;
+  padding: 8px 14px;
+  background: var(--visor);
+  color: var(--text);
+  font:
+    600 21px/1.1 'Barlow Condensed',
+    sans-serif;
+  /* A little wider than high, because the names are. */
+  transform: translate(-50%, -50%)
+    translate(calc(sin(var(--turn)) * var(--wide) * 1.15), calc(cos(var(--turn)) * var(--high) * -1));
+  cursor: pointer;
+}
+#emoteWheel .place i {
+  color: var(--note);
+  font-style: normal;
+}
+#emoteWheel .place.empty {
+  color: var(--quiet);
+}
+#emoteWheel .place.on {
+  background: var(--rust);
+  box-shadow: -6px 0 0 var(--note);
+}
+#emoteWheel .place.on i {
+  color: var(--text);
+}
+#emoteWheel .middle {
+  display: grid;
+  gap: 4px;
+  width: clamp(170px, 19vw, 290px);
+  transform: translate(-50%, -50%);
+  color: var(--text);
+  text-align: center;
+  text-shadow: 0 1px 6px #2b1216;
+}
+#emoteWheel .middle b {
+  font:
+    700 28px/1.05 'Barlow Condensed',
+    sans-serif;
+}
+#emoteWheel .middle small {
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+/* The middle of the screen belongs to the wheel while it is open. */
+#hud:has(#emoteWheel:not([hidden])) :is(#say, #look, #dot) {
+  visibility: hidden;
+}

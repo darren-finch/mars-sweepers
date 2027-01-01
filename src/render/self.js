@@ -2,6 +2,7 @@
 // so the model is only built the first time the camera steps out of the helmet.
 import * as T from 'three';
 import { jetFlames, contractorFigure } from './cast.js';
+import { besideOf } from './emotes.js';
 import { pose, travel } from './pose.js';
 import { outfitOf, wearing } from './suits.js';
 
@@ -33,7 +34,7 @@ export function createSelf(root, world) {
 
   return {
     // `feet` is measured from the middle of the planet, and `ahead` lies along the ground.
-    show(player, { feet, up, ahead, sweeping, time }) {
+    show(player, { feet, up, ahead, sweeping, time, players = [] }) {
       const jets = player.modules.includes('jets');
       const key = `${outfitOf(player)}\n${jets}`;
       if (key !== dress) drop();
@@ -50,6 +51,7 @@ export function createSelf(root, world) {
       member.whole.visible = true;
       member.whole.position.copy(feet);
       member.whole.quaternion.setFromRotationMatrix(basis.makeBasis(side, up, ahead));
+      besideOf(member, player, players, world, { up, ahead, left: side });
       pose(member, { ...player, sweeping }, time);
     },
     hide() {

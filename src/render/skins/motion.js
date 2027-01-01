@@ -11,6 +11,17 @@ const turned = new T.Quaternion();
 const spot = [0, 0, 0];
 const part = value => value - Math.floor(value);
 
+const ramp = (t, from, to) => {
+  const k = Math.max(0, Math.min(1, (t - from) / (to - from)));
+  return k * k * (3 - 2 * k);
+};
+// How far a skin joins in with an emote, from 0 to 1: up from `a` to `b`, down from `c` to
+// `d`, in seconds. `spans` may hold several. 0 during anything else.
+export const joins = (act, key, ...spans) =>
+  act?.key !== key
+    ? 0
+    : act.out * spans.reduce((n, [a, b, c, d]) => n + ramp(act.t, a, b) - ramp(act.t, c, d), 0);
+
 // Every skin repeats after this many seconds.
 export const LOOP = 6;
 // Seconds into the loop. Pictures, and players who asked for less motion, see this moment.
@@ -32,6 +43,7 @@ export class Motion {
   spins = [];
   sets = new Map(); // The loose parts of each body part, by the store of its form.
   runs = [];
+  joiners = [];
 
   // Draws `n` lamps that take turns, in the same mesh as the body part they are on.
   lamps(f, beat, n, draw) {
@@ -82,9 +94,15 @@ export class Motion {
     set.bends.push({ shape, from, to: cornersOf(set.form) });
   }
   // Called for every picture, with how far through the loop it is, from 0 to 1, and with a
-  // clock in seconds for things that don't repeat.
+  // clock in seconds for things that don't repeat. The third is the emote being played, if any.
   each(run) {
     this.runs.push(run);
+  }
+
+  // Called with the emote being played, and once more with null when it is over. A skin with
+  // nothing else that moves costs nothing the rest of the time.
+  join(run) {
+    this.joiners.push(run);
   }
 
   // Call once the model is finished. It gives every loose corner its first place.
@@ -131,13 +149,18 @@ export class Motion {
 
   // Null when nothing moves, so still skins cost nothing.
   ticker() {
-    if (!this.rows.length && !this.spins.length && !this.runs.length && !this.sets.size) return null;
+    const quiet = !this.rows.length && !this.spins.length && !this.runs.length;
+    if (quiet && !this.sets.size) return null;
+    let joined = false;
     const rows = this.rows.map(({ object, beat, ends }) => {
       const mesh = object.children.find(child => child.isMesh && child.material.vertexColors);
       const { glow } = mesh.geometry.attributes;
       return { glow, full: glow.array.slice(), beat, ends };
     });
-    return (time, clock) => {
+    const tick = (time, clock, act = null) => {
+      if (quiet && !act && !joined) return;
+      if (act || joined) for (const run of this.joiners) run(act);
+      joined = !!act;
       const p = part(time / LOOP);
       for (const { glow, full, beat, ends } of rows) {
         const n = ends.length - 1;
@@ -152,8 +175,9 @@ export class Motion {
       }
       for (const { object, speed, start } of this.spins)
         object.quaternion.copy(start).multiply(turned.setFromAxisAngle(UP, time * speed * 2 * PI));
-      for (const run of this.runs) run(p, clock);
+      for (const run of this.runs) run(p, clock, act);
       this.place(p);
     };
+    return Object.assign(tick, { quiet });
   }
 }

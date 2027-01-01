@@ -93,8 +93,8 @@ test('no two skins look the same', () => {
 test('the animated skins move, and the others cost nothing', () => {
   for (const key of KEYS) {
     const figure = dressed(key);
-    assert.equal(typeof figure.tick === 'function', !!SKINS[key].animated, key);
-    if (!figure.tick) continue;
+    assert.equal(!!figure.tick && !figure.tick.quiet, !!SKINS[key].animated, key);
+    if (!SKINS[key].animated) continue;
     figure.tick(0.1);
     const early = looks(figure);
     figure.tick(1.3);
@@ -104,6 +104,31 @@ test('the animated skins move, and the others cost nothing', () => {
         geometry.attributes.glow.array.every(v => v >= 0 && v < 8),
         key,
       );
+  }
+});
+
+test('eight skins join in with the emote they suit, and with no other', () => {
+  const pairs = {
+    firstBroom: ['waltz', 0.5],
+    firehoseCoat: ['solo', 5.5],
+    crumbCrew: ['crumbDance', 1.5],
+    superSenior: ['slowClap', 0.95],
+    stormSlicker: ['coffee', 2.5],
+    haloRing: ['whirl', 3],
+    largeLegend: ['bow', 1.5],
+    nightShift: ['asleep', 2.8],
+  };
+  for (const [key, [emote, t]] of Object.entries(pairs)) {
+    const figure = dressed(key);
+    // Hair needs a moment to follow, so let a little time pass.
+    const after = act => {
+      for (let i = 0; i <= 10; i++) figure.tick(1 + i / 60, 1 + i / 60, act);
+      return looks(figure);
+    };
+    const alone = after(null);
+    if (key !== 'superSenior') assert.equal(after({ key: 'wave', t, out: 1 }), alone, key);
+    assert.notEqual(after({ key: emote, t, out: 1 }), alone, `${key} ignores ${emote}`);
+    if (key !== 'superSenior') assert.equal(after(null), alone, `${key} goes back`);
   }
 });
 

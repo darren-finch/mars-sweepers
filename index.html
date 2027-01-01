@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="src/ui/keycap.css" />
     <link rel="stylesheet" href="src/ui/hud.css" />
+    <link rel="stylesheet" href="src/ui/emote-wheel.css" />
     <link rel="stylesheet" href="src/ui/site.css" />
     <link rel="stylesheet" href="src/ui/hub.css" />
     <link rel="stylesheet" href="src/ui/build.css" />
@@ -23,6 +24,7 @@
     <link rel="stylesheet" href="src/ui/colony.css" />
     <link rel="stylesheet" href="src/ui/story.css" />
     <link rel="stylesheet" href="src/ui/profile.css" />
+    <link rel="stylesheet" href="src/ui/guide.css" />
     <link rel="stylesheet" href="src/ui/panels.css" />
     <link rel="icon" type="image/png" href="media/brand/icon-64.png" />
     <script type="importmap">
@@ -73,6 +75,7 @@
       <div id="say"></div>
       <div id="toolTip" hidden></div>
       <div id="look" hidden></div>
+      <div id="emoteWheel" role="menu" aria-label="Emotes" hidden></div>
       <button id="tInteract" hidden><span></span><progress max="1" value="0"></progress></button>
       <div id="tank">
         <div id="tool"></div>
@@ -252,36 +255,38 @@
         <div class="body" id="page" role="tabpanel" aria-labelledby="pageTitle" tabindex="-1"></div>
       </section>
     </dialog>
-    <template id="guide">
-      <h3>Your job</h3>
+    <template id="briefing">
+      <h3>What you’re here to do</h3>
       <p>
-        Walk past the blue survey lines at Landfall and brush up the red dust. At 99% clean, a region finishes
-        itself. Storms can’t touch finished regions.
-      </p>
-      <p id="unload"></p>
-      <p id="capsules"></p>
-      <p>
-        Go inside Landfall to buy tools, suit modules and vehicles at the shop. The research lab outside the
-        north door unlocks machines and runs the colony project. There is no way to upgrade from the field.
-      </p>
-      <p id="building"></p>
-      <p>
-        For your first bricks, place a kiln on the plaza. Run a red dust belt from Landfall to the kiln, then
-        a second belt back for the bricks. Demolishing a building returns everything it cost.
+        BCI has sent you to clean Mars, and that means the whole planet. It’s split into regions, and once
+        you’ve swept 99% of the dust out of one, the rest takes care of itself and the region counts as
+        finished. Storms blow dust around, but they can’t touch a finished region.
       </p>
       <p>
-        Scan to see how much dust each nearby region has left. The arrows point to the nearest patch of each
-        kind of dust.
+        You’ll start by hand. The dust you bring back pays for better tools, then for machines and robots, and
+        eventually most of the cleaning happens without you. The Stages page explains where you are now and
+        what to do next.
       </p>
-      <h3>Controls</h3>
-      <dl id="controlList"></dl>
+      <h3>Sweeping and unloading</h3>
+      <p data-say="capsules"></p>
+      <p data-say="unload"></p>
+      <h3>Spending what you’ve collected</h3>
       <p>
-        On a touch screen, use the stick to walk and drag anywhere else to look. Tap Sweep or Run to switch it
-        on or off.
+        The shop inside Landfall sells tools, suit modules and vehicles. The research lab is outside the north
+        door, and that’s where you unlock machines and run the colony project. You do have to walk back for
+        these, because nothing can be bought out in the field.
       </p>
-      <h3>Start again</h3>
-      <p id="eraseNote">Erases this world’s save and starts it from the beginning.</p>
-      <button class="danger" id="erase">Start this world over</button>
+      <h3>Building</h3>
+      <p data-say="hammer"></p>
+      <p data-say="belts"></p>
+      <p data-say="hopper"></p>
+      <p>
+        When you’re ready for your first bricks, put a kiln near Landfall. Run one belt of red dust from
+        Landfall to the kiln, and a second belt back again for the bricks. Don’t worry about getting it wrong,
+        since demolishing a building gives you back everything it cost.
+      </p>
+      <h3>Finding more dust</h3>
+      <p data-say="scan"></p>
     </template>
 
     <script type="module" src="src/main.js"></script>

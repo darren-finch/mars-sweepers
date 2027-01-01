@@ -172,5 +172,9 @@ test('an account achievement has its own banner, and names the skin it opens', (
     text: 'The First broom skin is yours. It is on your Profile page.',
     cue: 'award',
   });
-  assert.equal(milestoneText({ ...event, key: 'tenTonnes' }).text, 'It is on your Profile page.');
+  assert.equal(
+    milestoneText({ ...event, key: 'tenTonnes' }).text,
+    'The Broom Waltz emote is yours. It is on your Profile page.',
+  );
+  assert.equal(milestoneText({ ...event, key: 'namedBadge' }).text, 'It is on your Profile page.');
 });

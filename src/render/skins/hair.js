@@ -176,7 +176,8 @@ export function createHair(object) {
       return strand.frames;
     },
     // Call for every picture, once the body is posed. `clock` is in seconds.
-    move(clock) {
+    // `lift` blows it upwards, as a share of gravity.
+    move(clock, lift = 0) {
       const lively = standing(object, real.p, real.q, up);
       const gap = before === null ? Infinity : clock - before;
       before = clock;
@@ -209,7 +210,7 @@ export function createHair(object) {
           shift.makeRotationFromQuaternion(from.q).setPosition(pull);
           wind.copy(side).multiplyScalar(gust).applyQuaternion(back);
           pull.copy(up).multiplyScalar(-LANDING.gravity).applyQuaternion(back);
-          pull.z += LANDING.gravity;
+          pull.z += LANDING.gravity * (1 + lift);
           step(gap / steps, clock - gap + (gap * i) / steps);
           from.p.copy(to.p);
           from.q.copy(to.q);

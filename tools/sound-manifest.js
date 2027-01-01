@@ -7,7 +7,10 @@
 //   rate     play faster and higher (above 1) or slower and lower
 //   level    average loudness in dB; louder than -18 is for short hits only
 //   peak     hold spikes below this share of full scale
+//   built    a sound put together from several recordings. See emote-sounds.js
+//   scratch  pushed and dragged like a record
 //   group    'start' loads with the first click, the rest when first needed
+import { EMOTE_SOUNDS } from './emote-sounds.js';
 
 const takes = (name, count = 5) => Array.from({ length: count }, (_, i) => `${name}_00${i}`);
 
@@ -149,4 +152,13 @@ export const SOUNDS = {
     low: 200,
     level: -26,
   },
+
+  // Emotes.
+  emoteScratch: { from: 'DSGNStngr_Power Up Bright Positive', scratch: true, level: -16 },
+  ...Object.fromEntries(
+    Object.entries(EMOTE_SOUNDS).map(([name, built]) => [
+      `emote${name[0].toUpperCase()}${name.slice(1)}`,
+      { built },
+    ]),
+  ),
 };

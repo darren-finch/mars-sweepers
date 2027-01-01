@@ -1,0 +1,42 @@
+{
+  "waltz": {
+    "from": 0,
+    "loop": 7.8261,
+    "guide": true
+  },
+  "electro": {
+    "from": 0,
+    "loop": 7.1111,
+    "guide": true
+  },
+  "funk": {
+    "from": 0,
+    "loop": 9.1429,
+    "guide": true
+  },
+  "rock": {
+    "from": 0,
+    "loop": 7.7419,
+    "guide": true
+  },
+  "raise": {
+    "from": 0,
+    "loop": 8,
+    "guide": true
+  },
+  "trap": {
+    "from": 0,
+    "loop": 13.7143,
+    "guide": true
+  },
+  "pop": {
+    "from": 0,
+    "loop": 7.5,
+    "guide": true
+  },
+  "conga": {
+    "from": 0,
+    "loop": 8.4211,
+    "guide": true
+  }
+}

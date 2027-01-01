@@ -3,6 +3,7 @@
 // counts from 0 to 1. Whole numbers of turns in a loop meet themselves without a jump.
 import * as T from 'three';
 import { createHair, POINTS, unit } from './hair.js';
+import { joins } from './motion.js';
 import { brim, clearOfHelmet, onHelmet, onTorso, plate, ribbon, rope, sheet } from './shapes.js';
 
 const TAU = 2 * Math.PI;
@@ -171,16 +172,22 @@ export const MOVING = {
       const rain = motion.swarm(f, 22, g =>
         g.tube('planline', [0, 0, 0.018], [0, 0, -0.018], 0.004, 0.006, 4),
       );
-      motion.each(p => {
-        const [x, y] = [0.07 * cos(TAU * p), 0.05 * sin(TAU * p)];
+      motion.each((p, _, act) => {
+        // Somebody has brought a mug.
+        const pour = joins(act, 'coffee', [0.1, 0.6, 5.3, 5.8]);
+        const [x, y] = [0.07 * cos(TAU * p) - 0.15 * pour, 0.05 * sin(TAU * p) - 0.36 * pour];
         cloud.position.set(x, y, 0.595 + 0.008 * sin(TAU * p * 3));
         cloud.rotation.z = 0.3 * sin(TAU * p);
         bolt.visible = (p > 0.46 && p < 0.49) || (p > 0.52 && p < 0.57);
         bolt.position.set(x - 0.05, y - 0.09, 0.52);
         rain.forEach((drop, i) => {
           const k = part(p * (5 + (i % 3)) + i * 0.377);
-          const r = 0.17 * sqrt(odd(i));
-          drop.position.set(x + cos(i * 2.4) * r, y + sin(i * 2.4) * r * 0.6 - 0.02, 0.56 - 0.16 * k);
+          const r = (0.17 - 0.11 * pour) * sqrt(odd(i));
+          drop.position.set(
+            x + cos(i * 2.4) * r,
+            y + sin(i * 2.4) * r * 0.6 - 0.02,
+            0.56 - (0.16 + 0.62 * pour) * k,
+          );
           drop.visible = k < 0.92;
         });
       });
@@ -242,7 +249,15 @@ export const MOVING = {
         },
         { at: RING[0], turn: RING[1] },
       );
-      motion.each(p => moonlet.turnBy(UP, TAU * (p - 0.25)));
+      const away = new T.Vector3();
+      motion.each((p, _, act) => {
+        moonlet.turnBy(UP, TAU * (p - 0.25));
+        // Spin fast enough and it leaves, as far as it can.
+        const flung = joins(act, 'whirl', [0.8, 2.6, 4.2, 5.8]);
+        moonlet.position
+          .fromArray(RING[0])
+          .add(away.set(0.75 * flung, 0, 0).applyQuaternion(moonlet.quaternion));
+      });
     },
   },
 
@@ -252,13 +267,14 @@ export const MOVING = {
   pressure: {
     torso(f, { motion }) {
       const lumps = motion.swarm(f, 4, (g, i) => g.blob(0x6fb4e6, [0, 0, 0], 0.033, i, 0.03, 2));
-      motion.each(p =>
+      motion.each((p, _, act) => {
+        const swell = joins(act, 'solo', [3.5, 4.6, 6.9, 7.4]);
         lumps.forEach((lump, i) => {
           const t = part(p * 3 + i / 4);
           lump.position.set(...onTorso(0.235 - 0.44 * t, 0.415 - (i % 2) * 0.052 - 0.385 * t ** 1.1, 0.03));
-          lump.scale.setScalar(0.5 + 0.5 * sin(PI * t));
-        }),
-      );
+          lump.scale.setScalar((0.5 + 0.5 * sin(PI * t)) * (1 + 0.7 * swell));
+        });
+      });
     },
     head(f, { motion }) {
       f.tube('dark', [0, 0.01, 0.435], [0, 0.01, 0.455], 0.045, 0.045, 10);
@@ -458,9 +474,15 @@ export const MOVING = {
           at: [cos(a) * 0.376, 0.005 + sin(a) * 0.376, 0.317 - droop],
         });
       });
-      motion.each(p => {
+      motion.each((p, _, act) => {
         planet.turnBy(UP, TAU * p);
-        moons.forEach(({ moon, speed }, i) => moon.turnBy(UP, TAU * (p * speed + 0.3 * i)));
+        // A bow tips it down to the brim, and it just makes it back.
+        const slid = joins(act, 'bow', [0.7, 1.3, 1.7, 2.3], [3.1, 3.6, 3.9, 4.5]);
+        planet.position.set(at[0], at[1] - 0.3 * slid, at[2] - 0.17 * slid);
+        moons.forEach(({ moon, speed }, i) => {
+          moon.turnBy(UP, TAU * (p * speed + 0.3 * i));
+          moon.position.copy(planet.position);
+        });
         lamps.forEach((lamp, i) => lamp.scale.setScalar(0.45 + 1.1 * max(0, 1 - part(p * 3 - i / n) * 2.2)));
       });
     },
@@ -567,7 +589,9 @@ export const MOVING = {
       sheet(f, browns[0], fringe);
 
       const hair = createHair(motion.setOf(f).form.object);
-      motion.each((_, clock) => hair.move(clock));
+      // Five claps, and the whole arrangement lifts with each of them.
+      const claps = [0.9, 1.9, 2.9, 3.5, 3.95].map(t => [t - 0.02, t + 0.03, t + 0.08, t + 0.22]);
+      motion.each((_, clock, act) => hair.move(clock, 2.6 * joins(act, 'slowClap', ...claps)));
       const n = 7;
       for (let i = 0; i < n; i++) {
         // From the front strand to the one at the back. Everything in front is scalp.

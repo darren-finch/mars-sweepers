@@ -5,6 +5,7 @@ import { readdir, stat } from 'node:fs/promises';
 import { test } from 'node:test';
 import { MEMOS } from '../src/data/memos.js';
 import { JOKES, LINES } from '../src/data/story.js';
+import { TUTORIAL } from '../src/data/tutorial.js';
 import { EXTRAS, MOODS, OWN, PLAIN, REMARKS } from '../src/data/voice.js';
 import { takesFor } from '../src/ui/voices.js';
 
@@ -44,7 +45,11 @@ test('every line of the story plays its own recording, the same one every time',
 });
 
 test('Ledger picks from the mood of what he says, and never the same twice running', () => {
-  const known = new Set([...JOKES.map(line => line.id), ...MEMOS.map(memo => memo.key)]);
+  const known = new Set([
+    ...JOKES.map(line => line.id),
+    ...MEMOS.map(memo => memo.key),
+    ...TUTORIAL.map(line => line.id),
+  ]);
   const listed = Object.values(MOODS).flat();
   for (const id of listed) assert.ok(known.has(id), id);
   assert.equal(new Set(listed).size, listed.length, 'one mood each');

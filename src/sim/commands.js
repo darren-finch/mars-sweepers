@@ -20,6 +20,7 @@ import { handleGoods, keepPacking } from './inventory.js';
 import { block, blocked, openBases, roomAbove, standHeight } from './collide.js';
 import { flyHome, initBases, tickBases } from './bases.js';
 import { initMemos, tickMemos } from './memos.js';
+import { joinEmote, keepEmote, playEmote, stopsEmote } from './emotes.js';
 import { count } from './tally.js';
 import { dressCommand, initAchievements, tickAchievements } from './achievements.js';
 import { noteWork } from './deeds.js';
@@ -142,6 +143,7 @@ export function begin(world, saved, meta = {}) {
   for (const player of players) {
     player.charge ??= 0;
     player.seen ??= {};
+    player.emote = null;
     player.vehicleKind = carrierOf(colony, player).kind ?? null;
   }
   return state;
@@ -695,6 +697,9 @@ function breakRoom(state, player, type) {
   state.events.push({ type: 'pickup' });
 }
 
+// What does not put an end to an emote.
+const HANDS_FREE = ['step', 'account', 'heard', 'seen', 'emote', 'join', 'wear', 'paint', 'test'];
+
 // What still works inside a transit pod.
 const IN_TRANSIT = ['step', 'account', 'heard'];
 
@@ -703,9 +708,14 @@ export function act(state, command) {
   const player = players.find(p => p.id === command.id);
   if (!player) throw new Error('Unknown contractor');
   if (player.ride && !IN_TRANSIT.includes(command.type)) throw new Error('Wait for the pod to stop.');
+  if (player.emote && !HANDS_FREE.includes(command.type)) player.emote = null;
   switch (command.type) {
     case 'account':
       return signIn(state, player, command);
+    case 'emote':
+      return playEmote(state, player, command.key);
+    case 'join':
+      return joinEmote(state, player, command.with);
     case 'heard':
       return hearLedger(state, player);
     case 'ride':
@@ -796,6 +806,7 @@ export function tick(state, turns) {
     turn.carrier = carrierOf(colony, player);
     turn.kit = equipment(colony, player);
     move(state, player, input, turn.kit, turn.pressed);
+    keepEmote(state, player, input);
     if (turn.kit.kind) Object.assign(turn.carrier, { p: player.p, forward: player.forward });
     state.tell?.(player);
   }
@@ -842,6 +853,7 @@ export function tick(state, turns) {
 export function predict({ world, colony }, player, input, ticks, pressed = true) {
   const state = { world, colony, notice: null };
   const kit = equipment(colony, player);
+  if (ticks && player.emote && stopsEmote(input)) player.emote = null;
   for (let i = 0; i < ticks; i++) {
     move(state, player, input, kit, pressed && i === 0);
     if (!player.altitude) player.pounding = false;
@@ -867,5 +879,6 @@ export function enlist(state, player) {
   player.earned ??= {};
   player.vehicleKind = null;
   player.vehicle = null;
+  player.emote = null;
   startCareer(state, player);
 }

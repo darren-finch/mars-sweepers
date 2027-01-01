@@ -60,6 +60,10 @@ const ui = createUI({
   quit,
   erase,
   command,
+  // No time passes: this only brings the achievements up to date. A server sends them by itself.
+  async study() {
+    if (!coop) await send('step', { ticks: 0, watch: 'achievements', now: true });
+  },
   feedback,
   cue: name => sound.cue(name),
   speak: (line, options) => sound.speak(line, options),
@@ -142,7 +146,10 @@ function apply(snapshot) {
       ui.ledger(event.name, ACHIEVEMENTS.find(row => row.key === event.key).line);
       const { colony, players } = state;
       const counts = !colony.creative && !colony.testing;
-      if (counts && (!event.player || event.player === players[0].id)) event.skin = profile?.opens(event.key);
+      if (counts && (!event.player || event.player === players[0].id)) {
+        event.skin = profile?.opens(event.key);
+        event.emote = profile?.unlocksEmote(event.key);
+      }
     }
     // The co-op server has added to this player's account.
     if (isDeed(event)) profile?.heard(event.key);
@@ -630,6 +637,9 @@ window.marsSweepers = {
   metrics,
   cue: sound.cue,
   speak: sound.speak,
+  get dances() {
+    return sound.dances;
+  },
   announce: events => ui.milestones(events),
   toTitle: quit,
   panel: (name, job) => ui.panel(name, job),

@@ -437,7 +437,8 @@ test('a contractor can land on a machine or a ramp tower and walk off the edge',
   player.altitude = roof;
   player.velocity = 0;
   const start = player.p;
-  for (let i = 0; i < 90 && standHeight(w, player.p) > 0.1; i++) send('step', { ticks: 1, input: { move: 1 } });
+  for (let i = 0; i < 90 && standHeight(w, player.p) > 0.1; i++)
+    send('step', { ticks: 1, input: { move: 1 } });
   send('step', { ticks: 120, input: {} });
   assert.ok(player.altitude < 0.05, `still at ${player.altitude} m after walking off`);
   assert.ok(player.p !== start);
@@ -522,7 +523,10 @@ test('landing on the rim of a splitter or merger stays on the roof', () => {
     send('step', { ticks: 1, input: { move: 1 } });
     const shoved =
       Math.hypot(player.p[0] - start[0], player.p[1] - start[1], player.p[2] - start[2]) * w.radius;
-    assert.ok(player.altitude > roof - 0.08, `${kind} shoved the contractor off the rim to ${player.altitude} m`);
+    assert.ok(
+      player.altitude > roof - 0.08,
+      `${kind} shoved the contractor off the rim to ${player.altitude} m`,
+    );
     assert.ok(shoved < 0.4, `${kind} teleported the contractor ${shoved.toFixed(2)} m`);
   }
 });

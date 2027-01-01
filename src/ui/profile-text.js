@@ -2,6 +2,7 @@
 // tested. A hidden mystery leaves these functions with no name, no rule and no key.
 import { ACHIEVEMENTS, CATEGORIES, DEEDS } from '../data/achievements.js';
 import { ACCOUNT_ACHIEVEMENTS, ACCOUNT_CATEGORIES, LIFETIME } from '../data/account.js';
+import { EMOTE_GROUPS, EMOTE_KEYS, EMOTES } from '../data/emotes.js';
 import { DEVELOPER, SKINS } from '../data/skins.js';
 import { num } from './goal.js';
 
@@ -38,16 +39,20 @@ function progressText(row, now, n) {
 
 /* Skins */
 
-// The achievement that opens a skin: its name, and what to do for it.
-export function unlockOf(key) {
-  const { kind, key: deed } = SKINS[key].unlock;
-  if (kind === 'developer') return { name: '', rule: 'Only for developers.' };
+// An achievement: its name, and what to do for it.
+function deedText(kind, deed) {
   if (kind === 'world') {
     const row = ACHIEVEMENTS.find(entry => entry.key === deed);
     return { name: row.name, rule: worldRule(row) };
   }
   const row = ACCOUNT_ACHIEVEMENTS.find(entry => entry.key === deed);
   return { name: row.name, rule: accountRule(row) };
+}
+// The one that opens a skin.
+export function unlockOf(key) {
+  const { kind, key: deed } = SKINS[key].unlock;
+  if (kind === 'developer') return { name: '', rule: 'Only for developers.' };
+  return deedText(kind, deed);
 }
 
 // One card for each skin this account is told about. `index` is its place in SKIN_KEYS.
@@ -74,6 +79,38 @@ export function skinCards(view, worn = view.worn) {
   const own = cards.filter(({ index }) => SKIN_KEYS[index] === DEVELOPER);
   const rest = cards.filter(({ index }) => SKIN_KEYS[index] !== DEVELOPER);
   return view.developer ? [...own, ...rest] : rest;
+}
+
+/* Emotes */
+
+// What opens an emote. Some have one achievement for each size of planet, and any will do.
+export function emoteUnlock(key) {
+  const [first, ...more] = EMOTES[key].unlock.map(([kind, deed]) => deedText(kind, deed));
+  return more.length ? { ...first, rule: `${first.rule} A larger planet also counts.` } : first;
+}
+
+// The groups on the Emotes page. `index` is an emote's place in EMOTE_KEYS, and `slot` its
+// place on the wheel, or -1. A secret leaves here without a name or a key.
+export function emoteGroups(view, wheel = view.wheel ?? []) {
+  const known = new Map((view.emotes ?? []).map(entry => [entry.key, entry]));
+  return EMOTE_GROUPS.map(([name, keys]) => ({
+    name,
+    cards: keys.map(key => {
+      const index = EMOTE_KEYS.indexOf(key);
+      const { open = false, earned = false, hidden = !!EMOTES[key].secret } = known.get(key) ?? {};
+      if (hidden && !open) return { index, name: SECRET, hidden: true, open: false, slot: -1 };
+      return {
+        index,
+        name: EMOTES[key].name,
+        about: EMOTES[key].about,
+        hidden: false,
+        open,
+        trying: open && !earned,
+        slot: wheel.indexOf(key),
+        unlock: open ? null : emoteUnlock(key),
+      };
+    }),
+  }));
 }
 
 /* Achievements */

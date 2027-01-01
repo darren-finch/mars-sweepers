@@ -75,7 +75,8 @@ export function snapshotState({ version, world, colony, players }) {
     version,
     world: snapshotWorld(world),
     colony: json(colony),
-    players: players.map(player => ({ id: player.id, blob: json(player) })),
+    // An emote is over by the time anyone opens the save.
+    players: players.map(({ emote, ...player }) => ({ id: player.id, blob: json(player) })),
   };
 }
 

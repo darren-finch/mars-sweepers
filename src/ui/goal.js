@@ -2,6 +2,7 @@
 import { DUST, goods, ITEMS } from '../data/factory.js';
 import { LEVELS } from '../data/progression.js';
 import { ACHIEVEMENTS, DEEDS, targetOf } from '../data/achievements.js';
+import { EMOTES } from '../data/emotes.js';
 import { SKINS } from '../data/skins.js';
 
 const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
@@ -89,6 +90,14 @@ export function achievementText(row, now, size) {
 export const rowOf = key => ACHIEVEMENTS.find(row => row.key === key);
 
 // The two beats of a milestone, and the bigger one for a colony level.
+// What an achievement has opened on the account, by name.
+export function giftText({ skin, emote }) {
+  if (skin && emote)
+    return `The ${skin} skin and the ${emote} emote are yours. They are on your Profile page.`;
+  if (skin) return `The ${skin} skin is yours. It is on your Profile page.`;
+  return emote ? `The ${emote} emote is yours. It is on your Profile page.` : '';
+}
+
 export function milestoneText(event) {
   const { type, kind, name, station } = event;
   if (kind === 'found')
@@ -107,11 +116,12 @@ export function milestoneText(event) {
     const skin = Object.values(SKINS).find(
       ({ unlock }) => unlock.kind === 'account' && unlock.key === event.key,
     );
+    const emote = Object.values(EMOTES).find(({ unlock }) =>
+      unlock.some(([from, deed]) => from === 'account' && deed === event.key),
+    );
     return {
       title: `Account achievement: ${name}`,
-      text: skin
-        ? `The ${skin.name} skin is yours. It is on your Profile page.`
-        : 'It is on your Profile page.',
+      text: giftText({ skin: skin?.name, emote: emote?.name }) || 'It is on your Profile page.',
       cue: 'award',
     };
   }

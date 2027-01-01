@@ -118,12 +118,14 @@ export function dressing({ jets = false, secret = false } = {}) {
       motion.settle();
       const paint = look.texture && textured(figure, look.texture, look.finish, inColour);
       // `time` runs the loop. `clock` is for what has weight, and never waits for the server.
-      const tick = (time, clock = time) => {
-        move?.(time, clock);
+      // `act` is the emote being played, as { key, t, out }: what, how far in and how fully.
+      const tick = (time, clock = time, act = null) => {
+        move?.(time, clock, act);
         paint?.(time);
       };
       tick(STILL);
       // A secret keeps still, so that it gives nothing else away.
+      tick.quiet = !paint && !!move?.quiet; // It only moves for an emote.
       if (!secret) figure.tick = tick;
       return figure;
     },

@@ -52,6 +52,14 @@ export const OWN = {
 export const MOODS = {
   helpful: [
     ...['chat.scan', 'chat.morning', 'chat.hopper'],
+    ...[
+      'tutorial.about',
+      'tutorial.loop',
+      'tutorial.sweep',
+      'tutorial.unload',
+      'tutorial.goal',
+      'tutorial.guide',
+    ],
     ...['hours::0', 'level::1', 'level::2', 'level::3', 'level::4', 'phase::1', 'phase::4'],
     ...['has:kiln:1', 'has:silo:1', 'has:splitter:1', 'has:melter:1', 'has:earthRocket:1'],
     ...['built:rocket:1', 'satellites::1', 'share::90'],

@@ -1,4 +1,4 @@
-import { milestoneText } from './goal.js';
+import { giftText, milestoneText } from './goal.js';
 
 const SECONDS = { achieved: 1.9, award: 3.6, assigned: 1.9, celebrate: 4.5, found: 3.4, online: 3.4 };
 
@@ -10,11 +10,11 @@ export function arrange(events) {
   return [...events.filter(event => event.type === 'achieved'), ...goals.values()];
 }
 
-// What a banner says. event.skin names a skin that a world achievement has just opened.
+// What a banner says. event.skin and event.emote name what a world achievement has just opened.
 export function bannerText(event) {
   const words = milestoneText(event);
-  if (!event.skin) return words;
-  return { ...words, text: `${words.text} The ${event.skin} skin is yours. It is on your Profile page.` };
+  const gift = giftText(event);
+  return gift ? { ...words, text: `${words.text} ${gift}` } : words;
 }
 
 // Shows one banner at a time: what was achieved first, then what comes next. The

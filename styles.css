@@ -721,13 +721,13 @@ input.switch:checked::after {
 .reset {
   margin-top: 16px;
 }
-#controlList {
+.cheats {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 8px 14px;
   margin: 0 0 14px;
 }
-#controlList dd {
+.cheats dd {
   margin: 0;
 }
 #fps {

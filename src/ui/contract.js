@@ -2,9 +2,11 @@ import { PLANETS, BIOMES } from '../data/planet.js';
 import { LANDING } from '../data/landing.js';
 import { FACTORY, goods, ITEMS, RECIPES } from '../data/factory.js';
 import { HAMMER, KIT, MONITOR, TOOLS, VEHICLES } from '../data/kit.js';
+import { ADVANCEMENTS } from '../data/progression.js';
 import { ROBOT } from '../data/robots.js';
 import { STATIONS } from '../data/scenery.js';
 import { BRIEFING, chat, FIRST_GOAL, LINES, WELCOME } from '../data/story.js';
+import { TUTORIAL } from '../data/tutorial.js';
 import { hatchFrame, rampFrame } from '../render/home.js';
 import { HOME } from '../render/story.js';
 import { hourAt } from '../world/clock.js';
@@ -19,6 +21,9 @@ import { kitPicture, onKitPictures, warmKitPictures } from '../render/kit-previe
 import { createShop } from './shop-panel.js';
 import { createInventory } from './inventory.js';
 import { createBuilder } from './build-menu.js';
+import { createGuide } from './guide.js';
+import { price } from './guide-tree.js';
+
 import { slotMismatch } from './machine-slots.js';
 import { beltBlockage, createSitePanel, problemOf, siteName } from './site-panel.js';
 import { cap, withKeys } from './keycap.js';
@@ -31,7 +36,10 @@ import { blockReason, rechargeLines } from './tool-status.js';
 import { createPauseMenu } from './pause.js';
 import { createProfilePage } from './profile.js';
 import { mayTest } from './testing-panel.js';
-import { onSettings } from './settings.js';
+import { keyName, onSettings, settings } from './settings.js';
+import { createEmoteWheel } from './emote-wheel.js';
+import { FREE_EMOTES, WHEEL_SLOTS } from '../data/emotes.js';
+import { joinable } from '../sim/emotes.js';
 import { createTitleSettings } from './title-settings.js';
 import { createSurvey, dustPercent } from './survey.js';
 
@@ -120,6 +128,8 @@ function targetText(world, target, mk) {
   return type > mk ? `${left} It needs a Mk.${type} tool.` : left;
 }
 
+const TEACH_MS = 20000; // How long a lesson waits before it moves on by itself.
+
 export function createUI({
   choose,
   save,
@@ -127,6 +137,7 @@ export function createUI({
   quit,
   erase,
   command,
+  study, // Asks for the achievements' figures while the world is paused.
   view,
   feedback,
   cue,
@@ -266,7 +277,9 @@ export function createUI({
       // The crew cleaned the last region and flew the rocket while the host was away, or
       // the host left halfway through. The office has been waiting.
       if (host && colony.promoted && !p.seen.home && !colony.creative)
-        startStory('home', state, () => seen('home'));
+        return startStory('home', state, () => seen('home'));
+      // Whoever left in the middle of the tutorial hears it from the top.
+      if (!p.seen.tutorial && !colony.creative && !colony.level && !colony.advancements?.length) teach(host);
       return;
     }
     if (colony.creative) return seen('opening');
@@ -274,10 +287,32 @@ export function createUI({
       return startStory('opening', state, () => {
         seen('opening');
         view()?.arrive(player());
+        teach(true);
       });
     seen('opening');
     view().greet(p);
-    dialogue.now(WELCOME.map(id => aloud(id)));
+    teach(
+      false,
+      WELCOME.map(id => aloud(id)),
+    );
+  }
+
+  // The first minute: what the game is about, what to do now, and where the Guide is.
+  function teach(host, before = []) {
+    const { hammer } = Object.fromEntries(ADVANCEMENTS[0].map(row => [row.key, price(row.cost)]));
+    const words = { hammer, leftClick: 'the left mouse button', pause: 'Escape' };
+    const lessons = TUTORIAL.filter(lesson => host || !lesson.host).map(lesson => ({
+      ...lesson,
+      text: lesson.text.replace(/\{(\w+)\}/g, (_, id) => words[id] ?? keyName(settings.keys[id])),
+      title: 'Getting started',
+      more: { label: `${isTouch() ? '' : `${cap('interact')} `}Next`, next: true },
+      hold: TEACH_MS,
+    }));
+    Object.assign(lessons.at(-1), {
+      more: { ...lessons.at(-1).more, label: lessons.at(-1).more.label.replace('Next', 'Got it') },
+      then: () => playing && seen('tutorial'),
+    });
+    dialogue.now([...before, ...lessons]);
   }
   // Somebody has flown the Earth rocket home. Whoever the story is about sees the office.
   function flight(state, { first, host = true }) {
@@ -290,7 +325,7 @@ export function createUI({
   // The colony notices who asked Ledger to speak. Nobody needs to hear if that fails.
   const listened = () => command({ type: 'heard' }).catch(() => {});
   function talkToLedger() {
-    if (dialogue.place === 'face') return dialogue.more ? brief() : dialogue.press();
+    if (dialogue.place === 'face') return dialogue.more && !dialogue.more.next ? brief() : dialogue.press();
     const { world, colony, storm } = latest;
     const line = chat(
       {
@@ -470,7 +505,14 @@ export function createUI({
     profilePage.show(body);
   }
   const hideProfile = () => profilePage?.hide();
+  const guide = createGuide({
+    state: () => (playing ? latest : null),
+    view: () => (profile()?.signedIn ? profile().view : null),
+    study,
+    startOver: () => menu.startOver,
+  });
   const menu = createPauseMenu({
+    guide,
     onOpen: () => controls.setMode('off'),
     onClose(clicked) {
       if (!playing) return;
@@ -488,7 +530,18 @@ export function createUI({
     hideProfile,
     testing: () => testing?.({ watch: watchScene }),
   });
+  const wheel = createEmoteWheel({
+    wheel: () => profile()?.wheel ?? Array.from({ length: WHEEL_SLOTS }, (_, n) => FREE_EMOTES[n] ?? null),
+    signedIn: () => !!profile()?.signedIn,
+    allowed() {
+      const p = player();
+      return !overlay && !inOrbit && p.vehicle == null && !p.ride && !p.velocity && !p.hovering;
+    },
+    play: key => attempt({ type: 'emote', key }),
+    cue: name => feedback({ type: name }),
+  });
   const controls = createControls({
+    emotes: wheel,
     orbit,
     select,
     pack,
@@ -497,7 +550,12 @@ export function createUI({
     scan: toggleScan,
     camera: turnCamera,
     // Tapping E uses whatever is in front of the player.
-    tap: () => use()?.run(),
+    // While he is teaching, and there is nothing in reach, it turns to the next lesson.
+    tap() {
+      const thing = use();
+      if (thing) thing.run();
+      else if (dialogue.more?.next) dialogue.press();
+    },
     rightClick() {
       if (player().vehicle != null) return false;
       if (player().tool === HAMMER) {
@@ -514,6 +572,7 @@ export function createUI({
     lockFailed: () => message('Click to look around.'),
   });
   onSettings(showKeys);
+  onSettings(({ emoteView }) => view()?.showEmotes(emoteView));
   let playing = false;
   let inOrbit = false;
   let scanning = false;
@@ -1100,11 +1159,27 @@ export function createUI({
     return lines;
   }
 
+  // Somebody in front of the player who holds a hand up, or leads a conga line.
+  function partner() {
+    const { world, colony, players } = latest;
+    const others = players.slice(1).filter(p => p.emote && !p.away);
+    if (!others.length || overlay || inOrbit) return null;
+    // They are where they are drawn, which in co-op is a moment behind.
+    const near = others.map(p => ({ ...p, p: p.shown?.p ?? p.p }));
+    return joinable(world, colony.ticks, player(), near) ?? null;
+  }
+
   // What E does right now, or null. The words finish "Tap to ..." on a touch screen.
   function use() {
     const p = player();
     if (p.ride) return null;
     if (p.vehicle != null) return { words: 'get out', run: () => attempt({ type: 'drive', vehicle: null }) };
+    const mate = partner();
+    if (mate)
+      return {
+        words: mate.emote.key === 'highFive' ? `high five ${mate.name || 'them'}` : 'join the conga line',
+        run: () => attempt({ type: 'join', with: mate.id }),
+      };
     if (!look) return null;
     if (look.station) {
       if (look.station === 'ledger') return { words: 'talk to Ledger', run: talkToLedger };
@@ -1152,10 +1227,15 @@ export function createUI({
     // The hammer and a vehicle have no look-at line, but their grid still lights up.
     const driving = vehicle && !overlay && !inOrbit ? view().pick(latest.colony, chase(vehicle))?.id : null;
     view().showGrid(obj?.id ?? builder.looking ?? driving);
-    const lines = obj && obj.kind !== 'hub' ? lookLines(obj) : [];
-    if (obj?.kind === 'hub' && look.cell !== obj.cell)
+    const mate = vehicle || player().ride ? null : partner();
+    const lines = mate
+      ? [`{interact} ${capital(use().words)}.`]
+      : obj && obj.kind !== 'hub'
+        ? lookLines(obj)
+        : [];
+    if (!mate && obj?.kind === 'hub' && look.cell !== obj.cell)
       lines.push('The orange port takes goods in. The blue port sends them out.');
-    if (look && !obj) lines.push(`{interact} ${capital(use().words)}.`);
+    if (!mate && look && !obj) lines.push(`{interact} ${capital(use().words)}.`);
     node.hidden = !lines.length;
     const html = lines
       .map((text, i) => {
@@ -1220,6 +1300,8 @@ export function createUI({
       rows.push([['pack'], `Pack ${inv.packable} ${inv.packable === 1 ? 'capsule' : 'capsules'}`]);
     // Nobody should be left outside their own helmet, wondering how to get back in.
     if (!vehicle && watching) rows.push([['camera'], 'Change view']);
+    // Until they have found it once.
+    if (!vehicle && !wheel.known && player().tool !== HAMMER) rows.push([['emote'], 'Emotes']);
     if (inv.parcel) rows.push([['pickup'], inv.blocked ? 'No room to pick up' : 'Pick up']);
     get('tPickUp').hidden = !inv.parcel;
     get('tPack').hidden = !stack && !kit.tank;
@@ -1337,7 +1419,7 @@ export function createUI({
     if (cinema.playing) return;
     view().talk(dialogue.place === 'face', dialogue.speaker === 'ledger');
     get('hud').classList.toggle('talking', dialogue.place === 'face');
-    if (menu.isOpen) return;
+    if (menu.isOpen) return guide.update();
     const { world, colony, target, storm, inventory: inv } = state;
     const p = player();
     updateInteract(inv);
@@ -1413,7 +1495,8 @@ export function createUI({
           ? 'Your tank is full.'
           : 'Your tank is full. {pack} Pack the dust into capsules.';
     else if (!inv.action && state.kit.mk) text = targetText(world, target, state.kit.mk);
-    get('say').hidden = !text || (looking && !blocked);
+    // An emote is on show in the middle of the screen, so the ground can wait.
+    get('say').hidden = !text || (looking && !blocked) || !!p.emote;
     get('say').classList.toggle('alert', !!(blocked || state.full));
     paint('say', withKeys(text));
     paint('hint', withKeys(hint(state, vehicle, load)));
@@ -1439,6 +1522,7 @@ export function createUI({
     // Another world, or this one from a server, has its own view.
     moved(state) {
       view().watch(VIEWS[watching]);
+      view().showEmotes(settings.emoteView);
       if (cinema.playing) cinema.story.move({ state, view: view() });
     },
     milestones: milestones.add,
@@ -1456,7 +1540,7 @@ export function createUI({
     update,
     setOrbit,
     get watching() {
-      return overlay === 'records' ? 'achievements' : (site.target ?? look?.id);
+      return overlay === 'records' || guide.counting ? 'achievements' : (site.target ?? look?.id);
     },
     get paused() {
       return playing && menu.isOpen;

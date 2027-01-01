@@ -6,7 +6,7 @@ import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { cleanRecord, mayWear, mergeRecord, profileView, wornBy } from './progress.js';
+import { cleanRecord, emotesOf, mayWear, mergeRecord, profileView, setWheel, wornBy } from './progress.js';
 import { ACCOUNT, ACCOUNT_ACHIEVEMENTS } from '../src/data/account.js';
 import { COOP, PROFILES } from '../src/data/coop.js';
 import { LANDING } from '../src/data/landing.js';
@@ -43,6 +43,13 @@ function renaming(text) {
     if (profile.display_name) profile.stats.renamed = 1;
     profile.display_name = name;
   };
+}
+
+const arranging = keys => profile => setWheel(profile, keys);
+// What a player asked for: a skin, a wheel of emotes, or a name.
+function editFor(asked) {
+  if ('skin' in asked) return wearing(asked.skin);
+  return 'wheel' in asked ? arranging(asked.wheel) : renaming(asked.name);
 }
 
 export async function startCoop({
@@ -89,11 +96,13 @@ export async function startCoop({
     name: profile.display_name || who.name,
     skin: wornBy(profile),
     developer: profile.is_developer,
+    emotes: emotesOf(profile),
   });
 
   // A contractor asking from inside a world.
   async function desk({ account, name }, type, args) {
-    await change({ account, name }, type === 'skin' ? wearing(args.key) : renaming(args.name));
+    const wish = { skin: { skin: args.key }, wheel: { wheel: args.keys }, rename: { name: args.name } };
+    await change({ account, name }, editFor(wish[type]));
   }
 
   // Tells one account what its contractor has done in this world so far. The numbers are
@@ -329,7 +338,7 @@ export async function startCoop({
       const { profile, fresh } = await change(who, profile => mergeRecord(profile, record));
       return { view: profileView(profile), fresh };
     }
-    return viewOf(await change(who, 'skin' in asked ? wearing(asked.skin) : renaming(asked.name)));
+    return viewOf(await change(who, editFor(asked)));
   }
   // The view, and anything this very request turned out to earn.
   const viewOf = ({ profile, fresh }) => ({ ...profileView(profile), fresh });

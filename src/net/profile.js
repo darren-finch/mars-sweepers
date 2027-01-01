@@ -2,6 +2,7 @@
 // wear. The server keeps it. This asks for it, and hands in what was done alone.
 import { ACCOUNT_ACHIEVEMENTS } from '../data/account.js';
 import { COOP } from '../data/coop.js';
+import { EMOTES, FREE_EMOTES, WHEEL_SLOTS } from '../data/emotes.js';
 import { PLAIN, SKINS } from '../data/skins.js';
 
 const STORE = 'ms-profile';
@@ -101,6 +102,7 @@ export function createProfileStore({ account, servers, session = () => null, onF
       memory.change(id, mine => {
         mine.skin = view.worn;
         mine.developer = view.developer;
+        mine.wheel = view.wheel;
       });
     }
     problem = '';
@@ -231,6 +233,23 @@ export function createProfileStore({ account, servers, session = () => null, onF
     get developer() {
       return !!owner && !!(view ? view.developer : memory.of(owner).developer);
     },
+    // Eight emotes to choose from, even before the server has answered. Somebody who has
+    // not signed in has the four that everybody gets.
+    get wheel() {
+      const keys = (owner && (view?.wheel ?? memory.of(owner).wheel)) || FREE_EMOTES;
+      return Array.from({ length: WHEEL_SLOTS }, (_, n) => (EMOTES[keys[n]] ? keys[n] : null));
+    },
+    arrange: keys =>
+      attempt(async id => {
+        const world = session();
+        if (!world) return change(id, { wheel: keys });
+        const number = ++asked;
+        await world.send('wheel', { keys });
+        if (id !== owner) return;
+        answered = number;
+        if (view) view = { ...view, wheel: keys };
+        memory.change(id, mine => (mine.wheel = keys));
+      }),
     refresh,
     wear: key =>
       attempt(async id => {
@@ -273,6 +292,14 @@ export function createProfileStore({ account, servers, session = () => null, onF
         return !earned && unlock?.kind === 'world' && unlock.key === key;
       });
       return locked ? SKINS[locked.key].name : '';
+    },
+    // And the emote.
+    unlocksEmote(key) {
+      const locked = view?.emotes?.find(
+        ({ key: emote, earned }) =>
+          !earned && EMOTES[emote]?.unlock.some(([kind, deed]) => kind === 'world' && deed === key),
+      );
+      return locked ? EMOTES[locked.key].name : '';
     },
     onChange(fn) {
       listeners.add(fn);

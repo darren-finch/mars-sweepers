@@ -43,6 +43,7 @@ export const ACTIONS = [
   { id: 'grapple', label: 'Grapple line', key: 'KeyR' },
   { id: 'records', label: 'Colony records', key: 'KeyJ' },
   { id: 'camera', label: 'See yourself from behind, then from the front', key: 'KeyC' },
+  { id: 'emote', label: 'Emotes: hold to choose, tap to repeat', key: 'KeyT' },
 ];
 
 // Where the camera stands on foot. The camera key goes round these in order.
@@ -55,6 +56,8 @@ export const OUTSIDE = {
   duck: 0.6, // How far it follows them down into a crouch.
   lowest: -0.08, // Looking further down than this does not sink the camera in front.
   // With a wall in front of them, the camera tries further round, in radians.
+  // Two people meeting are seen from the side, this many radians round.
+  aside: 1.25,
   turns: [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1],
   room: 1.7, // Metres that make a turn good enough to use.
   clear: 0.25, // Kept free around the camera.
@@ -99,6 +102,7 @@ export const SETTINGS = [
       { id: 'fov', label: 'Field of view', value: 72, min: 60, max: 100, step: 2, text: v => `${v}°` },
       { id: 'brightness', label: 'Brightness', value: 100, min: 60, max: 150, step: 5, text: percent },
       { id: 'hints', label: 'Show hints and controls', value: true },
+      { id: 'emoteView', label: 'Step out of the helmet to show emotes', value: true },
       { id: 'fps', label: 'Show frame rate', value: false },
     ],
   },
@@ -166,6 +170,7 @@ export const SETTINGS = [
         text: percent,
       },
       { id: 'music', label: 'Music', value: 40, min: 0, max: 100, step: 5, text: percent },
+      { id: 'emoteMusic', label: 'Emote music', value: true },
       { id: 'wind', label: 'Wind', value: 60, min: 0, max: 100, step: 5, text: percent },
     ],
   },

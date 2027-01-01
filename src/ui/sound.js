@@ -10,6 +10,8 @@ import {
   SPEECH,
   VOICES,
 } from '../data/audio.js';
+import { EMOTE_RULES } from '../data/emote-rules.js';
+import { createEmoteSound } from './emote-sound.js';
 import { createFactoryMix } from './factory-sound.js';
 import { createPlaylist, loadPlaylist } from './music.js';
 import { createSamples, loadSoundList } from './samples.js';
@@ -234,6 +236,8 @@ export function createSound() {
   const recordings = loadSoundList();
   const songs = loadPlaylist();
   const voices = createVoices();
+  let emotes, stage; // What contractors play for each other, and the channel for their songs.
+  let dip = 1;
   const running = new Set();
   let samples;
   let playlist;
@@ -473,7 +477,9 @@ export function createSound() {
     ease(master.gain, (volumes.volume / 100) ** 2);
     ease(effects.gain, (volumes.effects / 100) ** 2);
     ease(wind.gain, (volumes.wind / 100) ** 2);
-    score.gain.setTargetAtTime(musicOn ? (volumes.music / 100) ** 2 : 0, audio.currentTime, MUSIC.fade);
+    const music = (volumes.music / 100) ** 2;
+    score.gain.setTargetAtTime(musicOn ? music * dip : 0, audio.currentTime, MUSIC.fade);
+    ease(stage.gain, music * EMOTE_RULES.musicLevel);
   }
   function enable() {
     if (!window.AudioContext) return;
@@ -483,6 +489,13 @@ export function createSound() {
       effects = channel(master, 0);
       wind = channel(master, 0);
       score = channel(master, 0);
+      stage = channel(master, 0);
+      emotes = createEmoteSound({
+        audio,
+        music: stage,
+        play: (name, volume, rate) => samples?.play(name, effects, volume, { rate }),
+        say: (name, volume) => voices.sound(audio, effects, name, volume),
+      });
       brush = noiseLoop('bandpass', 2600, 0.8, effects);
       gusts = noiseLoop('lowpass', 260, 1, wind);
       pour = noiseLoop('bandpass', 900, 0.7, effects);
@@ -539,6 +552,12 @@ export function createSound() {
       }
       if (!audio) return;
       updateMusic(music ? musicScene : 'off');
+      const loudest = emotes.update(playing ? state : null, volumes.emoteMusic);
+      const room = 1 - (1 - EMOTE_RULES.musicDip) * loudest;
+      if (Math.abs(room - dip) > 0.02) {
+        dip = room;
+        applyVolumes();
+      }
       updateFactory(playing && state && volumes.volume && volumes.effects ? factoryMix(state) : null);
       const scene = state && { state, playing, sweeping: sweeping || blowing, lifted, storm, time };
       const heard = updateSoundscape(scene);
@@ -563,6 +582,10 @@ export function createSound() {
       ease(gusts.frequency, storm ? 520 : 260);
     },
     cue,
+    // The songs being danced to, for tests.
+    get dances() {
+      return emotes?.songs ?? [];
+    },
     // Somebody says a line. Returns how long the recording lasts, and a way to cut it
     // short. Without a recording the line is made up in code, and lasts 0.
     speak(line, { nonsense = true } = {}) {

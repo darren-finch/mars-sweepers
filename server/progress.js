@@ -5,6 +5,7 @@ import { ACCOUNT, ACCOUNT_ACHIEVEMENTS } from '../src/data/account.js';
 import { ACHIEVEMENTS } from '../src/data/achievements.js';
 import { BELIEVABLE } from '../src/data/coop.js';
 import { LANDING } from '../src/data/landing.js';
+import { EMOTES, EMOTE_KEYS, FREE_EMOTES, WHEEL_SLOTS } from '../src/data/emotes.js';
 import { PERCENT } from '../src/data/percent.js';
 import { BIOMES, PLANETS } from '../src/data/planet.js';
 import { PLAIN, SKINS } from '../src/data/skins.js';
@@ -206,6 +207,32 @@ function totalsOf(profile) {
   };
 }
 
+/* Emotes */
+
+const metBy = (profile, [kind, deed]) =>
+  kind === 'account' ? has(profile.earned, deed) : !!measure(profile, ['earned', deed]);
+const ownsEmote = (profile, key) =>
+  FREE_EMOTES.includes(key) || EMOTES[key].unlock.some(deed => metBy(profile, deed));
+
+export const mayEmote = (profile, key) =>
+  typeof key === 'string' && has(EMOTES, key) && (!!profile.is_developer || ownsEmote(profile, key));
+export const emotesOf = profile => EMOTE_KEYS.filter(key => mayEmote(profile, key));
+
+// Eight places, each with the key of an emote or null. Until somebody fills the wheel
+// themselves, it holds the first ones they own. It is kept with the numbers in `stats`.
+export function wheelOf(profile) {
+  const { wheel } = profile.stats;
+  const keys = Array.isArray(wheel) ? wheel : emotesOf(profile);
+  return Array.from({ length: WHEEL_SLOTS }, (_, n) => (mayEmote(profile, keys[n]) ? keys[n] : null));
+}
+export function setWheel(profile, keys) {
+  if (!Array.isArray(keys) || keys.length !== WHEEL_SLOTS) throw new Error('A wheel has eight places.');
+  const chosen = keys.filter(key => key !== null);
+  if (!chosen.every(key => mayEmote(profile, key))) throw new Error('That emote is still locked.');
+  if (new Set(chosen).size < chosen.length) throw new Error('That emote is already on the wheel.');
+  profile.stats.wheel = [...keys];
+}
+
 /* The locker */
 
 // Really earned, whatever a developer may try on.
@@ -244,5 +271,11 @@ export function profileView(profile) {
       const hidden = !!mystery && !earned && secret(deedOf.get(unlock.key));
       return { key, open: mayWear(profile, key), earned, hidden };
     }),
+    emotes: EMOTE_KEYS.map(key => {
+      const earned = ownsEmote(profile, key);
+      const hidden = !!EMOTES[key].secret && !earned && secret(deedOf.get(EMOTES[key].unlock[0][1]));
+      return { key, open: mayEmote(profile, key), earned, hidden };
+    }),
+    wheel: wheelOf(profile),
   };
 }

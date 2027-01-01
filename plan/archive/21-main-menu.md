@@ -118,7 +118,7 @@ Home
   Play          → Saved worlds → Continue
   New world     → Contract or Creative → Create world
   Multiplayer   → name or sign-in → Join with a code, your co-op worlds, New co-op world
-  Settings      → Display, Graphics, Sound, Controls, Help
+  Settings      → Display, Graphics, Sound, Controls, Guide
   Quit
 ```
 
@@ -251,7 +251,7 @@ Sign out stays on this page.
 
 ### Settings
 
-Use the same settings pages as pause: Display, Graphics, Sound, Controls, Help. Draw them in the left panel with tabs, like the Moon Sweepers Settings picture. Done or Back returns Home.
+Use the same settings pages as pause: Display, Graphics, Sound, Controls, Guide. Draw them in the left panel with tabs, like the Moon Sweepers Settings picture. Done or Back returns Home.
 
 The in-game pause card stays as it is. This change is the title screen only. Enable large planet leaves Settings when the title menu is rebuilt.
 

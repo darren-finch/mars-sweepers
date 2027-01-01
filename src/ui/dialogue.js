@@ -33,6 +33,7 @@ export function createDialogue({ cue, speak }) {
     line = null,
     shown = 0,
     started = 0,
+    after = null, // What to do once the line on screen has gone.
     voice = null, // Whoever is talking: how long for, and a way to cut them off.
     voiceEnds = 0,
     speed = SPEECH.type, // Letters a second.
@@ -44,7 +45,10 @@ export function createDialogue({ cue, speak }) {
     clearTimeout(timer);
     timer = undefined;
     quiet();
+    const ended = after;
     line = queue.shift() ?? null;
+    after = line?.then ?? null;
+    ended?.();
     node.hidden = !line;
     if (!line) return;
     from.textContent = line.from ?? SPEAKERS[line.who];
@@ -105,6 +109,7 @@ export function createDialogue({ cue, speak }) {
   }
   box.addEventListener('click', press);
   more.addEventListener('click', () => {
+    if (line?.more?.next) return next();
     const run = line?.more?.run;
     queue = [];
     next();

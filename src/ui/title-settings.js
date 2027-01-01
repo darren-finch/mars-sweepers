@@ -1,10 +1,11 @@
 // Title-screen settings use the left menu panel. Pause in a world keeps the card.
 import { ACTIONS, SETTINGS } from '../data/interface.js';
+import { createGuide } from './guide.js';
 import { canFullscreen, setFullscreen } from './fullscreen.js';
 import { bind, change, keyName, onSettings, restore, settings } from './settings.js';
 
 const get = id => document.getElementById(id);
-const GUIDE = 'Help';
+const GUIDE = 'Guide';
 const FIXED_KEYS = /^(Escape|Digit[1-9]|Arrow|Meta|F\d)/;
 
 function element(tag, props = {}, ...children) {
@@ -16,6 +17,7 @@ function element(tag, props = {}, ...children) {
 export function createTitleSettings() {
   const tabs = get('titleTabs');
   const body = get('titleSettings');
+  const guide = createGuide(); // There is no world here, so only the basics.
   let page = SETTINGS[0].page;
   let shows = [];
   let capture = null;
@@ -78,17 +80,6 @@ export function createTitleSettings() {
     });
     return element('div', { className: 'set' }, element('span', { textContent: label }), button);
   }
-  function guide() {
-    const node = get('guide').content.cloneNode(true);
-    for (const item of node.querySelectorAll('[id]')) item.removeAttribute('id');
-    body.append(node);
-    const erase = body.querySelector('button');
-    if (erase) erase.hidden = true;
-    const note = [...body.querySelectorAll('p')].at(-1);
-    if (note) note.hidden = true;
-    const heading = [...body.querySelectorAll('h3')].at(-1);
-    if (heading) heading.hidden = true;
-  }
   function showPage(name) {
     page = name;
     capture = null;
@@ -101,7 +92,7 @@ export function createTitleSettings() {
       tab.tabIndex = selected ? 0 : -1;
     }
     if (name === GUIDE) {
-      guide();
+      guide.show(body);
       return;
     }
     for (const field of SETTINGS.find(p => p.page === name).fields) {

@@ -7,6 +7,7 @@ import { climbHeight } from '../sim/collide.js';
 import { walkingHeight } from '../world/surface.js';
 import { drive, vehicle } from './equipment.js';
 import { contractorFigure, jetFlames } from './cast.js';
+import { besideOf } from './emotes.js';
 import { choose, hookHand, pose, travel } from './pose.js';
 import { createHologram, createLine } from './suit-art.js';
 import { outfitOf, wearing } from './suits.js';
@@ -208,7 +209,10 @@ export function createCrew(world, root, pins) {
           ahead,
           radius: world.radius,
         });
-      else pose(member, player, state.colony.time);
+      else {
+        besideOf(member, player, state.players, world, { up, ahead, left: side });
+        pose(member, player, state.colony.time);
+      }
       const shadow = player.shadow && !driving && player.sweeping && !TOOLS[player.tool]?.special;
       if (shadow) member.shadow ??= createHologram(whole);
       member.shadow?.update(shadow ? player : null, member, state.colony.time, -1);

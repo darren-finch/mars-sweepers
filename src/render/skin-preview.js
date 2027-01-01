@@ -2,6 +2,8 @@
 // frames, so a menu never stutters, and each is taken once.
 import * as T from 'three';
 import { calm } from '../core/util.js';
+import { EMOTES, lengthOf } from '../data/emotes.js';
+import { LANDING } from '../data/landing.js';
 import { contractorFigure } from './cast.js';
 import { skyReflection } from './look.js';
 import { pose } from './pose.js';
@@ -128,6 +130,7 @@ const TURN = 0.45; // Radians a second, while nobody is holding it.
 const TILT = 0.7;
 const LIVELY = 5;
 const FACING = -0.35;
+const AGAIN = 0.9; // Seconds between one showing of an emote and the next.
 const HELLO = [0.5, 2.6]; // Seconds after a skin is chosen, while it waves.
 
 // One skin, large. It turns slowly by itself, and by dragging or the arrow keys.
@@ -137,6 +140,7 @@ export function createSkinStage() {
     member = null, // Who pose.js moves. Nobody, for a secret or with reduced motion.
     since = 0,
     shown = '',
+    emote = null, // The one being shown: { key, tick }.
     frame = 0,
     last = 0,
     yaw = FACING,
@@ -183,7 +187,8 @@ export function createSkinStage() {
   function draw(now) {
     frame = requestAnimationFrame(draw);
     const { canvas, renderer, scene, camera } = set;
-    if (!calm && !held && document.activeElement !== canvas) yaw += (TURN * Math.min(100, now - last)) / 1000;
+    if (!calm && !held && !emote && document.activeElement !== canvas)
+      yaw += (TURN * Math.min(100, now - last)) / 1000;
     last = now;
     const [w, h] = [Math.max(1, canvas.clientWidth), Math.max(1, canvas.clientHeight)];
     const ratio = Math.min(2, devicePixelRatio);
@@ -196,11 +201,17 @@ export function createSkinStage() {
       camera.updateProjectionMatrix();
     }
     pivot.rotation.set(pitch, yaw, 0);
+    // A broom is taller than whoever holds it.
+    camera.position.set(0, 1.25, emote ? 7.2 * (EMOTES[emote.key].wide ?? 1) : 5.4);
     if (member) {
       const t = (now - since) / 1000;
       const [from, to] = HELLO;
       const wave = smooth(from, from + 0.35, t) * (1 - smooth(to - 0.4, to, t));
-      pose(member, { id: 0, tool: null, pitch: 0, modules: [], wave }, now / 1000);
+      if (emote && now / 1000 - emote.tick / LANDING.hz > lengthOf(emote) + AGAIN)
+        emote = { ...emote, tick: (now / 1000) * LANDING.hz };
+      // With reduced motion nothing moves, except into the pose of an emote.
+      if (!calm || emote)
+        pose(member, { id: 0, tool: null, pitch: 0, modules: [], wave: emote ? 0 : wave, emote }, now / 1000);
     }
     renderer.render(scene, camera);
   }
@@ -209,26 +220,39 @@ export function createSkinStage() {
       pivot.remove(figure);
       discard(figure);
     }
-    figure = member = null;
+    figure = member = emote = null;
     shown = '';
   }
 
   return {
-    mount(host, key, { hidden = false } = {}) {
+    // `play` is the key of an emote to show, over and over.
+    mount(host, key, { hidden = false, play = null } = {}) {
       if (!set) open(host);
-      if (shown === nameOf(key, hidden)) return;
+      if (shown === nameOf(key, hidden)) return this.play(play);
       clear();
       shown = nameOf(key, hidden);
       set.key.color.set(tint(hidden));
       figure = wearing(key, () => contractorFigure({ secret: hidden }));
       stance(figure);
       // A secret keeps still, so that it gives nothing else away.
-      if (!calm && !hidden) member = { figure, hand: new T.Group(), tools: new Map(), speed: 0, altitude: 0 };
+      if (!hidden)
+        member = { figure, outfit: key, hand: new T.Group(), tools: new Map(), speed: 0, altitude: 0 };
       since = performance.now();
       // Tilt about the middle, not the boots.
       figure.position.y = -0.98;
       pivot.position.y = 0.98;
       pivot.add(figure);
+      this.play(play);
+    },
+    play(key) {
+      if (!member || (emote?.key ?? null) === key) return;
+      emote = key && { key, tick: (performance.now() / 1000) * LANDING.hz };
+      if (key) [yaw, pitch] = [FACING, 0];
+      since = performance.now();
+      if (key || !calm) return;
+      // One last time, to put the hands and hips back.
+      pose(member, { id: 0, tool: null, pitch: 0, modules: [] }, since / 1000);
+      stance(figure);
     },
     stop() {
       if (!set) return;

@@ -1,8 +1,16 @@
 // Plays the recorded voices in media/voice/. Until they have arrived, or if they never do,
 // it says nothing and the sounds made in code stand in.
+import { EMOTES } from '../data/emotes.js';
 import { EXTRAS, MOODS, OWN, PACE, PLAIN, REMARKS, VOICE } from '../data/voice.js';
 
 const folder = new URL('../../media/voice/', import.meta.url);
+// Voices the emotes use, by their full names.
+const inEmotes = new Set(
+  Object.values(EMOTES)
+    .flatMap(({ sounds = [], alone = [] }) => [...sounds, ...alone])
+    .map(([, name]) => name)
+    .filter(name => name.includes('-')),
+);
 const moodOf = new Map(Object.entries(MOODS).flatMap(([mood, ids]) => ids.map(id => [id, mood])));
 
 // The names of the recordings for a line, in the order they are heard. `list` is every
@@ -34,7 +42,7 @@ export function createVoices() {
     list = await (await get('voices.json')).json();
     const own = new Set(Object.values(OWN).flat());
     const wanted = Object.keys(list).filter(
-      name => name.startsWith('ledger-') || own.has(name.slice(name.indexOf('-') + 1)),
+      name => name.startsWith('ledger-') || own.has(name.slice(name.indexOf('-') + 1)) || inEmotes.has(name),
     );
     // Kept packed, and only opened when played: open, they would take 20 times the memory.
     await Promise.all(
@@ -44,6 +52,22 @@ export function createVoices() {
   load().catch(error => console.warn('Some voices are missing.', error.message));
 
   return {
+    // One recording by its own name, for an emote.
+    sound(audio, output, name, volume) {
+      if (!files.has(name)) return;
+      audio
+        .decodeAudioData(files.get(name).slice(0))
+        .then(buffer => {
+          const source = audio.createBufferSource();
+          const gain = audio.createGain();
+          source.buffer = buffer;
+          gain.gain.value = volume * VOICE.level[name.slice(0, name.indexOf('-'))];
+          source.connect(gain).connect(output);
+          source.start();
+          source.addEventListener('ended', () => gain.disconnect());
+        })
+        .catch(error => console.warn(`Could not play ${name}: ${error.message}`));
+    },
     // Returns null if there is nothing to play.
     say(audio, output, line) {
       const takes = takesFor(line, list, last);

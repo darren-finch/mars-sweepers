@@ -2,12 +2,14 @@
 // The title screen and the pause menu show the same one.
 import { COOP } from '../data/coop.js';
 import { ACCOUNT_ACHIEVEMENTS } from '../data/account.js';
+import { EMOTE_KEYS, EMOTES } from '../data/emotes.js';
 import { SKINS } from '../data/skins.js';
 import { createSkinStage, onSkinPictures, skinPicture } from '../render/skin-preview.js';
 import { moveFocus } from './inventory.js';
 import { cap } from './keycap.js';
 import {
   accountGroups,
+  emoteGroups,
   lifetimeRows,
   SECRET,
   SKIN_KEYS,
@@ -18,6 +20,7 @@ import {
 
 const TABS = {
   skins: 'Skins',
+  emotes: 'Emotes',
   name: 'Crew name',
   lifetime: 'Stats',
   world: 'World achievements',
@@ -49,6 +52,32 @@ function skinCard(card) {
     <h3>${safe(name)}</h3>${lines.filter(Boolean).join('')}</article>`;
 }
 
+// The eight places of the wheel, in the order of the number keys.
+function wheelRow(wheel, place) {
+  const places = wheel.map((key, n) => {
+    const name = key ? EMOTES[key].name : 'Empty';
+    return `<button type="button" role="radio" aria-checked="${n === place}" class="${key ? '' : 'none'}" data-place="${n}" data-focus="place${n}" aria-label="Place ${n + 1}: ${safe(name)}"><i>${n + 1}</i> ${safe(name)}</button>`;
+  });
+  return `<section class="wheelRow"><p>Hold ${cap('emote')} in a world to open the wheel. Choose a place, then an emote to put in it.</p>
+    <div role="radiogroup" aria-label="Places on the wheel">${places.join('')}</div></section>`;
+}
+
+function emoteRow(card, { place, looking }) {
+  const { index, name, about, hidden, open, trying, slot, unlock } = card;
+  if (hidden)
+    return `<li class="emote secret"><div><h4>${SECRET}</h4><p>This one is a secret.</p></div></li>`;
+  const put =
+    slot < 0 ? `Put in ${place + 1}` : slot === place ? `Take off ${slot + 1}` : `Move to ${place + 1}`;
+  return `<li class="emote${open ? '' : ' locked'}${slot >= 0 ? ' on' : ''}${looking ? ' shown' : ''}">
+    <button type="button" class="watch" data-watch="${index}" data-focus="watch${index}" aria-label="Show ${safe(name)}"><h4>${safe(name)}${slot >= 0 ? ` <i>${slot + 1}</i>` : ''}</h4>
+      <p>${safe(about)}</p>${trying ? '<small class="note">Trying it</small>' : ''}${
+        unlock
+          ? `<p class="rule"><span>To unlock:</span> <b>${safe(unlock.name)}</b> ${safe(unlock.rule)}</p>`
+          : ''
+      }</button>
+    ${open ? `<button type="button" class="put" data-put="${index}" data-focus="put${index}" aria-label="${put}: ${safe(name)}">${put}</button>` : ''}</li>`;
+}
+
 function deed({ title, text, progress, share, done, hidden }) {
   if (hidden) return `<li class="deed secret"><h4>${SECRET}</h4><span class="tag">Secret</span></li>`;
   return `<li class="deed${done ? ' done' : ''}"><h4>${safe(title)}</h4>${
@@ -67,6 +96,16 @@ const total = ({ done, total: all }, words) =>
 const pages = {
   skins: (view, { wearing }) =>
     skinCards(view, wearing ?? view.worn).map(card => [`skin${card.index}`, skinCard(card)]),
+
+  emotes: (view, { wheel, place, looking }) => [
+    ['wheel', wheelRow(wheel, place)],
+    ...emoteGroups(view, wheel).map(({ name, cards }, n) => [
+      `group${n}`,
+      `<section class="emotes"><h3>${name}</h3><ul>${cards
+        .map(card => emoteRow(card, { place, looking: EMOTE_KEYS[card.index] === looking }))
+        .join('')}</ul></section>`,
+    ]),
+  ],
 
   name: view => [
     [
@@ -121,7 +160,7 @@ function signedOut(store) {
   if (!store)
     return '<div class="empty"><p>Profiles need the online game, and this copy is not connected to it. World achievements and suit colours still work here.</p></div>';
   if (!store.signedIn)
-    return `<div class="empty"><p>Sign in and your record follows you to every world. It keeps your lifetime stats, ${ACCOUNT_ACHIEVEMENTS.length} account achievements and ${SKIN_COUNT} skins. It cannot be used as a reference.</p>
+    return `<div class="empty"><p>Sign in and your record follows you to every world. It keeps your lifetime stats, ${ACCOUNT_ACHIEVEMENTS.length} account achievements, ${SKIN_COUNT} skins and ${EMOTE_KEYS.length} emotes. It cannot be used as a reference.</p>
       <button type="button" class="main" data-sign-in data-focus="signIn">Sign in</button></div>`;
   if (!store.problem) return '<div class="empty"><p>Fetching your record…</p></div>';
   return '<div class="empty"><p>Your record is safe. It just can’t be shown right now.</p></div>';
@@ -159,6 +198,9 @@ export function createProfilePage({ store, state = () => null, inCoop = () => fa
   let unsubscribe = null;
   let page = 'skins';
   let draft = null; // A crew name that has not been saved yet.
+  let wheel = null; // The emote wheel as just arranged, until the server agrees.
+  let place = 0; // The place on it that the next emote goes into.
+  let watching = null; // The emote the large one is showing.
   let wearing = null; // The skin just picked, until the server agrees.
   let turn = 0;
   let notice = '';
@@ -182,18 +224,26 @@ export function createProfilePage({ store, state = () => null, inCoop = () => fa
   }
   onSkinPictures(hangPictures);
 
+  const wheelNow = view => wheel ?? view.wheel ?? store.wheel;
+
   // The large one follows whatever was picked last, and starts with what is worn.
   const stage = createSkinStage();
   let looking = null;
   function drawStage(view) {
     const holder = part('skinStage');
-    holder.hidden = !view || page !== 'skins';
+    holder.hidden = !view || (page !== 'skins' && page !== 'emotes');
     if (holder.hidden) return stage.stop();
+    const title = holder.querySelector('b');
+    if (page === 'emotes') {
+      const play = watching ?? wheelNow(view).find(Boolean) ?? EMOTE_KEYS[0];
+      stage.mount(holder, wearing ?? view.worn, { play });
+      if (title.textContent !== EMOTES[play].name) title.textContent = EMOTES[play].name;
+      return;
+    }
     const cards = skinCards(view, wearing ?? view.worn);
     const card =
       cards.find(({ index }) => SKIN_KEYS[index] === looking) ?? cards.find(({ worn }) => worn) ?? cards[0];
     stage.mount(holder, SKIN_KEYS[card.index], { hidden: card.hidden });
-    const title = holder.querySelector('b');
     if (title.textContent !== card.name) title.textContent = card.name;
     for (const node of root.querySelectorAll('[data-look]'))
       node.parentNode.classList.toggle('shown', +node.dataset.look === card.index);
@@ -244,6 +294,9 @@ export function createProfilePage({ store, state = () => null, inCoop = () => fa
       view
         ? pages[page](view, {
             wearing,
+            wheel: wheelNow(view),
+            place,
+            looking: watching,
             inContract: !!colony && !colony.creative && !colony.testing,
             touch: document.body.classList.contains('touch'),
           })
@@ -291,8 +344,37 @@ export function createProfilePage({ store, state = () => null, inCoop = () => fa
     draw();
   }
 
+  // Puts an emote in the chosen place, or takes it off. One that is already on the wheel
+  // swaps with whatever was there.
+  async function put(key) {
+    const now = wheelNow(store.view);
+    const next = [...now];
+    const from = now.indexOf(key);
+    if (from === place) next[place] = null;
+    else {
+      if (from >= 0) next[from] = now[place];
+      next[place] = key;
+      // On to the next empty place, if there is one.
+      const empty = next.indexOf(null);
+      if (empty >= 0) place = empty;
+    }
+    const mine = ++turn;
+    wheel = next;
+    watching = key;
+    say('');
+    draw();
+    try {
+      await store.arrange(next);
+    } catch (error) {
+      if (mine === turn) say(error.message, true);
+    }
+    if (mine !== turn) return;
+    wheel = null;
+    draw();
+  }
+
   async function leave() {
-    draft = wearing = looking = null;
+    draft = wearing = looking = wheel = watching = null;
     turn++;
     say('');
     await signOut?.();
@@ -347,7 +429,15 @@ export function createProfilePage({ store, state = () => null, inCoop = () => fa
       else if (button.dataset.look) {
         looking = SKIN_KEYS[button.dataset.look];
         draw();
-      } else if (button.dataset.wear) wear(SKIN_KEYS[button.dataset.wear]);
+      } else if (button.dataset.watch) {
+        watching = EMOTE_KEYS[button.dataset.watch];
+        draw();
+      } else if (button.dataset.place) {
+        place = +button.dataset.place;
+        watching = wheelNow(store.view)[place] ?? watching;
+        draw();
+      } else if (button.dataset.put) put(EMOTE_KEYS[button.dataset.put]);
+      else if (button.dataset.wear) wear(SKIN_KEYS[button.dataset.wear]);
       else if ('signIn' in button.dataset) openSignIn?.();
       else if ('signOut' in button.dataset) leave();
       else if (button.closest('.profileStatus')) refresh();
@@ -374,7 +464,8 @@ export function createProfilePage({ store, state = () => null, inCoop = () => fa
       open(next.dataset.tab);
       return next.focus();
     }
-    if (!event.target.dataset.wear && !event.target.dataset.look) return;
+    const { wear: wears, look: looks, watch: watches, put: puts, place: places } = event.target.dataset;
+    if (![wears, looks, watches, puts, places].some(Boolean)) return;
     // From one Wear button to the next. With none left that way, the list scrolls.
     moveFocus(part('profileBody'), event.key);
     if (document.activeElement !== event.target) event.preventDefault();
@@ -382,7 +473,8 @@ export function createProfilePage({ store, state = () => null, inCoop = () => fa
 
   function hide() {
     stage.stop();
-    looking = null;
+    looking = watching = wheel = null;
+    place = 0;
     unsubscribe?.();
     unsubscribe = null;
     root?.remove();

@@ -86,6 +86,8 @@ try {
   await shoot('title-profile', 4500);
   await page.click('[data-look="4"]');
   await shoot('title-profile-locked', 1500);
+  await page.click('#profile-emotes');
+  await shoot('title-profile-emotes', 1700);
   await page.keyboard.press('Escape');
   await page.click('#bNew');
   await shoot('title-new');
@@ -122,10 +124,16 @@ try {
     }
     await page.evaluate(() => document.querySelector('#bMenu').click());
     await page.waitForSelector('#menu[open]');
-    const pages = creative ? ['Display', 'Controls', 'Help'] : ['Co-op', 'Profile'];
+    const pages = creative ? ['Settings', 'Guide'] : ['Co-op', 'Guide', 'Profile'];
     for (const name of pages) {
       await page.click(`#tabs button:text-is("${name}")`);
       await shoot(`pause-${name.toLowerCase()}`, name === 'Profile' ? 4500 : 350);
+      if (name !== 'Guide' && name !== 'Settings') continue;
+      for (const tab of await page.locator('#page .pageTabs button').all()) {
+        await tab.click();
+        const key = await tab.getAttribute('data-tab');
+        await shoot(`pause-${name.toLowerCase()}-${kind}-${key.toLowerCase()}`);
+      }
     }
     if (!creative) {
       await page.click('[data-sign-out]');

@@ -11,6 +11,8 @@ import {
   VOICES,
 } from '../src/data/audio.js';
 import { TOOLS, VEHICLES } from '../src/data/kit.js';
+import { EMOTES } from '../src/data/emotes.js';
+import { isVoice, recordingOf } from '../src/ui/emote-sound.js';
 import { createSoundscape } from '../src/ui/soundscape.js';
 import { generate } from '../src/world/generate.js';
 import { cellOf } from '../src/world/lattice.js';
@@ -48,6 +50,11 @@ test('every sound the game asks for was imported, and the files stay small', asy
     ...Object.values(SWEEP_SOUND).flatMap(({ loop }) => loop ?? []),
     ...Object.values(MACHINE_LAYERS).map(([name]) => name),
     ...LOCAL_SOUND.flatMap(event => (event ?? []).map(([name]) => name)),
+    ...Object.values(EMOTES)
+      .flatMap(({ sounds = [], alone = [] }) => [...sounds, ...alone])
+      .filter(([, name]) => !isVoice(name))
+      .map(([, name]) => recordingOf(name)),
+    'emoteStep',
     ...['engine', 'gravel', 'drone', 'room', 'breeze', 'storm', 'works'],
   ]);
   for (const name of wanted) assert.ok(list[name], `${name} was never imported`);

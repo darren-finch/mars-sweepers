@@ -95,17 +95,48 @@ function encode(samples, file, loop) {
   execFileSync('ffmpeg', args, { input });
 }
 
+// Adds up the parts of a built sound. See emote-sounds.js.
+function build(parts) {
+  const ends = parts.map(([, , long, , speed = 1, when = 0]) => when + long / speed);
+  const mix = new Float32Array(Math.round((Math.max(...ends) + 0.01) * RATE));
+  for (const [name, start, length, loudness, speed = 1, when = 0, low, rise = 0] of parts) {
+    const samples = decode(find(name), { start, length, low });
+    const top = samples.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-6);
+    // The ends of a part fade, so they do not click.
+    const [lead, tail] = [Math.max(48, rise * RATE), samples.length * 0.3];
+    for (let i = 0; i < samples.length / speed - 1; i++) {
+      const at = Math.floor(i * speed);
+      const fade = Math.min(1, at / lead, (samples.length - at) / tail);
+      mix[i + Math.round(when * RATE)] += (samples[at] * fade * loudness) / top;
+    }
+  }
+  return mix;
+}
+
+// A record scratch is a song pushed forward and dragged back by hand.
+function scratch(song) {
+  let at = 0.35 * RATE;
+  return Float32Array.from({ length: 0.42 * RATE }, (_, i) => {
+    const t = i / RATE;
+    at += 2.6 * Math.sin(t * 30) * (1 - t) + 0.2;
+    return (song[Math.round(at)] ?? 0) * Math.min(1, (0.42 - t) / 0.05);
+  });
+}
+
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 const list = {};
 let decoded = 0;
 for (const [name, options] of Object.entries(SOUNDS)) {
-  const sources = [options.from].flat();
+  const sources = options.built ?? [options.from].flat();
   let seconds = 0;
   sources.forEach((source, i) => {
-    let samples = decode(find(source), options);
+    let samples = options.built ? build(source) : decode(find(source), options);
+    if (options.scratch) samples = scratch(samples);
     if (options.length && samples.length < options.length * RATE * 0.5) throw new Error(`${name}: too short`);
-    samples = settle(options.loop ? join(samples, options.loop) : trim(samples), options);
+    // A built sound has had its loudness chosen part by part.
+    if (options.built) samples = trim(samples).map(v => PEAK * Math.tanh(v / PEAK));
+    else samples = settle(options.loop ? join(samples, options.loop) : trim(samples), options);
     seconds = samples.length / RATE;
     decoded += samples.length * 4;
     encode(

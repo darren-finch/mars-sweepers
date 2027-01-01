@@ -1,10 +1,14 @@
 // Everything a skin puts on the helmet, in the helmet's own axes: the visor looks along
 // -Y and the crown is 0.39 m up. Nothing may reach past 0.68 m, where the name tag starts.
+import * as T from 'three';
+import { joins } from './motion.js';
 import { brim, drape, onHelmet, plate, rope, sheet, spots } from './shapes.js';
 
 const TAU = 2 * Math.PI;
 const { PI, abs, cos, max, sin } = Math;
 const STEEL = 'steel';
+const UP = new T.Vector3(0, 0, 1);
+const ACROSS = new T.Vector3(1, 0, 0);
 
 // The conveyor of the belt planet: its inside radius, and where it hangs.
 const BELT_IN = 0.243;
@@ -25,6 +29,68 @@ const strap = (f, color, z = 0.3, tall = 0.036, lift = 0.012) =>
     ],
     { steps: 14 },
   );
+
+// The small Crumb that rides on a helmet.
+function rider(g) {
+  g.loft(
+    'dark',
+    [
+      [0, 0, 0, 0.13, 0.13],
+      [0, 0, 0.03, 0.14, 0.14],
+    ],
+    12,
+  );
+  g.loft(
+    'blue',
+    [
+      [0, 0, 0.026, 0.152, 0.152],
+      [0, 0, 0.062, 0.15, 0.15],
+    ],
+    8,
+  );
+  g.loft(
+    'white',
+    [
+      [0, 0, 0.06, 0.138, 0.138],
+      [0, 0, 0.1, 0.12, 0.12],
+      [0, 0, 0.12, 0.09, 0.09],
+    ],
+    12,
+  );
+  g.box('dark', [0, -0.108, 0.098], [0.14, 0.055, 0.05], 0.012, [-0.3, 0, 0]);
+  for (const s of [-1, 1])
+    g.box('eye', [s * 0.032, -0.135, 0.103], [0.026, 0.012, 0.024], 0.003, [-0.3, 0, 0]);
+  g.tube('orange', [0, 0.01, 0.115], [0, 0.01, 0.142], 0.052, 0.042, 9);
+  g.tube(STEEL, [-0.075, 0.05, 0.1], [-0.075, 0.05, 0.21], 0.005, 0.004, 4);
+  g.box('yellow', [-0.075, 0.072, 0.193], [0.006, 0.042, 0.028], 0);
+  // Brushes, still turning over in its mind.
+  for (const s of [-1, 1]) g.tube('straw', [s * 0.11, -0.085, 0.0], [s * 0.11, -0.085, 0.03], 0.05, 0.03, 8);
+}
+
+// A sleep mask, drawn from the middle of the helmet, so that it can slide down over the visor.
+const MASK_DOWN = 0.52;
+function mounted(f) {
+  const g = f.at([0, -0.188, 0.14], [-0.42, 0, 0]);
+  for (const s of [-1, 1]) {
+    const eye = g.at([s * 0.062, 0.012, 0], [0, 0, s * 0.32]);
+    eye.tube(0xa393e6, [0, 0.02, 0], [0, -0.024, 0], 0.062, 0.05, 10);
+    // Shut, and staying that way.
+    for (let i = 0; i < 4; i++) {
+      const t = (i - 1.5) / 1.5;
+      eye.box('ink', [t * 0.026, -0.0255, -0.006 - (1 - t * t) * 0.01], [0.02, 0.005, 0.006], 0, [
+        0,
+        -t * 0.6,
+        0,
+      ]);
+      eye.box('ink', [t * 0.03, -0.0255, -0.024 - (1 - t * t) * 0.007], [0.004, 0.005, 0.014], 0, [
+        0,
+        -t * 0.5,
+        0,
+      ]);
+    }
+  }
+  g.box(0xa393e6, [0, -0.002, 0.004], [0.06, 0.03, 0.045], 0.008);
+}
 
 export const HATS = {
   // A working hopper. The dust in it is a sample.
@@ -196,67 +262,27 @@ export const HATS = {
   },
   // One of the hundred, on its break.
   crumbPassenger: {
-    head(f) {
-      const g = f.at([0, 0.005, 0.368], [-0.05, 0, 0.35]);
-      g.loft(
-        'dark',
-        [
-          [0, 0, 0, 0.13, 0.13],
-          [0, 0, 0.03, 0.14, 0.14],
-        ],
-        12,
-      );
-      g.loft(
-        'blue',
-        [
-          [0, 0, 0.026, 0.152, 0.152],
-          [0, 0, 0.062, 0.15, 0.15],
-        ],
-        8,
-      );
-      g.loft(
-        'white',
-        [
-          [0, 0, 0.06, 0.138, 0.138],
-          [0, 0, 0.1, 0.12, 0.12],
-          [0, 0, 0.12, 0.09, 0.09],
-        ],
-        12,
-      );
-      g.box('dark', [0, -0.108, 0.098], [0.14, 0.055, 0.05], 0.012, [-0.3, 0, 0]);
-      for (const s of [-1, 1])
-        g.box('eye', [s * 0.032, -0.135, 0.103], [0.026, 0.012, 0.024], 0.003, [-0.3, 0, 0]);
-      g.tube('orange', [0, 0.01, 0.115], [0, 0.01, 0.142], 0.052, 0.042, 9);
-      g.tube(STEEL, [-0.075, 0.05, 0.1], [-0.075, 0.05, 0.21], 0.005, 0.004, 4);
-      g.box('yellow', [-0.075, 0.072, 0.193], [0.006, 0.042, 0.028], 0);
-      // Brushes, still turning over in its mind.
-      for (const s of [-1, 1])
-        g.tube('straw', [s * 0.11, -0.085, 0.0], [s * 0.11, -0.085, 0.03], 0.05, 0.03, 8);
+    head(f, { motion }) {
+      const at = [0, 0.005, 0.368];
+      const crumb = motion.loose(f, rider, { at, turn: [-0.05, 0, 0.35] });
+      // It knows its own dance: a turn to a new side on each beat, and a hop on the way.
+      motion.join(act => {
+        const on = joins(act, 'crumbDance', [0, 0.2, 90, 91]);
+        const beat = on ? (act.t * 135) / 60 : 0;
+        const k = Math.min(1, (beat % 1) / 0.35);
+        const side = n => [-0.5, 0.45, -0.15, 0.6][n % 4];
+        const n = Math.floor(beat);
+        crumb.turnBy(UP, on * (side(n + 3) + (side(n) - side(n + 3)) * k));
+        crumb.position.z = at[2] + 0.05 * on * Math.sin(Math.PI * k);
+      });
     },
   },
   sleepMask: {
-    head(f) {
+    head(f, { motion }) {
       strap(f, 0x8d7bd0, 0.3, 0.03, 0.012);
-      const g = f.at([0, -0.188, 0.32], [-0.42, 0, 0]);
-      for (const s of [-1, 1]) {
-        const eye = g.at([s * 0.062, 0.012, 0], [0, 0, s * 0.32]);
-        eye.tube(0xa393e6, [0, 0.02, 0], [0, -0.024, 0], 0.062, 0.05, 10);
-        // Shut, and staying that way.
-        for (let i = 0; i < 4; i++) {
-          const t = (i - 1.5) / 1.5;
-          eye.box('ink', [t * 0.026, -0.0255, -0.006 - (1 - t * t) * 0.01], [0.02, 0.005, 0.006], 0, [
-            0,
-            -t * 0.6,
-            0,
-          ]);
-          eye.box('ink', [t * 0.03, -0.0255, -0.024 - (1 - t * t) * 0.007], [0.004, 0.005, 0.014], 0, [
-            0,
-            -t * 0.5,
-            0,
-          ]);
-        }
-      }
-      g.box(0xa393e6, [0, -0.002, 0.004], [0.06, 0.03, 0.045], 0.008);
+      const mask = motion.loose(f, mounted, { at: [0, 0, 0.18] });
+      // Nodding off is what it is for.
+      motion.join(act => mask.turnBy(ACROSS, MASK_DOWN * joins(act, 'asleep', [1.2, 2.2, 3.1, 3.3])));
     },
   },
   // A small greenhouse for a plant with ambitions.

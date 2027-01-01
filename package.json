@@ -20,6 +20,8 @@
     "motion": "node tools/motion.js",
     "menus": "node tools/menus.js",
     "skins": "node tools/skins.js",
+    "emotes": "node tools/emotes.js",
+    "emote-play": "node tools/emote-play.js",
     "closeup": "node tools/closeup.js",
     "rocks": "node tools/rocks.js",
     "shapes": "node tools/shapes.js",

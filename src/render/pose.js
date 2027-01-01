@@ -9,6 +9,7 @@ import * as T from 'three';
 import { calm } from '../core/util.js';
 import { HAMMER, MONITOR } from '../data/kit.js';
 import { BODY, HOLDS, HOSE, REACHES } from '../data/motion.js';
+import { beginEmote, playEmote } from './emotes.js';
 import { held } from './equipment.js';
 import { aimTool, AXIS, holdOf, SOCKET } from './hand-tools.js';
 import { clamp, mix, smooth, Spring } from './springs.js';
@@ -646,8 +647,9 @@ function limbs(member, player, time) {
   if (tool) takeHold(tool, 'R', -1, R);
   else R.held = false;
   if (tool?.gloves.L) tool.gloves.L.visible = closed;
-  figure.hands.L(!closed);
-  figure.hands.R(!tool);
+  // An emote brings its own hands.
+  figure.hands.L(!closed && !member.act);
+  figure.hands.R(!tool && !member.act);
   arm(s, joints, now, SIDES[0], closed ? 1 : two ? smooth(0, 0.9, leftHand) : leftHand, L, dt);
   if (tool) s.wrist.copy(R.wrist);
   else s.wrist.copy(hanging(joints));
@@ -675,7 +677,12 @@ const arms = Object.fromEntries(
 );
 
 export function pose(member, player, time) {
+  beginEmote(member, player);
   limbs(member, player, time);
+  playEmote(member, time);
   // Last, because hair and the like follow the body.
-  if (!calm) member.figure.tick?.(time, performance.now() / 1000);
+  if (calm) return;
+  // A few skins join in with the emote they suit.
+  const act = member.act?.emote ? { key: member.act.emote.key, t: member.act.t, out: member.act.out } : null;
+  member.figure.tick?.(time, performance.now() / 1000, act);
 }

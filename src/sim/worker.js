@@ -62,7 +62,11 @@ async function handle(command) {
   for (const id of changed) changes.push([id, world.remaining[id], world.masks.get(id)]);
   changed.clear();
   const snapshot = {
-    ...observe(state, players[0], { full: command.type !== 'step', watch: command.watch }),
+    ...observe(state, players[0], {
+      full: command.type !== 'step',
+      now: command.now,
+      watch: command.watch,
+    }),
     players,
     changes,
     completed: completed.splice(0),
