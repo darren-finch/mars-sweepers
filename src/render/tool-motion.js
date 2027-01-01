@@ -186,7 +186,6 @@ const MOVES = {
     // It is lifted up to be read, and lowered again to walk.
     const read = smooth(0.15, 0.7, s.drawn) * (1 - 0.75 * s.walking);
     s.hand.y = 0.1 * read;
-    s.hand.x = -0.07 * read;
     s.hand.tip = 0.06 * read;
     part('aerial').position.y = -0.066 * (1 - smooth(0.5, 0.95, s.drawn));
     for (let k = 0; k < 6; k++)
@@ -200,7 +199,6 @@ const MOVES = {
     // Lifted to be looked at, like the monitor, with a thumb on each stick.
     const read = smooth(0.15, 0.7, s.drawn) * (1 - 0.75 * s.walking);
     s.hand.y = 0.1 * read;
-    s.hand.x = -0.07 * read;
     s.hand.tip = 0.06 * read;
     part('aerial').position.y = -0.07 * (1 - smooth(0.5, 0.95, s.drawn));
     part('stickL').rotation.set(0.3 * sin(s.time * 1.3) * read, 0.3 * sin(s.time * 0.9) * read, 0);

@@ -8,7 +8,7 @@ import { batchModel, mk, tor, sph, cyl, box, WHITE, RUST, BLUE, GLOW } from './m
 import { hand } from './cast.js';
 import { createDriver } from './driver.js';
 import { axes, Form, stand } from './form.js';
-import { finishCrewTool, SWUNG, toolModel, viewScale } from './hand-tools.js';
+import { finishCrewTool, isScreen, SWUNG, toolModel, viewScale } from './hand-tools.js';
 import { weatherModel } from './look.js';
 import { paintedMaterial } from './kit.js';
 import { robotGeometry } from './robot-art.js';
@@ -245,6 +245,10 @@ export function createEquipment(root, world) {
       const lift = 0.62 + ((calm ? 0.35 : now.raise) - 0.62) * now.work;
       tool.position.set(0.31 * width, -0.27, -0.5);
       reach.set(0.15 * width, 0.12 - 0.62 * lift, 1);
+    } else if (isScreen(id)) {
+      // In both hands, low in the middle.
+      tool.position.set(0, -0.36, -0.62);
+      reach.set(0, 0.05, 1);
     } else {
       tool.position.set(0.25 * width, -0.25, -0.52);
       reach.set(0.16 * width, 0.05 - 0.15 * now.work, 1);

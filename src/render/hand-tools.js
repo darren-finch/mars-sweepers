@@ -225,7 +225,29 @@ function addHands(g, id, z, r) {
       },
     );
   };
-  put(z, 'right', [0.17, -0.42, -0.17], [0.8, 0, 0.6], { r, lean: 0.72 });
+  if (SCREENS[id]) {
+    for (const k of [1, -1]) {
+      const { at, up } = sideOf(id, SCREEN.own, k);
+      const elbow = new T.Vector3(0.2 * k, -0.42, -0.28);
+      // The fingers go round behind, and the back of the hand faces outwards.
+      const across = elbow.clone().addScaledVector(up, -elbow.dot(up)).negate();
+      const back = up.clone().cross(across).multiplyScalar(-k);
+      fist(
+        f,
+        at,
+        up.toArray(),
+        at.map((v, i) => v + elbow.getComponent(i) * big),
+        back.toArray(),
+        {
+          side: k > 0 ? 'right' : 'left',
+          scale: big,
+          exact: true,
+          r: 0.048,
+          lean: 0.5,
+        },
+      );
+    }
+  } else put(z, 'right', [0.17, -0.42, -0.17], [0.8, 0, 0.6], { r, lean: 0.72 });
   // A pole is held from above, with the thumb back towards the player, as anyone sweeps.
   if (z > 2) put(z - 0.62, 'left', [-0.46, -0.49, -0.41], [-0.5, 0, 0.87], { r: 0.028, lean: 0.2, way: -1 });
   // A heavy barrel rests in the palm instead.
@@ -235,15 +257,26 @@ function addHands(g, id, z, r) {
   arms.userData.hand = true;
   g.add(arms);
 }
-// The handheld screens, held by both sides: how far out the gloves go and how far up, in the
-// axes of the screen, which a whole contractor carries a little smaller.
-const SCREENS = { [MONITOR]: [0.245, -0.03], [CONTROLLER]: [0.235, -0.06] };
-const SCREEN = { scale: 0.8, tip: -0.75 };
-function holdScreen(g, screen) {
+// The handheld screens, held by both sides in every view: how far out the gloves go and how
+// far up, in the axes of the screen. A whole contractor carries one a little smaller.
+const SCREENS = { [MONITOR]: [0.262, -0.03], [CONTROLLER]: [0.25, -0.06] };
+const SCREEN = {
+  own: { scale: 1, tip: -0.5, behind: 0.022 },
+  crew: { scale: 0.8, tip: -0.75, behind: 0.008 },
+};
+export const isScreen = id => !!SCREENS[id];
+function holdScreen(g, screen, crew) {
+  const { scale, tip } = crew ? SCREEN.crew : SCREEN.own;
   screen.position.set(0, AXIS, 0);
-  screen.rotation.x = SCREEN.tip;
-  screen.scale.setScalar(SCREEN.scale);
+  screen.rotation.x = tip;
+  screen.scale.setScalar(scale);
   return 0.01;
+}
+// Where the glove on one side closes, and the way its thumb points, in the axes of a Form.
+function sideOf(id, { scale, tip, behind: z }, k) {
+  const [x, y] = SCREENS[id].map(n => n * scale);
+  const up = new T.Vector3(0, -sin(tip), cos(tip));
+  return { at: [k * x, y * up.y + z * up.z, AXIS + y * up.z - z * up.y], up };
 }
 // How a tool of this length is held when the whole contractor can be seen. See HOLDS.
 export const holdOf = (id, long) => {
@@ -302,13 +335,13 @@ function addFists(g, id, z, r, down) {
     g.add(glove);
   };
   if (SCREENS[id]) {
-    const [x, y] = SCREENS[id].map(n => n * SCREEN.scale);
-    const up = new T.Vector3(0, -sin(SCREEN.tip), cos(SCREEN.tip));
     for (const [side, k] of [
       ['R', 1],
       ['L', -1],
-    ])
-      put(side, [k * x, y * up.y, AXIS + y * up.z], 0.03, up.clone());
+    ]) {
+      const { at, up } = sideOf(id, SCREEN.crew, k);
+      put(side, at, 0.033, up);
+    }
     return;
   }
   const along = at => [0, -at, AXIS];
@@ -2167,10 +2200,8 @@ const BUILD = {
     return 0.95;
   },
   // The resource monitor: a slate with its screen turned back toward the contractor.
-  24(g, { h, part, handle, crew }) {
+  24(g, { h, part, crew }) {
     const slate = new T.Group();
-    slate.position.set(0, 0.16, 0.02);
-    slate.rotation.x = -0.32;
     h.add(slate);
     // `up` blocks lie on their backs: x across, y up the screen, z towards the reader.
     const panel = (w, tall, thick, color, x = 0, y = 0, z = 0, light) =>
@@ -2261,18 +2292,11 @@ const BUILD = {
     for (const k of times(5, i => i)) mk(slate, box(0.2, 0.006, 0.005), STEEL, 0, -0.045 + k * 0.014, -0.071);
     for (const x of SIDES)
       for (const y of SIDES) mk(slate, bolt(0.007, 'z'), STEEL, x * 0.17, y * 0.12, -0.026).rotation.y = PI;
-    if (crew) return holdScreen(g, slate);
-    mk(h, block(0.085, 0.09, 0.11), DARK, 0, 0.032, 0.04);
-    mk(h, bolt(0.013, 'x'), STEEL, 0.042, 0.04, 0.04);
-    mk(h, bolt(0.013, 'x'), STEEL, -0.042, 0.04, 0.04).rotation.y = PI;
-    handle(0.2, 0.034, 0.2);
-    return 0.2;
+    return holdScreen(g, slate, crew);
   },
   // The robot controller: a handset with a small map between two thumbsticks.
-  26(g, { h, part, handle, crew }) {
+  26(g, { h, part, crew }) {
     const pad = new T.Group();
-    pad.position.set(0, 0.13, 0.03);
-    pad.rotation.x = -0.55;
     h.add(pad);
     // `up` blocks lie on their backs: x across, y up the screen, z towards the reader.
     const panel = (w, tall, thick, color, x = 0, y = 0, z = 0, light) =>
@@ -2322,12 +2346,7 @@ const BUILD = {
     mk(aerial, ball(0.014), LAMP, 0.11, 0.235, -0.01, AMBER);
     panel(0.2, 0.12, 0.045, DARK, 0, 0.01, -0.04);
     panel(0.08, 0.04, 0.012, YEL, 0.04, 0.03, -0.064);
-    if (crew) return holdScreen(g, pad);
-    mk(h, block(0.085, 0.09, 0.11), DARK, 0, 0.032, 0.04);
-    mk(h, bolt(0.013, 'x'), STEEL, 0.042, 0.04, 0.04);
-    mk(h, bolt(0.013, 'x'), STEEL, -0.042, 0.04, 0.04).rotation.y = PI;
-    handle(0.2, 0.034, 0.2);
-    return 0.2;
+    return holdScreen(g, pad, crew);
   },
   // The strike designator: a folding dish, a feed horn and a covered switch.
   25(g, { h: body, part, turn, rod, handle }) {
