@@ -50,7 +50,11 @@ export function batchModel(group) {
     const normals = [];
     const indices = [];
     // Kit parts share one material and carry their paint on their corners.
-    const painted = parts[0].geometry.hasAttribute('glow') ? { color: [], glow: [] } : {};
+    // Moving skins carry more there, and every part in one material has the same.
+    const painted = {};
+    if (parts[0].geometry.hasAttribute('glow'))
+      for (const key of ['color', 'glow', 'bodyAt', 'limbAt', 'faceAt', 'zoneAt'])
+        if (parts[0].geometry.hasAttribute(key)) painted[key] = [];
     for (const part of parts) {
       const geometry = part.geometry.applyMatrix4(part.matrixWorld);
       const offset = positions.length / 3;
@@ -68,7 +72,8 @@ export function batchModel(group) {
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
     geo.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
-    for (const key in painted) geo.setAttribute(key, new T.Float32BufferAttribute(painted[key], 3));
+    for (const key in painted)
+      geo.setAttribute(key, new T.Float32BufferAttribute(painted[key], key === 'zoneAt' ? 1 : 3));
     geo.setIndex(indices);
     mk(group, geo, parts[0].material).castShadow = parts[0].castShadow;
   }

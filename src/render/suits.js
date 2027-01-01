@@ -5,6 +5,7 @@ import { PAINTS, SUITS } from '../data/achievements.js';
 import { SKINS } from '../data/skins.js';
 import { surface, tone } from './look.js';
 import { polished } from './skins/finish.js';
+import { moveHands, movingHands } from './skins/hands.js';
 
 // An account skin when signed in, or the world's own suit colour.
 export const outfitOf = player => player.skin ?? player.suit ?? 'standard';
@@ -44,13 +45,15 @@ export function dye(part, standard) {
 export const cloth = standard => dye('cloth', standard);
 export const trim = standard => dye('trim', standard);
 
-// Gives the hands on a tool the same shine as the rest of the suit.
+// Gives the hands on a tool the same shine as the rest of the suit, and its moving texture.
+// Call it before the model is batched, and `moveSuit` for every picture.
 export function polishHands(model) {
   model.traverse(part => {
     if (part.userData.hand) polished(part, look.finish);
   });
-  return model;
+  return movingHands(model, look);
 }
+export const moveSuit = (key, time) => moveHands(lookOf(key), time);
 
 /* Landfall's trim. One pair of materials serves the depot and its copy on the globe. */
 

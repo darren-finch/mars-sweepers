@@ -11,6 +11,14 @@
 - With reduced motion, everyone keeps still poses.
 - Tested: all 478 unit tests, two of them new and about crouching, the co-op check, and photo checks of the hands, skins, menus, close-ups and every grip. The owner approved the film. Posing one person takes about 0.01 ms a frame, or 0.08 ms with a hose. Not yet played in the Windows app.
 
+## 31 December 2026: Moving skins move in first person
+
+- Your own sleeves and cuffs now move when you wear a moving skin, with every tool and while carrying goods. They use the same clock as the view from outside, so both show the same picture.
+- The Firehose coat’s cuff lights are there in first person too.
+- The Small warden, Medium warden and Belt planet only move on the legs, chest and hat, so their arms stay still, as they do from outside.
+- With reduced motion, the sleeves hold still.
+- Tested: all 476 unit tests, one of them new, the co-op check, and pictures in Chrome of eight moving skins at three moments, and of the larger tools and carried goods in one skin. `npm run skins` now takes these pictures. Not yet played in the Windows app.
+
 ## 31 December 2026: Opens in full screen
 
 - The Windows app opens in full screen. Turn it off under Settings, Display, and the app remembers.

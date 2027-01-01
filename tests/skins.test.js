@@ -5,11 +5,12 @@ import { createHash } from 'node:crypto';
 import { Group, Vector3 } from 'three';
 import { SUITS } from '../src/data/achievements.js';
 import { PLAIN, SKINS } from '../src/data/skins.js';
-import { contractorFigure } from '../src/render/cast.js';
+import { contractorFigure, grip } from '../src/render/cast.js';
 import { LOOP } from '../src/render/skins/motion.js';
 import { aboveHelmet } from '../src/render/skins/shapes.js';
 import { TEXTURES } from '../src/render/skins/textures.js';
-import { dye, outfitOf, wearing } from '../src/render/suits.js';
+import { Form, stand } from '../src/render/form.js';
+import { dye, outfitOf, polishHands, wearing } from '../src/render/suits.js';
 
 const KEYS = Object.keys(SKINS);
 const NAME_TAG = 2.12; // Metres. The bottom of the name above a contractor's head.
@@ -234,4 +235,45 @@ test('an account skin comes before the colour of the world', () => {
 test('the visor stays glass whatever the suit is made of', () => {
   const glass = key => meshes(dressed(key)).filter(({ material }) => !material.vertexColors).length;
   for (const key of ['frostbite', 'poleParka', 'rideHomeGold']) assert.equal(glass(key), 1, key);
+});
+
+// The hands on a tool in first person: one of them, or both on the same pole.
+function handsOn(key, both) {
+  const model = wearing(key, () => {
+    const f = new Form();
+    const put = (at, side, elbow, back) => grip(f, at, [0, 1, 0], elbow, back, { side, exact: true });
+    put([0, -2.2, 0.05], 'right', [0.17, -2.6, -0.12], [0.8, 0, 0.6]);
+    if (both) put([0, -1.6, 0.05], 'left', [-0.46, -2.1, -0.36], [-0.5, 0, 0.87]);
+    const arms = stand(f);
+    arms.userData.hand = true;
+    return polishHands(new Group().add(arms));
+  });
+  return meshes(model).filter(({ geometry }) => geometry.hasAttribute('zoneAt'));
+}
+
+test('moving skins also move on the hands in first person', () => {
+  // These move on the legs, the chest or the hat, which are out of sight.
+  const still = ['smallWarden', 'mediumWarden', 'beltPlanet'];
+  for (const key of KEYS) {
+    const { texture } = SKINS[key].look;
+    for (const both of [false, true]) {
+      const found = handsOn(key, both);
+      assert.equal(found.length > 0, !!texture && !still.includes(key), key);
+      for (const { geometry, material } of found) {
+        const { position, limbAt, bodyAt, faceAt, zoneAt } = geometry.attributes;
+        for (const { count, array } of [limbAt, bodyAt, faceAt, zoneAt]) {
+          assert.equal(count, position.count);
+          assert.ok(array.every(Number.isFinite), `${key} has a broken corner`);
+        }
+        assert.ok(zoneAt.array.some(Boolean), `${key} has no moving part`);
+        // Every moving corner is on a sleeve, around an arm that hangs straight down.
+        for (let i = 0; i < zoneAt.count; i++) {
+          if (!zoneAt.getX(i)) continue;
+          assert.ok(Math.hypot(limbAt.getX(i), limbAt.getZ(i)) < 0.11, `${key} has a sleeve off its arm`);
+          assert.ok(limbAt.getY(i) > -0.25 && limbAt.getY(i) < 0.6, `${key} has a sleeve too far along`);
+        }
+        assert.notEqual(material, meshes(dressed(key))[0].material, 'hands need their own shader');
+      }
+    }
+  }
 });

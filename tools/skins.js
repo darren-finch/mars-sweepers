@@ -263,24 +263,29 @@ const inWorld = await page.evaluate(async only => {
     for (let k = 0; k < 2; k++) view.draw(state, false, { sweep: false });
   };
 
-  const worn = only ?? [
-    'companyWhite',
-    'rideHomeGold',
-    'mothersHelper',
-    'nightShift',
-    'poleParka',
-    'superSenior',
-    'stormSlicker',
-    'developer',
+  // Skins with a moving texture get a row of their own, at three moments.
+  const still = (only ?? ['companyWhite', 'mothersHelper', 'nightShift']).filter(
+    key => !SKINS[key].look.texture,
+  );
+  const moving = (only ?? Object.keys(SKINS)).filter(key => SKINS[key].look.texture);
+  const shots = [
+    ...still.map(key => ({ key, after: 0 })),
+    ...Array.from({ length: (3 - (still.length % 3)) % 3 }, () => null),
+    ...moving.flatMap(key => [0, 1.3, 3.1].map(after => ({ key, after }))),
   ];
-  const hands = sheetOf(worn.length + 1, 3);
-  worn.forEach((key, i) => {
-    const tool = i % 2 ? 2 : 0;
+  const hands = sheetOf(shots.length + 1, 3);
+  const now = state.colony.time;
+  shots.forEach((shot, i) => {
+    if (!shot) return hands.add('');
+    const { key, after } = shot;
+    const tool = Math.floor(i / 3) % 2 ? 2 : 0;
     Object.assign(player, { skin: key, tool, pitch: -0.2, slot: 0, hotbar: [{ tool }] });
     state.kit = { ...TOOLS[tool], width: TOOLS[tool].width ?? 0 };
+    state.colony.time = now + after;
     draw();
-    hands.add(SKINS[key].name);
+    hands.add(`${SKINS[key].name}${after ? `, ${after} s later` : ''}`);
   });
+  state.colony.time = now;
   delete player.skin;
   player.suit = 'hazard';
   draw();

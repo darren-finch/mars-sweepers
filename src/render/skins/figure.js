@@ -6,13 +6,11 @@ import { ClothForm } from './cloth.js';
 import { CLOTHES } from './clothes.js';
 import { polished } from './finish.js';
 import { HATS } from './hats.js';
-import { Motion } from './motion.js';
+import { Motion, STILL } from './motion.js';
 import { MOVING } from './moving.js';
 import { textured } from './textures.js';
 
 const PARTS = { ...HATS, ...CLOTHES, ...MOVING };
-// Seconds into the loop. Pictures, and players who asked for less motion, see this moment.
-const STILL = 1.2;
 // How far each joint is above the ground, for colours that run up the whole suit.
 const HEIGHT = {
   hips: 0.86,

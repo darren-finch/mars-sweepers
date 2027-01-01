@@ -22,7 +22,7 @@ import { cam, halo, present, scene, sun, display } from './renderer.js';
 import { createPlanet } from './planet-lod.js';
 import { globePins } from './globe.js';
 import { createScenery } from './scenery.js';
-import { outfitOf, paintDepot } from './suits.js';
+import { moveSuit, outfitOf, paintDepot } from './suits.js';
 import { createParcels } from './parcels.js';
 import { createOrbitScenery } from './orbit-scenery.js';
 import { createFactory } from './factory.js';
@@ -522,6 +522,7 @@ export function createView(world) {
     planet.scan(lines);
     planet.update(observer.p, orbit, regions);
     pins.update(orbit && !title ? state : null, eye, regions);
+    if (!calm) moveSuit(suit, state.colony.time);
     // Hands first: both the brushes and everything else are held by them.
     handling.update(player, {
       up: up.fromArray(player.p),

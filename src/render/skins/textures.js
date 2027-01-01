@@ -7,10 +7,11 @@
 // It changes diffuseColor, and adds light of its own to `extra`.
 //
 // `zones` says where: the body parts, the paints to cover, and the number of the drawing.
+// `lights` is the paint of lamps round the cuffs in first person, which are drawing 5.
 import * as T from 'three';
 import { tone } from '../look.js';
 import { finished } from './finish.js';
-import { LOOP } from './motion.js';
+import { LOOP, STILL } from './motion.js';
 
 const { abs } = Math;
 const GOLD = 0xf0a83a;
@@ -122,6 +123,7 @@ export const TEXTURES = {
       [['torso'], [0xe6d6a4, 0xd8c48a], 2],
       [SUIT, [0xe8e04a], 3],
     ],
+    lights: 0x3fa4ff,
     draw: `
       if (is(2.)) {
         float along = (.235 - turnOf(limb)) / .44;
@@ -133,6 +135,10 @@ export const TEXTURES = {
       if (is(3.)) {
         float beam = body.y + body.x * .5 - (fract(p * 2.) * 3.2 - .6);
         extra += (1. - smoothstep(0., .16, abs(beam))) * vec3(1.5, 1.45, .7);
+      }
+      if (is(5.)) {
+        float lamp = floor(turnOf(limb) * 8. + .5) / 8.;
+        extra += ${c(0x3fa4ff)} * 1.9 * (.14 + .86 * max(0., 1. - fract(p * 3. - lamp) * 2.4));
       }`,
   },
 
@@ -352,11 +358,35 @@ export const TEXTURES = {
 
 const made = new Map();
 
-// One material for everybody who wears the skin, because they all share one clock.
-function materialFor(name, finish) {
-  const key = `${name}:${finish}`;
+// Which drawing a corner belongs to, by the paint it has.
+export function paintAt(color, i, zones) {
+  const [r, g, b] = [color.getX(i), color.getY(i), color.getZ(i)];
+  const same = paint => abs(r - paint.r) + abs(g - paint.g) + abs(b - paint.b) < 0.004;
+  return zones.find(({ paints }) => paints.some(same))?.zone ?? 0;
+}
+const zonesOf = name =>
+  TEXTURES[name].zones.map(([joints, paints, zone]) => ({
+    joints,
+    zone,
+    paints: paints.map(hex => new T.Color(tone(hex))),
+  }));
+
+// One clock for everybody who wears the skin, so that they all show the same picture.
+const clocks = new Map();
+function clockOf(name) {
+  if (!clocks.has(name)) clocks.set(name, { value: STILL / LOOP });
+  return clocks.get(name);
+}
+export function setClock(name, time) {
+  clockOf(name).value = (time / LOOP) % 1;
+}
+
+// One material for everybody who wears the skin. Hands on a tool lie at any angle, so they
+// bring the way their sleeve would face on a contractor who stands still.
+function materialFor(name, finish, onTool = false) {
+  const key = `${name}:${finish}:${onTool}`;
   if (made.has(key)) return made.get(key);
-  const clock = { value: 0 };
+  const clock = clockOf(name);
   const material = finished(finish);
   const plain = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
@@ -376,6 +406,10 @@ function materialFor(name, finish) {
       )
       // Wear stays where it is on a loose part, instead of sliding over it.
       .replace('made=position;', 'made=limbAt;');
+    if (onTool)
+      shader.vertexShader = shader.vertexShader
+        .replace('void main() {', 'attribute vec3 faceAt;\nvoid main() {')
+        .replace('face=normal;', 'face=faceAt;');
     shader.fragmentShader = shader.fragmentShader
       .replace('void main() {', `${TOOLS}\nvoid main() {\nvec3 extra = vec3(0.);`)
       .replace('vec3 side=pow(', `${TEXTURES[name].draw}\nvec3 side=pow(`)
@@ -384,20 +418,26 @@ function materialFor(name, finish) {
         'totalEmissiveRadiance += extra;\n#include <lights_physical_fragment>',
       );
   };
-  material.customProgramCacheKey = () => `skin-${name}`;
-  made.set(key, { material, clock });
-  return made.get(key);
+  material.customProgramCacheKey = () => `skin-${name}-${onTool}`;
+  made.set(key, material);
+  return material;
+}
+
+/* For the hands in first person. See hands.js. */
+
+export const handPaint = (name, finish) => materialFor(name, finish, true);
+export function handZones(name) {
+  const zones = zonesOf(name).filter(({ joints }) => joints.includes('foreArm'));
+  const { lights } = TEXTURES[name];
+  if (lights) zones.push({ zone: 5, paints: [new T.Color(tone(lights))] });
+  return zones;
 }
 
 // Puts a moving texture on a finished figure that still stands straight. `covers` says
 // whether a joint takes part. Returns a function that sets the time.
 export function textured(figure, name, finish, covers = () => true) {
-  const { material, clock } = materialFor(name, finish);
-  const zones = TEXTURES[name].zones.map(([joints, paints, zone]) => ({
-    joints,
-    zone,
-    paints: paints.map(hex => new T.Color(tone(hex))),
-  }));
+  const material = materialFor(name, finish);
+  const zones = zonesOf(name);
   figure.updateMatrixWorld(true);
   const joints = new Map(Object.entries(figure.joints).map(([key, joint]) => [joint, key]));
   const inverse = new T.Matrix4();
@@ -417,16 +457,12 @@ export function textured(figure, name, finish, covers = () => true) {
         .applyMatrix4(mesh.matrixWorld)
         .toArray(body, i * 3);
       at.applyMatrix4(inverse).toArray(limb, i * 3);
-      const [r, g, b] = [color.getX(i), color.getY(i), color.getZ(i)];
-      const same = paint => abs(r - paint.r) + abs(g - paint.g) + abs(b - paint.b) < 0.004;
-      drawn[i] = here.find(({ paints }) => paints.some(same))?.zone ?? 0;
+      drawn[i] = paintAt(color, i, here);
     }
     mesh.geometry.setAttribute('bodyAt', new T.BufferAttribute(body, 3));
     mesh.geometry.setAttribute('limbAt', new T.BufferAttribute(limb, 3));
     mesh.geometry.setAttribute('zoneAt', new T.BufferAttribute(drawn, 1));
     mesh.material = material;
   });
-  return time => {
-    clock.value = (time / LOOP) % 1;
-  };
+  return time => setClock(name, time);
 }

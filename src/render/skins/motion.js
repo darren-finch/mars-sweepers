@@ -13,6 +13,8 @@ const part = value => value - Math.floor(value);
 
 // Every skin repeats after this many seconds.
 export const LOOP = 6;
+// Seconds into the loop. Pictures, and players who asked for less motion, see this moment.
+export const STILL = 1.2;
 
 // How bright lamp `i` of `n` is, from 0 to 1.
 const BEATS = {

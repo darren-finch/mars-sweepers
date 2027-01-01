@@ -134,6 +134,7 @@ export function hand(
   const arm = back.length();
   back.normalize();
   // Moving skins measure a sleeve from here. See skins/hands.js.
+  if (wear === 'suit') (g.object.userData.arms ??= []).push({ matrix: whole, back: back.clone(), side });
   let f = g;
   if (bends) {
     const part = g.joint(g.matrix.clone());
