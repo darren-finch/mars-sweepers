@@ -3,6 +3,7 @@ import { ACTIONS, SETTINGS } from '../data/interface.js';
 import { createGuide } from './guide.js';
 import { canFullscreen, setFullscreen } from './fullscreen.js';
 import { bind, change, keyName, onSettings, restore, settings } from './settings.js';
+import { songCredits } from './song-credits.js';
 
 const get = id => document.getElementById(id);
 const GUIDE = 'Guide';
@@ -115,6 +116,7 @@ export function createTitleSettings() {
         onclick: () => restore(name),
       }),
     );
+    if (name === 'Sound') body.append(...songCredits());
     refresh();
   }
 

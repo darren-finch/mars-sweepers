@@ -32,9 +32,13 @@ export async function prepareDesktop(out = DIST, env = loadEnv()) {
   await cp(path.join(ROOT, 'src'), path.join(out, 'src'), { recursive: true });
   // The raw recordings stay behind. The game plays the small copies in media/voice/.
   const workshop = path.join(ROOT, 'media', 'dialogue');
+  // So do the whole songs, which are only there to be cut. See emote-songs.js.
+  const whole = path.join(ROOT, 'media', 'music', 'emotes');
   await cp(path.join(ROOT, 'media'), path.join(out, 'media'), {
     recursive: true,
-    filter: file => path.resolve(file) !== workshop,
+    filter: file =>
+      path.resolve(file) !== workshop &&
+      !(path.dirname(path.resolve(file)) === whole && file.endsWith('.mp3')),
   });
   await copyFile(THREE, path.join(out, 'vendor', 'three.module.js'));
   await cp(FONT_DIR, path.join(out, 'vendor', 'fonts'), { recursive: true });

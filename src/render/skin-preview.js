@@ -39,7 +39,7 @@ function openStudio(options = { preserveDrawingBuffer: true }) {
   const camera = new T.PerspectiveCamera(25, WIDE / TALL, 0.5, 20);
   camera.position.set(-1.9, 1.75, 4.75);
   camera.lookAt(0, 1.06, 0);
-  return { canvas, renderer, scene, camera, key };
+  return { canvas, renderer, scene, camera };
 }
 
 function pack({ scene, renderer }) {
@@ -51,8 +51,21 @@ function closeStudio() {
   if (studio) pack(studio);
   studio = null;
 }
-// Cooler light on a secret, so that its grey suit looks grey.
-const tint = hidden => (hidden ? 0xc4d6ff : 0xffead0);
+// A mystery is one flat grey shape: what sticks out can be seen, and nothing else about it.
+const SHADOW = new T.MeshBasicMaterial({ color: 0x8a7f80 });
+function silhouette(figure) {
+  figure.traverse(part => {
+    if (!part.material) return;
+    // Light has no outline.
+    if (part.material.blending === T.AdditiveBlending) part.visible = false;
+    part.material = SHADOW;
+  });
+  return figure;
+}
+const dressed = (key, hidden) => {
+  const figure = wearing(key, () => contractorFigure());
+  return hidden ? silhouette(figure) : figure;
+};
 const discard = figure => figure.traverse(part => part.geometry?.dispose());
 
 // Arms a little away from the sides, so that sleeves and pockets can be seen.
@@ -70,8 +83,7 @@ export function stance({ joints }) {
 async function photograph({ key, hidden }) {
   studio ??= openStudio();
   const { canvas, renderer, scene, camera } = studio;
-  studio.key.color.set(tint(hidden));
-  const figure = wearing(key, () => contractorFigure({ secret: hidden }));
+  const figure = dressed(key, hidden);
   stance(figure);
   scene.add(figure);
   try {
@@ -107,7 +119,7 @@ async function work() {
 
 // A picture of the whole contractor in a skin, 240 by 320 with a clear background. Null
 // until it has been taken, and `onSkinPictures` says when that is. `hidden` shows a
-// mystery in grey, with only a hint of colour.
+// mystery as a flat grey shape.
 export function skinPicture(key, { hidden = false } = {}) {
   const name = nameOf(key, hidden);
   if (!pictures.has(name)) {
@@ -234,8 +246,7 @@ export function createSkinStage() {
       if (shown === nameOf(key, hidden)) return this.play(play);
       clear();
       shown = nameOf(key, hidden);
-      set.key.color.set(tint(hidden));
-      figure = wearing(key, () => contractorFigure({ secret: hidden }));
+      figure = dressed(key, hidden);
       stance(figure);
       // A secret keeps still, so that it gives nothing else away.
       if (!hidden)

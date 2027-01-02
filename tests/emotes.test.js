@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { createProfiles } from '../server/profiles.js';
 import {
@@ -22,10 +23,12 @@ import {
   lengthOf,
   momentOf,
   soundsBetween,
+  TEMPO,
   WHEEL_SLOTS,
 } from '../src/data/emotes.js';
 import { LANDING } from '../src/data/landing.js';
 import { DEVELOPER, SKINS } from '../src/data/skins.js';
+import { LICENCES, SONG_CREDITS } from '../src/data/song-credits.js';
 import { snapshotState } from '../src/save/pack.js';
 import { act, begin, predict } from '../src/sim/commands.js';
 import { canJoin } from '../src/sim/emotes.js';
@@ -94,6 +97,29 @@ test('a loop comes back to where it began, and every sound is heard once each ti
     heard += soundsBetween(emote, t, t + 1 / 50).filter(([name]) => name === 'pat').length;
   assert.equal(heard, sounds.length * 4);
   for (const key of EMOTE_KEYS) assert.ok(soundsBetween({ key, with: 2 }, -1, 12).length, `${key} is silent`);
+});
+
+test('every dance has its own song, cut to whole bars of its tempo, with its maker named', async () => {
+  const folder = new URL('../media/music/emotes/', import.meta.url);
+  const songs = JSON.parse(await readFile(new URL('songs.json', folder)));
+  const shipped = (await readdir(folder))
+    .filter(name => name.endsWith('.ogg'))
+    .map(name => name.slice(0, -4));
+  assert.deepEqual(shipped.toSorted(), Object.keys(songs).toSorted());
+  assert.deepEqual(Object.keys(songs).toSorted(), Object.keys(SONG_CREDITS).toSorted());
+  const dances = EMOTE_KEYS.filter(key => EMOTES[key].music);
+  assert.deepEqual(dances.toSorted(), Object.keys(TEMPO).toSorted());
+  assert.equal(new Set(dances.map(key => EMOTES[key].music.name)).size, dances.length);
+  for (const key of dances) {
+    const { music, long, loop } = EMOTES[key];
+    const whole = (seconds, what) => {
+      const count = (seconds * TEMPO[key]) / 60;
+      assert.ok(Math.abs(count - Math.round(count)) < 0.01, `${key}: ${what} is ${count} beats`);
+    };
+    whole(songs[music.name].loop, 'the song');
+    if (loop) whole(long, 'the dance');
+  }
+  for (const [, , licence] of Object.values(SONG_CREDITS)) assert.ok(LICENCES[licence]);
 });
 
 /* Playing one */

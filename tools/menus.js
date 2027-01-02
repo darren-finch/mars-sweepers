@@ -86,8 +86,13 @@ try {
   await shoot('title-profile', 4500);
   await page.click('[data-look="4"]');
   await shoot('title-profile-locked', 1500);
+  // A mystery: its outline, and what earns it.
+  await page.click('[data-hidden]:not(img), .skin.secret button.figure');
+  await shoot('title-profile-mystery', 1500);
   await page.click('#profile-emotes');
   await shoot('title-profile-emotes', 1700);
+  await page.evaluate(() => document.querySelector('.emote.secret')?.scrollIntoView({ block: 'center' }));
+  await shoot('title-profile-emotes-mystery');
   await page.keyboard.press('Escape');
   await page.click('#bNew');
   await shoot('title-new');

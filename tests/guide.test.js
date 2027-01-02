@@ -175,6 +175,14 @@ test('a secret keeps its name, its rule and its prizes until its clue is earned'
     assert.ok(!words.includes(SKINS[key].name), key);
   for (const { key } of view.emotes.filter(emote => emote.hidden))
     assert.ok(!words.includes(EMOTES[key].name), key);
+  // A mystery is never named before it is earned, even beside its achievement.
+  for (const { key, earned } of view.skins)
+    if (SKINS[key].mystery && !earned) {
+      assert.ok(!words.includes(`"${SKINS[key].name}"`), key);
+      assert.ok(!words.includes(`Skin: ${SKINS[key].name}"`), key);
+    }
+  for (const { key, earned } of view.emotes)
+    if (EMOTES[key].mystery && !earned) assert.ok(!words.includes(EMOTES[key].name), key);
 });
 
 test('a skin or an emote is named only along with the achievement that opens it', () => {

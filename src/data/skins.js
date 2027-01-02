@@ -12,7 +12,7 @@
 //   extras    parts from render/skins/hats.js, clothes.js and moving.js, with their options
 //   chest     false takes the blue control box off the chest
 //   crown     false takes the lamp off the top of the helmet
-//   shows     the one small part a mystery skin gives away while it is still a secret
+//   mystery   the locker only shows its outline until it is earned
 const skin = (name, kind, key, more = {}) => ({ name, unlock: { kind, key }, ...more });
 const account = (name, key, more) => skin(name, 'account', key, more);
 const world = (name, key, more) => skin(name, 'world', key, more);
@@ -309,7 +309,6 @@ export const SKINS = {
       finish: 'gloss',
       texture: 'toothpaste',
       extras: ['bristleCrest', 'towel'],
-      shows: { joints: ['foreArmR'] },
     },
   }),
   stormSlicker: account('Storm slicker', 'fiveWeathers', {
@@ -334,7 +333,6 @@ export const SKINS = {
         ['coat', { color: 0xffc41e, hem: 0x24425f }],
         ['toggles', { color: 0x24425f }],
       ],
-      shows: { paints: ['boots'] },
     },
   }),
   poleParka: world('Pole parka', 'poles', {
@@ -397,7 +395,6 @@ export const SKINS = {
       glove: 0xffd9b0,
       texture: 'day',
       extras: ['halo', 'moonlet'],
-      shows: { extras: ['moonlet'] },
     },
   }),
   firehoseCoat: account('Firehose coat', 'stormHose', {
@@ -425,10 +422,10 @@ export const SKINS = {
         'pressure',
         'sprayTrim',
       ],
-      shows: { extras: ['nozzle'] },
     },
   }),
   diaryClerk: account('Diary clerk', 'fullStoryAccount', {
+    mystery: true,
     about: 'Has read all of it, filed all of it, and would like a sit down.',
     look: {
       cloth: 0x9b6f42,
@@ -462,6 +459,7 @@ export const SKINS = {
     },
   }),
   smallWarden: account('Small warden', 'spotlessSmall', {
+    mystery: true,
     animated: true,
     about: 'A small planet, a small hat, and a very small amount of authority.',
     look: {
@@ -474,6 +472,7 @@ export const SKINS = {
     },
   }),
   mediumWarden: account('Medium warden', 'spotlessMedium', {
+    mystery: true,
     animated: true,
     about: 'More planet, more hat, and a sash to keep them both together.',
     look: {
@@ -496,6 +495,7 @@ export const SKINS = {
     },
   }),
   largeLegend: account('Large legend', 'spotlessLarge', {
+    mystery: true,
     animated: true,
     about: 'The hat is so large that the planet has started orbiting it.',
     look: {
@@ -538,10 +538,10 @@ export const SKINS = {
       helmet: 0xc4683c,
       texture: 'planet',
       extras: ['iceCap', 'planetBelt', 'beltLights', 'orbiter', 'cargoStrap'],
-      shows: { extras: ['beltLights'] },
     },
   }),
   superSenior: account('Super Senior', 'threePostings', {
+    mystery: true,
     animated: true,
     about: 'Three promotions, one tie, and exactly the same broom.',
     look: {

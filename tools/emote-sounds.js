@@ -3,9 +3,11 @@
 //
 // A sound is a list of takes, used in turn so that no two in a row are the same. A take is a
 // list of parts: [part of the file name, from, how long, loudness, speed, when, lowest Hz,
-// fade in]. Each part is brought to the same height before its loudness is applied.
+// fade in, highest Hz]. Each part is brought to the same height before its loudness is applied.
 //
 // There is no sound of sleeves or cloth moving: it was tried, and it only sounded like hiss.
+import { DUST } from './dust-sounds.js';
+
 const five = take => [0, 1, 2, 3, 4].map(take);
 const PAT = 'FOLYClth_SinglePats04';
 const [BASKET, SWEEP] = ['WashingBasket_Pats&Movement', 'Broom Sweeping Up Snacks'];
@@ -25,34 +27,19 @@ export const EMOTE_SOUNDS = {
   // A glove closing on itself.
   fist: [[[PAT, 0.095, 0.2, 0.45, 1.6, 0]]],
 
-  // Boots: fine dust on top, something firm under it. The stamps are on ice.
-  step: five(n => [
-    [`footstep_snow_00${n}`, 0, 0.35, 0.7, 0.86, 0, 90],
-    [`footstep_concrete_00${n}`, 0, 0.1, 0.35, 0.8, 0],
-  ]),
+  // Boots on dust, which the world uses as well. The stamps are on ice.
+  step: DUST.step,
   stamp: five(n => [
     [`footstep_snow_00${n}`, 0, 0.35, 0.6, 1.15, 0, 200],
     [`footstep_concrete_00${n}`, 0, 0.1, 0.5, 0.95, 0],
   ]),
-  land: [0, 1, 2].map(n => [
-    [`impactSoft_heavy_00${n}`, 0, 0.35, 0.5, 0.8, 0],
-    [`footstep_snow_00${n}`, 0, 0.35, 0.8, 0.7, 0],
-    [`footstep_concrete_00${n + 1}`, 0, 0.1, 0.4, 0.7, 0.03],
-  ]),
-  palms: [
-    [
-      [PAT, 0.095, 0.25, 0.7, 0.9, 0],
-      ['footstep_snow_002', 0, 0.35, 0.5, 0.8, 0.01],
-    ],
-  ],
-  glide: [0, 1].map(n => [
-    [SWEEP, n ? 3.8 : 0.5, 0.45, 0.3, 0.9, 0],
-    [`footstep_snow_00${n}`, 0, 0.3, 0.4, 0.8, 0],
-  ]),
+  land: DUST.land,
+  palms: [[[PAT, 0.095, 0.25, 0.7, 0.9, 0], ...DUST.press]],
+  glide: [0, 1].map(n => [[SWEEP, n ? 3.8 : 0.5, 0.45, 0.3, 0.9, 0], DUST.drag(n)]),
   grit: [
     [
       ['footstep_grass_001', 0, 0.3, 0.3, 1.4, 0, 500],
-      ['footstep_snow_003', 0, 0.3, 0.2, 1.5, 0.05, 500],
+      ['footstep_grass_003', 0, 0.3, 0.2, 1.6, 0.05, 500],
     ],
   ],
 
@@ -106,6 +93,22 @@ export const EMOTE_SOUNDS = {
     [
       ['ScratchCard_SurfaceWipe_04', 0.02, 0.14, 0.4, 1, 0],
       ['ScratchCard_SurfaceWipe_04', 0.36, 0.13, 0.6, 1, 0.1],
+    ],
+  ],
+  // A tick leaves the form: a struck bell, raised in steps by the emote.
+  chime: [
+    [
+      ['impactBell_heavy_001', 0, 1.1, 0.5, 2, 0, 300],
+      ['Ting Coins', 0, 0.5, 0.2, 1, 0, 800],
+    ],
+  ],
+  // The work is recognised: a low hit, bells, and light that goes on shining.
+  glory: [
+    [
+      ['impactSoft_heavy_001', 0, 0.35, 0.7, 0.6, 0, 30],
+      ['DSGNStngr_Power Up Bright Positive', 0, 3, 0.6, 1, 0, 80],
+      ['impactBell_heavy_000', 0, 1.2, 0.35, 1.5, 0.02, 200],
+      ['MAGShim_Shimmer Loop Small Bell', 1, 2.6, 0.2, 1, 0.2, 400, 0.4],
     ],
   ],
   paper: [[['A4 Printing Paper', 0.05, 1.1, 0.5, 1, 0]], [['Newspaper Static', 1.05, 0.6, 0.4, 1.1, 0]]],

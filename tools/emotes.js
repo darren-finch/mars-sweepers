@@ -6,7 +6,7 @@
 //   npm run emotes -- --side=1.2      seen from further round, in radians
 //   npm run emotes -- --check         only looks, and takes no pictures
 //   npm run emotes -- --film          makes a silent film instead, from the front and the side.
-//                                     Needs ffmpeg
+//                                     Needs ffmpeg. For one with sound: npm run emote-video
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -27,6 +27,9 @@ const { values: options } = parseArgs({
     times: { type: 'string', default: '' },
     check: { type: 'boolean', default: false },
     film: { type: 'boolean', default: false },
+    // For emote-video.js, which films in parts: how many came before, and how many there are.
+    before: { type: 'string', default: '0' },
+    of: { type: 'string', default: '' },
   },
 });
 const out = fileURLToPath(new URL('./autopilot/out/emotes/', import.meta.url));
@@ -291,11 +294,12 @@ await page.evaluate(async asked => {
 }, asked);
 
 const keys = await page.evaluate(() => window.emoteKeys);
-for (const key of keys) {
-  const found = await page.evaluate(key => window.emoteCheck(key), key);
-  const notes = Object.entries(found).map(([what, { amount, t }]) => `${what} ${amount} at ${t} s`);
-  console.log(`${key.padEnd(13)}${notes.join(', ') || 'clear'}`);
-}
+if (!options.of)
+  for (const key of keys) {
+    const found = await page.evaluate(key => window.emoteCheck(key), key);
+    const notes = Object.entries(found).map(([what, { amount, t }]) => `${what} ${amount} at ${t} s`);
+    console.log(`${key.padEnd(13)}${notes.join(', ') || 'clear'}`);
+  }
 if (options.film) {
   const file = path.join(out, `${options.out}.mp4`);
   const input = '-y -loglevel error -f image2pipe -framerate 30 -c:v mjpeg -i -'.split(' ');
@@ -306,7 +310,7 @@ if (options.film) {
     for (let over = false; !over; ) {
       const part = await page.evaluate(
         ([key, n, count]) => window.emoteFilm(key, n, count),
-        [key, n + 1, keys.length],
+        [key, n + 1 + Number(options.before), Number(options.of) || keys.length],
       );
       over = part.over;
       for (const picture of part.pictures)

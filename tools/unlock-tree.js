@@ -382,12 +382,12 @@ const skinRows = Object.entries(SKINS).map(([id, { name, unlock, mystery }]) => 
     : [`${esc(name)}${mystery ? ' <em>secret</em>' : ''}`, ...source(unlock.kind, unlock.key)];
 });
 const emoteRows = EMOTE_GROUPS.flatMap(([, keys]) => keys).map(key => {
-  const { name, unlock, secret } = EMOTES[key];
+  const { name, unlock, secret, mystery } = EMOTES[key];
   shown.add(`emote ${key}`);
   if (FREE_EMOTES.includes(key)) return [esc(name), 'Everyone has it', ''];
   const from = unlock.map(([kind, deed]) => source(kind, deed));
   return [
-    `${esc(name)}${secret ? ' <em>secret</em>' : ''}`,
+    `${esc(name)}${secret || mystery ? ' <em>secret</em>' : ''}`,
     from.map(([deed]) => deed).join('<br>'),
     from.map(([, text]) => text).join('<br>'),
   ];

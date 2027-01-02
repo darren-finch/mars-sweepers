@@ -8,6 +8,8 @@ import { LANDING } from '../data/landing.js';
 import { walkingHeight } from '../world/surface.js';
 import { hand } from './cast.js';
 import { clamp, ease, mix, MOVES, REST } from './emote-moves.js';
+import { createFinale } from './emote-finale.js';
+import { HELD, HOLDING } from './emote-holds.js';
 import { blowDust, flySlips, makeDust, makeProp, makeSlips, placeProp } from './emote-props.js';
 import { axes, Form } from './form.js';
 import { polishHands, wearing } from './suits.js';
@@ -32,6 +34,7 @@ const SHAPES = {
   fist: { curl: [78, 85, 55] },
   grip: { curl: [58, 72, 48], thumb: [0.03, 0.05, -0.055] },
   thumb: { curl: [78, 85, 55], thumb: [0.108, 0.004, -0.012] },
+  ...HOLDING,
 };
 const SIDES = ['L', 'R'];
 const DOWN = v3(0, -1, 0);
@@ -226,9 +229,9 @@ export function beginEmote(member, { emote }) {
   remember(member);
   return true;
 }
-function hideProps({ emoteKit: { props, stage, dust, slips } }) {
+function hideProps({ emoteKit: { props, stage, dust, slips, finale } }) {
   for (const prop of props.values()) prop.visible = false;
-  for (const mesh of [dust, slips]) if (mesh) mesh.visible = false;
+  for (const mesh of [dust, slips, finale?.object]) if (mesh) mesh.visible = false;
   stage.visible = true;
 }
 function endEmote(member) {
@@ -283,9 +286,10 @@ function props(member, key, pose, out) {
     if (!where) continue;
     if (!kit.props.has(name)) kit.props.set(name, makeProp(name));
     const prop = kit.props.get(name);
-    const home = where.chest ? figure.joints.torso : kit.stage;
+    const hand = where === 'held' && kit.hands[HELD[name].side].wrist;
+    const home = hand || (where.chest ? figure.joints.torso : kit.stage);
     if (prop.parent !== home) home.add(prop);
-    placeProp(prop, where, out);
+    placeProp(prop, name, where, out);
   }
 }
 function scatter({ emoteKit: kit }, key, t, went) {
@@ -295,8 +299,19 @@ function scatter({ emoteKit: kit }, key, t, went) {
     blowDust(kit.dust, move, t);
   }
   if (move.slips) {
-    if (!kit.slips) kit.floor.add((kit.slips = makeSlips()));
-    flySlips(kit.slips, move.slips, t, EMOTES[key].long, Math.floor(went / EMOTES[key].long));
+    const { slips } = move;
+    // Two emotes throw paper, and each kind has a shape of its own.
+    if (kit.slips?.userData.kind !== slips) {
+      if (kit.slips) kit.slips.visible = false;
+      kit.papers ??= {};
+      if (!kit.papers[slips]) kit.floor.add((kit.papers[slips] = makeSlips(slips)));
+      kit.slips = kit.papers[slips];
+    }
+    flySlips(kit.slips, slips, t, EMOTES[key].long, Math.floor(went / EMOTES[key].long));
+  }
+  if (move.finale) {
+    if (!kit.finale) kit.floor.add((kit.finale = createFinale()).object);
+    kit.finale.show(t);
   }
 }
 

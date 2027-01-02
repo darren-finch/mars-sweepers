@@ -10,6 +10,7 @@
 //   built    a sound put together from several recordings. See emote-sounds.js
 //   scratch  pushed and dragged like a record
 //   group    'start' loads with the first click, the rest when first needed
+import { DUST } from './dust-sounds.js';
 import { EMOTE_SOUNDS } from './emote-sounds.js';
 
 const takes = (name, count = 5) => Array.from({ length: count }, (_, i) => `${name}_00${i}`);
@@ -41,11 +42,11 @@ export const SOUNDS = {
   chirp: { from: 'TOONMisc_Bird Flutes 3', length: 0.8, low: 300, level: -24 },
   box: { from: takes('impactSoft_medium'), level: -21, group: 'start' },
 
-  // Footsteps. Slowed-down snow is the closest thing here to deep dust.
-  dustStep: { from: takes('footstep_snow'), rate: 0.86, low: 90, level: -21, group: 'start' },
+  // Footsteps. Only frost sounds like snow.
+  dustStep: { built: DUST.step, level: -21, group: 'start' },
   iceStep: { from: takes('footstep_snow'), rate: 1.12, low: 220, level: -21 },
   groundStep: { from: takes('footstep_concrete'), rate: 0.94, level: -21, group: 'start' },
-  landing: { from: takes('impactSoft_heavy', 3), rate: 0.8, level: -19 },
+  landing: { built: DUST.land, level: -19 },
 
   // Sweeping. Both brush recordings are quiet but clean, so they can be raised.
   bristles: {

@@ -272,10 +272,7 @@ export const RECORDED = {
   },
   landing: {
     keep: 0,
-    play: [
-      ['landing', 0.45],
-      ['cloth', 0.25],
-    ],
+    play: [['landing', 0.5]],
   },
   groundStep: { keep: 0, play: [['groundStep', 0.2]] },
   dustStep: { keep: 0, play: [['dustStep', 0.3]] },

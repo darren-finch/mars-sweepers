@@ -1,7 +1,7 @@
 // Dresses the contractor in cast.js: which paint goes on which body part, the pattern in
 // the cloth, and the extra parts that hang from each joint.
 import { Form } from '../form.js';
-import { dye, worn, wearing } from '../suits.js';
+import { dye, worn } from '../suits.js';
 import { ClothForm } from './cloth.js';
 import { CLOTHES } from './clothes.js';
 import { polished } from './finish.js';
@@ -30,24 +30,6 @@ const ZONE = {
   upperArm: 'sleeve',
   foreArm: 'sleeve',
 };
-// A suit nobody has earned yet. Warm greys, because cool ones shine like steel.
-const SECRET = {
-  suit: 0x8f8a84,
-  accent: 0x7a746e,
-  band: 0x7a746e,
-  collar: 0x6e6863,
-  belt: 0x57524e,
-  sole: 0x4a4643,
-  boot: 0x7f7a74,
-  cuff: 0x7a746e,
-  stripe: 0x7a746e,
-  pack: 0x858079,
-  buckle: 0x7a746e,
-  visor: 'visor',
-  lamp: 'gray',
-  alarm: 'gray',
-};
-
 function paintsOf(zone) {
   const suit = dye(zone, 'cream');
   return {
@@ -69,37 +51,20 @@ function paintsOf(zone) {
   };
 }
 
-// `secret` shows a mystery skin before anybody may know what it is: a grey suit with only
-// the one part named in `shows` in colour.
-export function dressing({ jets = false, secret = false } = {}) {
+export function dressing({ jets = false } = {}) {
   const look = worn();
   const motion = new Motion();
-  const shows = secret ? (look.shows ?? { paints: ['accent'] }) : null;
-  const extras = (look.extras ?? [])
-    .map(extra => (Array.isArray(extra) ? extra : [extra, {}]))
-    .filter(([name]) => !shows || shows.extras?.includes(name));
+  const extras = (look.extras ?? []).map(extra => (Array.isArray(extra) ? extra : [extra, {}]));
   const kindOf = joint => joint.replace(/[LR]$/, '');
-  const inColour = joint => !shows || shows.joints?.includes(joint);
 
   return {
     paints(joint) {
-      const paints = paintsOf(ZONE[kindOf(joint)]);
-      if (!inColour(joint)) {
-        const kept = shows.paints ?? [];
-        for (const name of Object.keys(paints))
-          if (!kept.includes(name === 'boot' ? 'boots' : name)) paints[name] = SECRET[name];
-      }
-      const has = name => look[name] !== false || !!shows;
-      return { ...paints, grey: !inColour(joint), jets, chest: has('chest'), crown: has('crown') };
+      const has = name => look[name] !== false;
+      return { ...paintsOf(ZONE[kindOf(joint)]), jets, chest: has('chest'), crown: has('crown') };
     },
     form(joint, { suit, boot }) {
-      if (!look.patterns || !inColour(joint)) return new Form();
+      if (!look.patterns) return new Form();
       return ClothForm.wearing(joint, look.patterns, [suit, boot], HEIGHT[kindOf(joint)]);
-    },
-    // The glove asks for its own colour, so a part still in grey is drawn in a grey suit.
-    draw(joint, make) {
-      if (inColour(joint)) make();
-      else wearing({ cloth: SECRET.suit, trim: SECRET.accent }, make);
     },
     // Parts are painted over the cloth, in the same mesh.
     add(form, joint) {
@@ -112,11 +77,11 @@ export function dressing({ jets = false, secret = false } = {}) {
       }
     },
     finish(figure) {
-      if (!secret) polished(figure, look.finish);
+      polished(figure, look.finish);
       const move = motion.ticker();
       if (!move && !look.texture) return figure;
       motion.settle();
-      const paint = look.texture && textured(figure, look.texture, look.finish, inColour);
+      const paint = look.texture && textured(figure, look.texture, look.finish);
       // `time` runs the loop. `clock` is for what has weight, and never waits for the server.
       // `act` is the emote being played, as { key, t, out }: what, how far in and how fully.
       const tick = (time, clock = time, act = null) => {
@@ -124,9 +89,8 @@ export function dressing({ jets = false, secret = false } = {}) {
         paint?.(time);
       };
       tick(STILL);
-      // A secret keeps still, so that it gives nothing else away.
       tick.quiet = !paint && !!move?.quiet; // It only moves for an emote.
-      if (!secret) figure.tick = tick;
+      figure.tick = tick;
       return figure;
     },
   };

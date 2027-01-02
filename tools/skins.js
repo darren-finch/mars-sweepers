@@ -119,14 +119,6 @@ const sheets = await page.evaluate(async only => {
   const cell = keys.length < 5 ? [480, 700] : keys.length < 11 ? [330, 500] : [230, 340];
   const pictures = { '': sheetOf(both, cell, keys.length < 5 ? 4 : keys.length < 11 ? 6 : 10) };
 
-  const secrets = keys.filter(key => SKINS[key].mystery);
-  if (secrets.length)
-    pictures['-hidden'] = sheetOf(
-      secrets.map(key => ({ label: SKINS[key].name, model: dressed(key, { secret: true }), from: front })),
-      [330, 500],
-      secrets.length,
-    );
-
   // Flying, walking and sitting down, where parts could run into each other.
   const flying = key => {
     const figure = dressed(key, { jets: true });

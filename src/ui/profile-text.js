@@ -1,5 +1,6 @@
 // What the Profile page says, and in what order. No drawing here, so the wording can be
-// tested. A hidden mystery leaves these functions with no name, no rule and no key.
+// tested. A hidden mystery leaves these functions with no name, no rule and no key. Other
+// mysteries have no name either, but do say what earns them.
 import { ACHIEVEMENTS, CATEGORIES, DEEDS } from '../data/achievements.js';
 import { ACCOUNT_ACHIEVEMENTS, ACCOUNT_CATEGORIES, LIFETIME } from '../data/account.js';
 import { EMOTE_GROUPS, EMOTE_KEYS, EMOTES } from '../data/emotes.js';
@@ -39,6 +40,11 @@ function progressText(row, now, n) {
 
 /* Skins */
 
+// Is this something nobody is shown until they have earned it? `entry` is the account's own
+// record of it. Developers see everything.
+export const unseen = (row, entry, view) =>
+  !!(row.mystery || row.secret) && !entry?.earned && !view.developer;
+
 // An achievement: its name, and what to do for it.
 function deedText(kind, deed) {
   if (kind === 'world') {
@@ -60,10 +66,25 @@ export function unlockOf(key) {
 export function skinCards(view, worn = view.worn) {
   const known = new Map((view.skins ?? []).map(entry => [entry.key, entry]));
   const cards = SKIN_KEYS.map((key, index) => {
-    const { name, about = '', mystery } = SKINS[key];
-    const { open = false, earned = false, hidden = !!mystery } = known.get(key) ?? {};
+    const { name, about = '', mystery, unlock } = SKINS[key];
+    // Until the server answers, a secret achievement keeps its secret.
+    const {
+      open = false,
+      earned = false,
+      hidden = !!mystery && gated(unlock.kind, unlock.key),
+    } = known.get(key) ?? {};
     const secret = hidden && !view.developer;
-    if (secret) return { index, name: SECRET, about: '', hidden: true, open: false };
+    if (secret) return { index, name: SECRET, about: '', hidden: true, mystery: true, open: false };
+    if (unseen(SKINS[key], known.get(key), view))
+      return {
+        index,
+        name: SECRET,
+        about: '',
+        hidden: false,
+        mystery: true,
+        open: false,
+        unlock: unlockOf(key),
+      };
     return {
       index,
       name,
@@ -84,6 +105,11 @@ export function skinCards(view, worn = view.worn) {
 
 /* Emotes */
 
+// Is this an achievement nobody is told about until they have earned another?
+function gated(kind, deed) {
+  return kind === 'account' && !!ACCOUNT_ACHIEVEMENTS.find(row => row.key === deed)?.gates;
+}
+
 // What opens an emote. Some have one achievement for each size of planet, and any will do.
 export function emoteUnlock(key) {
   const [first, ...more] = EMOTES[key].unlock.map(([kind, deed]) => deedText(kind, deed));
@@ -100,6 +126,16 @@ export function emoteGroups(view, wheel = view.wheel ?? []) {
       const index = EMOTE_KEYS.indexOf(key);
       const { open = false, earned = false, hidden = !!EMOTES[key].secret } = known.get(key) ?? {};
       if (hidden && !open) return { index, name: SECRET, hidden: true, open: false, slot: -1 };
+      if (!open && unseen(EMOTES[key], known.get(key), view))
+        return {
+          index,
+          name: SECRET,
+          hidden: false,
+          mystery: true,
+          open: false,
+          slot: -1,
+          unlock: emoteUnlock(key),
+        };
       return {
         index,
         name: EMOTES[key].name,

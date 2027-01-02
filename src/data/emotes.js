@@ -8,14 +8,43 @@
 //   still    the clearest moment, which reduced motion holds
 //   sounds   [when, name, volume, speed]. Names are in tools/emote-sounds.js, or a recorded voice
 //   steps    boots a minute, for the ones that keep time
-//   music    { name, from, to }. The tempo is written into the moves
+//   music    { name, from, to }. Its tempo is in TEMPO, which the moves are timed from
+//   mystery  nobody sees what it is until they have earned it, only how to
 //   wide     how much further out the camera stands
 //   secret   nobody is told about it until the achievement's own gates are met
 import { EMOTE_RULES } from './emote-rules.js';
 
 const account = key => ['account', key];
 const world = key => ['world', key];
-const beats = (count, bpm, sound) => Array.from({ length: count }, (_, n) => [(n * 60) / bpm, ...sound]);
+
+// Beats a minute of the song each one dances to. Measured from the recordings, because the
+// pages they come from are not always right. tools/emote-songs.js cuts the songs.
+export const TEMPO = {
+  waltz: 97,
+  crumbDance: 124,
+  movingFloor: 106,
+  solo: 128,
+  raise: 150,
+  twoStep: 140,
+  mopDrop: 150,
+  memoRain: 150,
+  confetti: 127,
+  conga: 114,
+};
+const beat = (key, n) => (n * 60) / TEMPO[key];
+// The same sound on each of these beats.
+const onBeats = (key, list, ...sound) => list.map(n => [beat(key, n), ...sound]);
+const every = (count, gap = 1, from = 0) => Array.from({ length: count }, (_, n) => from + n * gap);
+
+// The biggest moment of any emote: three boxes, then what a finished form deserves.
+export const TICKED = {
+  boxes: [1, 1.55, 2.1],
+  show: 2.5, // The form is turned round for everyone to read.
+  rise: [3.3, 3.65, 4], // A tick leaves the paper.
+  glory: 4.5, // All three become one, and the work is recognised at last.
+  down: 6.9,
+  end: 8,
+};
 
 export const EMOTES = {
   /* First shift */
@@ -26,7 +55,7 @@ export const EMOTES = {
     long: 3,
     still: 1.2,
     sounds: [
-      [0.7, 'you-confused-1', 0.7],
+      [0.55, 'you-adlib-hello', 0.9],
       [2.33, 'pat', 0.5],
     ],
   },
@@ -51,7 +80,7 @@ export const EMOTES = {
       [0.64, 'fist', 0.8],
       [1.09, 'fist', 0.8],
       [1.54, 'fist', 0.8],
-      [2.3, 'boss-adlib-tut-tut', 0.9],
+      [2.3, 'you-adlib-tut-tut', 0.9],
     ],
   },
   notMine: {
@@ -141,11 +170,11 @@ export const EMOTES = {
     name: 'Broom Waltz',
     about: 'It lets you lead.',
     unlock: [account('tenTonnes')],
-    long: (18 * 60) / 138,
+    long: beat('waltz', 18),
     loop: true,
     still: 0,
-    sounds: [0, 3, 6, 9, 12, 15].map(beat => [(beat * 60) / 138, 'sweep', 0.5]),
-    steps: 138,
+    sounds: onBeats('waltz', every(6, 3), 'sweep', 0.5),
+    steps: TEMPO.waltz,
     music: { name: 'waltz' },
   },
   highFive: {
@@ -169,20 +198,20 @@ export const EMOTES = {
     name: 'The Crumb',
     about: 'You have spent enough time with them.',
     unlock: [world('squad')],
-    long: (12 * 60) / 135,
+    long: beat('crumbDance', 12),
     loop: true,
     still: 1.3,
-    sounds: beats(12, 135, ['motor', 0.7]),
+    sounds: onBeats('crumbDance', every(12), 'motor', 0.7),
     music: { name: 'electro' },
   },
   movingFloor: {
     name: 'Moving Floor',
     about: 'You walk forward. The results go the other way.',
     unlock: [world('mile')],
-    long: (16 * 60) / 105,
+    long: beat('movingFloor', 16),
     loop: true,
     still: 2,
-    sounds: beats(16, 105, ['glide', 0.9]),
+    sounds: onBeats('movingFloor', every(16), 'glide', 0.9),
     music: { name: 'funk' },
   },
   sneeze: {
@@ -220,11 +249,11 @@ export const EMOTES = {
     name: 'Broom Solo',
     about: 'It has one note, and you found it.',
     unlock: [account('hundredTonnes')],
-    long: (16 * 60) / 124,
+    long: beat('solo', 16),
     loop: true,
-    still: 4.6,
-    sounds: [[3.93, 'land', 0.8]],
-    steps: 124,
+    still: 4.5,
+    sounds: onBeats('solo', [8], 'land', 0.8),
+    steps: TEMPO.solo,
     music: { name: 'rock' },
   },
   bow: {
@@ -242,15 +271,19 @@ export const EMOTES = {
     name: 'Ticked Every Box',
     about: 'Nobody asked to see the form. You show them anyway.',
     unlock: [world('ticked')],
-    long: 5,
-    still: 3.8,
+    mystery: true,
+    long: TICKED.end,
+    wide: 1.7,
+    still: 3.2,
     sounds: [
       [0.3, 'board', 1],
-      [1, 'tick', 1],
-      [1.9, 'tick', 1],
-      [2.7, 'tick', 1],
-      [3.2, 'board', 0.8],
-      [3.4, 'achieved', 0.5],
+      ...TICKED.boxes.map(when => [when, 'tick', 1]),
+      [TICKED.show, 'board', 0.8],
+      // Each one a little higher than the last.
+      ...TICKED.rise.map((when, n) => [when, 'chime', 0.8, 2 ** ([0, 4, 7][n] / 12)]),
+      [TICKED.glory, 'glory', 1],
+      [TICKED.down, 'land', 0.9],
+      [TICKED.down + 0.35, 'you-adlib-huh', 0.6],
     ],
   },
   handstand: {
@@ -276,7 +309,7 @@ export const EMOTES = {
     still: 3.2,
     sounds: [
       [1, 'wipe', 1],
-      [3.5, 'boss-adlib-tut-tut', 0.8],
+      [3.5, 'you-adlib-tut-tut', 0.8],
     ],
   },
   whirl: {
@@ -297,6 +330,7 @@ export const EMOTES = {
     name: 'The Raise',
     about: 'Read the second paragraph first next time.',
     unlock: [account('seniorSmall'), account('seniorMedium'), account('seniorLarge')],
+    mystery: true,
     long: 8,
     still: 1.9,
     sounds: [
@@ -364,7 +398,8 @@ export const EMOTES = {
     name: 'Two-Step Verification',
     about: 'One step to each side, to prove it is you.',
     unlock: [account('careerJanitor')],
-    long: (16 * 60) / 140,
+    mystery: true,
+    long: beat('twoStep', 16),
     loop: true,
     still: 5.3,
     sounds: [
@@ -372,63 +407,64 @@ export const EMOTES = {
       [5.53, 'pat', 0.7],
       [5.96, 'pat', 0.7],
     ],
-    steps: 70,
-    music: { name: 'trap' },
+    steps: TEMPO.twoStep / 2,
+    music: { name: 'twoStep' },
   },
   mopDrop: {
     name: 'Mop Drop',
     about: 'The mop is not included.',
     unlock: [world('kit1')],
-    long: (16 * 60) / 140,
+    long: beat('mopDrop', 16),
     loop: true,
-    still: 6,
-    sounds: [
-      [0, 'sweep', 0.8],
-      [0.86, 'sweep', 0.8],
-      [1.71, 'sweep', 0.8],
-      [2.57, 'sweep', 0.8],
-      [3.43, 'land', 0.8],
-    ],
-    steps: 70,
-    music: { name: 'trap' },
+    still: 5.6,
+    sounds: [...onBeats('mopDrop', [0, 2, 4, 6], 'sweep', 0.8), ...onBeats('mopDrop', [8], 'land', 0.8)],
+    steps: TEMPO.mopDrop / 2,
+    music: { name: 'hype' },
   },
   memoRain: {
-    name: 'Memo Rain',
-    about: 'Ledger sent fifty. This is how you file them.',
+    name: 'Paid in Recognition',
+    about: 'A certificate for every raise you did not get.',
     unlock: [world('memos')],
-    long: (16 * 60) / 140,
+    mystery: true,
+    long: beat('memoRain', 32),
     loop: true,
     still: 2.3,
     sounds: [
-      ...Array.from({ length: 10 }, (_, n) => [0.43 + n * 0.4286, 'memo', 0.9]),
-      [5.4, 'you-adlib-huh', 0.8],
+      // Eight off the top, a fan, two brushes of the shoulder, eight more, then a handful.
+      ...onBeats('memoRain', [...every(8, 1, 0.5), ...every(8, 1, 16.5)], 'memo', 0.9),
+      ...onBeats('memoRain', [8.5, 9.5, 10.5], 'paper', 0.35, 1.5),
+      ...onBeats('memoRain', [12.5, 13.5, 14.5], 'pat', 0.8),
+      ...onBeats('memoRain', [25], 'you-adlib-huh', 0.8),
+      ...onBeats('memoRain', [29.5], 'bang', 0.6),
     ],
-    music: { name: 'trap' },
+    steps: TEMPO.memoRain / 2,
+    music: { name: 'luxury' },
   },
   confetti: {
     name: 'Confetti Budget',
     about: 'The whole year of it. You will be sweeping this up too.',
     unlock: [world('halfSmall'), world('halfMedium'), world('halfLarge')],
-    long: 7.5,
+    mystery: true,
+    long: beat('confetti', 16),
     loop: true,
     still: 2.4,
-    sounds: [0, 1, 2, 3].flatMap(n => [
-      [1.86 + n * 1.875, 'bang', 0.8],
-      [2.37 + n * 1.875, 'land', 0.8],
-    ]),
-    steps: 64,
+    sounds: [
+      ...onBeats('confetti', every(4, 4, 3.97), 'bang', 0.8),
+      ...onBeats('confetti', every(4, 4, 5.05), 'land', 0.8),
+    ],
+    steps: TEMPO.confetti / 2,
     music: { name: 'pop' },
   },
   conga: {
     name: 'Conga, Party of One',
     about: 'The line starts behind you. In theory.',
     unlock: [account('sharedShift')],
-    long: (16 * 60) / 114,
+    long: beat('conga', 16),
     loop: true,
     still: 0.4,
     wide: 1.35,
     sounds: [[0.3, 'you-adlib-nervouslaugh', 0.6]],
-    steps: 114,
+    steps: TEMPO.conga,
     music: { name: 'conga' },
   },
 };

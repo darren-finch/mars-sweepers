@@ -1,5 +1,18 @@
 # Changelog
 
+## 1 January 2027: Real songs for the emotes, and mysteries worth earning
+
+- **Songs:** all ten dances play a real song the owner chose, and move at its tempo. Who made them is listed under Settings, Sound, and in the credits.
+- **Paid in Recognition** replaces Memo Rain: the contractor flaunts certificates of recognition, and goes round without a pause. Its key is the same, so nobody loses it.
+- **Ticked Every Box** ends with the ticks rising off the paper and becoming one great gold tick in a beam of light, with its own sounds.
+- **Hands** hold the clipboard, the letter and the coffee mug properly. White Glove turns the arm more and the wrist less. The mug was never drawn before, and now it is.
+- **Voices:** Wave, Briefly has a greeting, and the tut-tut is in the player’s own higher voice. Both are made from the owner’s recordings.
+- **Dust** no longer sounds like snow under boots, in emotes and in the game: steps and landings are a soft thud and a scuff. Ice still crunches.
+- **Mysteries:** Diary clerk, the three planet skins and Super Senior join the five mystery skins. All ten are one flat gray outline named ??? until earned. Five emotes are mysteries too, and are not shown at all. The achievement that opens each is visible, unless it is a secret itself. The Guide follows the same rule.
+- **Tools:** `npm run emote-video` films every emote with sound in one go. `npm run emote-songs` cuts the songs. Whole songs stay out of Git and the Windows app.
+- No change to saves, the database or the co-op protocol number.
+- Tested: 550 unit tests, the autopilot, the co-op check, emotes in the real game, every menu, every skin, and the loudness check, all in Chrome. Nobody has listened to the new sounds yet, and it was not played in the Windows app. Boots still slide for a moment in a few older emotes.
+
 ## 1 January 2027: TESTER accounts, separate from DEV
 
 - **TESTER accounts:** more than 25 confirmed bugs and accepted suggestions now earn a TESTER account. It gives a `[TESTER]` tag, the DEV skin and testing worlds. Testers earn every other skin and emote by playing, and secrets stay hidden from them.

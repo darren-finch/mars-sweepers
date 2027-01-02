@@ -19,7 +19,7 @@ Do not add Venus or another planet until the Mars first release is playable and 
 
 | Work | Plan |
 |---|---|
-| Songs for the ten emotes with music. The owner chooses them. The emotes themselves are built | [31-emotes.md](31-emotes.md) |
+| Three developer emotes, and the DEV skin in everyone’s locker. Who earns them needs deciding, now that TESTER and DEV accounts differ | [31-emotes.md](31-emotes.md) |
 | Mars postgame, Overtime Issue | Future release. [future/26-long-game.md](future/26-long-game.md). Game-wide skins are in plan 28 |
 | Solar-system release, new Venus rocket, later worlds, CEO, infinite quotas | [24-solar-system-steam.md](24-solar-system-steam.md), [future/26-long-game.md](future/26-long-game.md) |
 | Steamworks, after the Windows wrap plays | [24-solar-system-steam.md](24-solar-system-steam.md) |

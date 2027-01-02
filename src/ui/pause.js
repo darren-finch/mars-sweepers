@@ -3,6 +3,7 @@ import { canFullscreen, setFullscreen } from './fullscreen.js';
 import { createPageTabs } from './page-tabs.js';
 import { testingPage } from './testing-panel.js';
 import { bind, change, keyName, onSettings, restore, settings } from './settings.js';
+import { songCredits } from './song-credits.js';
 
 const get = id => document.getElementById(id);
 const GUIDE = 'Guide';
@@ -167,6 +168,7 @@ export function createPauseMenu({
         onclick: () => restore(name),
       }),
     );
+    if (name === 'Sound') body.append(...songCredits());
     refresh();
   }
 

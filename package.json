@@ -23,6 +23,8 @@
     "skins": "node tools/skins.js",
     "emotes": "node tools/emotes.js",
     "emote-play": "node tools/emote-play.js",
+    "emote-songs": "node tools/emote-songs.js",
+    "emote-video": "node tools/emote-video.js",
     "closeup": "node tools/closeup.js",
     "rocks": "node tools/rocks.js",
     "shapes": "node tools/shapes.js",

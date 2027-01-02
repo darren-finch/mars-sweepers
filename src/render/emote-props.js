@@ -2,6 +2,7 @@
 // is added to the world, and the broom is not one of their tools.
 import * as T from 'three';
 import { clamp, ease, mix } from './emote-moves.js';
+import { HELD } from './emote-holds.js';
 import { held } from './equipment.js';
 import { factoryPaint } from './factory-art.js';
 import { Form } from './form.js';
@@ -9,6 +10,7 @@ import { surface } from './look.js';
 import { robotBrush, robotGeometry } from './robot-art.js';
 
 const { PI, abs, cos, exp, max, sin } = Math;
+const GOLD = 0xf2b632;
 const BEHIND = [0, 0.95, -0.2]; // Where things are fetched from: behind the back.
 const AHEAD = new T.Vector3(0, 0, 1);
 
@@ -31,14 +33,15 @@ const MAKE = {
       f.tube('steel', [0.235, 0, 0.05], [0.17, -0.19, 0.03], 0.006);
       f.tube('steel', [-0.17, -0.19, 0.03], [0.17, -0.19, 0.03], 0.006);
     }),
+  // The handle is big enough for a glove.
   mug: () =>
     drawn(f => {
-      f.tube('white', [0, 0, -0.055], [0, 0, 0.055], 0.045, 0.052, 14, 0.004);
-      f.ring('rust', [0, 0, 0.02], 0.051, 0.003, 0.018, 14, 'z');
-      f.tube(0x3a2018, [0, 0, 0.05], [0, 0, 0.0565], 0.044, 0.044, 14);
-      f.tube('rust', [0.048, 0, 0.03], [0.086, 0, 0.018], 0.008, 0.008, 6);
-      f.tube('rust', [0.086, 0, 0.018], [0.082, 0, -0.022], 0.008, 0.008, 6);
-      f.tube('rust', [0.082, 0, -0.022], [0.045, 0, -0.032], 0.008, 0.008, 6);
+      f.tube('white', [0, 0, -0.06], [0, 0, 0.095], 0.049, 0.054, 14, 0.004);
+      f.ring('rust', [0, 0, 0.068], 0.053, 0.003, 0.02, 14, 'z');
+      f.tube(0x3a2018, [0, 0, 0.09], [0, 0, 0.0965], 0.046, 0.046, 14);
+      f.tube('rust', [0.05, 0, 0.078], [0.1, 0, 0.078], 0.009, 0.009, 6);
+      f.tube('rust', [0.1, 0, 0.078], [0.1, 0, -0.043], 0.009, 0.009, 6);
+      f.tube('rust', [0.1, 0, -0.043], [0.047, 0, -0.043], 0.009, 0.009, 6);
     }),
   board: () =>
     drawn(f => {
@@ -58,9 +61,21 @@ const MAKE = {
     }),
   letter: () =>
     drawn(f => {
-      f.box('paper', [0, 0, 0], [0.2, 0.004, 0.27], 0.001);
-      f.box('rust', [0, -0.003, 0.085], [0.15, 0.003, 0.03], 0);
-      for (let i = 0; i < 4; i++) f.box('gray', [0, -0.003, 0.03 - i * 0.035], [0.14, 0.003, 0.009], 0);
+      f.box('paper', [0, 0, 0], [0.26, 0.004, 0.34], 0.001);
+      f.box('rust', [0, -0.003, 0.115], [0.19, 0.003, 0.036], 0);
+      for (let i = 0; i < 5; i++) f.box('gray', [0, -0.003, 0.055 - i * 0.04], [0.17, 0.003, 0.01], 0);
+    }),
+  // A thick wad of certificates, each with a gold seal and a red border.
+  stack: () =>
+    drawn(f => {
+      for (let i = 0; i < 6; i++) {
+        const [x, y] = [0.003 * sin(i * 5), 0.003 * cos(i * 3)];
+        f.box(i % 2 ? 'paper' : 0xe9d3a4, [x, y, -0.0175 + i * 0.007], [0.17, 0.11, 0.0066], 0.001);
+      }
+      f.box('rust', [0, 0, 0.0212], [0.15, 0.092, 0.001], 0);
+      f.box('paper', [0, 0, 0.022], [0.14, 0.082, 0.001], 0);
+      f.tube(GOLD, [0.04, -0.015, 0.0215], [0.04, -0.015, 0.025], 0.016, 0.015, 12);
+      for (const y of [0.02, 0.005]) f.box('gray', [-0.02, y, 0.0228], [0.07, 0.006, 0.001], 0);
     }),
   crumb() {
     const robot = new T.Group();
@@ -76,17 +91,39 @@ const MAKE = {
   },
 };
 
+// What is added to a thing while it is held: a tick in each box.
+const PARTS = {
+  board: () =>
+    [0, 1, 2].map(i =>
+      drawn(f => {
+        const z = 0.07 - i * 0.075;
+        f.tube(0x2f9e6d, [-0.083, -0.018, z], [-0.073, -0.018, z - 0.011], 0.004, 0.004, 6);
+        f.tube(0x2f9e6d, [-0.073, -0.018, z - 0.011], [-0.05, -0.018, z + 0.019], 0.004, 0.004, 6);
+      }),
+    ),
+};
+
 export function makeProp(name) {
   const prop = new T.Group();
   prop.add(MAKE[name]());
+  if (PARTS[name]) prop.add(...(prop.userData.parts = PARTS[name]()));
   prop.traverse(part => (part.castShadow = part.receiveShadow = true));
   return prop;
 }
 
 // `out` runs from 0, behind the back, to 1, in place. A broom is placed by its handle.
-export function placeProp(prop, { head, way, roll = 0, chest, position, turn }, out) {
-  const from = chest ? [0, 0.1, -0.2] : BEHIND;
+// A thing that is 'held' hangs from a hand, and stays as it is in there.
+export function placeProp(prop, name, where, out) {
   prop.visible = out > 0.01;
+  if (where === 'held') {
+    const { position, turn } = HELD[name];
+    prop.position.fromArray(position);
+    prop.quaternion.copy(turn);
+    return void prop.scale.setScalar(max(0.01, out));
+  }
+  const { head, way, roll = 0, chest, position, turn, parts = 0 } = where;
+  const from = chest ? [0, 0.1, -0.2] : BEHIND;
+  prop.userData.parts?.forEach((part, i) => (part.visible = i < parts));
   prop.position.fromArray(mix(from, head ?? position, out));
   prop.scale.setScalar(max(0.01, out));
   if (!head) return void prop.rotation.set(...turn);
@@ -117,7 +154,39 @@ function cloud(geometry, color, most) {
   return mesh;
 }
 export const makeDust = () => cloud(new T.IcosahedronGeometry(1, 0), 0xd9804f, GRAINS);
-export const makeSlips = () => cloud(new T.BoxGeometry(1, 0.03, 0.66), 0xffffff, PAPERS);
+// A certificate is a sheet with a gold seal. Both are painted onto one shape.
+function certificate() {
+  const parts = [
+    [new T.BoxGeometry(1, 0.03, 0.66), 0xfdf4e6],
+    [new T.BoxGeometry(0.9, 0.034, 0.56), 0xb4481f],
+    [new T.BoxGeometry(0.84, 0.038, 0.5), 0xfdf4e6],
+    [new T.CylinderGeometry(0.13, 0.13, 0.07, 10).translate(0.24, 0, 0.08), GOLD],
+  ].map(([shape, color]) => [shape.toNonIndexed(), tint.set(color).toArray()]);
+  const all = (name, from) =>
+    new T.Float32BufferAttribute(
+      parts.flatMap(part => from(part)),
+      name === 'uv' ? 2 : 3,
+    );
+  const geometry = new T.BufferGeometry();
+  for (const name of ['position', 'normal', 'uv'])
+    geometry.setAttribute(
+      name,
+      all(name, ([shape]) => [...shape.getAttribute(name).array]),
+    );
+  const count = ([shape]) => shape.getAttribute('position').count;
+  geometry.setAttribute(
+    'color',
+    all('color', part => Array.from({ length: count(part) }, () => part[1]).flat()),
+  );
+  return geometry;
+}
+export function makeSlips(kind) {
+  const sheet = kind === 'certificates';
+  const mesh = cloud(sheet ? certificate() : new T.BoxGeometry(1, 0.03, 0.66), 0xffffff, PAPERS);
+  mesh.material.vertexColors = sheet;
+  mesh.userData.kind = kind;
+  return mesh;
+}
 
 export function blowDust(mesh, { puffs = [], swirl }, t) {
   let n = 0;
@@ -160,7 +229,7 @@ export function blowDust(mesh, { puffs = [], swirl }, t) {
   if (n) mesh.instanceMatrix.needsUpdate = true;
 }
 
-// Memos dealt off a palm, or confetti from both hands. Each falls and turns by itself, and
+// Certificates dealt off a stack, or confetti from both hands. Each falls and turns by itself, and
 // those still in the air when the loop starts again go on falling. `turns` counts the loops.
 export function flySlips(mesh, kind, t, long, turns) {
   let n = 0;
@@ -177,21 +246,38 @@ export function flySlips(mesh, kind, t, long, turns) {
     mesh.setColorAt(n++, tint.set(color));
   };
   for (const ago of turns ? [0, long] : [0]) {
-    if (kind === 'memos')
-      for (let i = 0; i < 10; i++)
+    if (kind === 'certificates') {
+      const slow = long / 16;
+      for (let i = 0; i < 16; i++) {
+        // Eight to one side, then eight to the other. See memoRain in emote-moves.js.
+        const way = i < 8 ? -0.35 : 0.45;
+        const when = (i < 8 ? 0.25 + i / 2 : 8.25 + (i - 8) / 2) * slow;
+        const [s, c] = [sin(way), cos(way)];
+        const out = 1.5 + 0.35 * cos(i * 3);
+        const aside = 0.5 * sin(i * 2);
         put(
-          t + ago - 0.43 - i * 0.4286,
-          [0, 1.25, 0.5],
-          [-0.9 + 0.3 * sin(i * 2), 1.1, 1.1 + 0.3 * cos(i * 3)],
+          t + ago - when,
+          [0.45 * s, 1.34, 0.45 * c],
+          [out * s + aside * c, 1.3, out * c - aside * s],
           0.17,
-          i % 3 ? 0xfdf4e6 : 0xf0d9b8,
+          0xffffff,
           i,
         );
-    else
-      for (const when of [1.93, 3.8, 5.68, 7.5])
+      }
+      for (let i = 0; i < 40; i++)
+        put(
+          t + ago - 14.75 * slow,
+          [i % 2 ? 0.45 : -0.45, 1.75, 0.2],
+          [1.9 * sin(i * 7.3), 2.3 + sin(i * 3.1), 0.5 + 1.6 * cos(i * 5.9)],
+          0.17,
+          0xffffff,
+          i,
+        );
+    } else
+      for (let n = 1; n <= 4; n++)
         for (let i = 0; i < 48; i++)
           put(
-            t + ago - when,
+            t + ago - (n * long) / 4 - 0.05,
             [i % 2 ? 0.42 : -0.42, 1.85, 0.15],
             [1.6 * sin(i * 7.3), 2.2 + sin(i * 3.1), 1.4 * cos(i * 5.9)],
             0.05,

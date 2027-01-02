@@ -433,9 +433,9 @@ export function handZones(name) {
   return zones;
 }
 
-// Puts a moving texture on a finished figure that still stands straight. `covers` says
-// whether a joint takes part. Returns a function that sets the time.
-export function textured(figure, name, finish, covers = () => true) {
+// Puts a moving texture on a finished figure that still stands straight. Returns
+// a function that sets the time.
+export function textured(figure, name, finish) {
   const material = materialFor(name, finish);
   const zones = zonesOf(name);
   figure.updateMatrixWorld(true);
@@ -447,7 +447,7 @@ export function textured(figure, name, finish, covers = () => true) {
     let joint = mesh;
     while (!joints.has(joint)) joint = joint.parent;
     const key = joints.get(joint);
-    const here = covers(key) ? zones.filter(zone => zone.joints.includes(key.replace(/[LR]$/, ''))) : [];
+    const here = zones.filter(zone => zone.joints.includes(key.replace(/[LR]$/, '')));
     inverse.copy(joint.matrixWorld).invert();
     const { position, color } = mesh.geometry.attributes;
     const [body, limb] = [new Float32Array(position.count * 3), new Float32Array(position.count * 3)];

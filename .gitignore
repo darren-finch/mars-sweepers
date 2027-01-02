@@ -20,3 +20,7 @@ tools/storyboards/out/
 /src-tauri/target/
 /src-tauri/gen/
 /desktop/dist/
+
+# The whole songs the emotes' loops are cut from, and the films made to look at them.
+/media/music/emotes/*.mp3
+/plan/style-refs/dev-emotes/

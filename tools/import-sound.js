@@ -95,12 +95,12 @@ function encode(samples, file, loop) {
   execFileSync('ffmpeg', args, { input });
 }
 
-// Adds up the parts of a built sound. See emote-sounds.js.
+// Adds up the parts of a built sound. See dust-sounds.js.
 function build(parts) {
   const ends = parts.map(([, , long, , speed = 1, when = 0]) => when + long / speed);
   const mix = new Float32Array(Math.round((Math.max(...ends) + 0.01) * RATE));
-  for (const [name, start, length, loudness, speed = 1, when = 0, low, rise = 0] of parts) {
-    const samples = decode(find(name), { start, length, low });
+  for (const [name, start, length, loudness, speed = 1, when = 0, low, rise = 0, high] of parts) {
+    const samples = decode(find(name), { start, length, low, high });
     const top = samples.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-6);
     // The ends of a part fade, so they do not click.
     const [lead, tail] = [Math.max(48, rise * RATE), samples.length * 0.3];
@@ -134,8 +134,8 @@ for (const [name, options] of Object.entries(SOUNDS)) {
     let samples = options.built ? build(source) : decode(find(source), options);
     if (options.scratch) samples = scratch(samples);
     if (options.length && samples.length < options.length * RATE * 0.5) throw new Error(`${name}: too short`);
-    // A built sound has had its loudness chosen part by part.
-    if (options.built) samples = trim(samples).map(v => PEAK * Math.tanh(v / PEAK));
+    // Without a level, a built sound has had its loudness chosen part by part.
+    if (options.built && !options.level) samples = trim(samples).map(v => PEAK * Math.tanh(v / PEAK));
     else samples = settle(options.loop ? join(samples, options.loop) : trim(samples), options);
     seconds = samples.length / RATE;
     decoded += samples.length * 4;

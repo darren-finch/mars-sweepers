@@ -111,7 +111,7 @@ Same page in both places: skins, crew name, lifetime stats, world achievements s
 - Title: add **Profile** on Home in `index.html` and `src/ui/contract.js`. If unsigned, the page asks the player to sign in.
 - In a world: add a **Profile** pause tab in `src/ui/pause.js`, same pattern as Co-op. Changing a skin applies at once.
 - A developer account can select every listed skin, locked or not. Locked skins still show how a normal player unlocks them.
-- The skins list is the locker. A mystery skin starts as a grayed figure with only a little colour, trim, or lamp showing. After its mystery criteria are revealed, the locker shows the full skin, still locked. The player can wear it only after earning the mystery achievement.
+- The skins list is the locker. A mystery skin is one flat gray outline with the name `???` until it is earned, so the player can see new objects but no detail. There are ten: the five behind mystery achievements, and Diary clerk, Small warden, Medium warden, Large legend and Super Senior. The achievement that opens it is always shown, unless that achievement is itself still a secret.
 
 Lifetime stats, first pass: time played, dust swept, regions finished, worlds started, campaigns finished on small, medium and large, achievements earned. Numbers live in `src/data/`.
 
@@ -500,8 +500,8 @@ A developer account can also wear every one of the 25 release skins without earn
 
 Mystery skins in the locker, for a normal account:
 
-1. Before the mystery criteria unlock: grayed out, with only a little of the cloth, trim, or a lamp showing.
-2. After the criteria unlock: the full skin is visible, and still locked.
+1. Before the mystery criteria unlock: a flat gray outline, `???`, and nothing about how to earn it.
+2. After the criteria unlock: the same outline, with what earns it. Mystery skins with an open achievement start here.
 3. After the mystery achievement is earned: the skin can be worn.
 
 Harder skins get extra meshes, different finishes from `src/render/look.js`, patterns, and animation. Today `src/render/suits.js` only swaps two colours, so contractor build in `src/render/cast.js` grows a real skin path. Photograph them with `npm run look` or a contractor shot.
@@ -539,7 +539,7 @@ The owner still needs to:
 - A Supabase `is_developer` flag grants the exclusive skin, a `[DEV]` tag except in a player’s view, and the right to wear every other skin without earning its achievement.
 - A developer can try each of the 25 release skins, and the developer skin, from Profile. Those tries do not grant achievements. A normal account still cannot wear a locked skin.
 - The Profile page lists all 67 account achievements with progress, and all 25 release skins plus the developer skin.
-- Mystery achievements stay `???` until their gate achievements are earned, then show their criteria. Five mystery skins stay grayed in the locker until those criteria unlock, then show in full, and become wearable only after the mystery is earned.
+- Mystery achievements stay `???` until their gate achievements are earned, then show their criteria. Ten mystery skins stay a gray outline in the locker until they are earned.
 - Each world awards the 1%, 10%, 25%, 50%, 75% and 100% achievements for its own size. The account records those same eighteen deeds.
 - Small, medium and large 100% rows unlock their own skins. Harder skins look distinct, and the hardest ones animate.
 - Old saves load. `PROTOCOL` is raised. Tests, autopilot, and co-op check pass.

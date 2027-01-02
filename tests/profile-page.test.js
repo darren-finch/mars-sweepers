@@ -3,10 +3,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ACHIEVEMENTS } from '../src/data/achievements.js';
 import { ACCOUNT_ACHIEVEMENTS } from '../src/data/account.js';
+import { EMOTE_KEYS, EMOTES } from '../src/data/emotes.js';
 import { SKINS } from '../src/data/skins.js';
 import { emptyProfile, mergeRecord, profileView, settle } from '../server/progress.js';
 import {
   accountGroups,
+  emoteGroups,
+  emoteUnlock,
   lifetimeRows,
   SECRET,
   SKIN_KEYS,
@@ -126,8 +129,9 @@ test('a hidden mystery gives away no name, rule or line', () => {
     for (const secret of [row.key, row.name, row.text, row.line])
       assert.ok(!shown.includes(secret), `${row.key} leaks "${secret}"`);
   for (const key of SKIN_KEYS.filter(key => SKINS[key].mystery)) {
-    assert.ok(!shown.includes(key), key);
-    assert.ok(!shown.includes(SKINS[key].name), key);
+    // The whole name, because an achievement may use the same words.
+    assert.ok(!shown.includes(`"${key}"`), key);
+    assert.ok(!shown.includes(`"${SKINS[key].name}"`), key);
   }
   const rows = rowsOf(accountGroups(view)).filter(row => row.hidden);
   assert.equal(rows.length, 12);
@@ -140,6 +144,47 @@ test('a mystery stays secret when the server says nothing about it', () => {
   assert.equal(skinCards(view).filter(card => card.hidden).length, 5);
 });
 
+test('a mystery skin or emote has no name or line until it is earned, but says what earns it', () => {
+  const view = viewOf({ earned: ['chaser', 'tourist'] });
+  const skins = skinCards(view);
+  const emotes = emoteGroups(view).flatMap(({ cards }) => cards);
+  const shown = JSON.stringify([skins, emotes]);
+  const check = (row, card, unlock) => {
+    assert.ok(!shown.includes(`"${row.name}"`) && !shown.includes(row.about), row.name);
+    assert.ok(card.mystery && !card.hidden && !card.open);
+    assert.equal(card.name, SECRET);
+    assert.deepEqual(card.unlock, unlock);
+  };
+  for (const key of [
+    'diaryClerk',
+    'smallWarden',
+    'mediumWarden',
+    'largeLegend',
+    'superSenior',
+    'stormSlicker',
+  ])
+    check(
+      SKINS[key],
+      skins.find(card => SKIN_KEYS[card.index] === key),
+      unlockOf(key),
+    );
+  const party = ['twoStep', 'memoRain', 'confetti', 'tickBox', 'raise'];
+  for (const key of party)
+    check(
+      EMOTES[key],
+      emotes.find(card => EMOTE_KEYS[card.index] === key),
+      emoteUnlock(key),
+    );
+  assert.equal(emotes.filter(card => card.hidden).length, 3);
+  // Earned, or seen by a developer, it is like any other.
+  const earned = emoteGroups(viewOf({ earned: ['ticked'] })).flatMap(({ cards }) => cards);
+  assert.ok(earned.some(({ name }) => name === EMOTES.tickBox.name));
+  const all = viewOf({}, { developer: true });
+  assert.ok(
+    ![...skinCards(all), ...emoteGroups(all).flatMap(({ cards }) => cards)].some(card => card.mystery),
+  );
+});
+
 test('a mystery shows its name and progress once its gates are earned', () => {
   const view = viewOf({ earned: ['chaser', 'tourist'] });
   const mystery = accountGroups(view).find(group => group.key === 'mystery');
@@ -147,7 +192,9 @@ test('a mystery shows its name and progress once its gates are earned', () => {
   assert.equal(first.title, ACCOUNT_ACHIEVEMENTS.find(row => row.key === 'fiveWeathers').name);
   assert.equal(first.progress, '2 of 5');
   const card = skinCards(view).find(entry => SKIN_KEYS[entry.index] === 'stormSlicker');
-  assert.equal(card.name, SKINS.stormSlicker.name);
+  assert.equal(card.name, SECRET);
+  assert.equal(card.hidden, false);
+  assert.ok(card.unlock.rule);
   assert.equal(card.open, false);
 });
 

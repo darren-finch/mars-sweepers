@@ -95,6 +95,7 @@ export const CREDITS = [
   ['Weather', 'Mara, cautiously optimistic'],
   ['Employee of the month', 'Mop'],
   ['Recorded sound', 'Sonniss GDC Game Audio Bundle'],
+  ['Songs to dance to', 'Alex-Productions, Kevin MacLeod, Peyruis, KV, FSM Team and escp'],
 ];
 
 // What Ledger says when someone walks up to him. `when` picks the moments a line fits:

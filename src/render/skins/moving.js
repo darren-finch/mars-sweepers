@@ -268,7 +268,7 @@ export const MOVING = {
     torso(f, { motion }) {
       const lumps = motion.swarm(f, 4, (g, i) => g.blob(0x6fb4e6, [0, 0, 0], 0.033, i, 0.03, 2));
       motion.each((p, _, act) => {
-        const swell = joins(act, 'solo', [3.5, 4.6, 6.9, 7.4]);
+        const swell = joins(act, 'solo', [3.4, 4.5, 6.7, 7.2]);
         lumps.forEach((lump, i) => {
           const t = part(p * 3 + i / 4);
           lump.position.set(...onTorso(0.235 - 0.44 * t, 0.415 - (i % 2) * 0.052 - 0.385 * t ** 1.1, 0.03));

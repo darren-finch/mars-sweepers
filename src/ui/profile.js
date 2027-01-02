@@ -35,7 +35,7 @@ const safe = text => String(text ?? '').replace(/[&<>"']/g, c => `&#${c.charCode
 /* Markup. Each block is one element, and is only drawn again when its words change. */
 
 function skinCard(card) {
-  const { index, name, about, hidden, open, worn, trying, unlock } = card;
+  const { index, name, about, hidden, mystery, open, worn, trying, unlock } = card;
   const label = worn ? 'Wearing' : 'Wear';
   const lines = [
     about && `<p>${safe(about)}</p>`,
@@ -46,9 +46,9 @@ function skinCard(card) {
     open &&
       `<button type="button" data-wear="${index}" data-focus="skin${index}" aria-label="${label} ${safe(name)}">${label}</button>`,
   ];
-  const kind = hidden ? ' secret' : open ? '' : ' locked';
+  const kind = mystery ? ' secret' : open ? '' : ' locked';
   return `<article class="skin${kind}${worn ? ' on' : ''}">
-    <button type="button" class="figure" data-look="${index}" data-focus="look${index}" aria-label="Look at ${safe(name)}"><img data-skin="${index}"${hidden ? ' data-hidden' : ''} alt="" hidden /></button>
+    <button type="button" class="figure" data-look="${index}" data-focus="look${index}" aria-label="Look at ${safe(name)}"><img data-skin="${index}"${mystery ? ' data-hidden' : ''} alt="" hidden /></button>
     <h3>${safe(name)}</h3>${lines.filter(Boolean).join('')}</article>`;
 }
 
@@ -62,18 +62,21 @@ function wheelRow(wheel, place) {
     <div role="radiogroup" aria-label="Places on the wheel">${places.join('')}</div></section>`;
 }
 
+const toUnlock = ({ name, rule }) =>
+  `<p class="rule"><span>To unlock:</span> <b>${safe(name)}</b> ${safe(rule)}</p>`;
+
 function emoteRow(card, { place, looking }) {
-  const { index, name, about, hidden, open, trying, slot, unlock } = card;
+  const { index, name, about, hidden, mystery, open, trying, slot, unlock } = card;
   if (hidden)
     return `<li class="emote secret"><div><h4>${SECRET}</h4><p>This one is a secret.</p></div></li>`;
+  // No showing it either: only what earns it.
+  if (mystery) return `<li class="emote secret"><div><h4>${SECRET}</h4>${toUnlock(unlock)}</div></li>`;
   const put =
     slot < 0 ? `Put in ${place + 1}` : slot === place ? `Take off ${slot + 1}` : `Move to ${place + 1}`;
   return `<li class="emote${open ? '' : ' locked'}${slot >= 0 ? ' on' : ''}${looking ? ' shown' : ''}">
     <button type="button" class="watch" data-watch="${index}" data-focus="watch${index}" aria-label="Show ${safe(name)}"><h4>${safe(name)}${slot >= 0 ? ` <i>${slot + 1}</i>` : ''}</h4>
       <p>${safe(about)}</p>${trying ? '<small class="note">Trying it</small>' : ''}${
-        unlock
-          ? `<p class="rule"><span>To unlock:</span> <b>${safe(unlock.name)}</b> ${safe(unlock.rule)}</p>`
-          : ''
+        unlock ? toUnlock(unlock) : ''
       }</button>
     ${open ? `<button type="button" class="put" data-put="${index}" data-focus="put${index}" aria-label="${put}: ${safe(name)}">${put}</button>` : ''}</li>`;
 }
@@ -244,7 +247,7 @@ export function createProfilePage({ store, state = () => null, inCoop = () => fa
     const cards = skinCards(view, wearing ?? view.worn);
     const card =
       cards.find(({ index }) => SKIN_KEYS[index] === looking) ?? cards.find(({ worn }) => worn) ?? cards[0];
-    stage.mount(holder, SKIN_KEYS[card.index], { hidden: card.hidden });
+    stage.mount(holder, SKIN_KEYS[card.index], { hidden: !!card.mystery });
     if (title.textContent !== card.name) title.textContent = card.name;
     for (const node of root.querySelectorAll('[data-look]'))
       node.parentNode.classList.toggle('shown', +node.dataset.look === card.index);

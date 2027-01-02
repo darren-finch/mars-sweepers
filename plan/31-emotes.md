@@ -1,6 +1,6 @@
 # 31. Emotes
 
-Owner request, 31 December 2026: 25 unlockable character emotes, to go with the new animations and the account skins. Later the same day the owner added five party dances, music for some emotes, and sound effects for all of them. That makes 30. **Built 31 December 2026, with guide beats in place of the songs.** The owner has not chosen the songs yet.
+Owner request, 31 December 2026: 25 unlockable character emotes, to go with the new animations and the account skins. Later the same day the owner added five party dances, music for some emotes, and sound effects for all of them. That makes 30. **Built 31 December 2026.** The owner chose the songs on 1 January 2027.
 
 Read `plan/28-alpha-profile.md` and `plan/16-coop.md` with this file before changing emotes.
 
@@ -51,9 +51,9 @@ Each one is opened by an achievement that already exists, so nothing new has to 
 |---|---|---|---|---|
 | 16 | Broom Solo | `solo` | Plays the broom as a guitar, leaning right back for the good part. Loops, with music | Account `hundredTonnes`: sweep a hundred tonnes |
 | 17 | A Bow for Nobody | `bow` | A grand bow. Checks for applause. Bows the other way, in case | Account `badgeCollector`: 25 world achievements |
-| 18 | Ticked Every Box | `tickBox` | Ticks three boxes on a clipboard, then shows you the clipboard | World `ticked`: complete every advancement |
+| 18 | Ticked Every Box | `tickBox` | Ticks three boxes on a clipboard and shows you. The ticks rise off the paper and become one great gold tick in a beam of light | World `ticked`: complete every advancement |
 | 19 | The Other Way Up | `handstand` | Goes up into a handstand, waves its boots, drops dust from its pockets, and lands it | World `plots`: finish 100, 400 or 1,400 regions, by planet size |
-| 20 | White Glove | `whiteGlove` | Wipes one finger along the floor, looks at it, and is not pleased | Account `regionRegular`: a thousand regions |
+| 20 | White Glove | `whiteGlove` | Wipes one finger along the floor, turns the whole arm to show it, and is not pleased | Account `regionRegular`: a thousand regions |
 | 21 | Whirlwind, Indoors | `whirl` | Spins up a whirl of dust, then finds out what spinning does | Account `stormRegular`: catch fifty storms |
 | 22 | The Raise | `raise` | Reads a letter. Celebrates with everything it has. Reads it again, and the music stops | Any of account `seniorSmall`, `seniorMedium`, `seniorLarge` |
 
@@ -75,7 +75,7 @@ All five loop, have music, and keep to its beat.
 |---|---|---|---|---|
 | 26 | Two-Step Verification | `twoStep` | A smooth step to each side. Every other time round, brushes dust off a shoulder | Account `careerJanitor`: play fifty hours |
 | 27 | Mop Drop | `mopDrop` | Mops the floor to the beat with no mop, drops low, and comes up pointing at the sky | World `kit1`: own every Mk.1 tool |
-| 28 | Memo Rain | `memoRain` | Deals Ledger's memos off one palm into the air. Runs out. Looks at the empty hand | World `memos`: receive 50 memos |
+| 28 | Paid in Recognition | `memoRain` | Flicks certificates of recognition off a thick stack, fans them, brushes a shoulder and throws a handful. Goes round without a pause | World `memos`: receive 50 memos |
 | 29 | Confetti Budget | `confetti` | Kicks to each side, crouches, then jumps and throws the whole budget | Any of world `halfSmall`, `halfMedium`, `halfLarge` |
 | 30 | Conga, Party of One | `conga` | Three steps and a kick. Anyone near can press E to join the line behind | Account `sharedShift`: finish 100 regions in co-op |
 
@@ -140,7 +140,7 @@ Every emote has them. The voices are the campaign's own takes, and the owner is 
 | Second Pair of Socks | Stamping on ice, a nervous laugh |
 | Broom Solo | Boots on the beat, a stomp into the lean |
 | A Bow for Nobody | Only a little wind, a hopeful "huh?" |
-| Ticked Every Box | Clipboard, three pen ticks, an achievement chime |
+| Ticked Every Box | Clipboard, three pen ticks, a chime for each tick that rises, then a great chord |
 | The Other Way Up | Landing on gloves, grit falling, landing on boots, a cheer |
 | White Glove | A finger wiped along, a tut-tut |
 | Whirlwind, Indoors | A rising gust with grit in it, stumbling steps, an alarmed mumble |
@@ -150,7 +150,7 @@ Every emote has them. The voices are the campaign's own takes, and the owner is 
 | Coffee, Through Glass | Two mug clinks, a "huh" |
 | Two-Step Verification | Soft steps, three brushes of the shoulder |
 | Mop Drop | Broom strokes on the beat, a low landing |
-| Memo Rain | A different bit of paper for each memo, a "huh" when they run out |
+| Paid in Recognition | A different bit of paper for each certificate, pats on the shoulder, a short "huh" |
 | Confetti Budget | A cracker and its paper falling, landing from each jump, a cheer |
 | Conga, Party of One | Steps together, a nervous laugh |
 
@@ -163,41 +163,44 @@ Every emote has them. The voices are the campaign's own takes, and the owner is 
 
 ## Music
 
-Ten emotes have music. These are suggestions from reading each song's own page. Nobody has listened to them for this plan, and nothing has been downloaded, so the owner should listen before choosing.
+Ten emotes have music. The owner chose every song on 1 January 2027.
 
-| Emote | First choice | Tempo | Spare |
-|---|---|---|---|
-| Two-Step Verification | Inner City Smiling, John Bartmann | Not stated | She Moves Slow, John Bartmann |
-| Mop Drop | Dopest Hope, John Bartmann | Not stated | Back To My Roots, John Bartmann |
-| Memo Rain | Handful Of Benjamins, John Bartmann | Not stated | Galactic Rap, Kevin MacLeod, 120 |
-| Confetti Budget | Such Good Candy, John Bartmann | Not stated | Laserpack, Kevin MacLeod, 128 |
-| Conga, Party of One | Street Party, Kevin MacLeod | 114 | Gimme That African Vibe, John Bartmann |
-| Broom Waltz | Starting Out Waltz Allegretto, Kevin MacLeod | 138 | Devonshire Waltz Allegretto, Kevin MacLeod, 104 |
-| Moving Floor | Paradise Found, Kevin MacLeod | 105 | I Feel You, Kevin MacLeod, 120 |
-| The Crumb | Getting it Done, Kevin MacLeod | 135 | Screen Saver, Kevin MacLeod, 120 |
-| Broom Solo | Hotrock, Kevin MacLeod | 124 | Riptide, Kevin MacLeod, 128 |
-| The Raise | A few bars of Bright Tenement Skyline, John Bartmann | Not stated | The game's own fanfare |
+| Emote | Song | Maker | Licence | Beats a minute |
+|---|---|---|---|---|
+| Two-Step Verification | PLAY THIS GAME, where the hi-hats open in the chorus | Alex-Productions | CC BY 3.0 | 140 |
+| Mop Drop | HYPE | Alex-Productions | CC BY 3.0 | 150 |
+| Paid in Recognition | LUXURY | Alex-Productions | CC BY 3.0 | 150 |
+| Confetti Budget | Party | Peyruis | CC BY 3.0 | 127 |
+| Conga, Party of One | Street Party | Kevin MacLeod | CC BY 4.0 | 114 |
+| Broom Waltz | Starting Out Waltz Allegretto | Kevin MacLeod | CC BY 4.0 | 97 |
+| Moving Floor | Autumn Dance | FSM Team feat. escp | CC BY 4.0 | 106 |
+| The Crumb | Crux | KV | CC BY 4.0 | 124 |
+| Broom Solo | Hotrock | Kevin MacLeod | CC BY 4.0 | 128 |
+| The Raise | Meatball Parade | Kevin MacLeod | CC BY 4.0 | 150 |
 
-**John Bartmann's** songs are all from [Happy Trappy Positive Urban Beats](https://freemusicarchive.org/music/John_Bartmann/happy-trappy-positive-urban-beats). Its page calls them positive, uplifting, trap-influenced beats, and gives the album as CC0: free to sell with, with no credit needed. Each song's own page must also be checked. Only Inner City Smiling has been so far.
+Merge Conflict, a developer emote that is not in the game yet, will use Don't Loose by Nettson, CC BY 3.0.
 
-**Kevin MacLeod's** are from [incompetech.com](https://incompetech.com/music/royalty-free/music.html), as CC BY 4.0. They are free to sell with if the credits name them, in the words the site gives. The site also sells a licence that needs no credit.
+To change a song:
 
-**Until then** each dance plays a guide beat at its own tempo, written for this project by `tools/emote-beats.js`. To swap in a song:
-
-1. Put it in `media/music/emotes/` under the name already there, such as `waltz.ogg`.
-2. Change its line in `songs.json`: `loop` is how many seconds repeat, and `from` is where they start. Leave out `guide`, so that the tool never writes over it.
-3. Change `bpm` and `long` in `src/data/emotes.js` if the tempo differs, then run `npm run emote-play`.
+1. Put the whole song in `media/music/emotes/` as an mp3. Git ignores it, and the Windows app leaves it out.
+2. Change its line in `tools/emote-songs.js`, which says where the loop starts, its tempo and how many bars it has. Then run `npm run emote-songs`.
+3. Change its tempo in `TEMPO` in `src/data/emotes.js`, and its maker in `src/data/song-credits.js`.
+4. Run `npm test` and `npm run emote-play`, and listen with `npm run emote-video`.
 
 Rules for the music:
 
 - **Check before importing:** listen for words, because the pages do not say whether any song has vocals. Save a copy of each licence page with the date. Measure the tempo.
-- **Keep the licence with the song:** a list in `media/music/` gives the title, maker, source, licence and credit line of each. The credits screen reads it. Inside the world, only the credits may name a real person.
+- **Keep the licence with the song:** `src/data/song-credits.js` gives the title, maker, licence and source of each. Settings, Sound shows the list, and the credits name the makers. Inside the world, only the credits may name a real person.
 - **Short loops:** cut to whole bars, about 7 to 15 seconds, with the join on a beat. The moves follow `bpm` in `src/data/emotes.js`, so a dance never drifts from its song.
 - **In the world:** the emote's music comes from the contractor and fades with distance, over about 20 m. The world's own music dips while it plays.
 - **Two dancing near each other** with the same emote share one start, so the song plays once and they move together.
 - **Settings:** a switch, **Emote music**, turns it off, and the music volume also applies. Streamers need nothing more, because none of these songs is a chart song.
 - **Chart songs** are out. Each needs a paid deal with its writers and its label, and some of those deals end after a few years.
-- **Another way:** `tools/compose-music.js` already writes the game's own songs. The guide beats in `tools/emote-beats.js` could grow into originals that belong to the game.
+- **No music made in code** for emotes. The owner heard four tries and turned them all down.
+
+## Mysteries
+
+Five emotes are mysteries: Ticked Every Box, The Raise, Two-Step Verification, Paid in Recognition and Confetti Budget. Until one is earned, the Emotes tab and the Guide show `???` and the achievement that opens it, with no name, no line and no showing. The three behind secret achievements also hide the achievement, until its clue is earned. Developers see everything. The rule is `unseen` in `src/ui/profile-text.js`.
 
 ## Where it is
 
@@ -205,7 +208,7 @@ Rules for the music:
 |---|---|
 | List, unlocks, lengths and sound times | `src/data/emotes.js`. Distances and times that hold for all of them are in `src/data/emote-rules.js` |
 | Moves | `src/render/emote-moves.js`: for each one, a function of time that says where hips, chest, head, hands and feet go |
-| Posing, hands and props | `src/render/emotes.js` and `emote-props.js`, called by `pose.js` |
+| Posing, hands and props | `src/render/emotes.js` and `emote-props.js`, called by `pose.js`. How a hand holds a thing is in `emote-holds.js`, and the light at the end of Ticked Every Box in `emote-finale.js` |
 | Camera | `stepOut` in `src/render/view.js` |
 | Sound and songs | `src/ui/emote-sound.js` |
 | Wheel | `src/ui/emote-wheel.js` and `emote-wheel.css` |

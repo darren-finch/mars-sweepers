@@ -670,16 +670,7 @@ const PIECES = {
   },
   head(
     f,
-    {
-      suit,
-      accent,
-      visor = 'visor',
-      lamp = 'headlamp',
-      alarm = 'redlamp',
-      belt = 'gray',
-      grey = false,
-      crown = true,
-    },
+    { suit, accent, visor = 'visor', lamp = 'headlamp', alarm = 'redlamp', belt = 'gray', crown = true },
   ) {
     f.loft(suit, HELMET, 24);
     visorGlass(f, visor, suit);
@@ -694,7 +685,7 @@ const PIECES = {
     f.tube(belt, [0.226, 0.045, 0.2], [0.232, 0.062, 0.3], 0.006, 0.0035, 8);
     f.blob(alarm, [0.232, 0.063, 0.304], 0.0085, 0, 0, 1);
     if (crown) {
-      f.box(grey ? 'gray' : 'orange', [0, -0.03, 0.392], [0.09, 0.08, 0.03], 0.008);
+      f.box('orange', [0, -0.03, 0.392], [0.09, 0.08, 0.03], 0.008);
       f.box(belt, [0, -0.068, 0.392], [0.066, 0.012, 0.026], 0.004);
       f.box(lamp, [0, -0.075, 0.392], [0.05, 0.014, 0.018], 0.003);
     }
@@ -791,8 +782,8 @@ function foldable({ geometry }, [from, to]) {
 }
 
 // Wears whatever `wearing` in suits.js says. Skins that move get a `tick(time)`.
-export function contractorFigure({ jets = false, secret = false } = {}) {
-  const outfit = dressing({ jets, secret });
+export function contractorFigure({ jets = false } = {}) {
+  const outfit = dressing({ jets });
   const figure = new T.Group();
   figure.joints = {};
   figure.hands = {};
@@ -802,7 +793,7 @@ export function contractorFigure({ jets = false, secret = false } = {}) {
     const kind = name.replace(/[LR]$/, '');
     const paints = outfit.paints(name);
     const form = outfit.form(name, paints);
-    outfit.draw(name, () => PIECES[kind](form, { ...paints, side: name.at(-1) }));
+    PIECES[kind](form, { ...paints, side: name.at(-1) });
     outfit.add(form, name);
     const { glove } = form.store;
     const piece = form.done();

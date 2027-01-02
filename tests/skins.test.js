@@ -204,32 +204,11 @@ test('the Super Senior’s hair survives fast turns, vehicles, slow pictures and
   }
 });
 
-test('a hidden mystery is grey, with only one part in colour', () => {
-  const colourful = figure => {
-    let count = 0,
-      all = 0;
-    for (const { geometry } of meshes(figure)) {
-      const { array } = geometry.attributes.color;
-      for (let i = 0; i < array.length; i += 3) {
-        const [r, g, b] = array.subarray(i, i + 3);
-        all++;
-        const top = Math.max(r, g, b);
-        if (top > 0.03 && (top - Math.min(r, g, b)) / top > 0.35) count++;
-      }
-    }
-    return count / all;
-  };
+test('ten skins are mysteries: five behind secrets, and the rarest of the rest', () => {
   const mysteries = KEYS.filter(key => SKINS[key].mystery);
-  assert.equal(mysteries.length, 5);
-  const seen = new Set();
-  for (const key of mysteries) {
-    assert.ok(SKINS[key].look.shows, `${key} needs a hint`);
-    const secret = dressed(key, { secret: true });
-    const share = colourful(secret);
-    assert.ok(share > 0 && share < 0.25, `${key} shows ${share}`);
-    seen.add(looks(secret));
-  }
-  assert.equal(seen.size, 5);
+  assert.equal(mysteries.length, 10);
+  for (const key of ['diaryClerk', 'smallWarden', 'mediumWarden', 'largeLegend', 'superSenior'])
+    assert.ok(mysteries.includes(key), key);
 });
 
 test('company white is the standard suit, and unsigned colours only change cloth and trim', () => {

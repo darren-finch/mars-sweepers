@@ -66,6 +66,19 @@ const RENAME = [['dissmisive', 'dismissive']];
 // Takes that are mostly very quiet, where the usual range would miss the start.
 const WIDER = { 'boss-adlib-coffeesip': 45, 'you-adlib-yawn': 42 };
 
+// Takes made from others, for the emotes. `from` is a list of [recording, start, how long,
+// higher], in seconds of the recording, one after the other.
+const MADE = {
+  // The boss's tut, in the player's voice.
+  'you-adlib-tut-tut': [['boss-adlib-tut-tut', 0, 99, 1.32]],
+  // Nobody recorded a hello. The happiest sound the player makes is the start of a cheer, and
+  // said twice, the second time lower, it is a greeting: "hey-hey".
+  'you-adlib-hello': [
+    ['you-adlib-defeatedcheer', 0, 0.2, 1.16],
+    ['you-adlib-defeatedcheer', 0.02, 0.42, 0.95],
+  ],
+};
+
 const ffmpeg = (args, input) =>
   new Promise((resolve, reject) => {
     const run = spawn('ffmpeg', ['-v', 'error', '-y', ...args]);
@@ -193,6 +206,22 @@ async function make(file, wanted) {
   return levelled(tidy(spoken, under + 6), LEVEL + by);
 }
 
+// As make(), for a name in MADE.
+async function assemble(name) {
+  const voice = VOICES.you;
+  const spoken = [];
+  for (const [take, start, long, higher] of MADE[name]) {
+    const raw = tidy(floats(await ffmpeg(['-i', path.join(from, `${take}.wav`), ...RAW, '-'])), CUT.under);
+    const piece = raw.slice(start * RATE, (start + long) * RATE);
+    const [rise, fall] = [0.008 * RATE, Math.min(0.07 * RATE, piece.length / 3)];
+    for (let i = 0; i < piece.length; i++) piece[i] *= Math.min(1, i / rise, (piece.length - 1 - i) / fall);
+    const { pitch, mouth, pace } = voice.main;
+    const part = tidy(await perform(piece, voice, { pitch: pitch * higher, mouth, pace }), CUT.under + 6);
+    for (const one of part) spoken.push(one);
+  }
+  return levelled(Float32Array.from(spoken), LEVEL + ADLIBS.default + 2);
+}
+
 async function save(samples, file) {
   const input = Buffer.from(samples.buffer);
   // Straight to the file: a WAV sent down a pipe never learns its own length.
@@ -224,5 +253,10 @@ if (process.argv.includes('--auditions')) {
     const name = RENAME.reduce((text, [a, b]) => text.replace(a, b), file.replace('.wav', ''));
     await save(samples, path.join(root, 'finished', `${name}.wav`));
   });
-  console.log(`Finished ${files.length} takes. Put them in the game with: npm run import-voices`);
+  await together(Object.keys(MADE), async name =>
+    save(await assemble(name), path.join(root, 'finished', `${name}.wav`)),
+  );
+  console.log(
+    `Finished ${files.length + Object.keys(MADE).length} takes. Put them in the game with: npm run import-voices`,
+  );
 }

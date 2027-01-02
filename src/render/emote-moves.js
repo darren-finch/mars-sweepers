@@ -9,14 +9,17 @@
 //   palmL, palmR, elbowL, elbowR  directions
 //   aimL, aimR                 where the fingers point, bent at the wrist. `bendL` and `bendR`
 //                              say how much of it, from 0 to 1
-//   handL, handR               'open', 'flat', 'point', 'fist', 'thumb', 'grip' or 'rest'
+//   handL, handR               'open', 'flat', 'point', 'fist', 'thumb', 'grip' or 'rest', or
+//                              one of HOLDING in emote-holds.js
 //   footL, footR [x, y, z]     soles on the ground. `legL`, `legR` [x, z, knee] bend by hand
-//   props                      where each thing they hold is
+//   props                      where each thing they hold is, or 'held' for HELD in emote-holds.js
 //
 // The left is +x, up is +y and ahead is +z. Beside `pose`, a move may list its props, `puffs`
-// of dust as [when, x, y, z], a `swirl` of dust, or the kind of paper `slips` that fly.
+// of dust as [when, x, y, z], a `swirl` of dust, the kind of paper `slips` that fly, or a `finale`.
 import * as T from 'three';
 import { EMOTE_RULES } from '../data/emote-rules.js';
+import { TEMPO, TICKED } from '../data/emotes.js';
+import { handAt, MUG, NIB, onProp } from './emote-holds.js';
 
 const { PI, sin, cos, abs, min, max, floor, atan2, hypot } = Math;
 const v3 = (...a) => new T.Vector3(...a);
@@ -88,6 +91,9 @@ const walk = (t, rate, stride, lift) => s => {
   return [s * 0.12, max(0, sin(a)) * lift, -cos(a) * stride];
 };
 const jit = (t, f, k) => sin(t * f) * k;
+
+// How far over the edge of a sheet of paper the fingers reach, and how thick it is.
+const EDGE = [0, 0.035, 0.0235];
 
 // When each of the Slow Clap's claps lands, and how much heart is in it.
 const CLAPS = [
@@ -350,7 +356,7 @@ export const MOVES = {
   waltz: {
     props: ['broom'],
     pose(t) {
-      const beat = (t * 138) / 60;
+      const beat = (t * TEMPO.waltz) / 60;
       const turn = (beat / 18) * 2 * PI;
       const rise = 0.5 - 0.5 * cos((beat / 3) * 2 * PI);
       const side = sin((beat / 6) * 2 * PI);
@@ -413,7 +419,7 @@ export const MOVES = {
   },
   crumbDance: {
     pose(t) {
-      const beat = 60 / 135;
+      const beat = 60 / TEMPO.crumbDance;
       const n = floor(t / beat);
       const k = clamp(((t % beat) / beat) * 2.6);
       const POSES = [
@@ -446,7 +452,7 @@ export const MOVES = {
   },
   movingFloor: {
     pose(t) {
-      const c = ((t * 105) / 60) % 2;
+      const c = ((t * TEMPO.movingFloor) / 60) % 2;
       // One foot slides back flat while the other waits on its toe.
       const foot = phase => {
         const k = (c + phase) % 2;
@@ -455,7 +461,7 @@ export const MOVES = {
       const [lz, ly] = foot(0);
       const [rz, ry] = foot(1);
       // Backwards round a small ring, so that it never has to start again.
-      const ring = ((t * 105) / 60 / 16) * 2 * PI;
+      const ring = ((t * TEMPO.movingFloor) / 60 / 16) * 2 * PI;
       return {
         root: [0.55 * sin(ring), 0, 0.55 * cos(ring), ring - PI / 2],
         hips: [0, -0.055, 0],
@@ -517,8 +523,8 @@ export const MOVES = {
   solo: {
     props: ['broom'],
     pose(t) {
-      const beat = (t * 124) / 60;
-      const lean = bump(t, 3.5, 4, 6.9, 7.4);
+      const beat = (t * TEMPO.solo) / 60;
+      const lean = bump(beat, 7.2, 8.2, 14.3, 15.3);
       // Held against the chest, so it goes wherever the chest goes.
       const broom = broomAt([-0.86, -0.2, 0.29], [1, 0.32, 0.03], { chest: true, roll: PI / 2 });
       const nod = (0.5 + 0.5 * cos(beat * 2 * PI)) * (1 - lean);
@@ -575,31 +581,74 @@ export const MOVES = {
   },
   tickBox: {
     props: ['board', 'pen'],
+    puffs: [
+      [TICKED.glory + 0.05, 0.3, 0.1, 0.1],
+      [TICKED.glory + 0.05, -0.3, 0.1, 0.1],
+      [TICKED.down, 0, 0.1, 0.1],
+    ],
+    finale: true,
     pose(t) {
-      const on = bump(t, 0.1, 0.5, 4.5, 4.9);
-      const row = keys(t, [0, 0], [1.3, 0], [1.6, 1], [2.1, 1], [2.4, 2], [3, 2]);
-      const tick = pulse(t, 1, 0.1) + pulse(t, 1.9, 0.1) + pulse(t, 2.7, 0.1);
-      const show = bump(t, 3.2, 3.5, 4.2, 4.5);
-      const board = mix([0.1, 1.17, 0.42], [0.14, 1.38, 0.5], show);
-      const pen = [
-        board[0] - 0.07 + 0.03 * tick,
-        board[1] + 0.06 - 0.06 * row - 0.02 * tick,
-        board[2] + 0.03,
-      ];
-      const right = mix([pen[0] - 0.05, pen[1] - 0.02, pen[2] + 0.05], [-0.27, 0.95, 0.06], show);
-      const k = on;
+      const { boxes, show: turnAt, glory, down, end } = TICKED;
+      const on = bump(t, 0.1, 0.55, end - 0.6, end - 0.1);
+      const show = bump(t, turnAt, turnAt + 0.45, down + 0.1, down + 0.6);
+      const fly = bump(t, glory - 0.05, glory + 0.6, down - 0.55, down);
+      const wind = pulse(t, glory - 0.2, 0.14) + pulse(t, down + 0.06, 0.1);
+      const row = keys(
+        t,
+        [boxes[0] + 0.15, 0],
+        [boxes[1] - 0.12, 1],
+        [boxes[1] + 0.15, 1],
+        [boxes[2] - 0.12, 2],
+      );
+      // Down to the corner of the tick, then up and out of it.
+      const since = t - boxes[row < 0.5 ? 0 : row < 1.5 ? 1 : 2];
+      const nib = keys(
+        since,
+        [-0.12, [-0.012, 0.006, 0.02]],
+        [-0.05, [-0.012, 0.002, 0]],
+        [0, [-0.003, -0.01, 0]],
+        [0.1, [0.02, 0.018, 0]],
+        [0.2, [0.01, 0.01, 0.025]],
+      );
+      const sway = sin((t - glory) * 2.4) * fly;
+      const board = at(
+        mix(mix([0.3, 0.85, 0.2], [0.02, 1.13, 0.4], on), [0.47, 1.52 + 0.22 * fly, 0.27 - 0.06 * fly], show),
+        mix([0.85, PI, 0], [0, 0, -0.16 * fly], show),
+      );
+      const { spot, way } = onProp(board);
+      const writing = on * (1 - ease(t, turnAt - 0.15, turnAt + 0.25));
+      const pen = handAt(
+        'R',
+        spot(-0.07 + nib[0], 0.07 - 0.075 * row + nib[1], 0.016 + nib[2]),
+        way(-0.45, 1, -0.35),
+        way(-0.75, 0, -1),
+        NIB,
+      );
+      const proud = [-0.5 + 0.06 * sway, 1.02 + 0.62 * fly, 0.1 - 0.02 * sway];
+      const hip = [-0.27, 0.95, 0.08];
       return {
-        props: {
-          board: at(mix([0.36, 0.8, 0.1], board, k), mix([-2.1, 0, 0], [0.05, 0, 0], show)),
-          pen: at(mix([-0.36, 0.8, 0.1], mix(pen, [-0.27, 0.98, 0.1], show), k), [0.5, 0, 0.5]),
-        },
-        torso: [0.1 * on - 0.1 * show, 0.1 * show, 0],
-        head: [0.45 * (on - show) + 0.12 * tick, 0.15 * (on - show), 0.14 * show],
-        Lw: mix([0.36, 0.75, 0.07], [board[0] + 0.12, board[1] - 0.08, board[2] - 0.02], k),
-        Rw: mix([-0.36, 0.75, 0.07], right, k),
-        palmL: [-0.6, 0.6, 0.3],
-        palmR: [0.4, -0.5, -0.5],
-        elbowR: [-1, -0.5, 0],
+        root: [0, 0.62 * fly + 0.03 * sway, 0, 2 * PI * ease(t, glory, down - 0.3)],
+        props: { board: { ...board, parts: boxes.filter(when => t > when + 0.06).length }, pen: 'held' },
+        hips: [0, -0.1 * wind, 0],
+        torso: [0.12 * writing - 0.2 * fly + 0.1 * wind, 0.1 * show * (1 - fly), 0],
+        head: [0.42 * writing - 0.3 * fly + 0.1 * wind, 0.1 * writing, 0.14 * show * (1 - fly)],
+        ...handAt(
+          'L',
+          spot(mix(-0.035, 0.03, show), -0.16, -0.008),
+          way(0, 1, 0),
+          way(0, 0, 1),
+          [0, 0.02, 0.0215],
+        ),
+        handL: 'board',
+        elbowL: mix([1, -0.8, -0.3], [0.15, -1, 0], show),
+        Rw: mix(mix([-0.36, 0.75, 0.07], mix(hip, proud, fly), on), pen.Rw, writing),
+        aimR: mix(mix([0, -1, 0.1], [-0.5, 1, 0], fly), pen.aimR, writing),
+        bendR: max(writing, fly),
+        palmR: mix(mix([1, 0, 0], [0, 0, 1], fly), pen.palmR, writing),
+        elbowR: [-1, -0.5, -0.1],
+        handR: fly > 0.4 ? 'open' : 'pen',
+        footL: [0.13 - 0.03 * fly, 0.02 * fly, 0.02 * sway - 0.05 * fly],
+        footR: [-0.13 + 0.03 * fly, 0.1 * fly, -0.1 * fly],
       };
     },
   },
@@ -671,11 +720,12 @@ export const MOVES = {
         footR: [-0.14, 0, -0.12 * low],
         ...(t < 2.1
           ? { Rw: mix([-0.37, 0.71, 0.05], floorAt, low) }
-          : { R: mix(mix(REST.R, [-0.3, 0.05, 0.42], low), [-0.25, 0.4, 0.43], look) }),
-        palmR: mix([1, 0, 0], [0.25, 0, -1], max(look, low)),
-        aimR: look > low ? [0.05, 1, 0] : [0.1, -1, 0.3],
+          : { R: mix(mix(REST.R, [-0.3, 0.05, 0.42], low), [-0.2, 0.47, 0.36], look) }),
+        // The arm comes up from below and turns the finger, so the wrist hardly has to.
+        palmR: mix(mix([1, 0, 0], [0.25, 0, -1], low), [0.85, 0, -0.55], look),
+        aimR: look > low ? [0.15, 1, 0.25] : [0.1, -1, 0.3],
         bendR: look > low ? look : low,
-        elbowR: mix([-0.3, -0.3, -1], [-0.6, -1, 0.1], look),
+        elbowR: mix([-0.3, -0.3, -1], [-0.45, -1, 0.35], look),
         handR: t > 0.5 && t < 5 ? 'point' : 'rest',
         ...(low > 0.02
           ? { Lw: mix([0.37, 0.71, 0.05], [0.19, 0.55, 0.3], low) }
@@ -723,38 +773,48 @@ export const MOVES = {
       const party = bump(t, 1.35, 1.65, 4.5, 4.9);
       const read = held * (1 - party);
       const slump = bump(t, 6, 6.8, 7.5, 7.9);
-      const beat = (t - 1.4) * 2 * PI;
-      const pump = sin(beat);
+      const beat = ((t - 1.4) * PI * TEMPO.raise) / 120;
+      const nod = ((t - 1.4) * 2 * PI * TEMPO.raise) / 120;
+      const pump = sin(nod);
+      // All the way round while in the air.
       const leap = max(0, sin(clamp((t - 2.5) / 0.6) * PI));
-      const spin = ease(t, 3.3, 4.1) * 2 * PI;
-      const letter = mix(
-        mix([-0.36, 0.75, 0.12], [0, 1.28, 0.44], held),
-        [-0.42, 1.68 + 0.1 * pump, 0.1],
-        party,
-      );
-      const drop = mix(letter, [-0.3, 0.72, 0.2], slump);
+      const spin = clamp((t - 2.5) / 0.6) * 2 * PI;
+      // Read by both edges, then it goes wherever the right hand does.
+      const page = onProp(at([0, 1.25, 0.42], [-0.35, PI, 0]));
+      const rightEdge = handAt('R', page.spot(0.13, -0.04, 0), page.way(-1, 0, 0), page.way(0, 0, 1), EDGE);
+      const leftEdge = handAt('L', page.spot(-0.13, -0.04, 0), page.way(1, 0, 0), page.way(0, 0, 1), EDGE);
+      const down = { R: [-0.33, 0.72, 0.16], L: [0.35, 0.72, 0.12] };
       return {
         root: [0, 0.34 * leap, 0, spin],
-        props: {
-          letter: at(
-            drop,
-            mix([-0.35, PI, 0], [0, 0, 0.3 * pump], party).map((v, i) => (i === 1 ? PI : v)),
-          ),
-        },
-        hips: [0.06 * party * pump, -0.07 * party * abs(cos(beat)) - 0.05 * slump, 0],
+        props: { letter: 'held' },
+        hips: [0.06 * party * pump, -0.07 * party * abs(cos(nod)) - 0.05 * slump, 0],
         torso: [0.05 * read + 0.45 * slump, 0.14 * party * pump, 0.08 * party * pump],
         head: [0.25 * read - 0.2 * party + 0.35 * slump, 0.06 * read * sin(t * 7) * (1 - slump), 0],
-        Rw: [drop[0] - 0.08, drop[1] - 0.06, drop[2] - 0.03],
-        Lw: mix(mix([0.36, 0.75, 0.07], [0.1, 1.22, 0.42], held), [0.42, 1.62 - 0.12 * pump, 0.1], party).map(
-          (v, i) => v + slump * ([0.3, 0.62, 0.3][i] - [0.1, 1.22, 0.42][i]),
+        Rw: mix(
+          mix(mix([-0.36, 0.75, 0.12], rightEdge.Rw, held), [-0.42, 1.66 + 0.1 * pump, 0.1], party),
+          down.R,
+          slump,
         ),
-        palmL: [-1, 0, 0.3],
-        palmR: [1, 0, 0.3],
-        elbowL: [1, -0.3, 0],
-        elbowR: [-1, -0.3, 0],
-        handL: party > 0.4 ? 'fist' : 'rest',
-        footL: [0.16, 0.13 * party * max(0, pump) * (leap ? 0 : 1), 0],
-        footR: [-0.16, 0.13 * party * max(0, -pump) * (leap ? 0 : 1), 0],
+        aimR: mix(
+          mix(mix([0, -1, 0.2], rightEdge.aimR, held), [0.25 * pump, 1, 0.1], party),
+          [0, -1, 0.2],
+          slump,
+        ),
+        palmR: mix(mix(mix([1, 0, 0], rightEdge.palmR, held), [0.3, 0, 1], party), [1, 0, 0], slump),
+        handR: 'edge',
+        Lw: mix(
+          mix(mix([0.36, 0.75, 0.07], leftEdge.Lw, held), [0.42, 1.62 - 0.12 * pump, 0.1], party),
+          down.L,
+          slump,
+        ),
+        aimL: mix([0, -1, 0.2], leftEdge.aimL, read),
+        bendL: read * (1 - slump),
+        palmL: mix([-1, 0, 0], leftEdge.palmL, read * (1 - slump)),
+        elbowL: [1, -0.5, 0],
+        elbowR: [-1, -0.5, 0],
+        handL: party > 0.4 ? 'fist' : read * (1 - slump) > 0.5 ? 'edge' : 'rest',
+        footL: [0.16, 0.13 * party * max(0, sin(beat)) * (leap ? 0 : 1), 0],
+        footR: [-0.16, 0.13 * party * max(0, -sin(beat)) * (leap ? 0 : 1), 0],
       };
     },
   },
@@ -817,17 +877,18 @@ export const MOVES = {
       const stare = bump(t, 1.8, 2.1, 2.7, 2.95);
       const cheers = bump(t, 4, 4.4, 5.2, 5.6);
       const clink = pulse(t, 1.22, 0.05) + pulse(t, 3.22, 0.05);
-      const hold = mix([-0.24, 1.18, 0.34], [-0.07, 1.49, 0.37], sip);
-      const mug = mix([-0.36, 0.78, 0.15], mix(hold, [-0.3, 1.58, 0.42], cheers), on);
+      const hold = mix([-0.08, 1.16, 0.4], [0, 1.45, 0.37], sip);
+      const mug = mix([-0.36, 0.78, 0.15], mix(hold, [-0.16, 1.6, 0.44], cheers), on);
       return {
         root: [0, 0, 0, 0.35],
-        props: { mug: at(mug, [-0.9 * sip, PI, 0]) },
+        props: { mug: 'held' },
         hips: [0.03, 0, 0],
         torso: [-0.06 * sip, 0, 0],
         head: [-0.12 * sip + 0.35 * stare - 0.12 * clink, -0.2 * stare, 0.2 * stare + 0.08 * cheers],
-        Rw: [mug[0] - 0.06, mug[1] - 0.01, mug[2] - 0.02],
-        palmR: [1, 0, 0.2],
-        elbowR: [-1, -0.7, 0],
+        // Held by the handle, from his right. To drink, the hand tips back.
+        ...handAt('R', mug, [0.35, 0.8 * sip, 1], [1, 0, -0.35], MUG),
+        elbowR: [-1, -1, -0.3],
+        handR: 'mug',
         L: mix(REST.L, [0.27, -0.03, 0.03], on),
         elbowL: [1, 0, -0.5],
         handL: 'fist',
@@ -837,7 +898,7 @@ export const MOVES = {
   twoStep: {
     pose(t) {
       // One step to the side each slow beat, and the other foot follows.
-      const beat = (t * 70) / 60;
+      const beat = (t * TEMPO.twoStep) / 120;
       const n = floor(beat);
       const k = ease(beat % 1, 0, 0.55);
       const way = n % 2 ? -1 : 1;
@@ -882,7 +943,7 @@ export const MOVES = {
   mopDrop: {
     pose(t) {
       // Mops the floor side to side with no mop, drops low, and comes up pointing.
-      const beat = (t * 70) / 60;
+      const beat = (t * TEMPO.mopDrop) / 120;
       const low = bump(beat, 3.6, 4.05, 5.3, 6);
       const rise = bump(beat, 5.6, 6.2, 7.6, 7.95);
       const sway = sin(beat * PI) * (1 - rise);
@@ -907,31 +968,88 @@ export const MOVES = {
     },
   },
   memoRain: {
-    slips: 'memos',
+    props: ['stack'],
+    slips: 'certificates',
     pose(t) {
-      // Deals memos off a flat palm, two to each slow beat, until there are none left.
-      const beat = (t * 70) / 60;
-      const deal = bump(t, 0.05, 0.35, 4.7, 5);
-      const empty = bump(t, 5, 5.35, 6.3, 6.7);
-      const flick = max(0, sin(beat * 4 * PI - 0.6)) * deal;
+      // Shows off a stack of certificates: deals them out, fans himself, brushes his shoulder,
+      // deals the other way, takes a call on them and throws a handful. In slow beats.
+      const beat = (t * TEMPO.memoRain) / 120;
+      const again = beat > 15 ? beat - 16 : beat; // The end runs into the start.
+      const first = bump(again, -0.35, 0.1, 3.9, 4.25);
+      const second = bump(beat, 7.9, 8.25, 11.9, 12.25);
+      const deal = first + second;
+      const fan = bump(beat, 3.9, 4.3, 5.8, 6.1);
+      const brush = bump(beat, 5.8, 6.15, 7.75, 8.1);
+      const call = bump(beat, 11.9, 12.4, 13.7, 14.15);
+      const wind = bump(beat, 13.8, 14.4, 14.6, 14.8);
+      const thrown = bump(beat, 14.6, 14.9, 15.45, 15.9);
+      const turn = ease(beat, 7.8, 8.4) - ease(beat, 13.8, 14.5);
+      const flick = (0.5 - 0.5 * cos((beat * 2 - 0.1) * 2 * PI)) * deal;
+      const wave = sin(beat * 4 * PI);
       const bounce = 0.5 - 0.5 * cos(beat * 4 * PI);
       const sway = sin(beat * PI);
-      const on = max(deal, empty);
+      const lay = (rest, ...list) =>
+        list.reduce((sum, [pose, k]) => sum.map((v, i) => v + (pose[i] - rest[i]) * k), rest);
+      const wrist = 0.5 * wave * fan;
       return {
-        root: [0, 0, 0, -0.15],
-        hips: [0.05 * sway * deal, -0.05 - 0.04 * bounce * deal, 0.04 * deal],
-        torso: [-0.1 * deal + 0.12 * empty, 0.12 * sway * deal, 0.05 * sway * deal],
-        head: [0.07 * bounce * deal + 0.28 * empty, -0.18 * on, 0.16 * empty],
-        L: mix(REST.L, [0.16, 0.17, 0.4], on),
-        palmL: mix([-1, 0, 0], [-0.1, 1, 0.1], on),
-        elbowL: [0.2, -1, -0.2],
-        R: mix(REST.R, mix([0.07, 0.25, 0.4], [-0.14, 0.27, 0.5], flick), deal),
-        palmR: mix([1, 0, 0], [0, -1, 0], deal),
-        elbowR: mix([-0.3, -0.3, -1], [-1, -0.4, 0], deal),
-        handL: on > 0.3 ? 'flat' : 'rest',
-        handR: deal > 0.3 ? 'flat' : 'rest',
-        footL: [0.2, 0, 0.06],
-        footR: [-0.2, 0, 0],
+        // A small hop, to turn without dragging his boots.
+        root: [
+          0,
+          0.07 * (bump(beat, 7.75, 8, 8.2, 8.45) + bump(beat, 13.75, 14, 14.3, 14.55)),
+          0,
+          -0.35 + 0.8 * turn,
+        ],
+        props: { stack: 'held' },
+        hips: [0.07 * sway, -0.05 - 0.045 * bounce - 0.14 * wind, 0.05],
+        torso: [-0.13 + 0.05 * bounce + 0.3 * wind - 0.1 * thrown, 0.14 * sway * (1 - call), 0.07 * sway],
+        head: [
+          -0.1 + 0.08 * bounce + 0.15 * wind - 0.1 * thrown,
+          0.12 - 0.25 * turn + 0.35 * brush,
+          0.05 * sway + 0.22 * call,
+        ],
+        L: lay(
+          [0.17, 0.2, 0.4],
+          [[0.2 + 0.05 * wave, 0.36, 0.42], fan],
+          [[0.42, 0.02, 0.3], brush],
+          [[0.335, 0.6, 0.1], call],
+          [[0.2, -0.02, 0.38], wind],
+          [[0.5, 0.66, 0.16], thrown],
+        ),
+        palmL: lay([-0.1, 1, -0.15], [[-0.5, 0.1, -1], fan], [[-1, 0, 0.1], call], [[0, 0.3, 1], thrown]),
+        aimL: lay(
+          [-0.35, 0.1, 1],
+          [[-0.55 + wrist, 1, 0.1], fan],
+          [[0.3, 0.1, 1], brush],
+          [[0, 1, 0.15], call],
+          [[0.3, 1, 0.1], thrown],
+        ),
+        elbowL: lay([0.5, -1, -0.2], [[1, -0.6, 0], call + thrown]),
+        R: lay(
+          [-0.3, -0.03, 0.06],
+          [mix([0.12, 0.3, 0.4], [-0.12, 0.34, 0.54], flick), deal],
+          [[0.2 + 0.07 * wave, 0.36, 0.29], brush],
+          [[-0.44, 0.22 + 0.05 * wave, 0.32], call],
+          [[-0.16, -0.02, 0.38], wind],
+          [[-0.5, 0.66, 0.16], thrown],
+        ),
+        palmR: lay(
+          [0.4, -0.6, -0.3],
+          [[0, -1, 0.1], deal],
+          [[0.2, -0.5, -1], brush],
+          [[0.1, 1, 0.2], call],
+          [[0.3, 1, 0], wind],
+          [[0, 0.3, 1], thrown],
+        ),
+        elbowR: lay(
+          [-1, 0, -0.5],
+          [[-1, -0.35, 0.1], deal + brush],
+          [[-0.6, -1, 0], call + wind],
+          [[-1, -0.6, 0], thrown],
+        ),
+        handL: 'stack',
+        handR: thrown > 0.3 || call > 0.4 ? 'open' : deal > 0.3 || brush > 0.3 ? 'flat' : 'fist',
+        footL: [0.21, 0.05 * max(0, -sway), 0.05],
+        footR: [-0.21, 0.05 * max(0, sway), 0],
       };
     },
   },
@@ -939,7 +1057,7 @@ export const MOVES = {
     slips: 'confetti',
     pose(t) {
       // Kicks to each side, then a jump that throws confetti, every four beats.
-      const beat = (t * 128) / 60;
+      const beat = (t * TEMPO.confetti) / 60;
       const four = beat % 4;
       const leap = beat > 3.9 ? max(0, sin(clamp((four < 2 ? four : 0) / 1.05) * PI)) : 0;
       const wind = bump(four, 2.6, 3.25, 3.6, 4);
@@ -977,7 +1095,7 @@ export const MOVES = {
     // Round in a ring about whoever started it, three steps and a kick at a time. Whoever
     // joins holds on behind. `heading` is which way the leader was facing, from here.
     pose(t, { beside = [0, 0, 0], heading = 0, place: i = 0 }) {
-      const beat = (t * 114) / 60;
+      const beat = (t * TEMPO.conga) / 60;
       const four = beat % 4;
       const side = floor(beat / 4) % 2 ? -1 : 1;
       const kick = bump(four, 2.7, 3.1, 3.5, 3.95);

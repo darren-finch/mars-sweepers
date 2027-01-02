@@ -26,7 +26,7 @@ import { DEVELOPER, SKINS } from '../data/skins.js';
 import { memoOf } from '../sim/memos.js';
 import { achievementText, num } from './goal.js';
 import { chain, list, price } from './guide-tree.js';
-import { accountGroups, unlockOf, emoteUnlock, SECRET } from './profile-text.js';
+import { accountGroups, unlockOf, emoteUnlock, SECRET, unseen } from './profile-text.js';
 
 const unknown = text => ({ name: SECRET, look: 'secret', text });
 const has = (map, key) => Object.hasOwn(map ?? {}, key);
@@ -340,15 +340,24 @@ function accountLines(state, view) {
   };
 }
 
-function prizes(kind, key) {
+// What an achievement opens. A mystery is only said to be one.
+function prizes(kind, key, view) {
+  const told = (row, entries, id) =>
+    unseen(
+      row,
+      entries.find(entry => entry.key === id),
+      view,
+    )
+      ? SECRET
+      : row.name;
   const from = ([a, b]) => a === kind && b === key;
   return [
-    ...Object.values(SKINS)
-      .filter(({ unlock }) => from([unlock.kind, unlock.key]))
-      .map(({ name }) => `Skin: ${name}`),
-    ...Object.values(EMOTES)
-      .filter(({ unlock }) => unlock.some(from))
-      .map(({ name }) => `Emote: ${name}`),
+    ...Object.entries(SKINS)
+      .filter(([, { unlock }]) => from([unlock.kind, unlock.key]))
+      .map(([id, row]) => `Skin: ${told(row, view.skins, id)}`),
+    ...Object.entries(EMOTES)
+      .filter(([, { unlock }]) => unlock.some(from))
+      .map(([id, row]) => `Emote: ${told(row, view.emotes, id)}`),
   ];
 }
 
@@ -373,7 +382,7 @@ function achievementsPage(state, view) {
           `${num(row.salvage)} salvage`,
           ...(row.suit ? [`Suit colour: ${SUITS[row.suit].name}`] : []),
           ...(row.paint ? [`Depot paint: ${PAINTS[row.paint].name}`] : []),
-          ...(view ? prizes('world', row.key) : []),
+          ...(view ? prizes('world', row.key, view) : []),
         ],
       };
     };
@@ -403,7 +412,7 @@ function achievementsPage(state, view) {
         tags: [done ? 'Earned' : ''],
         need: [row.text.replace('{n}', num(n)), progress],
         text: FINE[row.key],
-        extra: prizes('account', row.key),
+        extra: prizes('account', row.key, view),
       };
     };
     const count = lines.reduce((n, { line }) => n + line.filter(row => known.get(row.key)?.done).length, 0);
@@ -438,6 +447,10 @@ function rewardsPage(state, view) {
     need: done || !unlock ? '' : [unlock.name, unlock.rule],
     text,
   });
+  const prize = (row, entry, unlock) =>
+    unseen(row, entry, view)
+      ? { ...node(SECRET, false, unlock), look: 'secret' }
+      : node(row.name, !!entry?.earned, unlock, row.about);
   const more = (all, nodes) =>
     all > nodes.length ? `${num(all - nodes.length)} more will turn up as you play.` : '';
   const sections = [];
@@ -448,14 +461,14 @@ function rewardsPage(state, view) {
         ({ key, earned, hidden }) =>
           earned || (!hidden && heard.has(`${SKINS[key].unlock.kind} ${SKINS[key].unlock.key}`)),
       )
-      .map(({ key, earned }) => node(SKINS[key].name, earned, unlockOf(key), SKINS[key].about));
+      .map(entry => prize(SKINS[entry.key], entry, unlockOf(entry.key)));
     const emotes = new Map(view.emotes.map(entry => [entry.key, entry]));
     const emoteNodes = EMOTE_GROUPS.flatMap(([, keys]) => keys)
       .filter(key => {
         const { earned, hidden } = emotes.get(key) ?? {};
         return earned || (!hidden && EMOTES[key].unlock.some(([kind, deed]) => heard.has(`${kind} ${deed}`)));
       })
-      .map(key => node(EMOTES[key].name, !!emotes.get(key)?.earned, emoteUnlock(key), EMOTES[key].about));
+      .map(key => prize(EMOTES[key], emotes.get(key), emoteUnlock(key)));
     sections.push(
       { title: 'Skins', note: more(skins.length, skinNodes), nodes: skinNodes },
       {

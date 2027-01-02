@@ -1,42 +1,42 @@
 {
   "waltz": {
-    "from": 0,
-    "loop": 7.8261,
-    "guide": true
+    "from": 0.05,
+    "loop": 14.8454
   },
   "electro": {
-    "from": 0,
-    "loop": 7.1111,
-    "guide": true
+    "from": 0.05,
+    "loop": 15.4839
   },
   "funk": {
-    "from": 0,
-    "loop": 9.1429,
-    "guide": true
+    "from": 0.05,
+    "loop": 18.1132
   },
   "rock": {
-    "from": 0,
-    "loop": 7.7419,
-    "guide": true
+    "from": 0.05,
+    "loop": 15
   },
   "raise": {
-    "from": 0,
-    "loop": 8,
-    "guide": true
+    "from": 0.05,
+    "loop": 6.4
   },
-  "trap": {
-    "from": 0,
-    "loop": 13.7143,
-    "guide": true
+  "twoStep": {
+    "from": 0.05,
+    "loop": 13.7143
+  },
+  "hype": {
+    "from": 0.05,
+    "loop": 12.8
+  },
+  "luxury": {
+    "from": 0.05,
+    "loop": 12.8
   },
   "pop": {
-    "from": 0,
-    "loop": 7.5,
-    "guide": true
+    "from": 0.05,
+    "loop": 15.1181
   },
   "conga": {
-    "from": 0,
-    "loop": 8.4211,
-    "guide": true
+    "from": 0.05,
+    "loop": 16.8421
   }
 }
