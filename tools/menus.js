@@ -89,8 +89,18 @@ try {
   // A mystery: its outline, and what earns it.
   await page.click('[data-hidden]:not(img), .skin.secret button.figure');
   await shoot('title-profile-mystery', 1500);
+  // What playtesters get: an outline here, and the whole emote in gray on the next page.
+  await page.click('.skin:has(button.report) button.figure');
+  await page.evaluate(() =>
+    document.querySelector('.skin button.report').scrollIntoView({ block: 'center' }),
+  );
+  await shoot('title-profile-reward', 1500);
   await page.click('#profile-emotes');
   await shoot('title-profile-emotes', 1700);
+  for (const [n, when] of [6000, 7000, 2600].entries()) {
+    await page.click(`.emote:nth-child(${n + 1}):has(button.report) button.watch`);
+    await shoot(`title-profile-emotes-reward-${n + 1}`, when);
+  }
   await page.evaluate(() => document.querySelector('.emote.secret')?.scrollIntoView({ block: 'center' }));
   await shoot('title-profile-emotes-mystery');
   await page.keyboard.press('Escape');

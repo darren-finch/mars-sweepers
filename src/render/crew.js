@@ -45,6 +45,11 @@ function tagLamp() {
   return lamp;
 }
 
+// A special account shows its name at the end of a few emotes. Nobody else has those.
+export function labelOf(player) {
+  const mark = markOf(player).trim();
+  return mark && { mark, words: player.name || 'Contractor', color: colourOf(player) };
+}
 export function nameTag(name, { dev = false, tester = false, lamp = false } = {}) {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');

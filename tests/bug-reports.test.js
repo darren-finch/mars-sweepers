@@ -1,13 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
-import {
-  countReports,
-  TESTER_OVER,
-  hasImageOrReason,
-  imageAction,
-  NEEDS_IMAGE,
-} from '../tools/bug-reports.js';
+import { countReports, TESTER_AT, hasImageOrReason, imageAction, NEEDS_IMAGE } from '../tools/bug-reports.js';
 
 const form = fs.readFileSync(new URL('../.github/ISSUE_TEMPLATE/bug-report.yml', import.meta.url), 'utf8');
 const notApplicable = form.match(/- label: (Not applicable.*)/)[1].trim();
@@ -34,23 +28,23 @@ let number = 0;
 const reports = (id, login, n, type = 'User') =>
   Array.from({ length: n }, () => ({ number: ++number, id, login, type }));
 
-test('a TESTER account takes more than 25, bugs and suggestions together', () => {
+test('a TESTER account takes 25, bugs and suggestions together', () => {
   const people = countReports(
     {
       bugs: [
-        ...reports(1, 'almost', 25),
+        ...reports(1, 'almost', 24),
         ...reports(2, 'there', 20),
         ...reports(3, 'Owner', 40),
         ...reports(4, 'helper[bot]', 40, 'Bot'),
         { number: ++number, id: null, login: null, type: null },
       ],
-      suggestions: [...reports(2, 'renamed', 6), ...reports(5, 'ideas', 2)],
+      suggestions: [...reports(2, 'renamed', 5), ...reports(5, 'ideas', 2)],
     },
     { owner: 'owner' },
   );
   assert.deepEqual(people, [
-    { login: 'there', bugs: 20, suggestions: 6, count: 26, earned: true },
-    { login: 'almost', bugs: 25, suggestions: 0, count: 25, earned: false },
+    { login: 'there', bugs: 20, suggestions: 5, count: 25, earned: true },
+    { login: 'almost', bugs: 24, suggestions: 0, count: 24, earned: false },
     { login: 'ideas', bugs: 0, suggestions: 2, count: 2, earned: false },
   ]);
 });
@@ -70,7 +64,7 @@ test('both forms and the README promise a TESTER account for the number that is 
     const text = fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
     assert.match(
       text,
-      new RegExp(`more than ${TESTER_OVER} confirmed bugs and accepted suggestions`, 'i'),
+      new RegExp(`(?<!more than )${TESTER_AT} confirmed bugs and accepted suggestions`, 'i'),
       file,
     );
     assert.match(text, /TESTER account/, file);

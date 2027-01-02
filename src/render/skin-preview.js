@@ -4,6 +4,7 @@ import * as T from 'three';
 import { calm } from '../core/util.js';
 import { EMOTES, lengthOf } from '../data/emotes.js';
 import { LANDING } from '../data/landing.js';
+import { PLAIN } from '../data/skins.js';
 import { contractorFigure } from './cast.js';
 import { skyReflection } from './look.js';
 import { pose } from './pose.js';
@@ -20,7 +21,7 @@ let studio = null,
   working = false,
   packing = 0;
 
-const nameOf = (key, hidden) => (hidden ? `${key}:hidden` : key);
+const nameOf = (key, hidden, gray) => (gray ? 'gray' : hidden ? `${key}:hidden` : key);
 
 function openStudio(options = { preserveDrawingBuffer: true }) {
   const canvas = document.createElement('canvas');
@@ -53,18 +54,28 @@ function closeStudio() {
 }
 // A mystery is one flat grey shape: what sticks out can be seen, and nothing else about it.
 const SHADOW = new T.MeshBasicMaterial({ color: 0x8a7f80 });
-function silhouette(figure) {
+// Somebody showing a reward that is not theirs yet. They have no colours, but can be read.
+const GRAY = new T.MeshStandardMaterial({ color: 0x8a7f80, roughness: 0.9 });
+function paintOver(figure, paint) {
   figure.traverse(part => {
     if (!part.material) return;
     // Light has no outline.
     if (part.material.blending === T.AdditiveBlending) part.visible = false;
-    part.material = SHADOW;
+    part.material = paint;
   });
   return figure;
 }
+// There is no ground in here. This cannot be seen, and hides what falls through it.
+function makeFloor() {
+  const floor = new T.Mesh(new T.CircleGeometry(7, 32), new T.MeshBasicMaterial({ colorWrite: false }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -0.01;
+  floor.renderOrder = -1;
+  return floor;
+}
 const dressed = (key, hidden) => {
   const figure = wearing(key, () => contractorFigure());
-  return hidden ? silhouette(figure) : figure;
+  return hidden ? paintOver(figure, SHADOW) : figure;
 };
 const discard = figure => figure.traverse(part => part.geometry?.dispose());
 
@@ -213,7 +224,9 @@ export function createSkinStage() {
     }
     pivot.rotation.set(pitch, yaw, 0);
     // A broom is taller than whoever holds it.
-    camera.position.set(0, 1.25, emote ? 7.2 * (EMOTES[emote.key].wide ?? 1) : 5.4);
+    const { wide = 1, across = 0 } = EMOTES[emote?.key] ?? {};
+    const fits = across / 2 / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
+    camera.position.set(0, 1.25, emote ? Math.max(7.2 * wide, fits) : 5.4);
     if (member) {
       const start = since / 1000 + HELLO;
       const hello = { key: 'wave', tick: start * LANDING.hz };
@@ -240,17 +253,23 @@ export function createSkinStage() {
   }
 
   return {
-    // `play` is the key of an emote to show, over and over.
-    mount(host, key, { hidden = false, play = null } = {}) {
+    // `play` is the key of an emote to show, over and over. `gray` shows it on somebody with
+    // no colours, whatever the skin. `label` is the name over their head, as in crew.js.
+    mount(host, key, { hidden = false, gray = false, play = null, label = null } = {}) {
       if (!set) open(host);
-      if (shown === nameOf(key, hidden)) return this.play(play);
+      if (member) member.label = label;
+      if (shown === nameOf(key, hidden, gray)) return this.play(play);
       clear();
-      shown = nameOf(key, hidden);
+      shown = nameOf(key, hidden, gray);
+      if (gray) key = PLAIN;
       figure = dressed(key, hidden);
+      if (gray) paintOver(figure, GRAY);
       stance(figure);
       // A secret keeps still, so that it gives nothing else away.
       if (!hidden)
-        member = { figure, outfit: key, hand: new T.Group(), tools: new Map(), speed: 0, altitude: 0 };
+        member = { figure, outfit: key, hand: new T.Group(), tools: new Map(), speed: 0, altitude: 0, label };
+      if (gray) member.repaint = model => paintOver(model, GRAY);
+      figure.add(makeFloor());
       since = performance.now();
       // Tilt about the middle, not the boots.
       figure.position.y = -0.98;

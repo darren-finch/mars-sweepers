@@ -19,7 +19,6 @@ Do not add Venus or another planet until the Mars first release is playable and 
 
 | Work | Plan |
 |---|---|
-| Three developer emotes, and the DEV skin in everyone’s locker. Who earns them needs deciding, now that TESTER and DEV accounts differ | [31-emotes.md](31-emotes.md) |
 | Mars postgame, Overtime Issue | Future release. [future/26-long-game.md](future/26-long-game.md). Game-wide skins are in plan 28 |
 | Solar-system release, new Venus rocket, later worlds, CEO, infinite quotas | [24-solar-system-steam.md](24-solar-system-steam.md), [future/26-long-game.md](future/26-long-game.md) |
 | Steamworks, after the Windows wrap plays | [24-solar-system-steam.md](24-solar-system-steam.md) |
@@ -35,6 +34,6 @@ Do not add Venus or another planet until the Mars first release is playable and 
 
 ## Already built
 
-Stages 0 to 8 finished the first Mars game. Stages 12 and 13 added co-op. Plan 12, 13, 18, 19, 20 and 21 shipped HUD, factory panels, kit models, recorded sound, co-op polish and the main menu. Plan 25 rebuilt every model by hand, replaced the story with BCI, and added the opening, Ledger, the Earth rocket, Super Senior Janitor, building on dust, hovering jump jets and new weather. [Plan 27](27-terrain-collision.md) made collision match the picture, raised the hills and grouped the rocks, rebuilt the contractor and every tool in more detail, made the scenes livelier, and added testing worlds. [Plan 31](31-emotes.md) added 30 emotes.
+Stages 0 to 8 finished the first Mars game. Stages 12 and 13 added co-op. Plan 12, 13, 18, 19, 20 and 21 shipped HUD, factory panels, kit models, recorded sound, co-op polish and the main menu. Plan 25 rebuilt every model by hand, replaced the story with BCI, and added the opening, Ledger, the Earth rocket, Super Senior Janitor, building on dust, hovering jump jets and new weather. [Plan 27](27-terrain-collision.md) made collision match the picture, raised the hills and grouped the rocks, rebuilt the contractor and every tool in more detail, made the scenes livelier, and added testing worlds. [Plan 31](31-emotes.md) added 30 emotes, and three more for playtesters and developers.
 
 Those briefs stay in the archive so a later change can still open the HUD pictures, menu pictures, or co-op notes. They are not current work.

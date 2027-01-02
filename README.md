@@ -107,11 +107,11 @@ With `npm run server -- --guests`, profiles live in memory and are forgotten whe
 
 ## Playtesters
 
-Anyone with a GitHub account can [report a bug or suggest an improvement](https://github.com/darren-finch/mars-sweepers/issues/new/choose). More than 25 confirmed bugs and accepted suggestions, added together, earn a **TESTER account** in the game.
+Anyone with a GitHub account can [report a bug or suggest an improvement](https://github.com/darren-finch/mars-sweepers/issues/new/choose). 25 confirmed bugs and accepted suggestions, added together, earn a **TESTER account** in the game.
 
 **What a TESTER account gives you**
 
-- The DEV skin, which nobody can earn any other way, and a `[TESTER]` tag by your name.
+- The DEV skin and three emotes, which nobody can earn any other way, and a `[TESTER]` tag by your name. The emotes are Closed as Fixed, Merge Conflict and Out of Bounds.
 - Testing worlds, where you can fill the hub, take any tool and jump to any part of the campaign. They keep no score, so nothing you do there counts towards achievements.
 
 **What it does not change**
@@ -125,7 +125,7 @@ Anyone with a GitHub account can [report a bug or suggest an improvement](https:
 **How it works**
 
 1. The owner marks each real bug `confirmed` and each suggestion worth doing `accepted`. Only those count, and one issue counts once.
-2. When you have more than 25, the owner replies on one of your issues and asks for your crew name. Sign in to the game and open Profile once before that. Never post your email address or password.
+2. When you have 25, the owner replies on one of your issues and asks for your crew name. Sign in to the game and open Profile once before that. Never post your email address or password.
 3. Your TESTER account works within about a minute. Nothing needs to be installed.
 
 **For the owner:** `npm run playtesters` shows who has earned one. Then set `is_tester` to true on their row in the Table Editor in Supabase, never `is_developer`. That flag opens only what is listed above. If the column is missing, run `infra/supabase/profiles.sql` again first. Crew names can be the same, so check the account with the person first. Do not add them to the GitHub repository, Supabase or the server.

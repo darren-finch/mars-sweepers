@@ -1,6 +1,6 @@
 # 31. Emotes
 
-Owner request, 31 December 2026: 25 unlockable character emotes, to go with the new animations and the account skins. Later the same day the owner added five party dances, music for some emotes, and sound effects for all of them. That makes 30. **Built 31 December 2026.** The owner chose the songs on 1 January 2027.
+Owner request, 31 December 2026: 25 unlockable character emotes, to go with the new animations and the account skins. Later the same day the owner added five party dances, music for some emotes, and sound effects for all of them. That makes 30. Three more, for playtesters and developers, came on 1 January 2027. **Built 31 December 2026.** The owner chose the songs on 1 January 2027.
 
 Read `plan/28-alpha-profile.md` and `plan/16-coop.md` with this file before changing emotes.
 
@@ -78,6 +78,18 @@ All five loop, have music, and keep to its beat.
 | 28 | Paid in Recognition | `memoRain` | Flicks certificates of recognition off a thick stack, fans them, brushes a shoulder and throws a handful. Goes round without a pause | World `memos`: receive 50 memos |
 | 29 | Confetti Budget | `confetti` | Kicks to each side, crouches, then jumps and throws the whole budget | Any of world `halfSmall`, `halfMedium`, `halfLarge` |
 | 30 | Conga, Party of One | `conga` | Three steps and a kick. Anyone near can press E to join the line behind | Account `sharedShift`: finish 100 regions in co-op |
+
+### Playtesters
+
+Three that nobody can earn by playing. Tester and developer accounts have them. Everyone else sees them in the locker: a gray contractor plays the whole emote without sound, beside what earns it, Unpaid Quality Assurance (25 confirmed bugs and accepted suggestions, added together), and a button that opens GitHub.
+
+| # | Emote | Key | What happens |
+|---|---|---|---|
+| 31 | Closed as Fixed | `closedAsFixed` | Builds a hammer out of blocks, leaps, and closes a bug as big as a dog |
+| 32 | Merge Conflict | `mergeConflict` | Splits into three who disagree, until the song drops. Then they dance, and merge |
+| 33 | Out of Bounds | `outOfBounds` | The ground goes missing. Falls out of the world, and back in from the sky |
+
+The owner loved the reference films, so those are the standard for how they look: `1-closedAsFixed.mp4`, `2-mergeConflict-dont-loose.mp4` and `3-outOfBounds.mp4` in `plan/style-refs/dev-emotes/`, which Git ignores. In the game, each is filmed like a scene for whoever plays it: its own moving camera and long lens, dusk, no HUD, and their own name with `[TESTER]` or `[DEV]` at the end. Ledger waits until it is over. Other people see the emote in their own light.
 
 ### The high five
 
@@ -178,7 +190,7 @@ Ten emotes have music. The owner chose every song on 1 January 2027.
 | Broom Solo | Hotrock | Kevin MacLeod | CC BY 4.0 | 128 |
 | The Raise | Meatball Parade | Kevin MacLeod | CC BY 4.0 | 150 |
 
-Merge Conflict, a developer emote that is not in the game yet, will use Don't Loose by Nettson, CC BY 3.0.
+Merge Conflict, which only testers and developers have, plays Don't Loose by Nettson, CC BY 3.0, at 145 beats a minute.
 
 To change a song:
 
@@ -211,6 +223,7 @@ Five emotes are mysteries: Ticked Every Box, The Raise, Two-Step Verification, P
 | Posing, hands and props | `src/render/emotes.js` and `emote-props.js`, called by `pose.js`. How a hand holds a thing is in `emote-holds.js`, and the light at the end of Ticked Every Box in `emote-finale.js` |
 | Camera | `stepOut` in `src/render/view.js` |
 | Sound and songs | `src/ui/emote-sound.js` |
+| The three for playtesters | Moves in `src/render/emote-dev-moves.js`, what glows and breaks in `emote-dev-effects.js`, camera and dusk in `emote-dev-camera.js`. Their sounds are one recording each in `media/emotes/`, made by `node tools/emote-tracks.js`. The opening of Merge Conflict's song is laid out in `tools/emote-merge.js`. What earns them is in `src/data/reports.js` |
 | Wheel | `src/ui/emote-wheel.js` and `emote-wheel.css` |
 | Emotes tab | `src/ui/profile.js` |
 | Simulation | `src/sim/emotes.js`. `player.emote` holds the key and the tick it began. It is never saved with the world |
@@ -222,8 +235,8 @@ Someone who joins halfway through sees the emote from the right moment, because 
 ### Rules
 
 - Not in vehicles, in the air, in story scenes, or while building.
-- Signed out, the first four are on the wheel and work in single player. The other 26 need an account, as skins do.
-- Developer accounts can play all 30 without earning them. Tester accounts earn them like anyone else.
+- Signed out, the first four are on the wheel and work in single player. The others need an account, as skins do.
+- Developer accounts can play all 33 without earning them. Tester accounts have the three for playtesters, and earn the other 30 like anyone else.
 - Creative and testing worlds still earn nothing, but every emote the account owns works there.
 - Four contractors emoting together stay inside the frame budget. Emotes do no work when nobody is playing one.
 

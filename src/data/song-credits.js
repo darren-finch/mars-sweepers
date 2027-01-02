@@ -17,6 +17,7 @@ export const SONG_CREDITS = {
   luxury: ['LUXURY', ALEX, BY3, 'free-stock-music.com'],
   pop: ['Party', 'Peyruis', BY3, 'free-stock-music.com'],
   conga: ['Street Party', KEVIN, BY4, 'incompetech.com'],
+  merge: ['Don’t Loose', 'Nettson', BY3, 'free-stock-music.com'],
 };
 export const LICENCES = {
   [BY3]: 'https://creativecommons.org/licenses/by/3.0/',

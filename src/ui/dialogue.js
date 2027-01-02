@@ -37,6 +37,7 @@ export function createDialogue({ cue, speak }) {
     voice = null, // Whoever is talking: how long for, and a way to cut them off.
     voiceEnds = 0,
     speed = SPEECH.type, // Letters a second.
+    filming = false, // An emote has the picture to itself.
     held = false, // Nobody uses the radio during a story scene, or on the way to a world.
     later = [], // What they wanted to say meanwhile.
     timer;
@@ -117,7 +118,7 @@ export function createDialogue({ cue, speak }) {
   });
 
   function say(entry) {
-    if (held) return void later.push(entry);
+    if (held || filming) return void later.push(entry);
     queue.push({ place: 'radio', ...entry });
     if (!line) next();
   }
@@ -140,6 +141,19 @@ export function createDialogue({ cue, speak }) {
       held = on;
       if (on) later.push(...[line, ...queue].filter(entry => entry?.place === 'radio'));
       else later.splice(0).forEach(say);
+    },
+    // While an emote is filmed, whoever is on the radio starts again afterwards.
+    film(on) {
+      if (on === filming) return;
+      filming = on;
+      if (!on) return void (held || later.splice(0).forEach(say));
+      const cut = [line, ...queue].filter(entry => entry?.place === 'radio');
+      if (!cut.length) return;
+      later.unshift(...cut);
+      queue = queue.filter(entry => entry.place !== 'radio');
+      if (line.place !== 'radio') return;
+      after = null; // It is not over yet.
+      next();
     },
     forget() {
       later = [];

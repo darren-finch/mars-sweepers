@@ -1,15 +1,15 @@
-// One film of every emote with its sound and songs: the game's own, then the developer ones.
+// One film of every emote with its sound and songs.
 //   npm run emote-video
 //   npm run emote-video -- --only=tickBox,memoRain    just these, into its own film
-// Needs Chrome and ffmpeg. The developer emotes are filmed once, by dev-emotes/film.js.
+// Needs Chrome and ffmpeg.
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { EMOTES, soundsBetween } from '../src/data/emotes.js';
 import { recordingOf } from '../src/ui/emote-sound.js';
-import { Mix } from './dev-emotes/sound.js';
+import { Mix } from './emote-tracks.js';
 
 const { values: options } = parseArgs({ options: { only: { type: 'string', default: '' } } });
 const at = place => fileURLToPath(new URL(`../${place}`, import.meta.url));
@@ -21,13 +21,6 @@ for (const folder of [work, films]) mkdirSync(folder, { recursive: true });
 const asked = options.only.split(',').filter(Boolean);
 for (const key of asked) if (!EMOTES[key]) throw new Error(`There is no emote called ${key}`);
 const keys = asked.length ? asked : Object.keys(EMOTES);
-const DEV = asked.length
-  ? []
-  : [
-      ['1-closedAsFixed', 'closedAsFixed', 'Closed as Fixed'],
-      ['2-mergeConflict-dont-loose', 'mergeConflict', 'Merge Conflict'],
-      ['3-outOfBounds', 'outOfBounds', 'Out of Bounds'],
-    ];
 const out = `${films}${asked.length ? 'some-emotes' : 'every-emote'}.mp4`;
 
 async function run(...args) {
@@ -51,21 +44,15 @@ for (const row of rows) {
 }
 const filled = parts.filter(part => part.length);
 console.log(`Filming ${rows.length} emotes, ${Math.round(whole)} seconds of them…`);
-if (DEV.length) console.log(`The ${DEV.length} developer emotes go on the end, from the clips already made.`);
 let before = 0;
 await Promise.all(
   filled.map((part, i) => {
     const only = part.map(({ key }) => key).join(',');
-    const place = [`--before=${before}`, `--of=${rows.length + DEV.length}`];
+    const place = [`--before=${before}`, `--of=${rows.length}`];
     before += part.length;
     return run(at('tools/emotes.js'), '--film', `--out=part-${i}`, `--only=${only}`, ...place);
   }),
 );
-for (const [film, key] of DEV)
-  if (!existsSync(`${films}${film}.mp4`)) {
-    await run(at('tools/dev-emotes/film.js'), `--only=${key}`);
-    if (!existsSync(`${films}${film}.mp4`)) throw new Error(`dev-emotes/film.js did not make ${film}.mp4`);
-  }
 
 /* Sound, from the same list the game plays it from */
 
@@ -86,6 +73,7 @@ for (const { key, row, long } of rows) {
       const take = all.length ? all[turn++ % all.length] : recordingOf(name);
       mix.play(start + t, take, loud * 0.8, speed, 0, long - t);
     }
+  if (row.track) mix.play(start, key, row.track, 1, 0, long);
   if (row.music) {
     const { name, from = 0, to = long } = row.music;
     const end = Math.min(to, long);
@@ -94,27 +82,17 @@ for (const { key, row, long } of rows) {
   }
   start += long;
 }
-for (const [film, , name] of DEV) {
-  list(start, `${name} (developer)`);
-  const ask = '-v error -show_entries format=duration -of csv=p=0'.split(' ');
-  start += Number(execFileSync('ffprobe', [...ask, `${films}${film}.mp4`]));
-}
 const wav = `${work}all.wav`;
 writeFileSync(wav, new Mix(mix.size / 48000).wav({ low: mix, music: new Mix(mix.size / 48000) }));
 
 /* All in one */
 
 const silent = filled.map((_, i) => `${work}part-${i}.mp4`);
-const inputs = [...silent, wav, ...DEV.map(([film]) => `${films}${film}.mp4`)];
+const inputs = [...silent, wav];
 const same = 'scale=1280:720,setsar=1,fps=30,format=yuv420p';
 const stereo = 'aresample=48000,aformat=channel_layouts=stereo';
 const n = silent.length;
-const graph = [
-  `${silent.map((_, i) => `[${i}:v]`).join('')}concat=n=${n}:v=1:a=0,${same}[v0]`,
-  `[${n}:a]${stereo}[a0]`,
-  ...DEV.map((_, i) => `[${n + 1 + i}:v]${same}[v${i + 1}];[${n + 1 + i}:a]${stereo}[a${i + 1}]`),
-  `${[0, ...DEV.map((_, i) => i + 1)].map(i => `[v${i}][a${i}]`).join('')}concat=n=${DEV.length + 1}:v=1:a=1[v][a]`,
-].join(';');
+const graph = `${silent.map((_, i) => `[${i}:v]`).join('')}concat=n=${n}:v=1:a=0,${same}[v];[${n}:a]${stereo}[a]`;
 const how = '-map [v] -map [a] -c:v libx264 -crf 23 -preset veryfast -c:a aac -b:a 192k';
 execFileSync(
   'ffmpeg',

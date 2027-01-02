@@ -19,7 +19,7 @@ Do not add Venus, Steamworks, postgame storms, wildlife, or the old per-map skin
 | Developer tag | A boolean `is_developer` on the account. You flip it in Supabase. Developers keep `[DEV]` even when wearing another skin |
 | Developer or player view | Developers get a switch on the Profile page. As a player, everything is as it would be without the flag, for them and their crew: no tag, locked skins and emotes, secrets hidden, and no testing worlds. It is kept in the account’s `stats` as `playerView`, and switching back restores what was worn |
 | Who gets a DEV account | The owner, and people the owner trusts completely. They are full admins of the game. It is never a playtesting reward |
-| Tester accounts | A boolean `is_tester`, flipped in Supabase, for playtesters with more than 25 confirmed bugs and accepted suggestions. It gives a `[TESTER]` tag, the developer skin and testing worlds. Testers earn every other skin and emote, and secrets stay hidden from them. It gives no say over what ships and no access to code, servers or other accounts |
+| Tester accounts | A boolean `is_tester`, flipped in Supabase, for playtesters with 25 confirmed bugs and accepted suggestions, added together. It gives a `[TESTER]` tag, the developer skin, the three emotes for playtesters and testing worlds. Testers earn every other skin and emote, and secrets stay hidden from them. It gives no say over what ships and no access to code, servers or other accounts |
 | Developer skins | A developer account can wear every skin on the Profile page, including locked release skins, without earning the achievements. Trying a skin does not grant the deed or a permanent unlock |
 | Skin preview | A large skin stands beside the Profile page, in the main menu and the pause menu. It turns slowly, and dragging turns it by hand. In a world, C shows the player from behind and from the front |
 | Question 33 | Still the suggested default: a co-op world stays on the server that created it |
@@ -494,7 +494,7 @@ Twenty-five release skins, unique, a little comical, plan 25 look. Default sugge
 | Belt planet | A Belt After Hours. Mystery skin. Moving: a turning planet, a cargo strap and a robot in orbit |
 | Super Senior | Three Promotions, Same Broom. Moving: running pinstripes, coffee steam, a tie, and a comb-over with real weight that follows how he moves. He is going bald: bare scalp in front, a few thin strands over the top |
 
-Developer skin, exclusive: hi-vis BCI playtest suit with a clipboard mark. Moving: a debug texture that flips between test views, a loading ring and a known bug. Only `is_developer` and `is_tester` accounts can wear it. It does not count toward the 25.
+Developer skin, exclusive: hi-vis BCI playtest suit with a clipboard mark. Moving: a debug texture that flips between test views, a loading ring and a known bug. Only `is_developer` and `is_tester` accounts can wear it. Everyone sees it in the locker as a gray outline, with its name, what earns it and a button to report on GitHub. It does not count toward the 25.
 
 A developer account can also wear every one of the 25 release skins without earning their unlocks, so the owner can check the look in the Profile page, in a world, and in co-op. That includes the five mystery skins, shown in full. The same try-every-skin rule later covers Overtime Issue and any other account skin.
 

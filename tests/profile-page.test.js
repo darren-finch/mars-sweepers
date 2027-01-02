@@ -45,14 +45,17 @@ function viewOf(more, { developer = false, tester = false } = {}) {
 const mysteries = ACCOUNT_ACHIEVEMENTS.filter(row => row.gates);
 const rowsOf = groups => groups.flatMap(group => group.rows);
 
-test('a player sees 25 skins in order, and a developer sees 26 with theirs first', () => {
+test('everyone sees 26 skins, and the one for playtesters last until they have it', () => {
   const cards = skinCards(viewOf());
-  assert.equal(cards.length, 25);
+  assert.equal(cards.length, 26);
   assert.deepEqual(
     cards.map(card => SKIN_KEYS[card.index]),
-    SKIN_KEYS.filter(key => key !== 'developer'),
+    [...SKIN_KEYS.filter(key => key !== 'developer'), 'developer'],
   );
-  assert.ok(cards.every(card => card.name !== SKINS.developer.name));
+  const reward = cards.at(-1);
+  assert.ok(reward.outline && !reward.open);
+  assert.ok(reward.unlock.link);
+  assert.match(reward.unlock.rule, /\b25\b/);
   const own = skinCards(viewOf({}, { developer: true }));
   assert.equal(own.length, 26);
   assert.equal(own[0].name, SKINS.developer.name);
@@ -63,7 +66,21 @@ test('a tester sees the developer skin first, and the rest as any player does', 
   const cards = skinCards(viewOf({}, { tester: true }));
   assert.equal(cards[0].name, SKINS.developer.name);
   assert.ok(cards[0].open && !cards[0].trying);
-  assert.deepEqual(cards.slice(1), skinCards(viewOf()));
+  assert.equal(cards[0].unlock, null);
+  assert.ok(!cards[0].outline);
+  assert.deepEqual(cards.slice(1), skinCards(viewOf()).slice(0, -1));
+});
+
+test('everyone is shown the emotes for playtesters, in gray until they have them', () => {
+  const cardsOf = view => emoteGroups(view).at(-1).cards;
+  const locked = cardsOf(viewOf());
+  assert.deepEqual(
+    locked.map(({ name }) => name),
+    ['Closed as Fixed', 'Merge Conflict', 'Out of Bounds'],
+  );
+  assert.ok(locked.every(({ gray, open, unlock, about }) => gray && !open && unlock.link && about));
+  const mine = cardsOf(viewOf({}, { tester: true }));
+  assert.ok(mine.every(({ gray, open, unlock }) => !gray && open && !unlock));
 });
 
 test('testing worlds are for testers, and for developers until they look as a player', t => {
@@ -96,7 +113,7 @@ test('testing worlds are for testers, and for developers until they look as a pl
 test('every skin says how it is unlocked, with nothing left to fill in', () => {
   for (const key of SKIN_KEYS) {
     const { name, rule } = unlockOf(key);
-    if (key !== 'developer') assert.ok(name, key);
+    assert.ok(name, key);
     assert.match(rule, /\.$/, key);
     assert.doesNotMatch(`${name} ${rule}`, /[{}]|undefined|NaN/, key);
   }

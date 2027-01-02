@@ -1560,6 +1560,10 @@ export function createUI({
     else if (!inv.action && state.kit.mk) text = targetText(world, target, state.kit.mk);
     // An emote is on show in the middle of the screen, so the ground can wait.
     get('say').hidden = !text || (looking && !blocked) || !!p.emote;
+    const filming = !!view()?.filming;
+    get('hud').classList.toggle('filming', filming);
+    dialogue.film(filming);
+    if (p.emote) view().call(playerName());
     get('say').classList.toggle('alert', !!(blocked || state.full));
     paint('say', withKeys(text));
     paint('hint', withKeys(hint(state, vehicle, load)));

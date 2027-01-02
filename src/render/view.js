@@ -8,7 +8,7 @@ import { BASE, BASE_STATIONS, LANDFALL_POD, LAST_REGIONS, ROCKET } from '../data
 import { baseDocks, baseNear, baseSpot } from '../world/bases.js';
 import { clearAhead, climbHeight } from '../sim/collide.js';
 import { OUTSIDE, OVERHEAD } from '../data/interface.js';
-import { EMOTES } from '../data/emotes.js';
+import { EMOTES, momentOf } from '../data/emotes.js';
 import { createBases } from './bases.js';
 import { createHome } from './home.js';
 import { createRide } from './ride.js';
@@ -38,6 +38,7 @@ import { createFinds } from './finds.js';
 import { createCrew } from './crew.js';
 import { createHandling } from './handling.js';
 import { createSelf } from './self.js';
+import { DUSK, LENS, SHOTS } from './emote-dev-camera.js';
 import { createCrewLines } from './crew-lines.js';
 import { createRobots } from './robots.js';
 
@@ -163,7 +164,11 @@ export function createView(world) {
     swung = 0; // Radians the front view has gone round to find room.
   let showing = true, // Should the camera step out for an emote?
     seen = 'own', // Where it is now: `angle`, or the front for as long as an emote lasts.
-    shot = null; // What the emote asks of it.
+    shot = null, // What the emote asks of it.
+    filming = false, // Is it one with a camera of its own?
+    dusk = 0, // How far it has fallen for one of those.
+    duskTime = 0;
+  const lowSun = new T.Vector3(0, 1, 0);
   const meeting = new T.Vector3(); // From the contractor to the middle of the picture.
   const ahead = new T.Vector3(),
     gaze = new T.Vector3(),
@@ -211,8 +216,60 @@ export function createView(world) {
     }
     seen = next;
   }
-  function groundCamera(player, kit, players) {
+  // An emote that is filmed like a scene: see emote-dev-camera.js. The camera comes closer
+  // and opens its lens rather than go through a wall.
+  function film(player, time) {
+    const { key, tick } = player.emote;
+    const t = calm ? EMOTES[key].still : momentOf(key, Math.max(0, time - tick / LANDING.hz));
+    const { side, away, high, look } = SHOTS[key](t);
+    along.crossVectors(up, ahead); // To their left.
+    const place = (x, y, z, to) =>
+      to.copy(feet).addScaledVector(along, x).addScaledVector(up, y).addScaledVector(ahead, z);
+    place(...look, gaze);
+    const reach = turn => {
+      const a = side + turn;
+      place(look[0] + away * Math.sin(a), high, look[2] + away * Math.cos(a), eye);
+      arm.subVectors(eye, gaze);
+      const far = arm.length();
+      arm.divideScalar(far);
+      return { turn, far, clear: clearAhead(world, gaze.toArray(), arm.toArray(), far, OUTSIDE.clear) };
+    };
+    // Where there is room is decided once, so that the picture does not jump about.
+    if (boom === null) {
+      const found = OUTSIDE.turns.map(reach);
+      const roomy = found.find(({ clear, far }) => clear > far * 0.9);
+      swung = (roomy ?? found.sort((a, b) => b.clear - a.clear)[0]).turn;
+    }
+    // The light is set up beside the camera.
+    const [left, above, front] = DUSK.from;
+    const c = Math.cos(swung),
+      s = Math.sin(swung);
+    lowSun
+      .set(0, 0, 0)
+      .addScaledVector(along, left * c + front * s)
+      .addScaledVector(up, above)
+      .addScaledVector(ahead, front * c - left * s)
+      .normalize();
+    const { far, clear } = reach(swung);
+    boom = Math.max(clear, OUTSIDE.nearest + 0.1);
+    const half = Math.tan((LENS.field * Math.PI) / 360) * Math.max(1, LENS.shape / cam.aspect);
+    cam.fov = Math.min(LENS.widest, (360 / Math.PI) * Math.atan((half * far) / boom));
+    cam.updateProjectionMatrix();
+    eye.copy(gaze).addScaledVector(arm, boom);
+    cam.lookAt(arm.negate());
+    if (self.shake) {
+      eye.addScaledVector(up, self.shake * Math.sin(t * 71));
+      eye.addScaledVector(along, self.shake * 0.7 * Math.sin(t * 57 + 1));
+    }
+    ring.visible = false;
+  }
+  function groundCamera(player, kit, players, time) {
     const p = player.p;
+    if (filming) {
+      cam.fov = display.fov;
+      cam.updateProjectionMatrix();
+      filming = false;
+    }
     // Ease over the step between dust and bare ground, or up onto a roof or a rock, but
     // jump when travelling. A jump or a fall is smooth already.
     const next = walkingHeight(world, p);
@@ -249,6 +306,8 @@ export function createView(world) {
       ahead.copy(forward);
       forward.multiplyScalar(Math.cos(player.pitch));
       cam.lookAt(forward.addScaledVector(up, Math.sin(player.pitch)));
+      filming = !!SHOTS[shot?.key] && !building && !staged;
+      if (filming) return film(player, time);
       if (seen !== 'own' && !building && !staged) return stepOut(now, player.pitch);
     }
     boom = null;
@@ -592,6 +651,11 @@ export function createView(world) {
       cam.near = orbit ? radius * 0.02 : 0.055;
       cam.updateProjectionMatrix();
     }
+    // Dusk falls for it, so that the light shows.
+    const now = performance.now() / 1000;
+    const fade = calm ? 1 : 1 - Math.exp(-Math.min(0.1, now - duskTime) / (DUSK.fade / 3));
+    duskTime = now;
+    dusk += ((filming && !orbit ? 1 : 0) - dusk) * fade;
     if (rideAlong(player)) return;
     if (orbit) {
       updateOrbit(input, title);
@@ -599,8 +663,8 @@ export function createView(world) {
     } else if (focus) inspectSite();
     else if (over) lookDown();
     else {
-      groundCamera(player, state.kit, state.players);
-      if (!building && !title && state.kit.width > 0 && !(state.kit.kind && input.run))
+      groundCamera(player, state.kit, state.players, state.colony.time);
+      if (!building && !title && !filming && state.kit.width > 0 && !(state.kit.kind && input.run))
         showRing(player, state.kit, state.kit.kind ? !input.run : !!input.sweep);
     }
     if (outfitOf(player) !== suit) {
@@ -658,6 +722,8 @@ export function createView(world) {
         restored: bases.online,
         built: state.colony.buildings,
         seeing,
+        dusk,
+        lowSun,
         high: over?.height ?? 0,
       },
     );
@@ -742,8 +808,16 @@ export function createView(world) {
       boom = null;
       swung = 0;
     },
+    // The name over their own head. A world on this computer does not know it.
+    call(name) {
+      self.call(name);
+    },
     showEmotes(enabled) {
       showing = enabled;
+    },
+    // Is an emote being filmed, with the whole picture to itself?
+    get filming() {
+      return filming;
     },
     hammer(enabled) {
       building = enabled;

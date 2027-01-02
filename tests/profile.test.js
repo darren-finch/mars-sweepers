@@ -13,13 +13,14 @@ import {
   profileView,
   settle,
   wornBy,
+  wheelOf,
 } from '../server/progress.js';
 import { ACCOUNT, ACCOUNT_ACHIEVEMENTS } from '../src/data/account.js';
 import { ACHIEVEMENTS } from '../src/data/achievements.js';
 import { PROFILES } from '../src/data/coop.js';
 import { PERCENT } from '../src/data/percent.js';
 import { PLANETS } from '../src/data/planet.js';
-import { EMOTE_KEYS } from '../src/data/emotes.js';
+import { EMOTE_KEYS, REWARD_EMOTES } from '../src/data/emotes.js';
 import { DEVELOPER, PLAIN, SKINS } from '../src/data/skins.js';
 
 const deed = key => ACCOUNT_ACHIEVEMENTS.find(row => row.key === key);
@@ -231,7 +232,10 @@ test('a tester gets the developer skin and a tag, and earns the rest', () => {
   assert.ok(mayWear(profile, DEVELOPER));
   // Nothing else is any different, down to the secrets.
   const skins = plain.skins.map(row => (row.key === DEVELOPER ? { ...row, open: true } : row));
-  assert.deepEqual(view, { ...plain, tester: true, skins });
+  const emotes = plain.emotes.map(row =>
+    REWARD_EMOTES.includes(row.key) ? { ...row, open: true, earned: true } : row,
+  );
+  assert.deepEqual(view, { ...plain, tester: true, skins, emotes, wheel: wheelOf(profile) });
   assert.throws(() => setDeveloperView(profile, true), /Only developers/);
 
   // A developer with both flags is a developer, and as a player is only a player.

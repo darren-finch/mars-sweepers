@@ -1,5 +1,14 @@
 # Changelog
 
+## 1 January 2027: Three emotes for playtesters, and 25 reports to earn them
+
+- **Three emotes** for TESTER and DEV accounts: Closed as Fixed, Merge Conflict (to Don't Loose by Nettson) and Out of Bounds. Each is filmed like a scene for whoever plays it, with its own camera, dusk, no HUD, and their own name and tag at the end. Ledger waits until it is over.
+- **In everyone’s locker:** the DEV skin is a gray outline, and the three emotes are played in full by a gray contractor, without sound. Each says what earns it, and has a button that opens the forms on GitHub.
+- **25 exactly:** 25 confirmed bugs and accepted suggestions, added together, earn a TESTER account. It said more than 25 before. Both forms, the README and the tools agree.
+- **Co-op:** the protocol number is now 14, because an old page would not know the new emotes. The Windows app has to be built again to play co-op, and for the GitHub button. No change to saves or the database.
+- **Tools:** `npm run emote-video` films all 33. `node tools/emote-tracks.js` makes the sounds of the three.
+- Tested: 553 unit tests, the autopilot, the co-op check, the emotes in the real game beside the reference films, every menu and the DEV skin, in Chrome. The Windows part compiles, but it was not played there. Nobody has listened to the sounds in the game. The first emote played in a world still holds one frame for about a third of a second, while the contractor is built.
+
 ## 1 January 2027: Real songs for the emotes, and mysteries worth earning
 
 - **Songs:** all ten dances play a real song the owner chose, and move at its tempo. Who made them is listed under Settings, Sound, and in the credits.

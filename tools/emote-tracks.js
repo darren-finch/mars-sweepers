@@ -1,21 +1,25 @@
-// The sound of each reference film. Boots, gloves, voices and hits are the game's own
-// recordings. Anything digital, and the music, is made here from plain waves, so it is ours.
+// Makes the sound of the three emotes for playtesters, each as one recording that stops when
+// the emote does. Boots, gloves, voices and hits are the game's own recordings. Anything
+// digital is made here from plain waves, so it is ours.
+//   node tools/emote-tracks.js
+// They are in media/emotes/, and the song of Merge Conflict is cut by emote-songs.js.
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DROP, LANDS, SLAM } from './moves.js';
-import { mergeSong } from './song.js';
+import { EMOTES } from '../src/data/emotes.js';
+import { DROP, LANDS, SLAM } from '../src/render/emote-dev-moves.js';
+import { mergeTrack } from './emote-merge.js';
 
 const RATE = 48000;
 const TAU = 2 * Math.PI;
 const { sin, exp, max, min, floor, tanh, abs } = Math;
-const MEDIA = fileURLToPath(new URL('../../media/', import.meta.url));
+const MEDIA = fileURLToPath(new URL('../media/', import.meta.url));
 
 const heard = new Map();
 function recording(name) {
   if (!heard.has(name)) {
-    const file = ['sound', 'voice', 'music/emotes']
+    const file = ['sound', 'voice', 'music/emotes', 'emotes']
       .map(folder => path.join(MEDIA, folder, `${name}.ogg`))
       .find(existsSync);
     if (!file) throw new Error(`There is no recording called ${name}`);
@@ -199,8 +203,8 @@ export class Mix {
     });
   }
   // `low` has no room around it, so that drums stay hard. `duck` turns `music` down at times.
-  wav({ low, music, duck }) {
-    const wet = this.room();
+  wav({ low, music, duck, dry }) {
+    const wet = dry ? [0, 1].map(() => new Float32Array(this.size)) : this.room();
     const back = music.room();
     for (let i = 0; i < this.size; i++) {
       const k = duck ? duck(i / RATE) : 1;
@@ -292,7 +296,7 @@ const TRACKS = {
     );
   },
 
-  mergeConflict: mergeSong,
+  mergeConflict: mergeTrack,
 
   outOfBounds(m) {
     m.play(0.12, 'emotePat-2', 0.35);
@@ -348,10 +352,21 @@ const TRACKS = {
   },
 };
 
-export async function soundtrack(key, long) {
-  const mix = new Mix(long);
-  mix.low = new Mix(long);
-  mix.music = new Mix(long);
-  const duck = TRACKS[key](mix, long);
-  return mix.wav({ low: mix.low, music: mix.music, duck });
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const folder = path.join(MEDIA, 'emotes');
+  mkdirSync(folder, { recursive: true });
+  for (const [key, make] of Object.entries(TRACKS)) {
+    const { long } = EMOTES[key];
+    const mix = new Mix(long);
+    make(mix, long);
+    const wav = path.join(folder, `${key}.wav`);
+    writeFileSync(wav, mix.wav({ low: new Mix(long), music: new Mix(long) }));
+    const how = '-c:a libvorbis -q:a 4 -fflags +bitexact -flags:a +bitexact'.split(' ');
+    execFileSync('ffmpeg', [
+      ...['-y', '-v', 'error', '-i', wav, '-map_metadata', '-1', ...how],
+      path.join(folder, `${key}.ogg`),
+    ]);
+    rmSync(wav);
+    console.log(`${key.padEnd(14)}${long.toFixed(2)} s`);
+  }
 }

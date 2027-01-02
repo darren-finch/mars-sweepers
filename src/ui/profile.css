@@ -400,6 +400,16 @@
   width: 104px;
   text-align: center;
 }
+.profile .emote button.report,
+#title .profile .emote button.report {
+  grid-column: 1 / -1;
+  margin: 0 12px 12px;
+}
+.profile button.report,
+#title .profile button.report {
+  box-shadow: inset 4px 0 0 var(--rust);
+  background: var(--bar);
+}
 .profile .emote.locked h4,
 .profile .emote.secret h4 {
   color: var(--quiet);

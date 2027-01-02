@@ -3,7 +3,8 @@
 // mysteries have no name either, but do say what earns them.
 import { ACHIEVEMENTS, CATEGORIES, DEEDS } from '../data/achievements.js';
 import { ACCOUNT_ACHIEVEMENTS, ACCOUNT_CATEGORIES, LIFETIME } from '../data/account.js';
-import { EMOTE_GROUPS, EMOTE_KEYS, EMOTES } from '../data/emotes.js';
+import { EMOTE_GROUPS, EMOTE_KEYS, EMOTES, REWARD_EMOTES } from '../data/emotes.js';
+import { REPORTS } from '../data/reports.js';
 import { DEVELOPER, SKINS } from '../data/skins.js';
 import { num } from './goal.js';
 
@@ -45,8 +46,14 @@ function progressText(row, now, n) {
 export const unseen = (row, entry, view) =>
   !!(row.mystery || row.secret) && !entry?.earned && !view.developer;
 
-// An achievement: its name, and what to do for it.
+// An achievement: its name, and what to do for it. `link` says that it is done on GitHub.
 function deedText(kind, deed) {
+  if (kind === 'reports')
+    return {
+      name: REPORTS.name,
+      rule: `Have ${REPORTS.needed} bug reports confirmed or suggestions accepted on GitHub, added together.`,
+      link: true,
+    };
   if (kind === 'world') {
     const row = ACHIEVEMENTS.find(entry => entry.key === deed);
     return { name: row.name, rule: worldRule(row) };
@@ -57,8 +64,7 @@ function deedText(kind, deed) {
 // The one that opens a skin.
 export function unlockOf(key) {
   const { kind, key: deed } = SKINS[key].unlock;
-  if (kind === 'developer') return { name: '', rule: 'Only for developers and testers.' };
-  return deedText(kind, deed);
+  return deedText(kind === 'developer' ? 'reports' : kind, deed);
 }
 
 // One card for each skin this account is told about. `index` is its place in SKIN_KEYS.
@@ -94,13 +100,15 @@ export function skinCards(view, worn = view.worn) {
       worn: key === worn,
       // A developer may try on what the account has not earned.
       trying: open && !earned && key !== DEVELOPER,
-      unlock: earned ? null : unlockOf(key),
+      // Its name is no secret, but what it looks like is part of the reward.
+      outline: key === DEVELOPER && !open,
+      unlock: earned || (key === DEVELOPER && open) ? null : unlockOf(key),
     };
   });
-  // Nobody is told about the developer skin until it is theirs.
-  const own = cards.filter(({ index, open }) => open && SKIN_KEYS[index] === DEVELOPER);
+  // The one for playtesters comes first for those who have it, and last for everyone else.
+  const reward = cards.filter(({ index }) => SKIN_KEYS[index] === DEVELOPER);
   const rest = cards.filter(({ index }) => SKIN_KEYS[index] !== DEVELOPER);
-  return [...own, ...rest];
+  return reward[0].open ? [...reward, ...rest] : [...rest, ...reward];
 }
 
 /* Emotes */
@@ -144,6 +152,8 @@ export function emoteGroups(view, wheel = view.wheel ?? []) {
         open,
         trying: open && !earned,
         slot: wheel.indexOf(key),
+        // Shown in full to everybody, but on a contractor with no colours.
+        gray: !open && REWARD_EMOTES.includes(key),
         unlock: open ? null : emoteUnlock(key),
       };
     }),

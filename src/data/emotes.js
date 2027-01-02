@@ -8,14 +8,19 @@
 //   still    the clearest moment, which reduced motion holds
 //   sounds   [when, name, volume, speed]. Names are in tools/emote-sounds.js, or a recorded voice
 //   steps    boots a minute, for the ones that keep time
+//   track    how loud its track is: one recording of everything heard in it, which stops when
+//            it does. They are in media/emotes/, and tools/emote-tracks.js makes them
 //   music    { name, from, to }. Its tempo is in TEMPO, which the moves are timed from
 //   mystery  nobody sees what it is until they have earned it, only how to
 //   wide     how much further out the camera stands
+//   across   metres from side to side that have to fit in the locker, where that is more than one person
 //   secret   nobody is told about it until the achievement's own gates are met
 import { EMOTE_RULES } from './emote-rules.js';
 
 const account = key => ['account', key];
 const world = key => ['world', key];
+// For playtesters and developers. See data/reports.js.
+const REPORTED = ['reports', 'tester'];
 
 // Beats a minute of the song each one dances to. Measured from the recordings, because the
 // pages they come from are not always right. tools/emote-songs.js cuts the songs.
@@ -30,6 +35,7 @@ export const TEMPO = {
   memoRain: 150,
   confetti: 127,
   conga: 114,
+  mergeConflict: 145,
 };
 const beat = (key, n) => (n * 60) / TEMPO[key];
 // The same sound on each of these beats.
@@ -44,6 +50,17 @@ export const TICKED = {
   glory: 4.5, // All three become one, and the work is recognised at last.
   down: 6.9,
   end: 8,
+};
+
+// Seconds into Merge Conflict. The moves, the holograms and the cut of the song share these.
+const beats = n => 1 + beat('mergeConflict', n);
+export const MERGED = {
+  beat: beat('mergeConflict', 1),
+  split: beats(0), // Two more of them.
+  clap: beats(6), // Enough.
+  drop: beats(8), // The song, all at once.
+  merge: beats(24), // One of them again.
+  end: beats(32.8),
 };
 
 export const EMOTES = {
@@ -467,11 +484,45 @@ export const EMOTES = {
     steps: TEMPO.conga,
     music: { name: 'conga' },
   },
+
+  /* For playtesters and developers */
+  closedAsFixed: {
+    name: 'Closed as Fixed',
+    about: 'The bug was larger than reported. So was the hammer.',
+    unlock: [REPORTED],
+    long: 7.5,
+    still: 3.3,
+    wide: 1.5,
+    across: 5.6,
+    track: 0.8,
+  },
+  mergeConflict: {
+    name: 'Merge Conflict',
+    about: 'Three versions of you disagree, until the song starts.',
+    unlock: [REPORTED],
+    long: MERGED.end,
+    still: beats(30.5),
+    wide: 1.5,
+    across: 4.7,
+    track: 0.45,
+    music: { name: 'merge', from: MERGED.split },
+  },
+  outOfBounds: {
+    name: 'Out of Bounds',
+    about: 'You fell through the planet. Nobody had tested that part.',
+    unlock: [REPORTED],
+    long: 8.4,
+    still: 7.6,
+    wide: 1.7,
+    track: 0.8,
+  },
 };
 
 export const EMOTE_KEYS = Object.keys(EMOTES);
 // Everyone has these, signed in or not.
 export const FREE_EMOTES = ['wave', 'approved', 'missedSpot', 'notMine'];
+// Earned by helping with the game, and not by playing it. Everybody may watch these.
+export const REWARD_EMOTES = EMOTE_KEYS.filter(key => EMOTES[key].unlock.includes(REPORTED));
 export const WHEEL_SLOTS = 8;
 const PARTY = ['twoStep', 'mopDrop', 'memoRain', 'confetti', 'conga'];
 export const EMOTE_GROUPS = [
@@ -483,6 +534,7 @@ export const EMOTE_GROUPS = [
   ['Long service', ['solo', 'bow', 'tickBox', 'handstand', 'whiteGlove', 'whirl', 'raise']],
   ['Party', PARTY],
   ['Secret', ['asleep', 'goodCrumb', 'coffee']],
+  ['Playtesters', REWARD_EMOTES],
 ];
 
 const wrap = (n, size) => ((n % size) + size) % size;

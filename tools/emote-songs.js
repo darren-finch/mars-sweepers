@@ -8,8 +8,12 @@
 // change a song, put its tempo in src/data/emotes.js too: the moves are timed from there.
 import { execFileSync } from 'node:child_process';
 import { readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MERGED } from '../src/data/emotes.js';
+import { mergeSong } from './emote-merge.js';
+import { Mix } from './emote-tracks.js';
 
 const folder = fileURLToPath(new URL('../media/music/emotes/', import.meta.url));
 const LEAD = 0.05; // Kept before the first bar, so that no beat starts on a hard cut.
@@ -34,6 +38,8 @@ const SONGS = {
   luxury: { file: 'alex-productions-sport-trap-music-luxury', at: 12.928, bpm: 150, bars: 8 },
   pop: { file: 'peyruis-party', at: 53.152, bpm: 127, bars: 8 },
   conga: { file: 'Street Party', at: 16.85, bpm: 114, bars: 8 },
+  // Played once, from the split to the end. It is silent after the last beat of the dance.
+  merge: { file: 'nettson-dont-loose', made: mergeSong, at: MERGED.split, bpm: 145, beats: 33, bars: 1 },
 };
 
 const run = args =>
@@ -54,11 +60,18 @@ function loudness(file, from, long) {
 
 const names = await readdir(folder);
 const rows = {};
-for (const [name, { file, at, bpm, beats = 4, bars }] of Object.entries(SONGS)) {
+for (const [name, { file, made, at, bpm, beats = 4, bars }] of Object.entries(SONGS)) {
   const found = names.find(entry => entry.replaceAll('%20', ' ') === `${file}.mp3`);
   if (!found) throw new Error(`Put ${file}.mp3 in media/music/emotes first.`);
   const loop = (bars * beats * 60) / bpm;
-  const [source, from, long] = [path.join(folder, found), at - LEAD, loop + LEAD + TAIL];
+  const [from, long] = [at - LEAD, loop + LEAD + TAIL];
+  let source = path.join(folder, found);
+  if (made) {
+    const song = new Mix(at + long);
+    made(song);
+    source = path.join(tmpdir(), `${name}.wav`);
+    await writeFile(source, song.wav({ low: song, music: new Mix(at + long), dry: true }));
+  }
   const { loud, peak } = loudness(source, from, long);
   const gain = Math.min(LOUD - loud, PEAK - peak);
   run([

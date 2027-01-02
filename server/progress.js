@@ -57,8 +57,8 @@ export function setDeveloperView(profile, on) {
   if (on) delete profile.stats.playerView;
   else profile.stats.playerView = true;
 }
-// Playtesters who have earned it. They get a tag, the developer skin and testing worlds,
-// and earn everything else as any player does. Anything that runs the game must ask
+// Playtesters who have earned it. They get a tag, the developer skin, three emotes and testing
+// worlds, and earn everything else as any player does. Anything that runs the game must ask
 // `developing`, never this. A developer's account is never a tester's as well, so a
 // player's view stays a player's.
 export const testing = profile => !!profile.is_tester && !profile.is_developer;
@@ -224,8 +224,11 @@ function totalsOf(profile) {
 
 /* Emotes */
 
-const metBy = (profile, [kind, deed]) =>
-  kind === 'account' ? has(profile.earned, deed) : !!measure(profile, ['earned', deed]);
+const metBy = (profile, [kind, deed]) => {
+  // Earned on GitHub, and given out by hand. See Playtesters in the README.
+  if (kind === 'reports') return testing(profile) || developing(profile);
+  return kind === 'account' ? has(profile.earned, deed) : !!measure(profile, ['earned', deed]);
+};
 const ownsEmote = (profile, key) =>
   FREE_EMOTES.includes(key) || EMOTES[key].unlock.some(deed => metBy(profile, deed));
 

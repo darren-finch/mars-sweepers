@@ -5,7 +5,7 @@ import { writeFile } from 'node:fs/promises';
 import { ACCOUNT_ACHIEVEMENTS, ACCOUNT_CATEGORIES } from '../src/data/account.js';
 import { ACHIEVEMENTS, CATEGORIES, DEEDS, PAINTS, SUITS } from '../src/data/achievements.js';
 import { BASES, LAST_REGIONS } from '../src/data/colonies.js';
-import { EMOTE_GROUPS, EMOTES, FREE_EMOTES } from '../src/data/emotes.js';
+import { EMOTE_GROUPS, EMOTES, FREE_EMOTES, REWARD_EMOTES } from '../src/data/emotes.js';
 import { BUILDINGS, FACTORY, isFixed, ITEMS, RECIPES } from '../src/data/factory.js';
 import { FINDS, LOST_PROPERTY } from '../src/data/finds.js';
 import { PACKS, TOOL_BELTS } from '../src/data/inventory.js';
@@ -385,6 +385,7 @@ const emoteRows = EMOTE_GROUPS.flatMap(([, keys]) => keys).map(key => {
   const { name, unlock, secret, mystery } = EMOTES[key];
   shown.add(`emote ${key}`);
   if (FREE_EMOTES.includes(key)) return [esc(name), 'Everyone has it', ''];
+  if (REWARD_EMOTES.includes(key)) return [esc(name), 'Developer and tester accounts only', ''];
   const from = unlock.map(([kind, deed]) => source(kind, deed));
   return [
     `${esc(name)}${secret || mystery ? ' <em>secret</em>' : ''}`,

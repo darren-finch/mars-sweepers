@@ -1,7 +1,9 @@
-// Three emotes for developer accounts, as a reference only. Nothing in the game loads this.
-// Poses use the same words as src/render/emote-moves.js, so they can move there as they are.
+// How the three emotes for playtesters and developers move. Poses use the same words as
+// emote-moves.js. What flies about is in emote-dev-effects.js, and what is heard is made by
+// tools/emote-tracks.js from the same times.
 import * as T from 'three';
-import { clamp, ease, mix, MOVES, REST } from '../../src/render/emote-moves.js';
+import { MERGED, TEMPO } from '../data/emotes.js';
+import { clamp, ease, mix, MOVES, REST } from './emote-moves.js';
 
 const { PI, sin, cos, abs, max } = Math;
 const v3 = a => new T.Vector3(...a);
@@ -218,11 +220,8 @@ const fixed = score(
 
 /* ---------- 2. Merge Conflict ---------- */
 
-export const Q = 60 / 145; // Seconds. The song has 145 beats a minute, and feels half as fast.
-export const SPLIT = 1;
-export const DANCE = SPLIT + 8 * Q; // When the song drops.
-export const CLAP = DANCE - 2 * Q;
-export const MERGE = DANCE + 16 * Q;
+// The song feels half as fast as its tempo.
+const { beat: Q, split: SPLIT, clap: CLAP, drop: DANCE, merge: MERGE } = MERGED;
 const on = n => DANCE + n * Q; // The nth beat of the dance.
 export const WIDE = 1.68;
 
@@ -530,13 +529,18 @@ function merged(t, place) {
   if (!place) pose = t < 3.05 ? start(t) : together(t);
   else {
     // Each has its own idea of what comes next.
-    const own = place === 1 ? MOVES.crumbDance.pose(t + 0.1) : MOVES.mopDrop.pose(t * 1.25);
+    const own =
+      place === 1
+        ? MOVES.crumbDance.pose(t + 0.1)
+        : MOVES.mopDrop.pose((t * TEMPO.mergeConflict) / TEMPO.mopDrop);
     const arrive = ease(t, 1.3, 1.6);
     pose = between(start(Math.min(t, 1.5)), { ...own, root: own.root ?? STAND.root }, arrive);
     // The clap reaches them, and they freeze before they fall in.
     if (t > CLAP)
       pose = between(
-        place === 1 ? MOVES.crumbDance.pose(3.6) : MOVES.mopDrop.pose(4.375),
+        place === 1
+          ? MOVES.crumbDance.pose(CLAP + 0.1)
+          : MOVES.mopDrop.pose((CLAP * TEMPO.mergeConflict) / TEMPO.mopDrop),
         together(t),
         ease(t, CLAP + 0.2, CLAP + 0.45),
       );
@@ -700,8 +704,11 @@ export function fallAt(t) {
   return max(0, top * (1 - clamp((t - 4.5) / (LANDS - 4.5)) ** 2));
 }
 
+// `effects` are in emote-dev-effects.js. `copies` is how many more of them there are for a
+// while: each is posed as another `place`.
 export const DEV_MOVES = {
   closedAsFixed: {
+    effects: true,
     pose(t) {
       const pose = fixed(t);
       const right = bump(t, 1.35, 1.5, 7.05, 7.2);
@@ -710,8 +717,9 @@ export const DEV_MOVES = {
       return pose;
     },
   },
-  mergeConflict: { pose: (t, { place = 0 }) => merged(t, place ?? 0) },
+  mergeConflict: { effects: true, copies: 2, pose: (t, { place = 0 }) => merged(t, place ?? 0) },
   outOfBounds: {
+    effects: true,
     pose(t) {
       const { Rk = 0, ...pose } = bounds(t);
       // For two moments the picture tears before he stops loading.
@@ -723,9 +731,4 @@ export const DEV_MOVES = {
       return pose;
     },
   },
-};
-export const DEV_EMOTES = {
-  closedAsFixed: { name: 'Closed as Fixed', long: 7.5, still: 3.3 },
-  mergeConflict: { name: 'Merge Conflict', long: on(24.8), still: on(22.5) },
-  outOfBounds: { name: 'Out of Bounds', long: 8.4, still: 5.4 },
 };

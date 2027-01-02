@@ -1,13 +1,14 @@
 // The rules for playtesters' bug reports and suggestions. No network in here, so tests can use it.
+import { REPORTS } from '../src/data/reports.js';
 
 // Only people with write access can add labels, so nobody can confirm their own report.
 export const CONFIRMED = 'confirmed'; // a real bug
 export const ACCEPTED = 'accepted'; // a suggestion worth doing
 export const NEEDS_IMAGE = 'needs image';
 
-// A TESTER account is for more than this many, bugs and suggestions together. The forms and
-// the README say so too.
-export const TESTER_OVER = 25;
+// A TESTER account is for this many, bugs and suggestions together. The forms, the README and
+// the locker in the game say so too.
+export const TESTER_AT = REPORTS.needed;
 
 const IMAGE = /!\[[^\]]*\]\([^)\s]+|<img\s[^>]*src=|https:\/\/github\.com\/user-attachments\/assets\//i;
 const NOT_APPLICABLE = /^\s*[-*] \[x\] Not applicable/im;
@@ -38,6 +39,6 @@ export function countReports({ bugs = [], suggestions = [] }, { owner = '' } = {
     people.set(id, person);
   }
   return [...people.values()]
-    .map(person => ({ ...person, earned: person.count > TESTER_OVER }))
+    .map(person => ({ ...person, earned: person.count >= TESTER_AT }))
     .sort((a, b) => b.count - a.count || a.login.localeCompare(b.login));
 }

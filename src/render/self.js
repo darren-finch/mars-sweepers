@@ -2,6 +2,7 @@
 // so the model is only built the first time the camera steps out of the helmet.
 import * as T from 'three';
 import { jetFlames, contractorFigure } from './cast.js';
+import { labelOf } from './crew.js';
 import { besideOf } from './emotes.js';
 import { pose, travel } from './pose.js';
 import { outfitOf, wearing } from './suits.js';
@@ -13,6 +14,7 @@ export function createSelf(root, world) {
     side = new T.Vector3();
   let member = null,
     dress = '',
+    called = null,
     before = 0;
 
   function drop() {
@@ -51,8 +53,16 @@ export function createSelf(root, world) {
       member.whole.visible = true;
       member.whole.position.copy(feet);
       member.whole.quaternion.setFromRotationMatrix(basis.makeBasis(side, up, ahead));
+      member.label = labelOf({ ...player, name: player.name || called });
       besideOf(member, player, players, world, { up, ahead, left: side });
       pose(member, { ...player, sweeping }, time);
+    },
+    call(name) {
+      called = name;
+    },
+    // How far an emote shakes the camera, in metres.
+    get shake() {
+      return member?.act?.shake ?? 0;
     },
     // Where the business end of the tool is, from the middle of the planet.
     nozzle: at => (member?.whole.visible ? member.hand.getWorldPosition(at).sub(root.position) : null),

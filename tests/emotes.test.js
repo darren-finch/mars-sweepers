@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { createProfiles } from '../server/profiles.js';
@@ -20,6 +21,7 @@ import {
   EMOTE_KEYS,
   EMOTES,
   FREE_EMOTES,
+  REWARD_EMOTES,
   lengthOf,
   momentOf,
   soundsBetween,
@@ -58,12 +60,15 @@ function facing(state, metres, n = 1) {
 
 /* The list */
 
-test('there are 30 emotes, each in one group and opened by an achievement that exists', () => {
-  assert.equal(EMOTE_KEYS.length, 30);
+test('there are 33 emotes, each in one group and opened by an achievement that exists', () => {
+  assert.equal(EMOTE_KEYS.length, 33);
+  assert.deepEqual(REWARD_EMOTES, ['closedAsFixed', 'mergeConflict', 'outOfBounds']);
   assert.deepEqual(EMOTE_GROUPS.flatMap(([, keys]) => keys).sort(), [...EMOTE_KEYS].sort());
   for (const [key, { name, about, unlock, long, still, secret }] of Object.entries(EMOTES)) {
     assert.ok(name && about && long > 0 && still >= 0 && still <= long, key);
     for (const [kind, deed] of unlock) {
+      // Those are counted on GitHub.
+      if (kind === 'reports') continue;
       const list = kind === 'account' ? ACCOUNT_ACHIEVEMENTS : ACHIEVEMENTS;
       assert.ok(
         list.some(row => row.key === deed),
@@ -96,7 +101,8 @@ test('a loop comes back to where it began, and every sound is heard once each ti
   for (let t = 0; t < long * 4; t += 1 / 50)
     heard += soundsBetween(emote, t, t + 1 / 50).filter(([name]) => name === 'pat').length;
   assert.equal(heard, sounds.length * 4);
-  for (const key of EMOTE_KEYS) assert.ok(soundsBetween({ key, with: 2 }, -1, 12).length, `${key} is silent`);
+  for (const key of EMOTE_KEYS)
+    assert.ok(soundsBetween({ key, with: 2 }, -1, 12).length || EMOTES[key].track, `${key} is silent`);
 });
 
 test('every dance has its own song, cut to whole bars of its tempo, with its maker named', async () => {
@@ -280,8 +286,28 @@ test('an account plays what it has earned and nothing else', () => {
   assert.ok(seen.dustOff.earned && !seen.waltz.open);
   assert.ok(seen.asleep.hidden && seen.goodCrumb.hidden && seen.coffee.hidden && !seen.waltz.hidden);
   profile.is_developer = true;
-  assert.equal(emotesOf(profile).length, 30);
+  assert.equal(emotesOf(profile).length, 33);
   assert.ok(!profileView(profile).emotes.some(row => row.hidden));
+});
+
+test('testers and developers get the three for playtesters, and nobody else can play them', () => {
+  const profile = emptyProfile({ id: 'u1', name: 'Ada' });
+  const has = () => REWARD_EMOTES.map(key => mayEmote(profile, key));
+  assert.deepEqual(has(), [false, false, false]);
+  assert.throws(() => setWheel(profile, [REWARD_EMOTES[0], ...Array(WHEEL_SLOTS - 1).fill(null)]));
+  profile.is_tester = true;
+  assert.deepEqual(has(), [true, true, true]);
+  assert.deepEqual(emotesOf(profile), [...FREE_EMOTES, ...REWARD_EMOTES]);
+  profile.is_developer = true;
+  assert.deepEqual(has(), [true, true, true]);
+  // Looking as a player.
+  profile.stats.playerView = true;
+  assert.deepEqual(has(), [false, false, false]);
+});
+
+test('each of the three has a recording of its own', () => {
+  for (const key of REWARD_EMOTES)
+    assert.ok(existsSync(new URL(`../media/emotes/${key}.ogg`, import.meta.url)), key);
 });
 
 test('the wheel holds eight different emotes the account owns', () => {

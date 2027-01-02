@@ -70,3 +70,11 @@
 #hud:has(#emoteWheel:not([hidden])) :is(#say, #look, #dot) {
   visibility: hidden;
 }
+
+/* A few emotes are filmed like a scene, and have the picture to themselves. */
+#hud > * {
+  transition: opacity 0.25s;
+}
+#hud.filming > :not(#chat, #emoteWheel) {
+  opacity: 0;
+}

@@ -512,6 +512,7 @@ export function createSound() {
       emotes = createEmoteSound({
         audio,
         music: stage,
+        effects,
         play: (name, volume, rate) => samples?.play(name, effects, volume, { rate }),
         say: (name, volume) => voices.sound(audio, effects, name, volume),
       });

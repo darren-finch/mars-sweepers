@@ -2,8 +2,10 @@
 // The title screen and the pause menu show the same one.
 import { COOP } from '../data/coop.js';
 import { ACCOUNT_ACHIEVEMENTS } from '../data/account.js';
-import { EMOTE_KEYS, EMOTES } from '../data/emotes.js';
+import { EMOTE_KEYS, EMOTES, REWARD_EMOTES } from '../data/emotes.js';
 import { SKINS, tagOf } from '../data/skins.js';
+import { labelOf } from '../render/crew.js';
+import { openReports } from '../desktop.js';
 import { createSkinStage, onSkinPictures, skinPicture } from '../render/skin-preview.js';
 import { moveFocus } from './inventory.js';
 import { cap } from './keycap.js';
@@ -26,7 +28,8 @@ const TABS = {
   world: 'World achievements',
   account: 'Account achievements',
 };
-// The developer skin is not one of them.
+// What playtesters get is not counted.
+const EMOTE_COUNT = EMOTE_KEYS.length - REWARD_EMOTES.length;
 const SKIN_COUNT = SKIN_KEYS.filter(key => SKINS[key].unlock.kind !== 'developer').length;
 
 // Names come from players, so everything that is not markup goes through here.
@@ -34,8 +37,14 @@ const safe = text => String(text ?? '').replace(/[&<>"']/g, c => `&#${c.charCode
 
 /* Markup. Each block is one element, and is only drawn again when its words change. */
 
+// Where the achievement is earned outside the game.
+const reportButton = (unlock, place) =>
+  unlock?.link
+    ? `<button type="button" class="report" data-report data-focus="report${place}">Report on GitHub</button>`
+    : '';
+
 function skinCard(card) {
-  const { index, name, about, hidden, mystery, open, worn, trying, unlock } = card;
+  const { index, name, about, hidden, mystery, outline, open, worn, trying, unlock } = card;
   const label = worn ? 'Wearing' : 'Wear';
   const lines = [
     about && `<p>${safe(about)}</p>`,
@@ -43,12 +52,13 @@ function skinCard(card) {
     unlock &&
       `<p class="rule">${unlock.name ? `<span>To unlock:</span> <b>${safe(unlock.name)}</b> ` : ''}${safe(unlock.rule)}</p>`,
     hidden && '<p class="rule">This one is a secret.</p>',
+    reportButton(unlock, index),
     open &&
       `<button type="button" data-wear="${index}" data-focus="skin${index}" aria-label="${label} ${safe(name)}">${label}</button>`,
   ];
   const kind = mystery ? ' secret' : open ? '' : ' locked';
   return `<article class="skin${kind}${worn ? ' on' : ''}">
-    <button type="button" class="figure" data-look="${index}" data-focus="look${index}" aria-label="Look at ${safe(name)}"><img data-skin="${index}"${mystery ? ' data-hidden' : ''} alt="" hidden /></button>
+    <button type="button" class="figure" data-look="${index}" data-focus="look${index}" aria-label="Look at ${safe(name)}"><img data-skin="${index}"${mystery || outline ? ' data-hidden' : ''} alt="" hidden /></button>
     <h3>${safe(name)}</h3>${lines.filter(Boolean).join('')}</article>`;
 }
 
@@ -78,7 +88,7 @@ function emoteRow(card, { place, looking }) {
       <p>${safe(about)}</p>${trying ? '<small class="note">Trying it</small>' : ''}${
         unlock ? toUnlock(unlock) : ''
       }</button>
-    ${open ? `<button type="button" class="put" data-put="${index}" data-focus="put${index}" aria-label="${put}: ${safe(name)}">${put}</button>` : ''}</li>`;
+    ${open ? `<button type="button" class="put" data-put="${index}" data-focus="put${index}" aria-label="${put}: ${safe(name)}">${put}</button>` : ''}${reportButton(unlock, `Emote${index}`)}</li>`;
 }
 
 function deed({ title, text, progress, share, done, hidden }) {
@@ -163,7 +173,7 @@ function signedOut(store) {
   if (!store)
     return '<div class="empty"><p>Profiles need the online game, and this copy is not connected to it. World achievements and suit colours still work here.</p></div>';
   if (!store.signedIn)
-    return `<div class="empty"><p>Sign in and your record follows you to every world. It keeps your lifetime stats, ${ACCOUNT_ACHIEVEMENTS.length} account achievements, ${SKIN_COUNT} skins and ${EMOTE_KEYS.length} emotes. It cannot be used as a reference.</p>
+    return `<div class="empty"><p>Sign in and your record follows you to every world. It keeps your lifetime stats, ${ACCOUNT_ACHIEVEMENTS.length} account achievements, ${SKIN_COUNT} skins and ${EMOTE_COUNT} emotes. It cannot be used as a reference.</p>
       <button type="button" class="main" data-sign-in data-focus="signIn">Sign in</button></div>`;
   if (!store.problem) return '<div class="empty"><p>Fetching your record…</p></div>';
   return '<div class="empty"><p>Your record is safe. It just can’t be shown right now.</p></div>';
@@ -240,14 +250,21 @@ export function createProfilePage({ store, state = () => null, inCoop = () => fa
     const title = holder.querySelector('b');
     if (page === 'emotes') {
       const play = watching ?? wheelNow(view).find(Boolean) ?? EMOTE_KEYS[0];
-      stage.mount(holder, wearing ?? view.worn, { play });
+      const gray = emoteGroups(view).some(({ cards }) =>
+        cards.some(card => card.gray && EMOTE_KEYS[card.index] === play),
+      );
+      stage.mount(holder, wearing ?? view.worn, {
+        play,
+        gray,
+        label: labelOf({ name: view.name, dev: view.developer, tester: view.tester || gray }),
+      });
       if (title.textContent !== EMOTES[play].name) title.textContent = EMOTES[play].name;
       return;
     }
     const cards = skinCards(view, wearing ?? view.worn);
     const card =
       cards.find(({ index }) => SKIN_KEYS[index] === looking) ?? cards.find(({ worn }) => worn) ?? cards[0];
-    stage.mount(holder, SKIN_KEYS[card.index], { hidden: !!card.mystery });
+    stage.mount(holder, SKIN_KEYS[card.index], { hidden: !!(card.mystery || card.outline) });
     if (title.textContent !== card.name) title.textContent = card.name;
     for (const node of root.querySelectorAll('[data-look]'))
       node.parentNode.classList.toggle('shown', +node.dataset.look === card.index);
@@ -475,6 +492,7 @@ export function createProfilePage({ store, state = () => null, inCoop = () => fa
         watching = wheelNow(store.view)[place] ?? watching;
         draw();
       } else if (button.dataset.put) put(EMOTE_KEYS[button.dataset.put]);
+      else if ('report' in button.dataset) openReports();
       else if (button.dataset.wear) wear(SKIN_KEYS[button.dataset.wear]);
       else if ('signIn' in button.dataset) openSignIn?.();
       else if ('signOut' in button.dataset) leave();
@@ -503,7 +521,7 @@ export function createProfilePage({ store, state = () => null, inCoop = () => fa
       return next.focus();
     }
     const { wear: wears, look: looks, watch: watches, put: puts, place: places } = event.target.dataset;
-    if (![wears, looks, watches, puts, places].some(Boolean)) return;
+    if (![wears, looks, watches, puts, places].some(Boolean) && !('report' in event.target.dataset)) return;
     // From one Wear button to the next. With none left that way, the list scrolls.
     moveFocus(part('profileBody'), event.key);
     if (document.activeElement !== event.target) event.preventDefault();

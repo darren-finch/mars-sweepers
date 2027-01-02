@@ -8,7 +8,7 @@ body:
         Thank you for testing. Put a short heading in the **title** box above, such as "The push broom floats after a ground pound".
         Please report one bug at a time. Everything here is public, so leave out anything private.
 
-        **What you can earn:** more than 25 confirmed bugs and accepted suggestions, added together, earn a TESTER account in the game. You get the exclusive DEV skin, a [TESTER] tag by your name, and testing worlds where you can jump to any part of the campaign. You earn the other skins and emotes by playing, like everyone else. You suggest, and the owner decides what goes into the game. [How it works](https://github.com/darren-finch/mars-sweepers#playtesters)
+        **What you can earn:** 25 confirmed bugs and accepted suggestions, added together, earn a TESTER account in the game. You get the exclusive DEV skin, three exclusive emotes, a [TESTER] tag by your name, and testing worlds where you can jump to any part of the campaign. You earn the other skins and emotes by playing, like everyone else. You suggest, and the owner decides what goes into the game. [How it works](https://github.com/darren-finch/mars-sweepers#playtesters)
   - type: textarea
     id: description
     attributes:

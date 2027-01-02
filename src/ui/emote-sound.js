@@ -5,6 +5,7 @@ import { EMOTES, soundsBetween } from '../data/emotes.js';
 import { LANDING } from '../data/landing.js';
 
 const folder = new URL('../../media/music/emotes/', import.meta.url);
+const tracks = new URL('../../media/emotes/', import.meta.url);
 const SHARED = ['chirp', 'achieved']; // The world uses these as well.
 const SLIP = 0.12; // Seconds a song may drift from the moves before it is set right.
 const FADE = 0.08;
@@ -22,9 +23,11 @@ export function songAt({ music }, t) {
   return t >= from && t < to ? t - from : -1;
 }
 
-export function createEmoteSound({ audio, music, play, say }) {
+// `music` and `effects` are where songs and everything else go.
+export function createEmoteSound({ audio, music, effects: room, play, say }) {
   const heard = new Map(); // By contractor: the emote, and how far into it has been played.
-  const playing = new Map(); // By song and start, so that a whole conga line shares one.
+  // By song and start, so that a whole conga line shares one. Tracks are by contractor.
+  const playing = new Map();
   const songs = new Map();
   let list;
 
@@ -44,16 +47,29 @@ export function createEmoteSound({ audio, music, play, say }) {
     return song;
   }
 
+  // A track is played once, from where the emote has got to.
+  function loadTrack(name) {
+    if (songs.has(name)) return songs.get(name);
+    const track = { from: 0, once: true };
+    songs.set(name, track);
+    fetch(new URL(`${name}.ogg`, tracks))
+      .then(response => response.arrayBuffer())
+      .then(bytes => audio.decodeAudioData(bytes))
+      .then(buffer => Object.assign(track, { loop: buffer.duration, buffer }))
+      .catch(error => console.warn(`Could not play the sound of ${name}: ${error.message}`));
+    return track;
+  }
+
   function start(song, at) {
     const source = audio.createBufferSource();
     const gain = audio.createGain();
     source.buffer = song.buffer;
-    source.loop = true;
+    source.loop = !song.once;
     source.loopStart = song.from;
     source.loopEnd = Math.min(song.from + song.loop, song.buffer.duration);
     gain.gain.value = 0;
-    source.connect(gain).connect(music);
-    source.start(0, song.from + (at % song.loop));
+    source.connect(gain).connect(song.once ? room : music);
+    source.start(0, song.from + (Math.max(0, at) % song.loop));
     return { source, gain: gain.gain, zero: audio.currentTime - at };
   }
   function stop({ source, gain }) {
@@ -90,6 +106,13 @@ export function createEmoteSound({ audio, music, play, say }) {
         const near = nearness(metres);
         effects(player, t, near);
         const row = EMOTES[emote.key];
+        if (row.track && near >= 0.01 && t < row.long)
+          wanted.set(`${emote.key} ${emote.tick} ${player.id}`, {
+            name: emote.key,
+            near: near * row.track,
+            at: t,
+            track: true,
+          });
         const at = songAt(row, t);
         if (!songsOn || at < 0 || near < 0.01) continue;
         const key = `${row.music.name} ${emote.tick}`;
@@ -104,12 +127,13 @@ export function createEmoteSound({ audio, music, play, say }) {
         playing.delete(key);
       }
       let loudest = 0;
-      for (const [key, { name, near, at }] of wanted) {
-        const song = load(name);
+      for (const [key, { name, near, at, track }] of wanted) {
+        const song = track ? loadTrack(name) : load(name);
         if (!song.buffer) continue;
         if (!playing.has(key)) playing.set(key, start(song, at));
         playing.get(key).gain.setTargetAtTime(near, audio.currentTime, FADE / 2);
-        loudest = Math.max(loudest, near);
+        // A track is not music, so the world's own carries on.
+        if (!track) loudest = Math.max(loudest, near);
       }
       return loudest;
     },

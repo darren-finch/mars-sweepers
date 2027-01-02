@@ -6,14 +6,17 @@ import { EMOTE_RULES } from '../data/emote-rules.js';
 import { EMOTES, momentOf } from '../data/emotes.js';
 import { LANDING } from '../data/landing.js';
 import { walkingHeight } from '../world/surface.js';
-import { hand } from './cast.js';
-import { clamp, ease, mix, MOVES, REST } from './emote-moves.js';
+import { contractorFigure, hand } from './cast.js';
+import { createEffects, hologram } from './emote-dev-effects.js';
+import { DEV_MOVES } from './emote-dev-moves.js';
+import { clamp, ease, mix, MOVES as COMMON, REST } from './emote-moves.js';
 import { createFinale } from './emote-finale.js';
 import { HELD, HOLDING } from './emote-holds.js';
 import { blowDust, flySlips, makeDust, makeProp, makeSlips, placeProp } from './emote-props.js';
 import { axes, Form } from './form.js';
 import { polishHands, wearing } from './suits.js';
 
+const MOVES = { ...COMMON, ...DEV_MOVES };
 const { PI, abs, acos, atan2, cos, hypot, max, min, sin } = Math;
 const v3 = (...a) => new T.Vector3(...a);
 
@@ -77,6 +80,7 @@ function showHand(member, side, shape) {
   const { wrist, shapes } = member.emoteKit.hands[side];
   if (shape && !shapes.has(shape)) {
     const model = makeHand(member.outfit, side, shape);
+    member.repaint?.(model);
     shapes.set(shape, model);
     wrist.add(model);
   }
@@ -229,9 +233,11 @@ export function beginEmote(member, { emote }) {
   remember(member);
   return true;
 }
-function hideProps({ emoteKit: { props, stage, dust, slips, finale } }) {
+function hideProps(member) {
+  const { props, stage, dust, slips, finale } = member.emoteKit;
   for (const prop of props.values()) prop.visible = false;
   for (const mesh of [dust, slips, finale?.object]) if (mesh) mesh.visible = false;
+  hideEffects(member);
   stage.visible = true;
 }
 function endEmote(member) {
@@ -252,6 +258,7 @@ export function playEmote(member, time) {
   const since = performance.now() / 1000 - act.since;
   member.hand.visible = false;
   if (!act.emote) {
+    hideEffects(member);
     // On the way out, the hands are open and everything goes back behind the back.
     for (const side of SIDES) showHand(member, side, 'rest');
     const k = ease(since, 0, EMOTE_RULES.blendOut);
@@ -274,6 +281,7 @@ export function playEmote(member, time) {
   act.out = k * (row.loop || calm ? 1 : 1 - ease(went, row.long - 0.25, row.long));
   props(member, key, p, act.out);
   if (!calm) scatter(member, key, t, went);
+  if (MOVES[key].effects) showEffects(member, key, t);
 }
 // The one nobody answers runs for longer than the real thing.
 const lengthOfMove = ({ key, with: other }) =>
@@ -315,6 +323,107 @@ function scatter({ emoteKit: kit }, key, t, went) {
   }
 }
 
+/* Holes in the world, and what comes out of them. Only the playtesters' emotes have these. */
+
+const LIGHTS = [0x27c9ff, 0xff3fb4];
+const helmet = v3();
+
+// Another contractor, made of light. They are posed here and nowhere else.
+function makeCopy({ outfit, emoteKit }, color) {
+  const paint = hologram(color);
+  const repaint = model =>
+    model.traverse(part => {
+      if (!part.isMesh) return;
+      part.material = paint;
+      part.castShadow = part.receiveShadow = false;
+    });
+  const figure = wearing(outfit, () => contractorFigure());
+  repaint(figure);
+  figure.visible = false;
+  emoteKit.floor.add(figure);
+  const copy = { outfit, figure, paint, repaint };
+  copy.emoteKit = makeKit(copy);
+  return copy;
+}
+function poseCopies(member, key, t) {
+  const { emoteKit: kit, ground } = member;
+  kit.copies ??= [];
+  // Building one takes a moment, so they are not built in the same picture.
+  if (t > 0.1 && kit.copies.length < MOVES[key].copies)
+    kit.copies.push(makeCopy(member, LIGHTS[kit.copies.length]));
+  kit.copies.forEach((copy, i) => {
+    const p = MOVES[key].pose(t, { place: i + 1 });
+    const [x, y, z, yaw] = p.root;
+    strike(copy, { ...p, root: [x, y + (ground?.level(x, z) ?? 0), z, yaw] }, t);
+    for (const side of SIDES) showHand(copy, side, p[`hand${side}`] ?? 'rest');
+  });
+}
+// Draws the contractor after the ceiling in emote-dev-effects.js, which then hides them.
+function drawLate(member, late) {
+  const { emoteKit: kit, figure } = member;
+  if (!!kit.late === late) return;
+  kit.late = late;
+  for (const child of figure.children)
+    if (child !== kit.floor) child.traverse(part => (part.renderOrder += late ? 2 : -2));
+}
+function showEffects(member, key, t) {
+  const { act, emoteKit: kit, figure, ground } = member;
+  if (!kit.effects) kit.floor.add((kit.effects = createEffects()).object);
+  kit.effects.object.visible = true;
+  if (MOVES[key].copies) poseCopies(member, key, t);
+  const { shake, roof = false } = kit.effects.show(key, t, {
+    head: figure.worldToLocal(figure.joints.head.getWorldPosition(helmet)),
+    feet: kit.stage.position.y,
+    stage: kit.stage,
+    copies: kit.copies ?? [],
+    ground,
+    label: member.label,
+  });
+  drawLate(member, roof);
+  act.shake = calm ? 0 : shake;
+}
+function hideEffects(member) {
+  const { act, emoteKit: kit } = member;
+  if (!kit.effects) return;
+  kit.effects.object.visible = false;
+  for (const { figure } of kit.copies ?? []) figure.visible = false;
+  drawLate(member, false);
+  if (act) act.shake = 0;
+}
+
+// How high the ground around a contractor is, for light that lies on it. It is measured once,
+// and again when they have moved or turned.
+const AROUND = { half: 8, cells: 24, most: 0.6 }; // Metres, squares along a side, metres.
+const spot = v3();
+function groundAround(member, player, world, { up, ahead, left }) {
+  if (!player.emote || !MOVES[player.emote.key]?.effects) return;
+  const was = member.ground;
+  if (was?.ahead.dot(ahead) > 0.995 && was.up.distanceToSquared(up) * world.radius ** 2 < 0.01) return;
+  const { half, cells, most } = AROUND;
+  const here = world.radius + walkingHeight(world, player.p) + (player.altitude || 0);
+  const wide = cells + 1;
+  const heights = new Float32Array(wide * wide);
+  // On a roof there is nothing round about to lie on.
+  if (!(player.altitude > 0.05))
+    for (let i = 0; i < heights.length; i++) {
+      const [x, z] = [i % wide, Math.floor(i / wide)].map(n => (n / cells) * 2 * half - half);
+      spot
+        .copy(up)
+        .addScaledVector(left, x / here)
+        .addScaledVector(ahead, z / here)
+        .normalize();
+      const high = (world.radius + walkingHeight(world, spot.toArray())) * spot.dot(up) - here;
+      heights[i] = clamp(high, -most, most);
+    }
+  const at = (x, z) => heights[z * wide + x];
+  const level = (x, z) => {
+    const [a, b] = [x, z].map(n => clamp(((n + half) / (2 * half)) * cells, 0, cells - 0.001));
+    const [i, k] = [Math.floor(a), Math.floor(b)];
+    return mix(mix(at(i, k), at(i + 1, k), a - i), mix(at(i, k + 1), at(i + 1, k + 1), a - i), b - k);
+  };
+  member.ground = { level, up: up.clone(), ahead: ahead.clone() };
+}
+
 /* Two at once */
 
 const gap = v3(),
@@ -323,6 +432,7 @@ const gap = v3(),
 // Where the one they are emoting with is, from a contractor at `up` who looks `ahead`. What
 // was seen last is kept, so that somebody who leaves halfway does not spoil it.
 export function besideOf(member, player, players, world, { up, ahead, left }) {
+  groundAround(member, player, world, { up, ahead, left });
   const other = player.emote?.with == null ? null : players.find(p => p.id === player.emote.with);
   if (!player.emote || (player.emote.with == null && member.beside)) member.beside = null;
   if (!other) return;

@@ -1,24 +1,15 @@
-// Everything around the contractor in the three developer emotes: the bug, the hammer, the
-// holograms, the holes in the world and the light. Each effect is worked out from the time
-// alone, so any moment can be drawn on its own.
+// Everything around the contractor in the three emotes for playtesters and developers: the
+// bug, the hammer, the holograms, the holes in the world and the light. Each effect is worked
+// out from the time alone, so any moment can be drawn on its own.
+//
+// All of it is light or paint. A real lamp would make the game prepare every material in the
+// world again. Each part is built when it is first needed.
 import * as T from 'three';
-import { clamp, ease, mix } from '../../src/render/emote-moves.js';
-import {
-  BUG_FAR,
-  BUG_YAW,
-  hammerAt,
-  HOLE,
-  LANDS,
-  DROP,
-  MERGE,
-  SLAM,
-  SPLIT,
-  WIDE,
-  CLAP,
-  DANCE,
-  Q,
-} from './moves.js';
+import { MERGED } from '../data/emotes.js';
+import { BUG_FAR, BUG_YAW, DROP, hammerAt, HOLE, LANDS, SLAM, WIDE } from './emote-dev-moves.js';
+import { clamp, ease, mix } from './emote-moves.js';
 
+const { beat: Q, split: SPLIT, clap: CLAP, drop: DANCE, merge: MERGE } = MERGED;
 const { PI, sin, cos, abs, max, min, floor, hypot, exp } = Math;
 const TAU = 2 * PI;
 const chance = (i, k = 12.9898) => abs(sin((i + 1) * k) * 43758.5453) % 1;
@@ -26,6 +17,10 @@ const bump = (t, a, b, c, d) => ease(t, a, b) - ease(t, c, d);
 const LIME = 0xa6ff2e;
 const CYAN = 0x27c9ff;
 const PINK = 0xff3fb4;
+const slowing = k => 1 - (1 - k) ** 3;
+// Light adds to what is behind it. Its alpha is worked out as well, for the locker, where
+// there is nothing behind it but the page.
+const LIGHT = { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor };
 
 /* ---------- Blocks ---------- */
 
@@ -176,9 +171,10 @@ function hammerCells() {
 
 /* ---------- On the ground ---------- */
 
+const ABOVE = 0.025; // Metres over the ground, so that it is not lost in it.
 const flat = (size, fragment, uniforms, more = {}) => {
   const mesh = new T.Mesh(
-    new T.PlaneGeometry(size, size),
+    new T.PlaneGeometry(size, size, size * 2, size * 2),
     new T.ShaderMaterial({
       uniforms,
       transparent: true,
@@ -190,7 +186,14 @@ const flat = (size, fragment, uniforms, more = {}) => {
     }),
   );
   mesh.rotation.x = -PI / 2;
+  mesh.position.y = ABOVE;
   mesh.frustumCulled = false;
+  // Lays it over the bumps. `level` is how high the ground is at a place.
+  const at = mesh.geometry.getAttribute('position');
+  mesh.userData.drape = level => {
+    for (let i = 0; i < at.count; i++) at.setZ(i, level(at.getX(i), -at.getY(i)));
+    at.needsUpdate = true;
+  };
   return mesh;
 };
 // The grid under the world, which shows wherever something hits it.
@@ -213,14 +216,14 @@ function makeGrid() {
         float edge = exp(-gap * gap * 22.), behind = step(0., gap) * exp(-gap * 1.5);
         sum += rings[i].w * (edge * (line * 2.4 + .22) + behind * (line * .8 + block * .22));
       }
-      gl_FragColor = vec4(tone * sum, 1.);
+      gl_FragColor = vec4(tone * sum, min(1., sum));
     }`,
     u,
-    { blending: T.AdditiveBlending },
+    LIGHT,
   );
-  mesh.position.y = 0.012;
   // Each is [when, x, z, how strong]. They grow and fade by themselves.
   mesh.userData.show = (t, list, color = LIME) => {
+    mesh.visible = true;
     u.tone.value.set(color);
     u.t.value = t;
     u.rings.value.forEach((ring, i) => {
@@ -261,6 +264,15 @@ function makeHole() {
   };
   return mesh;
 }
+// Nobody is seen above the hole in the sky before they come through it. This cannot be seen,
+// but hides what is behind it from anybody below, if that is drawn later.
+function makeCeiling() {
+  const mesh = new T.Mesh(new T.CircleGeometry(6, 24), new T.MeshBasicMaterial({ colorWrite: false }));
+  mesh.rotation.x = PI / 2;
+  mesh.position.y = HOLE;
+  mesh.renderOrder = 1;
+  return mesh;
+}
 // Three lines that leave one, and come back to it.
 function makeBranches() {
   const u = {
@@ -296,12 +308,11 @@ function makeBranches() {
         float r = length(c), on = i == 0 ? step(-1.85, head) * step(tail, -1.85) : step(1.85, head) * step(tail, 1.85);
         sum += on * vec3(1.3, 1.3, 1.1) * (smoothstep(.13, .11, r) * step(.07, r) + smoothstep(.045, .03, r));
       }
-      gl_FragColor = vec4(sum, 1.);
+      gl_FragColor = vec4(sum, clamp(max(sum.r, max(sum.g, sum.b)), 0., 1.));
     }`,
     u,
-    { blending: T.AdditiveBlending },
+    LIGHT,
   );
-  mesh.position.y = 0.014;
   mesh.userData.show = t => {
     mesh.visible = t > 0.5 && t < MERGE + 1.1;
     u.t.value = t;
@@ -314,6 +325,27 @@ function makeBranches() {
 
 /* ---------- In the air ---------- */
 
+// What a flash does to the ground under it.
+function makePool() {
+  const u = { tone: { value: new T.Color() }, power: { value: 0 }, at: { value: new T.Vector2() } };
+  const mesh = flat(
+    12,
+    `uniform vec3 tone; uniform float power; uniform vec2 at0;
+    void main() {
+      float r = length(at - at0);
+      gl_FragColor = vec4(tone * power * smoothstep(6., 1., r) / (1. + r * r * 1.6), power * smoothstep(6., 1., r) * .2);
+    }`,
+    { tone: u.tone, power: u.power, at0: u.at },
+    LIGHT,
+  );
+  mesh.userData.show = ([x, , z], power, color) => {
+    mesh.visible = power > 0.01;
+    u.at.value.set(x, -z);
+    u.power.value = power * 0.5;
+    u.tone.value.set(color);
+  };
+  return mesh;
+}
 // A column of code.
 function makeColumn() {
   const sheet = document.createElement('canvas');
@@ -346,14 +378,15 @@ function makeColumn() {
       transparent: true,
       depthWrite: false,
       side: T.DoubleSide,
-      blending: T.AdditiveBlending,
+      ...LIGHT,
       vertexShader:
         'varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `uniform sampler2D map; uniform vec3 tone; uniform float power, t; varying vec2 at;
         void main() {
           float lane = floor(at.x * 64.), speed = .25 + .5 * fract(sin(lane * 12.9898) * 43758.5);
           float on = texture2D(map, vec2(at.x * 2., at.y * 1.1 + t * speed)).r;
-          gl_FragColor = vec4(mix(tone, vec3(1.), on * on * .35) * on * power * pow(max(0., 1. - at.y), 1.3) * 2.4, 1.);
+          vec3 sum = mix(tone, vec3(1.), on * on * .35) * on * power * pow(max(0., 1. - at.y), 1.3) * 2.4;
+          gl_FragColor = vec4(sum, clamp(max(sum.r, max(sum.g, sum.b)), 0., 1.));
         }`,
     }),
   );
@@ -368,43 +401,46 @@ function makeColumn() {
   };
   return mesh;
 }
+// Brings a point nearer without moving it on the screen, so that light and words are not cut
+// off by what they are on, but still stay behind a hill.
+const NEARER = eye => `${eye}.xyz *= 1. - 1.1 / max(2.2, -${eye}.z);`;
 // A soft ball of light that always faces the camera.
 function makeFlash() {
-  const u = { tone: { value: new T.Color() }, power: { value: 0 } };
+  const u = { tone: { value: new T.Color() }, power: { value: 0 }, size: { value: 1 } };
   const mesh = new T.Mesh(
     new T.PlaneGeometry(1, 1),
     new T.ShaderMaterial({
       uniforms: u,
       transparent: true,
       depthWrite: false,
-      depthTest: false,
-      blending: T.AdditiveBlending,
-      vertexShader:
-        'varying vec2 at; void main() { at = uv - .5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      ...LIGHT,
+      vertexShader: `uniform float size; varying vec2 at;
+        void main() {
+          at = uv - .5;
+          vec4 eye = modelViewMatrix * vec4(0., 0., 0., 1.);
+          eye.xy += at * size;
+          ${NEARER('eye')}
+          gl_Position = projectionMatrix * eye;
+        }`,
       fragmentShader: `uniform vec3 tone; uniform float power; varying vec2 at;
         void main() {
           float r = length(at) * 2., a = atan(at.y, at.x);
           float rays = .6 + .4 * pow(abs(sin(a * 5.) * sin(a * 3. + 1.)), 2.);
-          gl_FragColor = vec4(mix(tone, vec3(1.), exp(-r * 7.)) * power * (exp(-r * 6.) * 3. + exp(-r * 3.) * rays * .7) * smoothstep(1., .5, r), 1.);
+          vec3 sum = mix(tone, vec3(1.), exp(-r * 7.)) * power * (exp(-r * 6.) * 3. + exp(-r * 3.) * rays * .7) * smoothstep(1., .5, r);
+          gl_FragColor = vec4(sum, clamp(max(sum.r, max(sum.g, sum.b)), 0., 1.));
         }`,
     }),
   );
   mesh.renderOrder = 5;
-  const light = new T.PointLight(0xffffff, 0, 9, 1.6);
-  const group = new T.Group();
-  group.add(mesh, light);
-  group.userData.show = (camera, at, size, power, color) => {
+  mesh.frustumCulled = false;
+  mesh.userData.show = (at, size, power, color) => {
     mesh.visible = power > 0.01;
     mesh.position.set(...at);
-    light.position.set(at[0], at[1] + 0.3, at[2] + 0.3);
-    mesh.quaternion.copy(camera.quaternion);
-    mesh.scale.setScalar(size);
+    u.size.value = size;
     u.power.value = power;
     u.tone.value.set(color);
-    light.color.set(color);
-    light.intensity = power * 14;
   };
-  return group;
+  return mesh;
 }
 // Words that hang in the air. They are drawn again only when they change.
 function makeLabel() {
@@ -413,8 +449,14 @@ function makeLabel() {
   const map = new T.CanvasTexture(sheet);
   map.colorSpace = T.SRGBColorSpace;
   const sprite = new T.Sprite(
-    new T.SpriteMaterial({ map, transparent: true, depthWrite: false, depthTest: false, toneMapped: false }),
+    new T.SpriteMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, fog: false }),
   );
+  sprite.material.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader.replace(
+      'gl_Position = projectionMatrix * mvPosition;',
+      `${NEARER('mvPosition')}\ngl_Position = projectionMatrix * mvPosition;`,
+    );
+  };
   sprite.renderOrder = 8;
   let said = '';
   sprite.userData.show = (
@@ -457,14 +499,21 @@ export function hologram(color) {
       t: { value: 0 },
       amount: { value: 1 },
       tear: { value: 0 },
+      // From the ground they stand on to the world, and back. Up is not up everywhere.
+      ground: { value: new T.Matrix4() },
+      back: { value: new T.Matrix4() },
     },
-    vertexShader: `uniform float t, tear; varying vec3 n, eye, w;
+    vertexShader: `uniform float t, tear; uniform mat4 ground, back; varying vec3 n, eye, w;
       float hash(float k) { return fract(sin(k * 12.9898) * 43758.5453); }
       void main() {
-        vec4 at = modelMatrix * vec4(position, 1.);
+        vec4 at = vec4(position, 1.);
+        #ifdef USE_INSTANCING
+          at = instanceMatrix * at;
+        #endif
+        at = back * modelMatrix * at;
         w = at.xyz;
         at.x += tear * (hash(floor(at.y * 11.) + floor(t * 24.)) - .5);
-        vec4 v = viewMatrix * at;
+        vec4 v = viewMatrix * ground * at;
         eye = -v.xyz; n = normalMatrix * normal;
         gl_Position = projectionMatrix * v;
       }`,
@@ -486,67 +535,80 @@ export function hologram(color) {
 
 /* ---------- All of it together ---------- */
 
-export function createEffects(scene, camera) {
+const MAKERS = {
+  grid: makeGrid,
+  holeLow: makeHole,
+  holeHigh: makeHole,
+  ceiling: makeCeiling,
+  branches: makeBranches,
+  column: makeColumn,
+  flash: makeFlash,
+  pool: makePool,
+  tag: makeLabel,
+  sign: makeLabel,
+  left: makeLabel,
+  right: makeLabel,
+  bug: () => blocks(620),
+  hammer: () => blocks(260),
+  bits: () => blocks(260),
+};
+let cells = null; // Worked out once, for everybody.
+
+export function createEffects() {
   const root = new T.Group();
-  scene.add(root);
-  const grid = makeGrid();
-  const [holeLow, holeHigh] = [makeHole(), makeHole()];
-  const branches = makeBranches();
-  const column = makeColumn();
-  const flash = makeFlash();
-  const [tag, sign, left, right] = [0, 1, 2, 3].map(makeLabel);
-  const bug = blocks(620);
-  const hammer = blocks(260);
-  const bits = blocks(260);
-  const [bugAt, tickAt, hammerParts] = [bugCells(), tickCells(), hammerCells()];
-  root.add(
-    grid,
-    holeLow,
-    holeHigh,
-    branches,
-    column,
-    flash,
-    tag,
-    sign,
-    left,
-    right,
-    bug.mesh,
-    hammer.mesh,
-    bits.mesh,
-  );
-  holeLow.position.y = 0.01;
-  holeHigh.position.y = HOLE - 0.02;
+  const made = new Map();
+  let level = () => 0;
+  let lie = null; // Which ground everything was last laid over.
+  cells ??= { bug: bugCells(), tick: tickCells(), hammer: hammerCells() };
+  const { bug: bugAt, tick: tickAt, hammer: hammerParts } = cells;
+  const parts = {};
+  for (const [name, make] of Object.entries(MAKERS))
+    Object.defineProperty(parts, name, {
+      get() {
+        if (!made.has(name)) {
+          const part = make();
+          made.set(name, part);
+          root.add(part.mesh ?? part);
+          part.userData?.drape?.(level);
+          if (name === 'holeHigh') part.position.y = HOLE - 0.02;
+        }
+        return made.get(name);
+      },
+    });
   const lit = new T.Color(LIME).multiplyScalar(2.6);
+  const eyes = new T.Color().setRGB(2.2, 2.1, 1.7);
   const p = new T.Vector3();
   const q = new T.Quaternion();
   const from = new T.Vector3();
 
   const quiet = () => {
     for (const part of root.children) part.visible = false;
-    for (const set of [bug, hammer, bits]) {
-      set.begin();
-      set.end();
-    }
-    flash.userData.show(camera, [0, 0, 0], 1, 0, 0);
-    flash.visible = grid.visible = true;
   };
-  // `head` is where the helmet is. `ends` says how much of the name tag to show.
-  const nameTag = (head, alpha) =>
-    tag.userData.show([head.x, head.y + 0.72, head.z], 0.21, alpha, {
-      mark: '[DEV]',
-      words: 'Player',
-      color: '#c6f01e',
-      back: 'rgba(43,18,22,.6)',
-    });
 
   const BUG = [sin(BUG_YAW) * BUG_FAR, 0, cos(BUG_YAW) * BUG_FAR];
   const TICK_AT = [1.5, 1.42, 0.25];
   const mixed = new T.Color();
   const done = new T.Color(0x6fe01a);
 
+  // A flash, and what it does to the ground.
+  const flashAt = (at, size, power, color) => {
+    parts.flash.userData.show(at, size, power, color);
+    parts.pool.userData.show(at, power, color);
+  };
+  // Who it is. `label` is { mark, words, color }, for those who have a mark.
+  const nameTag = (label, head, alpha) => {
+    if (label)
+      parts.tag.userData.show([head.x, head.y + 0.72, head.z], 0.21, alpha, {
+        ...label,
+        back: 'rgba(43,18,22,.6)',
+      });
+  };
+
   const SHOWS = {
-    closedAsFixed(t, { head, stage }) {
-      nameTag(head, 1 - ease(t, 0.3, 0.5) + ease(t, 5.6, 5.9));
+    closedAsFixed(t, { stage, head, label }) {
+      nameTag(label, head, 1 - ease(t, 0.3, 0.5) + ease(t, 5.6, 5.9));
+      const { bug, hammer, sign, grid, column } = parts;
+      BUG[1] = level(BUG[0], BUG[2]);
       /* The bug jumps off the hat and grows up. */
       const jump = clamp((t - 0.35) / 0.5);
       const big =
@@ -555,7 +617,7 @@ export function createEffects(scene, camera) {
       const hop = abs(sin(t * 9)) * 0.07 * bump(t, 1.2, 1.3, 2.7, 2.9);
       const body = [
         mix(0.1, BUG[0], jump),
-        mix(1.95, 0, jump ** 2) + 0.5 * sin(jump * PI) + hop,
+        mix(1.95, BUG[1], jump ** 2) + 0.5 * sin(jump * PI) + hop,
         mix(0.2, BUG[2], jump),
       ];
       const face = BUG_YAW + PI + 0.25 * sin(t * 5) * (1 - scared);
@@ -571,25 +633,20 @@ export function createEffects(scene, camera) {
           if (cell.feeler) p.x += 0.02 * cell.feeler * sin(t * 13);
           if (cell.eye) p.z += 0.02;
           if (glitch) p.x += glitch * (chance(floor(y * 15) + floor(t * 20) * 7) - 0.5);
-          if (gone > 0) p.y *= 0.3;
+          if (gone > 0) p.y *= 0.3; // Flat, for a moment.
           p.multiplyScalar(big).applyQuaternion(q);
           p.x += body[0];
           p.y += body[1];
           p.z += body[2];
           if (gone <= 0)
-            return bug.put(
-              p,
-              CELL * big * 1.02,
-              cell.eye && cell.color === 0xffffff ? lit.clone().setRGB(2.2, 2.1, 1.7) : cell.color,
-              q,
-            );
+            return bug.put(p, CELL * big * 1.02, cell.eye && cell.color === 0xffffff ? eyes : cell.color, q);
           /* Burst. Everything slows near the top, then goes where the tick wants it. */
           const age = min(gone, 1.1);
           const a = chance(i) * TAU;
           const out = (0.7 + 2.3 * chance(i, 78.233)) * (1 - exp(-age * 2.4)) * 0.62;
           p.x += cos(a) * out;
           p.z += sin(a) * out;
-          p.y = max(0.035, p.y + (2.4 + 3.6 * chance(i, 37.719)) * age - 5.2 * age * age);
+          p.y = max(BUG[1] + 0.035, p.y + (2.4 + 3.6 * chance(i, 37.719)) * age - 5.2 * age * age);
           const home = tickAt[i];
           const k = ease(gone, 0.62 + 0.45 * chance(i, 5.13), 1.05 + 0.5 * chance(i, 5.13));
           const over = ease(t, 6.85 + 0.25 * chance(i, 3.3), 7.15 + 0.25 * chance(i, 3.3));
@@ -648,7 +705,7 @@ export function createEffects(scene, camera) {
       const shown = open ? ease(t, 1.1, 1.22) : 1 - ease(t, 6.8, 7.1);
       sign.userData.show(
         open
-          ? [BUG[0], 0.98 + hop, BUG[2]]
+          ? [BUG[0], BUG[1] + 0.98 + hop, BUG[2]]
           : [TICK_AT[0], mix(0.9, 0.62, ease(t, SLAM, 4.5)), TICK_AT[2] + 0.1],
         0.26,
         shown,
@@ -667,13 +724,7 @@ export function createEffects(scene, camera) {
       );
       const hit = gone > -0.01 ? exp(-max(0, gone) * 7) : 0;
       const ding = 0.3 * exp(-(((t - 5.28) / 0.12) ** 2));
-      flash.userData.show(
-        camera,
-        hit > ding ? [BUG[0], 0.35, BUG[2]] : TICK_AT,
-        5,
-        max(hit * 1.5, ding),
-        LIME,
-      );
+      flashAt(hit > ding ? [BUG[0], BUG[1] + 0.35, BUG[2]] : TICK_AT, 5, max(hit * 1.5, ding), LIME);
       const low = {
         at: BUG,
         radius: 0.55 + 1.4 * (1 - exp(-max(0, gone) * 3)),
@@ -681,15 +732,18 @@ export function createEffects(scene, camera) {
         power: gone > 0 ? 1.1 * exp(-gone * 2.6) : 0,
       };
       column.userData.show(t, low);
-      // `slow` is a hint for the camera and the sound.
       return { shake: gone > 0 ? 0.075 * exp(-gone * 5) : 0 };
     },
 
-    mergeConflict(t, { head, clones }) {
+    mergeConflict(t, { copies, head, label }) {
+      nameTag(label, head, 1 - ease(t, 0.6, 0.8) + ease(t, MERGE + 6.2 * Q, MERGE + 6.8 * Q));
+      const { branches, left, right, sign, bits, grid, column } = parts;
       branches.userData.show(t);
       const apart = t > SPLIT - 0.02 && t < MERGE;
-      clones.forEach(({ whole, paint }, i) => {
-        whole.visible = apart;
+      copies.forEach(({ figure, paint }, i) => {
+        figure.visible = apart;
+        paint.uniforms.ground.value.copy(root.matrixWorld);
+        paint.uniforms.back.value.copy(root.matrixWorld).invert();
         paint.uniforms.t.value = t;
         paint.uniforms.amount.value = ease(t, SPLIT - 0.02, SPLIT + 0.2);
         const clap = exp(-(((t - CLAP - 0.06) / 0.1) ** 2));
@@ -699,7 +753,6 @@ export function createEffects(scene, camera) {
           0.5 * ease(t, MERGE - 0.4, MERGE) +
           (floor(t * 9 + i * 4) % 13 === 0 && t < CLAP ? 0.12 : 0);
       });
-      nameTag(head, 1 - ease(t, 0.6, 0.8) + ease(t, MERGE + 6.2 * Q, MERGE + 6.8 * Q));
       const names = ease(t, 1.45, 1.6) - ease(t, CLAP, CLAP + 0.1);
       left.userData.show([WIDE, 2.42, 0], 0.26, names, { words: 'Theirs', color: '#27c9ff' });
       right.userData.show([-WIDE, 2.42, 0], 0.26, names, { words: 'Yours', color: '#ff5fc2' });
@@ -728,7 +781,7 @@ export function createEffects(scene, camera) {
           const side = i % 2 ? 1 : -1;
           const k = clamp(early / 0.7);
           p.set(
-            side * WIDE * chance(i, 9.1) * HOW(k),
+            side * WIDE * chance(i, 9.1) * slowing(k),
             0.3 + 1.4 * chance(i, 4.1),
             (chance(i, 5.7) - 0.5) * 0.5,
           );
@@ -756,7 +809,7 @@ export function createEffects(scene, camera) {
       const age = t - MERGE;
       const split = exp(-(((t - SPLIT) / 0.09) ** 2));
       const power = max(0.8 * split, age > -0.05 ? 1.6 * exp(-max(0, age) * 4.5) : 0);
-      flash.userData.show(camera, [0, 1, 0.1], 5.5, power, split > 0.1 ? 0xbfe9ff : LIME);
+      flashAt([0, 1, 0.1], 5.5, power, split > 0.1 ? 0xbfe9ff : LIME);
       const aura =
         (age > 0 ? exp(-age * 1.5) : 0) +
         0.5 * bump(t, MERGE + 5.9 * Q, MERGE + 6.1 * Q, MERGE + 7 * Q, MERGE + 8.3 * Q);
@@ -768,10 +821,12 @@ export function createEffects(scene, camera) {
       };
     },
 
-    outOfBounds(t, { head, feet }) {
+    outOfBounds(t, { head, feet, label }) {
+      const above = head.y > 0.2 && head.y < 3;
+      nameTag(label, head, above ? 1 - ease(t, 0.5, 0.7) + ease(t, 7.2, 7.5) : 0);
+      const { holeLow, holeHigh, ceiling, sign, grid, column, bits } = parts;
       holeLow.userData.show(t, ease(t, 1.1, 1.5) - ease(t, 3.55, 3.8));
       holeHigh.userData.show(t, ease(t, 4.2, 4.42) - ease(t, 5.0, 5.3));
-      nameTag(head, head.y > 0.2 && head.y < 3 ? 1 - ease(t, 0.5, 0.7) + ease(t, 7.2, 7.5) : 0);
       /* The height, which runs out of numbers and comes back at the other end. */
       const FLIP = 4.02;
       const down = feet < 0 ? (t < 3.12 ? feet : -1 - 32767 * clamp((t - 3.12) / (FLIP - 3.12)) ** 3) : feet;
@@ -796,13 +851,7 @@ export function createEffects(scene, camera) {
         t < 4 ? PINK : LIME,
       );
       const power = (age > -0.02 ? 0.85 * exp(-max(0, age) * 9) : 0) + 0.35 * bump(t, 4.2, 4.4, 4.9, 5.1);
-      flash.userData.show(
-        camera,
-        age > -0.02 ? [0, 0.25, 0.3] : [0, HOLE - 0.3, 0],
-        5,
-        power,
-        age > -0.02 ? LIME : PINK,
-      );
+      flashAt(age > -0.02 ? [0, 0.25, 0.3] : [0, HOLE - 0.3, 0], 5, power, age > -0.02 ? LIME : PINK);
       const wave = age > 0 ? exp(-age * 1.9) * 1.3 : 0.55 * bump(t, 4.3, 4.5, LANDS, LANDS + 0.02);
       const around = 0.5 * bump(t, 6.6, 6.9, 7.5, 7.9);
       column.userData.show(
@@ -842,14 +891,24 @@ export function createEffects(scene, camera) {
       }
       bits.glow.value = 0.25;
       bits.end();
-      return { shake: age > 0 ? 0.1 * exp(-age * 5) : 0, roof: t > 4.1 && t < LANDS + 0.1 ? HOLE : 0 };
+      ceiling.visible = t > 4.1 && t < LANDS + 0.1;
+      return { shake: age > 0 ? 0.1 * exp(-age * 5) : 0, roof: ceiling.visible };
     },
   };
   return {
-    show(key, t, place) {
+    object: root,
+    // `head` is where the helmet is, `feet` how high the boots are and `stage` what the hands
+    // measure from. `copies` are the holograms. `ground` is the { level } they stand on.
+    // Returns how much the camera shakes, in metres, and whether the contractor is above the
+    // ceiling, which hides whatever is drawn later than it.
+    show(key, t, { ground, ...place }) {
+      if (ground !== lie) {
+        lie = ground;
+        level = ground?.level ?? (() => 0);
+        for (const part of made.values()) part.userData?.drape?.(level);
+      }
       quiet();
       return SHOWS[key](t, place);
     },
   };
 }
-const HOW = k => 1 - (1 - k) ** 3;

@@ -4,7 +4,7 @@
 import { ACCOUNT_ACHIEVEMENTS, ACCOUNT_CATEGORIES } from '../data/account.js';
 import { ACHIEVEMENTS, achievementsFor, CATEGORIES, PAINTS, SUITS } from '../data/achievements.js';
 import { BASES, LAST_REGIONS } from '../data/colonies.js';
-import { EMOTE_GROUPS, EMOTES, FREE_EMOTES } from '../data/emotes.js';
+import { EMOTE_GROUPS, EMOTE_KEYS, EMOTES, FREE_EMOTES, REWARD_EMOTES } from '../data/emotes.js';
 import { BUILDINGS, isFixed, ITEMS, RECIPES } from '../data/factory.js';
 import { FINDS } from '../data/finds.js';
 import { FINE, memoWhen, STAGES } from '../data/guide.js';
@@ -463,7 +463,9 @@ function rewardsPage(state, view) {
       )
       .map(entry => prize(SKINS[entry.key], entry, unlockOf(entry.key)));
     const emotes = new Map(view.emotes.map(entry => [entry.key, entry]));
-    const emoteNodes = EMOTE_GROUPS.flatMap(([, keys]) => keys)
+    // What playtesters get is not earned by playing. The locker says how.
+    const played = EMOTE_KEYS.filter(key => !REWARD_EMOTES.includes(key));
+    const emoteNodes = EMOTE_GROUPS.flatMap(([, keys]) => keys.filter(key => played.includes(key)))
       .filter(key => {
         const { earned, hidden } = emotes.get(key) ?? {};
         return earned || (!hidden && EMOTES[key].unlock.some(([kind, deed]) => heard.has(`${kind} ${deed}`)));
@@ -473,7 +475,7 @@ function rewardsPage(state, view) {
       { title: 'Skins', note: more(skins.length, skinNodes), nodes: skinNodes },
       {
         title: 'Emotes',
-        note: more(EMOTE_GROUPS.flatMap(([, keys]) => keys).length, emoteNodes),
+        note: more(played.length, emoteNodes),
         nodes: emoteNodes,
       },
     );

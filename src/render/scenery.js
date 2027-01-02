@@ -10,6 +10,7 @@ import { toolModel, viewScale } from './hand-tools.js';
 import { polishHands, wearing } from './suits.js';
 import { batchModel, BLUE, RUST, YEL } from './models.js';
 import { dimReflections } from './look.js';
+import { DUSK } from './emote-dev-camera.js';
 import { cam, halo, hemi, lamp, scene, skyU, sun } from './renderer.js';
 
 const { PI, cos, sin } = Math;
@@ -167,8 +168,9 @@ function lighting(world, root) {
   const side = new T.Vector3();
   halo.scale.setScalar(world.radius / 64);
   sun.shadow.autoUpdate = false;
-  // `seeing` is how far night vision is on, and `high` how far up the camera is.
-  return (up, time, orbit, storm, seeing = 0, high = 0) => {
+  // `seeing` is how far night vision is on, `high` how far up the camera is, and `dusk` how far
+  // the sun has gone down for an emote, to shine from `lowSun`.
+  return (up, time, orbit, storm, seeing = 0, high = 0, dusk = 0, lowSun = null) => {
     const angle = (time / LANDING.sol) * PI * 2 + LANDING.initialSunAngle;
     const sd = skyU.sd.value;
     if (orbit) {
@@ -215,7 +217,7 @@ function lighting(world, root) {
     halo.visible = orbit;
     halo.position.copy(root.position);
     sun.color.set(0xa9cfff).lerp(temp.set(0xffe0bd), day);
-    dimReflections(orbit ? 0.8 : 0.16 + 0.84 * day);
+    if (!dusk || orbit) dimReflections(orbit ? 0.8 : 0.16 + 0.84 * day);
     sun.intensity = orbit
       ? ORBIT.sunlight
       : (1 - night) * (1.5 + 2.7 * day) * (1 - haze * 0.75) + night * 0.35;
@@ -237,6 +239,21 @@ function lighting(world, root) {
       skyU.zn.value.lerp(temp, 0.3 * lift);
       scene.fog.color.copy(skyU.hz.value);
       scene.fog.density *= 1 - 0.35 * lift;
+    }
+
+    if (dusk > 0.001 && !orbit) {
+      skyU.hz.value.lerp(temp.setRGB(...DUSK.sky), dusk);
+      sd.lerp(lowSun, dusk).normalize();
+      skyU.zn.value.lerp(temp.setRGB(...DUSK.zenith), dusk);
+      skyU.gl.value.multiplyScalar(1 - dusk);
+      skyU.st.value = Math.max(skyU.st.value, dusk * 0.6 * (1 - haze));
+      scene.fog.color.copy(skyU.hz.value);
+      scene.fog.density += Math.max(0, DUSK.haze - scene.fog.density) * dusk;
+      sun.color.lerp(temp.set(DUSK.sun[0]), dusk);
+      sun.intensity += (DUSK.sun[1] - sun.intensity) * dusk;
+      hemi.color.lerp(temp.set(DUSK.air[0]), dusk);
+      hemi.intensity += (DUSK.air[1] - hemi.intensity) * dusk;
+      dimReflections(T.MathUtils.lerp(0.16 + 0.84 * day, DUSK.shine, dusk));
     }
 
     // Snap the local shadow volume to planet coordinates so it doesn't swim as
@@ -264,6 +281,7 @@ function lighting(world, root) {
     sun.shadow.needsUpdate =
       !sun.shadow.map ||
       !shadowOrigin.equals(root.position) ||
+      (dusk > 0.001 && dusk < 0.999) ||
       Math.abs(time - lastShadow) >= SCENERY.shadowInterval;
     if (sun.shadow.needsUpdate) {
       shadowOrigin.copy(root.position);
@@ -333,10 +351,10 @@ export function createScenery(world, root) {
       storm,
       sweeping,
       handling,
-      { skyOffset = 0, restored = [], built, seeing, high } = {},
+      { skyOffset = 0, restored = [], built, seeing, high, dusk, lowSun } = {},
     ) {
       up.fromArray(player.p).normalize();
-      light(up, time + skyOffset, orbit, storm, seeing, high);
+      light(up, time + skyOffset, orbit, storm, seeing, high, dusk, lowSun);
       surface.visible = held.visible = !orbit;
       if (orbit) return;
       sites(up, restored);
